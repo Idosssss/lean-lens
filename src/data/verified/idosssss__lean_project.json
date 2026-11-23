@@ -1,0 +1,37 @@
+{"version": 1,
+ "tool": "lean-lens-export",
+ "root": "LeanProject",
+ "leanVersion": "4.37.0-rc1",
+ "generatedAt": "2026-11-22T13:49:36+02:00",
+ "files":
+ [{"path": "LeanProject/Liveness.lean",
+   "module": "LeanProject.Liveness",
+   "decls":
+   [{"type":
+     "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Set State → (State → Nat) → Prop",
+     "sorry": true,
+     "name": "Cslib.LTS.IsRanking",
+     "line": 37,
+     "kind": "def",
+     "axioms": ["sorryAx"]},
+    {"type":
+     "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {Q : Set State} {V : State → Nat},\n  lts.IsRanking Q V → ∀ (s : State), lts.MustReach Q s",
+     "sorry": true,
+     "name": "Cslib.LTS.mustReach_of_isRanking",
+     "line": 42,
+     "kind": "theorem",
+     "axioms": ["sorryAx"]},
+    {"type":
+     "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Set State → State → Prop",
+     "sorry": false,
+     "name": "Cslib.LTS.MustReach",
+     "line": 30,
+     "kind": "inductive",
+     "axioms": []}],
+   "blobSha": "f96ed85dd9cecc6e980fb9c545f43dfde18e86a2"},
+  {"path": "LeanProject.lean",
+   "module": "LeanProject",
+   "decls": [],
+   "blobSha": "336d7071c28d9307487d6f9a6142040de90d4a14"}],
+ "dirty": false,
+ "commit": "4d2e8e758015745ae7bf42889ab753e55bf3153c"}

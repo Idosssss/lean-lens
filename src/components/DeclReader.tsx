@@ -1,0 +1,310 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Explanation } from "@/lib/explain";
+import { locate } from "@/lib/lean/highlight";
+import { LeanCode, type CodeRange } from "./LeanCode";
+import { MathText } from "./MathText";
+
+export interface ReaderDecl {
+  fullName: string;
+  kind: string;
+  source: string;
+  startLine: number;
+  /** Offset in `source` where the proof or body starts; `source.length` if there is none. */
+  bodyOffset: number;
+  hasProof: boolean;
+}
+
+type Result =
+  | { phase: "ready"; explanation: Explanation }
+  | { phase: "off"; message: string }
+  | { phase: "error"; message: string };
+type State = { phase: "loading" } | Result;
+
+const ROLE_LABEL: Record<string, string> = {
+  variable: "Variable",
+  hypothesis: "Hypothesis",
+  conclusion: "Conclusion",
+  field: "Field",
+  constructor: "Constructor",
+  value: "Value",
+};
+
+const TOPIC_LABEL: Record<string, string> = {
+  natural_subtraction: "Subtraction on ℕ",
+  division_by_zero: "Division by zero",
+  coercion: "Coercion",
+  vacuous_hypothesis: "Hypothesis never holds",
+  missing_hypothesis: "Missing hypothesis",
+  unusual_definition: "Unusual definition",
+  sorry_or_axiom: "sorry or axiom",
+  implicit_variables: "Implicit variables",
+  other: "Worth checking",
+};
+
+export function DeclReader({
+  owner,
+  repo,
+  sha,
+  path,
+  decl,
+  rail,
+  below,
+}: {
+  owner: string;
+  repo: string;
+  sha: string;
+  path: string;
+  decl: ReaderDecl;
+  /** Server-rendered trust panel, shown beside the proof. */
+  rail?: ReactNode;
+  /** Server-rendered cards that follow the proof (dependencies). */
+  below?: ReactNode;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const requestKey = `${owner}/${repo}@${sha}:${path}#${decl.fullName}~${attempt}`;
+  // A result for an older request means this one is still loading.
+  const state: State = result && result.key === requestKey ? result.value : { phase: "loading" };
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const done = (value: Result) => setResult({ key: requestKey, value });
+    const qs = new URLSearchParams({ owner, repo, sha, path, decl: decl.fullName });
+    fetch(`/api/explain?${qs}`, { signal: ctrl.signal })
+      .then(async (res) => {
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.explanation) done({ phase: "ready", explanation: j.explanation });
+        else if (res.status === 503) done({ phase: "off", message: j.error ?? "AI explanations are switched off on this server." });
+        else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") done({ phase: "error", message: "Could not reach the server." });
+      });
+    return () => ctrl.abort();
+  }, [owner, repo, sha, path, decl.fullName, requestKey]);
+
+  const signature = decl.source.slice(0, decl.bodyOffset);
+  const body = decl.source.slice(decl.bodyOffset);
+  const sigLines = signature.match(/\n/g)?.length ?? 0;
+  // When the proof starts on its own line (`... :=` then a newline), show it from that line.
+  // Otherwise it starts mid-line, after `:=`; pad it so its columns match the source.
+  const ownLine = /^[ \t]*\n/.test(body);
+  const shownBody = ownLine ? body.replace(/^[ \t]*\n/, "") : signature.slice(signature.lastIndexOf("\n") + 1).replace(/[^\t]/g, " ") + body;
+  const bodyFirstLine = decl.startLine + sigLines + (ownLine ? 1 : 0);
+
+  const ex = state.phase === "ready" ? state.explanation : null;
+
+  const { sigRanges, bodyRanges, linked } = useMemo(() => {
+    const sigRanges: CodeRange[] = [];
+    const bodyRanges: CodeRange[] = [];
+    const linked = new Set<number>();
+    if (!ex) return { sigRanges, bodyRanges, linked };
+    ex.parts.forEach((p, i) => {
+      const r = locate(signature, p.lean);
+      if (r) {
+        sigRanges.push({ ...r, id: i });
+        linked.add(i);
+      }
+    });
+    ex.proofSketch.forEach((s, j) => {
+      const r = locate(shownBody, s.lean);
+      if (r) {
+        bodyRanges.push({ ...r, id: 100 + j });
+        linked.add(100 + j);
+      }
+    });
+    return { sigRanges, bodyRanges, linked };
+  }, [ex, signature, shownBody]);
+
+  const activeList = active === null ? [] : [active];
+
+  return (
+    <div className="stack">
+      <section className="card" aria-labelledby="statement-h">
+        <div className="card-head">
+          <h2 id="statement-h">Statement</h2>
+          <span className="note hide-phone">Point at a line on the left to find it in the Lean</span>
+        </div>
+        <div className="reader">
+          <section aria-label="In mathematics">
+            <h3>In mathematics</h3>
+            {state.phase === "loading" && <Skeleton />}
+            {state.phase === "off" && <Off message={state.message} />}
+            {state.phase === "error" && <Failed message={state.message} retry={() => setAttempt((a) => a + 1)} />}
+            {ex && (
+              <>
+                <p className="statement" style={{ margin: 0 }}>
+                  <MathText text={ex.statement} />
+                </p>
+                <p className="plain">{ex.plainReading}</p>
+                {ex.parts.length > 0 && (
+                  <ul className="parts">
+                    {ex.parts.map((p, i) => (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          className={`part${active === i ? " active" : ""}`}
+                          onMouseEnter={() => setActive(i)}
+                          onMouseLeave={() => setActive(null)}
+                          onFocus={() => setActive(i)}
+                          onBlur={() => setActive(null)}
+                          aria-describedby={linked.has(i) ? undefined : "unlinked-note"}
+                        >
+                          <span className="role">
+                            {ROLE_LABEL[p.role] ?? p.role}
+                            {!linked.has(i) && <span className="sr-only"> (not found in the source)</span>}
+                          </span>
+                          <MathText text={p.math} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="ai-note">
+                  Written by Claude from the source, {ex.confidence} confidence. It explains; it does not check. The Lean on the right is
+                  what counts.
+                </p>
+              </>
+            )}
+          </section>
+          <section aria-label="In Lean">
+            <h3>In Lean</h3>
+            <LeanCode source={signature} firstLine={decl.startLine} ranges={sigRanges} active={activeList} onHover={setActive} label="Lean statement" />
+          </section>
+        </div>
+      </section>
+
+      <div className="grid-main">
+      <div className="stack">
+      {decl.hasProof && (
+        <section className="card" aria-labelledby="proof-h">
+          <div className="card-head">
+            <h2 id="proof-h">{["theorem", "lemma", "example"].includes(decl.kind) ? "Proof" : "Definition"}</h2>
+            <span className="note num">
+              Lines {bodyFirstLine}–{bodyFirstLine + (shownBody.replace(/\s+$/, "").match(/\n/g)?.length ?? 0)}
+            </span>
+          </div>
+          <div className="reader proof">
+            <section aria-label="The argument">
+              <h3>{["theorem", "lemma", "example"].includes(decl.kind) ? "The argument" : "In words"}</h3>
+              {state.phase === "loading" && <Skeleton short />}
+              {state.phase === "off" && <p className="muted" style={{ margin: 0 }}>A proof sketch appears here when AI explanations are on.</p>}
+              {state.phase === "error" && <p className="muted" style={{ margin: 0 }}>No sketch: the explanation failed above.</p>}
+              {ex &&
+                (ex.proofSketch.length ? (
+                  <ol className="steps">
+                    {ex.proofSketch.map((s, j) => (
+                      <li
+                        key={j}
+                        className={active === 100 + j ? "active" : undefined}
+                        onMouseEnter={() => setActive(100 + j)}
+                        onMouseLeave={() => setActive(null)}
+                      >
+                        <MathText text={s.step} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>
+                    No argument to summarise: the proof is missing or is only sorry.
+                  </p>
+                ))}
+            </section>
+            <section aria-label="Lean proof">
+              <h3>In Lean</h3>
+              <LeanCode
+                source={shownBody}
+                firstLine={bodyFirstLine}
+                ranges={bodyRanges}
+                active={activeList}
+                onHover={setActive}
+                label="Lean proof"
+              />
+            </section>
+          </div>
+        </section>
+      )}
+
+      {ex && (ex.warnings.length > 0 || ex.notation.length > 0) && (
+        <section className="card" aria-labelledby="misread-h">
+          <div className="card-head">
+            <h2 id="misread-h">Where a reader could be misled</h2>
+            <span className="note">Suggested by Claude; check each against the source</span>
+          </div>
+          <div className="card-body">
+            {ex.warnings.length === 0 && <p className="muted" style={{ margin: "0 0 8px" }}>No traps found in the statement.</p>}
+            {ex.warnings.map((w, k) => (
+              <div className="warning-row" key={k}>
+                <span className={`pill ${w.severity === "serious" ? "pill-negative" : w.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>
+                  {TOPIC_LABEL[w.topic] ?? w.topic}
+                </span>
+                <div style={{ marginTop: 6 }}>
+                  <MathText text={w.message} />
+                </div>
+                {w.lean && (
+                  <div style={{ marginTop: 4 }}>
+                    <code className="chip">{w.lean}</code>
+                  </div>
+                )}
+              </div>
+            ))}
+            {ex.notation.length > 0 && (
+              <>
+                <h3 style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)", margin: "18px 0 6px" }}>Notation</h3>
+                <ul className="list-plain">
+                  {ex.notation.map((n, k) => (
+                    <li key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 160px) minmax(0, 1fr)", gap: 12 }}>
+                      <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
+                      <span>
+                        <MathText text={n.meaning} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+        {below}
+      </div>
+      <div className="stack">{rail}</div>
+      </div>
+    </div>
+  );
+}
+
+function Skeleton({ short }: { short?: boolean }) {
+  return (
+    <div aria-busy="true" aria-label="Writing the explanation">
+      <div className="sk lg w90" />
+      <div className="sk lg w60" />
+      {!short && <div className="sk w80" style={{ marginTop: 16 }} />}
+      <div className="sk w60" />
+      <div className="sk w40" />
+      <p className="ai-note">Claude is reading the declaration and the definitions it uses. This takes 10–30 s the first time; after that it is cached for every reader.</p>
+    </div>
+  );
+}
+
+function Off({ message }: { message: string }) {
+  return (
+    <div className="empty">
+      {message} The statement, the trust checks and the dependencies on this page do not need AI and are complete.
+    </div>
+  );
+}
+
+function Failed({ message, retry }: { message: string; retry: () => void }) {
+  return (
+    <div>
+      <p style={{ margin: "0 0 8px" }}>{message}</p>
+      <button className="btn btn-secondary" onClick={retry}>
+        Try again
+      </button>
+    </div>
+  );
+}

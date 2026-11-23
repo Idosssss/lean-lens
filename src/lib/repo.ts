@@ -1,0 +1,249 @@
+import { cacheLife } from "next/cache";
+import { getRawFile, getRepoInfo, getTree, resolveCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
+import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile } from "./lean/parse";
+import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
+
+/** Parse a file at a commit. Pinned to a commit, so the parse is cached for good. */
+export async function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
+  "use cache: remote";
+  cacheLife("max");
+  const text = await getRawFile(owner, repo, sha, path);
+  if (text === null) return null;
+  return { text, parsed: parseLean(text) };
+}
+
+export interface RepoSnapshot {
+  info: RepoInfo;
+  sha: string;
+  ref: string;
+  tree: RepoTree;
+  report: { report: VerifiedReport; source: ReportSource } | null;
+}
+
+export async function loadRepo(owner: string, repo: string, ref?: string): Promise<RepoSnapshot> {
+  const info = await getRepoInfo(owner, repo);
+  const useRef = ref || info.defaultBranch;
+  const sha = await resolveCommit(info.owner, info.repo, useRef);
+  const tree = await getTree(info.owner, info.repo, sha);
+  const report = await getVerifiedReport(info.owner, info.repo, sha, tree);
+  return { info, sha, ref: useRef, tree, report };
+}
+
+/** `Foo.Bar.Baz` → the tree file `Foo/Bar/Baz.lean`, also under a source folder such as `src/`. */
+export function moduleFile(tree: RepoTree, module: string): TreeFile | null {
+  const rel = module.replace(/\./g, "/") + ".lean";
+  return tree.leanFiles.find((f) => f.path === rel) ?? tree.leanFiles.find((f) => f.path.endsWith("/" + rel)) ?? null;
+}
+
+export interface IndexedDecl {
+  fullName: string;
+  name: string;
+  kind: Decl["kind"];
+  path: string;
+  line: number;
+  isDefinition: boolean;
+  signatureTokens: string[];
+  bodyTokens: string[];
+  namespace: string;
+  /** `sorry` or `admit` is written in it (text check). */
+  hasSorry: boolean;
+}
+
+export interface FileContext {
+  file: TreeFile;
+  text: string;
+  parsed: ParsedFile;
+  /** In-repo files this file imports, parsed, for resolving names. */
+  imported: { module: string; path: string; parsed: ParsedFile }[];
+  /** Modules imported from outside the repository (dependencies). */
+  external: string[];
+  verified: VerifiedFile | null;
+  index: Map<string, IndexedDecl>;
+}
+
+const MAX_IMPORTS = 12;
+
+export async function loadFileContext(snapshot: RepoSnapshot, path: string): Promise<FileContext | null> {
+  const { info, sha, tree } = snapshot;
+  const file = tree.leanFiles.find((f) => f.path === path);
+  if (!file) return null;
+  const main = await getParsedFile(info.owner, info.repo, sha, path);
+  if (!main) return null;
+
+  const imported: FileContext["imported"] = [];
+  const external: string[] = [];
+  const inRepo = main.parsed.imports
+    .map((m) => ({ module: m, file: moduleFile(tree, m) }))
+    .filter((x) => {
+      if (!x.file) external.push(x.module);
+      return !!x.file;
+    })
+    .slice(0, MAX_IMPORTS);
+  const loaded = await Promise.all(
+    inRepo.map(async (x) => ({ module: x.module, path: x.file!.path, res: await getParsedFile(info.owner, info.repo, sha, x.file!.path) })),
+  );
+  for (const l of loaded) if (l.res) imported.push({ module: l.module, path: l.path, parsed: l.res.parsed });
+
+  const index = new Map<string, IndexedDecl>();
+  const add = (p: string, parsed: ParsedFile) => {
+    for (const d of parsed.decls) {
+      if (d.fullName.includes("@")) continue;
+      if (!index.has(d.fullName))
+        index.set(d.fullName, {
+          fullName: d.fullName,
+          name: d.name,
+          kind: d.kind,
+          path: p,
+          line: d.startLine,
+          isDefinition: DEFINITION_KINDS.includes(d.kind),
+          signatureTokens: d.signatureTokens,
+          bodyTokens: d.bodyTokens,
+          namespace: d.namespace,
+          hasSorry: d.flags.some((f) => f.kind === "sorry" || f.kind === "admit"),
+        });
+    }
+  };
+  add(path, main.parsed);
+  for (const im of imported) add(im.path, im.parsed);
+
+  return {
+    file,
+    text: main.text,
+    parsed: main.parsed,
+    imported,
+    external,
+    verified: verifiedFileFor(snapshot.report?.report, path, file.sha),
+    index,
+  };
+}
+
+/** Resolve a token the way a reader would: exact name, then the enclosing namespaces, then `open`s, then dot notation. */
+export function resolveToken(token: string, namespace: string, opens: string[], index: Map<string, IndexedDecl>): IndexedDecl | null {
+  const direct = index.get(token);
+  if (direct) return direct;
+  const parts = namespace ? namespace.split(".") : [];
+  for (let k = parts.length; k > 0; k--) {
+    const hit = index.get(parts.slice(0, k).join(".") + "." + token);
+    if (hit) return hit;
+  }
+  for (const o of opens) {
+    const hit = index.get(o + "." + token);
+    if (hit) return hit;
+  }
+  // Generalized field notation: `lts.IsTerminal` means `LTS.IsTerminal lts`.
+  if (token.includes(".")) {
+    const last = token.split(".").pop()!;
+    const hits = [...index.values()].filter((d) => d.fullName.endsWith("." + last) && /^\p{Ll}/u.test(token));
+    if (hits.length === 1) return hits[0];
+  }
+  return null;
+}
+
+const CORE_NAMES = new Set([
+  "Prop", "Type", "Sort", "True", "False", "Nat", "Int", "Bool", "List", "Fin", "Unit", "Option", "Eq", "Ne",
+  "Iff", "And", "Or", "Not", "Exists", "Function", "Decidable", "Inhabited", "Nonempty", "Subtype", "Prod", "Sum",
+]);
+
+/** Names bound by binders or `variable`s: these are the statement's own variables, not definitions. */
+function boundNames(texts: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of texts) {
+    for (const m of t.matchAll(/[({\[⦃]\s*([^:(){}\[\]⦃⦄]+?)\s*:/g)) {
+      for (const n of m[1].split(/\s+/)) if (n) out.add(n);
+    }
+    for (const m of t.matchAll(/[∀∃λ]\s*([^,:]+?)\s*[,:]/g)) for (const n of m[1].split(/\s+/)) if (n) out.add(n);
+  }
+  return out;
+}
+
+export interface ReadFirst {
+  decl: IndexedDecl;
+  depth: number;
+  via: string | null;
+}
+
+export interface DeclAnalysis {
+  /** Definitions in this repository the statement depends on, nearest first. */
+  readFirst: ReadFirst[];
+  /** Names in the statement that live outside this repository (dependencies or core). */
+  outside: string[];
+  /** Declarations of this repository used anywhere in the declaration. */
+  uses: IndexedDecl[];
+  /** Declarations in this file that use this one. */
+  usedBy: { name: string; line: number }[];
+  /** Declarations it uses, directly or through others in this repository, that have sorry written in them. */
+  sorryBelow: { decl: IndexedDecl; via: string | null }[];
+}
+
+export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
+  const { index, parsed } = ctx;
+  const opens = parsed.opens;
+  const bound = boundNames([decl.binders, decl.type, ...parsed.variables.map((v) => v.text)]);
+
+  const readFirst: ReadFirst[] = [];
+  const seen = new Set<string>([decl.fullName]);
+  let frontier: { token: string; via: string | null; ns: string }[] = decl.signatureTokens.map((t) => ({ token: t, via: null, ns: decl.namespace }));
+  const outside = new Set<string>();
+  for (let depth = 1; depth <= 3 && frontier.length; depth++) {
+    const next: typeof frontier = [];
+    for (const f of frontier) {
+      if (bound.has(f.token) && depth === 1) continue;
+      const hit = resolveToken(f.token, f.ns, opens, index);
+      if (!hit) {
+        if (depth === 1 && !CORE_NAMES.has(f.token) && (/^\p{Lu}/u.test(f.token) || f.token.includes(".")) && !/^\p{Ll}[\p{L}\p{N}_']*\./u.test(f.token))
+          outside.add(f.token);
+        continue;
+      }
+      if (seen.has(hit.fullName) || !hit.isDefinition) continue;
+      seen.add(hit.fullName);
+      readFirst.push({ decl: hit, depth, via: f.via });
+      for (const t of [...hit.signatureTokens, ...hit.bodyTokens]) next.push({ token: t, via: hit.fullName, ns: hit.namespace });
+    }
+    frontier = next;
+    if (readFirst.length >= 12) break;
+  }
+
+  const uses: IndexedDecl[] = [];
+  const usedSeen = new Set<string>();
+  for (const t of [...decl.signatureTokens, ...decl.bodyTokens]) {
+    const hit = resolveToken(t, decl.namespace, opens, index);
+    if (hit && hit.fullName !== decl.fullName && !usedSeen.has(hit.fullName)) {
+      usedSeen.add(hit.fullName);
+      uses.push(hit);
+    }
+  }
+
+  const usedBy = parsed.decls
+    .filter((d) => d !== decl)
+    .filter((d) =>
+      [...d.signatureTokens, ...d.bodyTokens].some((t) => resolveToken(t, d.namespace, opens, index)?.fullName === decl.fullName),
+    )
+    .map((d) => ({ name: d.fullName, line: d.startLine }));
+
+  // Follow uses through the repository (depth 4) looking for written sorries.
+  const sorryBelow: DeclAnalysis["sorryBelow"] = [];
+  const visited = new Set<string>([decl.fullName]);
+  let layer: { d: IndexedDecl; via: string | null }[] = uses.map((u) => ({ d: u, via: null }));
+  for (let depth = 0; depth < 4 && layer.length; depth++) {
+    const nextLayer: typeof layer = [];
+    for (const { d, via } of layer) {
+      if (visited.has(d.fullName)) continue;
+      visited.add(d.fullName);
+      if (d.hasSorry) sorryBelow.push({ decl: d, via });
+      for (const t of [...d.signatureTokens, ...d.bodyTokens]) {
+        const hit = resolveToken(t, d.namespace, opens, index);
+        if (hit && !visited.has(hit.fullName)) nextLayer.push({ d: hit, via: via ?? d.fullName });
+      }
+    }
+    layer = nextLayer;
+  }
+
+  return { readFirst, outside: [...outside].slice(0, 12), uses, usedBy, sorryBelow };
+}
+
+/** Variables in scope at a declaration: these silently become arguments of the statement. */
+export function variablesInScope(parsed: ParsedFile, decl: Decl): string[] {
+  return parsed.variables
+    .filter((v) => v.line < decl.startLine && (decl.namespace === v.namespace || decl.namespace.startsWith(v.namespace)))
+    .map((v) => v.text);
+}

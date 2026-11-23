@@ -1,0 +1,57 @@
+import type { Decl } from "./lean/parse";
+import { nonStandardAxioms, type VerifiedDecl } from "./verified";
+
+/**
+ * One status per declaration, and where it came from. Only Lean may say "proved";
+ * reading the text can only say what it did or did not find.
+ */
+export type Tone = "positive" | "negative" | "warning" | "neutral";
+
+export interface Status {
+  label: string;
+  tone: Tone;
+  source: "Lean" | "text";
+  detail: string;
+}
+
+const PROP = new Set(["theorem", "lemma", "example"]);
+
+export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = false): Status {
+  const isProp = PROP.has(d.kind);
+  if (!v && fileLooksBroken && isProp && !d.flags.some((f) => f.kind === "sorry" || f.kind === "admit"))
+    return {
+      label: "File may not build",
+      tone: "warning",
+      source: "text",
+      detail: "The file contains text that is not Lean, so it most likely fails to compile, and then nothing in it is proved.",
+    };
+  if (v) {
+    if (v.sorry)
+      return { label: "Uses sorry", tone: "negative", source: "Lean", detail: "Lean reports that this depends on sorryAx: something in it, or under it, is not proved." };
+    const extra = nonStandardAxioms(v.axioms);
+    if (extra.length)
+      return { label: `Uses ${extra.length === 1 ? "an axiom" : `${extra.length} axioms`}`, tone: "warning", source: "Lean", detail: `Depends on ${extra.join(", ")}, beyond Lean's three standard axioms.` };
+    if (isProp)
+      return { label: "Proved", tone: "positive", source: "Lean", detail: v.axioms.length ? `Checked by Lean. Axioms: ${v.axioms.join(", ")} (standard).` : "Checked by Lean, with no axioms at all." };
+    if (d.kind === "axiom") return { label: "Axiom", tone: "warning", source: "Lean", detail: "Assumed without proof." };
+    return { label: "Checked", tone: "neutral", source: "Lean", detail: "Lean accepted this definition with no sorry." };
+  }
+  const sorry = d.flags.filter((f) => f.kind === "sorry" || f.kind === "admit");
+  if (sorry.length)
+    return { label: "Contains sorry", tone: "negative", source: "text", detail: `The source has ${sorry[0].kind} at line ${sorry.map((f) => f.line).join(", ")}.` };
+  if (d.kind === "axiom") return { label: "Axiom", tone: "warning", source: "text", detail: "Declared as an axiom: assumed without proof." };
+  const native = d.flags.find((f) => f.kind === "native_decide");
+  if (native)
+    return { label: "native_decide", tone: "warning", source: "text", detail: `Line ${native.line} trusts compiled code, which adds the axiom Lean.ofReduceBool.` };
+  if (isProp)
+    return { label: "No sorry in text", tone: "neutral", source: "text", detail: "No sorry, admit or axiom is written here. Lemmas it uses were not checked; Lean has not confirmed this." };
+  return { label: d.kind === "instance" ? "Instance" : "Definition", tone: "neutral", source: "text", detail: "No sorry written in this definition." };
+}
+
+export function firstSentence(s: string | null | undefined, max = 160): string {
+  if (!s) return "";
+  const flat = s.replace(/\s+/g, " ").trim();
+  const m = /^(.+?[.!?])(\s|$)/.exec(flat);
+  const out = m ? m[1] : flat;
+  return out.length > max ? out.slice(0, max - 1) + "…" : out;
+}
