@@ -1,11 +1,28 @@
 # Lean Lens
 
-Read a Lean 4 repository like a math paper. Paste a GitHub link, pick a file, pick a theorem:
+Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens shows each theorem in mathematical language beside its Lean code, with a plain account of what Lean has checked and what it has not. It is built so a mathematician who does not know Lean can judge a formalization the way an expert would.
 
-- **Statement**: the theorem in mathematical language (LaTeX) beside the Lean code. Point at a hypothesis and the matching Lean is highlighted.
-- **Proof**: a short proof sketch beside the Lean proof, step by step.
-- **Trust**: what is actually known. It covers `sorry` and `admit` (also in the lemmas a proof uses), axioms, `native_decide`, `variable`s that silently add arguments, and files that probably do not compile.
-- **Read these first**: the definitions the statement depends on, followed through the repository.
+## What you can do
+
+**Read**
+- **Whole file, side by side.** The mathematics on the left, the full Lean file on the right. Each result's card sits level with its code; a line joins them, and pointing at either side highlights both. On a phone, each card sits above its code.
+- **One theorem.** The statement in LaTeX beside the Lean, piece by piece (point at a hypothesis to find it in the code), then a proof sketch beside the proof.
+- **Map.** Which declarations in a file use which, coloured by status.
+- **Names and symbols explain themselves.** Names link to their definitions (in the repository or a Mathlib search); about 90 tactics and symbols (`omega`, `have`, `↑`, `∑`…) show a plain-language meaning on hover.
+
+**Judge**
+- **Trust labels** from three sources, always marked: Lean itself (when the repository ships a report), the text (sorry, axioms, `native_decide`, also in the lemmas a proof uses), and AI (explanations only, never a label).
+- **Does it say what you mean?** Write the theorem as you would in a paper; the AI lists every difference from the Lean statement (types, quantifiers, missing hypotheses, junk values).
+- **Ask about any line.** Click a line number to ask what it does.
+
+**Find**
+- **Find a lemma** from plain language (LeanSearch) or a Lean name or pattern (Loogle), each result with an informal statement and a link to read it with explanations. Names Mathlib generates with `@[to_additive]` open the declaration they come from.
+
+**Keep** (with Google sign-in)
+- Save repositories, files and theorems, with private notes.
+- Share a theorem: a link with your note and the lines you mean.
+- Watch a project and see what changed since you last looked (fewer sorries, new results).
+- Use your own Claude, ChatGPT or Gemini key, billed to your own account.
 
 ## Where each fact comes from
 
@@ -13,7 +30,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link, pick a file, pi
 |---|---|---|
 | **Lean** (a report built by `export/LeanLensExport.lean`) | the axioms each proof depends on, exactly as `#print axioms` gives them | "Proved", "Uses sorry", "Uses an axiom", marked *Lean* |
 | **The text** (Lean Lens reads files, never runs them) | `sorry`/`admit`/`axiom`/`native_decide` with comments and strings ignored, names followed through imports | grey labels, marked *text* |
-| **Claude** | the informal statement, proof sketch, notation and possible misreadings | always labelled as written by Claude; never changes a status |
+| **AI** (Claude, ChatGPT or Gemini) | informal statements, proof sketches, meaning checks, answers | always labelled with the model that wrote it; never changes a status |
 
 A Lean report is used for a file only when its git blob SHA matches the file being viewed, so a stale report can never vouch for code it did not check.
 
@@ -21,26 +38,36 @@ A Lean report is used for a file only when its git blob SHA matches the file bei
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your ANTHROPIC_API_KEY
+cp .env.example .env.local   # then fill it in, see below
 npm run dev
 ```
 
-Without `ANTHROPIC_API_KEY` everything works except the Claude explanations, which say they are switched off.
+Without any AI key everything works except the AI features, which say so and offer sign-in. Without Supabase settings, sign-in and saving are switched off.
 
 | Variable | Needed | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | for explanations | Claude API key |
+| `NEXT_PUBLIC_SUPABASE_URL` | for accounts | the Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | for accounts | its publishable key (public by design) |
+| `LEAN_LENS_KEY_SECRET` | for saved AI keys | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts users' keys. One value per Supabase project, shared by every deployment that uses it; changing it makes every saved key unreadable |
+| `ANTHROPIC_API_KEY` | no | the site's own Claude key, for visitors without a key of their own (see `maySiteKey` in `src/lib/ai/credentials.ts`) |
 | `GITHUB_TOKEN` | recommended in production | any token with no scopes; raises GitHub's limit from 60 to 5,000 requests an hour |
-| `LEAN_LENS_EFFORT` | no | `low`, `medium` (default) or `high` |
-| `LEAN_LENS_EXPLAIN_PER_HOUR` | no | per-IP limit on new explanations (default 40) |
+| `LEAN_LENS_EFFORT` | no | `low`, `medium` (default) or `high`, for the default Claude model |
+| `LEAN_LENS_EXPLAIN_PER_HOUR` | no | per-visitor limit on answers from the site's key (default 40) |
+
+### Supabase
+
+The tables are prefixed `lean_lens_` and every row is readable only by its owner (row-level security): `api_keys`, `saved`, `explanations`, `watches`, `shares`, plus the function `lean_lens_get_share`, which opens one share by id without allowing shares to be listed.
+
+1. Enable the Google provider under Authentication → Sign In / Providers.
+2. Under Authentication → URL Configuration, add every address the site runs on to the Redirect URLs, e.g. `http://localhost:3217/**` and `https://<your-app>.vercel.app/**`.
 
 ## Deploy on Vercel
 
-1. Push this folder to a GitHub repository.
-2. Import it on vercel.com (the framework is detected as Next.js).
-3. Add `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` under Settings → Environment Variables.
+1. Import the repository on vercel.com (the framework is detected as Next.js).
+2. Add the variables above under Settings → Environment Variables. Use the same `LEAN_LENS_KEY_SECRET` everywhere that shares the Supabase project (local and production here), or keys saved in one place cannot be read in the other.
+3. Add the Vercel address to Supabase's Redirect URLs.
 
-Explanations are cached per commit with `"use cache: remote"` and at the CDN, so each declaration is explained once and then served to every reader.
+Explanations made with the site's key are cached per commit with `"use cache: remote"` and shared by every reader. Explanations made with a reader's own key are saved to their account, so they are not billed twice for the same answer.
 
 ## Add a Lean report to a repository
 
@@ -55,18 +82,25 @@ Commit `.lean-lens/report.json`. The script is in `export/` and is also served a
 ## Layout
 
 ```
-src/lib/github.ts       read-only GitHub access, pinned to a commit
-src/lib/lean/scan.ts    blanks out comments and strings, keeping offsets
-src/lib/lean/parse.ts   declarations, statement/proof split, text checks
-src/lib/repo.ts         loads a file and its in-repo imports; resolves names
-src/lib/verified.ts     Lean reports and the blob-SHA match
-src/lib/explain.ts      the Claude call (structured output, cached per commit)
-src/components/         the screens
-export/                 the Lean export script
+src/lib/github.ts         read-only GitHub access, pinned to a commit
+src/lib/lean/             comment/string masking, declaration parser, tokenizer, glossary
+src/lib/repo.ts           loads a file and its in-repo imports; resolves names
+src/lib/links.ts          names in code → definitions or a library search
+src/lib/verified.ts       Lean reports and the blob-SHA match
+src/lib/explain.ts        prompts for every AI feature
+src/lib/ai/               providers (Claude, ChatGPT, Gemini), credentials, the shared route path
+src/lib/search.ts         LeanSearch and Loogle
+src/lib/crypto.ts         AES-256-GCM for users' keys
+src/lib/supabase/         clients for the browser and the server
+src/app/actions.ts        server actions: keys, saving, notes, watching, sharing
+src/components/           the screens (FileReader, DeclReader, DepMap, KeyManager…)
+export/                   the Lean export script
 ```
 
 ## Known limits
 
 - Text checks cannot see inside dependencies (Mathlib, CSLib); only a Lean report covers those.
-- Names are resolved by spelling, not by Lean's elaborator, so "Read these first" can miss a definition reached through notation or type classes.
+- Names are resolved by spelling, not by Lean's elaborator, so a link or "Read these first" can miss a definition reached through notation or type classes.
+- AI answers are explanations, not proofs; the meaning check is a careful second reading, and Lean is the final word.
+- Watching shows changes when you open your account; there are no emails. Repositories with more than 300 Lean files are summarised by file count only.
 - Files over 1.5 MB are skipped.
