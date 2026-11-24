@@ -104,17 +104,15 @@ export function RecentList() {
   }, [raw]);
   if (items.length === 0) return null;
   return (
-    <div className="nav-group">
-      <div className="nav-label">Opened recently</div>
+    <div className="recent">
+      <span>Recently opened:</span>
       {items.map((it) => {
         const href = hrefForInput(it);
         if (!href) return null;
         const r = parseGitHubInput(it)!;
         return (
-          <a key={it} className="nav-item" href={href} title={it}>
-            <span className="label">
-              {r.owner}/{r.repo}
-            </span>
+          <a key={it} className="chip" href={href} title={it}>
+            {r.owner}/{r.repo}
           </a>
         );
       })}

@@ -13,12 +13,16 @@ const base = (size: number) => ({
   "aria-hidden": true,
 });
 
-/** The product mark: a lens around the turnstile ⊢, the logician's sign for "proves". */
-export function Mark({ size = 22 }: P) {
+/**
+ * The product mark, drawn like Cutline's icon: a progress ring (grey track, blue arc)
+ * around the turnstile ⊢, the logician's sign for "proves".
+ */
+export function Mark({ size = 26 }: P) {
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" aria-hidden="true">
-      <circle cx="11" cy="11" r="9.25" fill="none" stroke="#0a0a0a" strokeWidth="1.5" />
-      <path d="M8 6.5v9M8 11h6.5" stroke="#1d5fbf" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
+      <circle cx="13" cy="13" r="10.5" fill="none" stroke="rgba(120,120,128,0.2)" strokeWidth="3" />
+      <path d="M13 2.5a10.5 10.5 0 1 1-10.5 10.5" fill="none" stroke="#007aff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M10.5 8.5v9M10.5 13h6" stroke="#007aff" strokeWidth="2.2" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
@@ -73,33 +77,44 @@ export const GitHubIcon = ({ size = 16, className }: P) => (
   </svg>
 );
 
+export const CheckIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M3 8.5 6.5 12 13 4.5" />
+  </svg>
+);
+export const ChatIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M2.25 3.25h11.5v7.5H7l-3.25 2.5v-2.5h-1.5z" />
+  </svg>
+);
+
 /** Check marks for the trust list: filled shapes carry the status colour. */
 export function StatusMark({ tone }: { tone: "positive" | "negative" | "warning" | "neutral" }) {
   if (tone === "positive")
     return (
       <svg className="mark" viewBox="0 0 18 18" aria-hidden="true">
-        <circle cx="9" cy="9" r="8" fill="#dcfae5" />
-        <path d="M5.5 9.2 7.8 11.5 12.5 6.5" stroke="#2e7d32" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="9" cy="9" r="8" fill="rgba(52,199,89,0.16)" />
+        <path d="M5.5 9.2 7.8 11.5 12.5 6.5" stroke="#1e7b34" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   if (tone === "negative")
     return (
       <svg className="mark" viewBox="0 0 18 18" aria-hidden="true">
-        <circle cx="9" cy="9" r="8" fill="#ffedea" />
-        <path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="#c4242a" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="9" cy="9" r="8" fill="rgba(255,59,48,0.12)" />
+        <path d="M6.2 6.2l5.6 5.6M11.8 6.2l-5.6 5.6" stroke="#c4161c" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   if (tone === "warning")
     return (
       <svg className="mark" viewBox="0 0 18 18" aria-hidden="true">
-        <circle cx="9" cy="9" r="8" fill="#fffbeb" />
-        <path d="M9 5v5M9 12.6v.1" stroke="#92400e" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="9" cy="9" r="8" fill="rgba(255,149,0,0.15)" />
+        <path d="M9 5v5M9 12.6v.1" stroke="#a14a00" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   return (
     <svg className="mark" viewBox="0 0 18 18" aria-hidden="true">
-      <circle cx="9" cy="9" r="8" fill="#eeedeb" />
-      <path d="M5.8 9h6.4" stroke="#6b6966" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="9" cy="9" r="8" fill="rgba(120,120,128,0.14)" />
+      <path d="M5.8 9h6.4" stroke="#8e8e93" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }

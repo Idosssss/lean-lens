@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/Shell";
-import { HomeSidebar } from "@/components/HomeSidebar";
 import { LegendList } from "@/components/Legend";
 
 export const metadata: Metadata = { title: "How trust is checked" };
 
 export default function About() {
   return (
-    <Shell sidebar={<HomeSidebar current="about" />} mobileTitle="How trust is checked">
-      <div className="title-row">
+    <Shell>
+      <div className="title-row page-head">
         <div>
           <h1 className="title">How trust is checked</h1>
           <p className="finding">Every fact on a Lean Lens page comes from one of three sources, and the page always says which.</p>

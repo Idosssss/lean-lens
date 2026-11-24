@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { RepoSnapshot } from "@/lib/repo";
 import { FileTree } from "./FileTree";
-import { Brand } from "./HomeSidebar";
 import { BookIcon, GitHubIcon } from "./icons";
 
 const FULL_TREE_LIMIT = 1500;
@@ -17,7 +16,6 @@ export function RepoSidebar({ snapshot, current }: { snapshot: RepoSnapshot; cur
 
   return (
     <>
-      <Brand />
       <div className="switcher">
         <Link href={`${base}?ref=${sha}`} className="switcher-name">
           {info.owner}/{info.repo}
