@@ -1,124 +1,51 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import "server-only";
 import { cacheLife } from "next/cache";
-import { z } from "zod";
-import { analyzeDecl, loadFileContext, loadRepo, variablesInScope } from "./repo";
+import { generate, AiError, type Credential, type Prompt } from "./ai/providers";
+import { PROVIDERS } from "./ai/catalog";
+import { ExplanationSchema, FileExplanationSchema, type Explanation, type FileExplanation } from "./ai/schemas";
+import { analyzeDecl, loadFileContext, loadRepo, variablesInScope, type FileContext } from "./repo";
+import type { Decl } from "./lean/parse";
 
 /**
- * The AI half of Lean Lens. Everything here is an explanation for a human reader;
- * nothing here is ever shown as a check. Trust facts come from parse.ts (text) and
- * verified.ts (Lean).
+ * Prompts for every AI feature. Everything here is explanation for a human reader;
+ * nothing here is ever shown as a check. Trust facts come from parse.ts (text) and verified.ts (Lean).
  */
 
-export const ExplanationSchema = z.object({
-  headline: z.string().describe("The result's name in words, at most 8 words, sentence case, no LaTeX."),
-  statement: z
-    .string()
-    .describe(
-      "The statement as it would appear in a paper, one to three sentences. Inline math in $...$, display math in $$...$$. For a definition, define the object.",
-    ),
-  plainReading: z.string().describe("One or two sentences in plain English for a reader who skims. No LaTeX."),
-  parts: z
-    .array(
-      z.object({
-        role: z.enum(["variable", "hypothesis", "conclusion", "field", "constructor", "value"]),
-        lean: z.string().describe("An exact, contiguous substring copied from the Lean source given, at most one line."),
-        math: z.string().describe("What that piece says, in mathematical language; LaTeX in $...$."),
-      }),
-    )
-    .describe("The statement taken apart: every binder that matters, every hypothesis, then the conclusion."),
-  proofSketch: z
-    .array(
-      z.object({
-        step: z.string().describe("One step of the argument in mathematical language; LaTeX in $...$."),
-        lean: z.string().describe("An exact substring of the proof that carries out this step, or an empty string."),
-      }),
-    )
-    .describe("The proof as a mathematician would summarise it. Empty when there is no proof, or the proof is sorry."),
-  notation: z
-    .array(z.object({ lean: z.string(), meaning: z.string() }))
-    .describe("Lean notation or library names in the statement a mathematician may not know, e.g. ↑, Finset.sum, Set.Finite."),
-  warnings: z
-    .array(
-      z.object({
-        severity: z.enum(["note", "caution", "serious"]),
-        topic: z.enum([
-          "natural_subtraction",
-          "division_by_zero",
-          "coercion",
-          "vacuous_hypothesis",
-          "missing_hypothesis",
-          "unusual_definition",
-          "sorry_or_axiom",
-          "implicit_variables",
-          "other",
-        ]),
-        message: z.string().describe("What a mathematician could misread, and why, in one or two sentences."),
-        lean: z.string().describe("The exact substring the warning is about, or an empty string."),
-      }),
-    )
-    .describe("Places where the Lean statement may not say what a mathematician expects. Empty if there are none."),
-  confidence: z.enum(["high", "medium", "low"]).describe("How sure you are that the reading is right, given the context you saw."),
-});
-
-export type Explanation = z.infer<typeof ExplanationSchema>;
-
-const SYSTEM = `You help mathematicians read Lean 4 formalizations. You are given one declaration from a GitHub repository, with the definitions it depends on and the variables in scope.
-
-Your job is to say, in the language of a mathematics paper, exactly what the Lean declaration states, and where a mathematician could be misled.
-
-Rules:
-- Describe what the Lean code says, not what the author probably meant. If they differ, say so in a warning.
+const READER_RULES = `Rules:
+- Describe what the Lean code says, not what the author probably meant. If they differ, say so.
 - Never claim that something is proved. Whether a proof is complete is checked elsewhere; you only explain.
 - Every "lean" field must be copied character for character from the source you were given, or be an empty string.
-- Write math in LaTeX between $...$ (inline) or $$...$$ (display). Use standard notation: $\\mathbb{N}$, $\\forall$, $\\to$, set-builder notation, and so on. No Markdown.
-- Look for the usual traps and report them as warnings: truncated subtraction on ℕ (a - b = 0 when a < b), division by zero being 0, coercions (↑) between ℕ, ℤ, ℝ, hypotheses that can never hold or make the statement trivial, missing hypotheses a paper would state, definitions that differ from the textbook ones, variables that become implicit arguments through \`variable\`, and uses of sorry or axioms.
-- If a definition the statement depends on was not given to you, say what you assume it means and lower your confidence.
-- Be concise. A mathematician should be able to read the whole answer in a minute.`;
+- Write math in LaTeX between $...$ (inline) or $$...$$ (display). Standard notation: $\\mathbb{N}$, $\\forall$, $\\to$, set-builder notation. No Markdown headings.
+- Know the usual traps: truncated subtraction on ℕ (a - b = 0 when a < b), division by zero being 0, coercions (↑) between ℕ, ℤ, ℝ, hypotheses that can never hold or make a statement trivial, missing hypotheses a paper would state, definitions that differ from textbook ones, variables that become implicit arguments through \`variable\`, uses of sorry or axioms.
+- If a definition you need was not given to you, say what you assume it means and lower your confidence.
+- Be concise.`;
+
+const EXPLAIN_SYSTEM = `You help mathematicians read Lean 4 formalizations. You are given one declaration from a GitHub repository, with the definitions it depends on and the variables in scope.
+
+Say, in the language of a mathematics paper, exactly what the Lean declaration states, and where a mathematician could be misled.
+
+${READER_RULES}`;
+
+const FILE_SYSTEM = `You help mathematicians read Lean 4 formalizations. You are given a whole Lean file. For each declaration listed, state in the language of a mathematics paper what it says, in one or two sentences, so a reader can follow the file next to its code.
+
+${READER_RULES}`;
+
+const CHECK_SYSTEM = `You help mathematicians check that a Lean 4 statement says what they intend. You are given the Lean declaration (with the definitions it uses) and the theorem the reader intends, written informally.
+
+Compare them precisely, as a careful referee would. Report every difference that changes the mathematical meaning: types (ℕ vs ℤ vs ℝ), quantifier order, missing or extra hypotheses, strict vs non-strict inequalities, off-by-one ranges, junk values (division by zero, truncated subtraction), definitions that differ from the standard ones, and statements that are vacuous or trivially true. Differences in naming or notation that do not change the meaning are not differences.
+
+${READER_RULES}`;
+
+const ASK_SYSTEM = `You help a mathematician who does not know Lean read a Lean 4 declaration. Answer their question about it directly, in the language of mathematics, and explain any Lean syntax or tactic they ask about. When they quote a line, explain that line in context: what the goal is before it, what it does, and what remains after it, as best you can tell without running Lean (say so when you are unsure).
+
+${READER_RULES}`;
 
 const MAX_CONTEXT_CHARS = 24_000;
 
-/**
- * Errors cross the cache boundary as plain Errors (their class is lost), so the HTTP status
- * travels inside the message: `LL:<status>:<message>`. `explainErrorOf` reads it back.
- */
-export class ExplainError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-  ) {
-    super(`LL:${status}:${message}`);
-  }
-}
-
-export function explainErrorOf(e: unknown): { status: number; message: string } | null {
-  const m = e instanceof Error ? /^LL:(\d{3}):([\s\S]*)$/.exec(e.message) : null;
-  return m ? { status: Number(m[1]), message: m[2] } : null;
-}
-
-export function aiConfigured(): boolean {
-  return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-}
-
-/**
- * Explain one declaration at a pinned commit. Cached remotely for good: the same commit,
- * file and declaration always get the same answer, and only the first reader pays for it.
- */
-export async function explainDeclaration(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Explanation> {
-  "use cache: remote";
-  cacheLife("max");
-
-  const snapshot = await loadRepo(owner, repo, sha);
-  const ctx = await loadFileContext(snapshot, path);
-  if (!ctx) throw new ExplainError("That file is not in the repository at this commit.", 404);
-  const decl = ctx.parsed.decls.find((d) => d.fullName === declName);
-  if (!decl) throw new ExplainError("That declaration is not in the file.", 404);
-
+function contextFor(ctx: FileContext, decl: Decl): string {
   const analysis = analyzeDecl(ctx, decl);
-  const vars = variablesInScope(ctx.parsed, decl);
   const sources = new Map<string, string>();
   for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) sources.set(d.fullName, d.source);
-
   let context = "";
   for (const r of analysis.readFirst) {
     const src = sources.get(r.decl.fullName);
@@ -127,49 +54,104 @@ export async function explainDeclaration(owner: string, repo: string, sha: strin
     if (context.length + block.length > MAX_CONTEXT_CHARS) break;
     context += block;
   }
-
-  const user = [
-    `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.`,
+  const vars = variablesInScope(ctx.parsed, decl);
+  return [
     ctx.parsed.moduleDoc ? `Module documentation:\n${ctx.parsed.moduleDoc.slice(0, 2000)}` : "",
     vars.length ? `Variables in scope (they become arguments of the declaration):\n${vars.join("\n")}` : "Variables in scope: none.",
     ctx.parsed.opens.length ? `Open namespaces: ${ctx.parsed.opens.join(", ")}` : "",
-    context ? `Definitions from this repository that the statement uses:\n${context}` : "No definitions from this repository are used by the statement.",
+    context ? `Definitions from this repository that it uses:\n${context}` : "It uses no definitions from this repository.",
     analysis.outside.length ? `Names from dependencies (not shown): ${analysis.outside.join(", ")}` : "",
-    `The declaration to explain (${decl.kind} ${decl.fullName}, line ${decl.startLine}):`,
+    `The declaration (${decl.kind} ${decl.fullName}, lines ${decl.startLine}–${decl.endLine}):`,
     decl.doc ? `/-- ${decl.doc} -/` : "",
     decl.source.trim(),
   ]
     .filter(Boolean)
     .join("\n\n");
+}
 
-  if (!aiConfigured()) {
-    throw new ExplainError("AI explanations are switched off: the server has no ANTHROPIC_API_KEY.", 503);
-  }
+async function loadDecl(owner: string, repo: string, sha: string, path: string, declName: string) {
+  const snapshot = await loadRepo(owner, repo, sha);
+  const ctx = await loadFileContext(snapshot, path);
+  if (!ctx) throw new AiError("That file is not in the repository at this commit.", 404);
+  const decl = ctx.parsed.decls.find((d) => d.fullName === declName);
+  if (!decl) throw new AiError("That declaration is not in the file.", 404);
+  return { snapshot, ctx, decl };
+}
 
-  const client = new Anthropic();
-  try {
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: {
-        effort: (process.env.LEAN_LENS_EFFORT as "low" | "medium" | "high" | undefined) ?? "medium",
-        format: betaZodOutputFormat(ExplanationSchema),
-      },
-      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: user }],
-    });
-    if (response.stop_reason === "refusal") throw new ExplainError("The model declined to explain this declaration.", 502);
-    if (response.stop_reason === "max_tokens") throw new ExplainError("The explanation was cut off; try again.", 502);
-    const parsed = response.parsed_output;
-    if (!parsed) throw new ExplainError("The explanation came back in an unexpected shape.", 502);
-    return parsed;
-  } catch (e) {
-    if (e instanceof ExplainError) throw e;
-    if (e instanceof Anthropic.AuthenticationError) throw new ExplainError("The server's Anthropic API key was rejected.", 503);
-    if (e instanceof Anthropic.RateLimitError) throw new ExplainError("Too many explanations at once; try again in a minute.", 429);
-    if (e instanceof Anthropic.APIError) throw new ExplainError(`The AI service answered ${e.status ?? "with an error"}.`, 502);
-    throw e;
-  }
+function siteCredential(): Credential {
+  return { provider: "anthropic", model: PROVIDERS.anthropic.defaultModel, apiKey: process.env.ANTHROPIC_API_KEY ?? "", source: "site" };
+}
+
+/** The prompt depends only on GitHub content at a pinned commit, so it is cached for good. */
+export async function declPrompt(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Prompt> {
+  "use cache: remote";
+  cacheLife("max");
+  const { snapshot, ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
+  return {
+    system: EXPLAIN_SYSTEM,
+    user: `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.\n\n${contextFor(ctx, decl)}`,
+  };
+}
+
+/** Explanations made with the site's key are the same for everyone, so they are shared and kept. */
+export async function explainWithSiteKey(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Explanation> {
+  "use cache: remote";
+  cacheLife("max");
+  return generate(siteCredential(), await declPrompt(owner, repo, sha, path, declName), ExplanationSchema, "explanation");
+}
+
+const FILE_MAX_DECLS = 80;
+const FILE_MAX_CHARS = 60_000;
+
+export async function filePrompt(owner: string, repo: string, sha: string, path: string): Promise<Prompt> {
+  "use cache: remote";
+  cacheLife("max");
+  const snapshot = await loadRepo(owner, repo, sha);
+  const ctx = await loadFileContext(snapshot, path);
+  if (!ctx) throw new AiError("That file is not in the repository at this commit.", 404);
+  const names = ctx.parsed.decls.slice(0, FILE_MAX_DECLS).map((d) => `- ${d.fullName} (${d.kind}, line ${d.startLine})`);
+  return {
+    system: FILE_SYSTEM,
+    maxTokens: 24000,
+    user: [
+      `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.`,
+      `Declarations to explain, in order:\n${names.join("\n")}`,
+      `The file:\n${ctx.text.slice(0, FILE_MAX_CHARS)}`,
+    ].join("\n\n"),
+  };
+}
+
+export async function explainFileWithSiteKey(owner: string, repo: string, sha: string, path: string): Promise<FileExplanation> {
+  "use cache: remote";
+  cacheLife("max");
+  return generate(siteCredential(), await filePrompt(owner, repo, sha, path), FileExplanationSchema, "file_explanation");
+}
+
+export async function checkPrompt(owner: string, repo: string, sha: string, path: string, declName: string, intended: string): Promise<Prompt> {
+  const { ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
+  return {
+    system: CHECK_SYSTEM,
+    user: `${contextFor(ctx, decl)}\n\nThe theorem the reader intends (informal):\n"""\n${intended.slice(0, 4000)}\n"""`,
+  };
+}
+
+export async function askPrompt(
+  owner: string,
+  repo: string,
+  sha: string,
+  path: string,
+  declName: string,
+  question: string,
+  history: { q: string; a: string }[],
+): Promise<Prompt> {
+  const { ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
+  const past = history
+    .slice(-6)
+    .map((h) => `Reader: ${h.q.slice(0, 2000)}\nYou: ${h.a.slice(0, 3000)}`)
+    .join("\n\n");
+  return {
+    system: ASK_SYSTEM,
+    maxTokens: 8000,
+    user: `${contextFor(ctx, decl)}\n\n${past ? `Conversation so far:\n${past}\n\n` : ""}The reader asks:\n"""\n${question.slice(0, 4000)}\n"""`,
+  };
 }

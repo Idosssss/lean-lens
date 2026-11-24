@@ -1,8 +1,9 @@
 import { mask } from "./scan";
+import { GLOSSARY_SYMBOLS } from "./glossary";
 
 /** A light tokenizer for display. Lean has no official grammar for the web; this one is honest about being cosmetic. */
 
-export type TokenClass = "kw" | "comment" | "string" | "sorry" | "plain";
+export type TokenClass = "kw" | "comment" | "string" | "sorry" | "ident" | "sym" | "plain";
 
 export interface Token {
   start: number;
@@ -23,6 +24,12 @@ const KEYWORDS = new Set([
 
 const WORD = /[\p{L}_][\p{L}\p{N}_'!?₀-₉ₐ-ₜᵢ-ᵪ.]*/gu;
 
+// Longest symbols first, so `∀ᶠ` wins over `∀`.
+const SYMBOLS = new RegExp(
+  [...GLOSSARY_SYMBOLS].sort((a, b) => b.length - a.length).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"),
+  "gu",
+);
+
 export function tokenize(src: string): Token[] {
   const { comments, code } = mask(src);
   const tokens: Token[] = [];
@@ -41,6 +48,11 @@ export function tokenize(src: string): Token[] {
     const start = m.index ?? 0;
     if (w === "sorry" || w === "admit") tokens.push({ start, end: start + w.length, cls: "sorry" });
     else if (KEYWORDS.has(w)) tokens.push({ start, end: start + w.length, cls: "kw" });
+    else tokens.push({ start, end: start + w.length, cls: "ident" });
+  }
+  for (const m of code.matchAll(SYMBOLS)) {
+    const start = m.index ?? 0;
+    tokens.push({ start, end: start + m[0].length, cls: "sym" });
   }
   tokens.sort((a, b) => a.start - b.start);
   // Drop overlaps (a keyword inside a comment cannot happen on masked code, but be safe).

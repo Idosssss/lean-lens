@@ -1,0 +1,233 @@
+"use client";
+
+import { SignInButton } from "./SignIn";
+import Link from "next/link";
+import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import type { AskAnswer, CheckResult } from "@/lib/ai/schemas";
+import { Doc } from "./Doc";
+import { MathText } from "./MathText";
+
+export interface DeclAddress {
+  owner: string;
+  repo: string;
+  sha: string;
+  path: string;
+  decl: string;
+}
+
+type Failure = { message: string; needsKey?: boolean; signedIn?: boolean };
+
+async function post<T>(url: string, body: object): Promise<{ result: T; by: string } | { failure: Failure }> {
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.result) return { result: j.result as T, by: j.meta?.provider ?? "AI" };
+    return { failure: { message: j.error ?? `Failed (${res.status}).`, needsKey: j.needsKey, signedIn: j.signedIn } };
+  } catch {
+    return { failure: { message: "Could not reach the server." } };
+  }
+}
+
+function FailureNote({ f }: { f: Failure }) {
+  return (
+    <p className="form-error" role="alert">
+      {f.message}{" "}
+      {f.needsKey &&
+        (f.signedIn ? (
+          <Link className="btn-text" href="/account">
+            Add a key
+          </Link>
+        ) : (
+          <SignInButton className="btn-text" next="/account">
+            Sign in
+          </SignInButton>
+        ))}
+    </p>
+  );
+}
+
+const SEVERITY: Record<string, string> = { serious: "pill-negative", caution: "pill-warning", note: "pill-neutral" };
+const VERDICT: Record<CheckResult["verdict"], { label: string; cls: string }> = {
+  matches: { label: "Says what you mean", cls: "pill-positive" },
+  differs: { label: "Differs from what you mean", cls: "pill-negative" },
+  unclear: { label: "Unclear", cls: "pill-warning" },
+};
+
+/** The reader writes the theorem they expect; the model lists every difference from the Lean statement. */
+export function MeaningCheck({ address }: { address: DeclAddress }) {
+  const [intended, setIntended] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<{ result: CheckResult; by: string } | { failure: Failure } | null>(null);
+
+  return (
+    <section className="card" aria-labelledby="check-h">
+      <div className="card-head">
+        <h2 id="check-h">Does it say what you mean?</h2>
+        <span className="note">Write the theorem as in a paper; LaTeX is fine</span>
+      </div>
+      <div className="card-body">
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setOut(await post<CheckResult>("/api/check", { ...address, intended }));
+            setBusy(false);
+          }}
+        >
+          <textarea
+            className="input textarea"
+            rows={3}
+            value={intended}
+            maxLength={4000}
+            onChange={(e) => setIntended(e.target.value)}
+            placeholder="e.g. For every natural number $n$ there is a prime $p \ge n$."
+            aria-label="The theorem you intend"
+          />
+          {intended.trim() && (
+            <div className="check-preview">
+              <span className="muted">Preview: </span>
+              <MathText text={intended} />
+            </div>
+          )}
+          <div className="key-actions" style={{ marginTop: 10 }}>
+            <button className="btn btn-primary btn-small" type="submit" disabled={busy || intended.trim().length < 3}>
+              {busy ? "Comparing…" : "Compare with the Lean"}
+            </button>
+          </div>
+        </form>
+        {out && "failure" in out && <FailureNote f={out.failure} />}
+        {out && "result" in out && (
+          <div className="check-out">
+            <div className="check-verdict">
+              <span className={`pill ${VERDICT[out.result.verdict].cls}`}>{VERDICT[out.result.verdict].label}</span>
+              <span className="muted" style={{ fontSize: 12 }}>
+                {out.result.confidence} confidence
+              </span>
+            </div>
+            <p style={{ margin: "8px 0" }}>
+              <MathText text={out.result.summary} />
+            </p>
+            {out.result.differences.map((d, i) => (
+              <div className="warning-row" key={i}>
+                <span className={`pill ${SEVERITY[d.severity] ?? "pill-neutral"}`}>{d.aspect}</span>
+                <div className="diff-grid">
+                  <div>
+                    <div className="field-label">You wrote</div>
+                    <MathText text={d.intended} />
+                  </div>
+                  <div>
+                    <div className="field-label">The Lean says</div>
+                    {d.lean ? <code className="chip">{d.lean}</code> : <span className="muted">–</span>}
+                  </div>
+                </div>
+                <div style={{ marginTop: 6 }}>
+                  <MathText text={d.explanation} />
+                </div>
+              </div>
+            ))}
+            {out.result.suggestion && (
+              <>
+                <div className="field-label" style={{ marginTop: 12 }}>
+                  A Lean statement closer to yours (not checked by Lean)
+                </div>
+                <pre className="code" style={{ padding: "10px 14px", whiteSpace: "pre-wrap" }}>
+                  {out.result.suggestion}
+                </pre>
+              </>
+            )}
+            <p className="ai-note">Written by {out.by}. A careful second reading, not a proof; Lean is the final word.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export interface AskHandle {
+  quote: (line: number, text: string) => void;
+}
+
+/** Questions about this declaration, with the conversation kept on the page. */
+export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function AskPanel({ address }, ref) {
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<{ q: string; a: string; by: string }[]>([]);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const section = useRef<HTMLElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    quote(line, text) {
+      setQ(`Line ${line}: \`${text.trim()}\`\nWhat does this line do?`);
+      section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => box.current?.focus(), 250);
+    },
+  }));
+
+  const ask = async () => {
+    const question = q.trim();
+    if (question.length < 2) return;
+    setBusy(true);
+    setFailure(null);
+    const out = await post<AskAnswer>("/api/ask", { ...address, question, history: history.map(({ q, a }) => ({ q, a })) });
+    setBusy(false);
+    if ("failure" in out) return setFailure(out.failure);
+    setHistory((h) => [...h, { q: question, a: out.result.answer, by: out.by }]);
+    setQ("");
+  };
+
+  return (
+    <section className="card" aria-labelledby="ask-h" ref={section}>
+      <div className="card-head">
+        <h2 id="ask-h">Ask about this</h2>
+        <span className="note hide-phone">Click a line number in the code to ask about that line</span>
+      </div>
+      <div className="card-body">
+        {history.length > 0 && (
+          <ol className="chat">
+            {history.map((h, i) => (
+              <li key={i}>
+                <div className="chat-q">{h.q}</div>
+                <div className="chat-a">
+                  <Doc text={h.a} />
+                  <div className="ai-note" style={{ marginTop: 6 }}>
+                    {h.by}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
+        >
+          <textarea
+            ref={box}
+            className="input textarea"
+            rows={2}
+            value={q}
+            maxLength={4000}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask();
+            }}
+            placeholder="e.g. Why is the hypothesis hn needed? What does omega prove here?"
+            aria-label="Your question"
+          />
+          <div className="key-actions" style={{ marginTop: 8 }}>
+            <button className="btn btn-primary btn-small" type="submit" disabled={busy || q.trim().length < 2}>
+              {busy ? "Thinking…" : "Ask"}
+            </button>
+            <span className="muted hide-phone" style={{ fontSize: 12 }}>
+              ⌘/Ctrl + Enter
+            </span>
+          </div>
+        </form>
+        {failure && <FailureNote f={failure} />}
+      </div>
+    </section>
+  );
+});

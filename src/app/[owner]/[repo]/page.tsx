@@ -2,9 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Shell } from "@/components/Shell";
 import { RepoSidebar } from "@/components/RepoSidebar";
-import { DeclView, ErrorPanel, FileView, RepoOverview } from "@/components/RepoViews";
+import { createClient } from "@supabase/supabase-js";
+import { DeclView, ErrorPanel, FileView, RepoOverview, type FileTab, type SharedNote } from "@/components/RepoViews";
+import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 import { githubErrorOf, isValidName } from "@/lib/github";
 import { loadFileContext, loadRepo, type RepoSnapshot } from "@/lib/repo";
+import type { Decl } from "@/lib/lean/parse";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
 
@@ -22,6 +25,9 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   const ref = one(sp.ref);
   const file = one(sp.file);
   const declName = one(sp.decl);
+  const view = one(sp.view);
+  const tab: FileTab = view === "list" || view === "map" ? view : "read";
+  const shareId = one(sp.share);
 
   if (!isValidName(owner) || !isValidName(repo)) {
     return <Failure title="Not a repository" message="That address is not a GitHub repository name." />;
@@ -76,19 +82,20 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     );
   }
 
+  const share = shareId ? await loadShare(shareId) : null;
   if (declName) {
-    const decl = ctx.parsed.decls.find((d) => d.fullName === declName);
-    if (decl) {
+    const found = findDecl(ctx.parsed.decls, declName);
+    if (found) {
       return (
         <Shell sidebar={sidebar}>
-          <DeclView snapshot={snapshot} ctx={ctx} decl={decl} />
+          <DeclView snapshot={snapshot} ctx={ctx} decl={found.decl} share={share} generated={found.generated ? declName : null} />
         </Shell>
       );
     }
   }
   return (
     <Shell sidebar={sidebar}>
-      <FileView snapshot={snapshot} ctx={ctx} />
+      <FileView snapshot={snapshot} ctx={ctx} tab={tab} share={share} />
     </Shell>
   );
 }
@@ -127,4 +134,36 @@ function Loading() {
       </div>
     </Shell>
   );
+}
+
+/** A shared note, readable by anyone with its id (through a database function that cannot list shares). */
+async function loadShare(id: string): Promise<SharedNote | null> {
+  if (!/^[\w-]{10,32}$/.test(id) || !authConfigured()) return null;
+  try {
+    const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+    const { data } = await sb.rpc("lean_lens_get_share", { share_id: id });
+    return Array.isArray(data) && data[0] ? (data[0] as SharedNote) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Find a declaration by name. Library search tools give full names, which may be written with a
+ * shorter name inside a namespace, or not written at all: Mathlib generates additive versions
+ * with `@[to_additive Name]`, so the declaration that carries that attribute is the one to read.
+ */
+function findDecl(decls: Decl[], name: string): { decl: Decl; generated: boolean } | null {
+  const exact = decls.find((d) => d.fullName === name);
+  if (exact) return { decl: exact, generated: false };
+  const suffix = decls.find((d) => name.endsWith(`.${d.fullName}`) || d.fullName.endsWith(`.${name}`));
+  if (suffix) return { decl: suffix, generated: false };
+  const last = name.split(".").pop() ?? name;
+  const gen = decls.find((d) =>
+    d.attributes.some((a) => {
+      const m = /\bto_additive\s+([\w.'!?]+)/.exec(a);
+      return !!m && (m[1] === name || m[1] === last || name.endsWith(`.${m[1]}`));
+    }),
+  );
+  return gen ? { decl: gen, generated: true } : null;
 }

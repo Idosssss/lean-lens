@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
+import { codeLinks } from "@/lib/links";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
@@ -8,6 +11,18 @@ import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { FileFinder } from "./FileFinder";
 import { ExternalIcon, StatusMark } from "./icons";
+import { DepMap, type MapNode } from "./DepMap";
+import { FileReader, type ReaderCard } from "./FileReader";
+import { MathText } from "./MathText";
+import { NotesCard, SaveButton, ShareButton, WatchButton } from "./PersonalTools";
+
+export interface SharedNote {
+  note: string;
+  author_name: string;
+  line_from: number | null;
+  line_to: number | null;
+  created_at: string;
+}
 
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
@@ -69,6 +84,9 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
           </p>
         </div>
         <div className="actions">
+          <Suspense fallback={null}>
+            <RepoPersonal owner={info.owner} repo={info.repo} />
+          </Suspense>
           <a className="btn btn-secondary" href={`${info.htmlUrl}/tree/${sha}`} target="_blank" rel="noreferrer">
             On GitHub <ExternalIcon />
           </a>
@@ -124,7 +142,9 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
 
 /* ---------------- One file: the declaration ledger ---------------- */
 
-export function FileView({ snapshot, ctx }: { snapshot: RepoSnapshot; ctx: FileContext }) {
+export type FileTab = "read" | "list" | "map";
+
+export function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot; ctx: FileContext; tab: FileTab; share?: SharedNote | null }) {
   const { info, sha } = snapshot;
   const { parsed, verified, file } = ctx;
   const vmap = new Map(verified?.decls.map((d) => [d.name, d]) ?? []);
@@ -157,6 +177,9 @@ export function FileView({ snapshot, ctx }: { snapshot: RepoSnapshot; ctx: FileC
           <p className="finding">{finding}</p>
         </div>
         <div className="actions">
+          <Suspense fallback={null}>
+            <FilePersonal snapshot={snapshot} path={file.path} />
+          </Suspense>
           {gaps[0] && (
             <Link className="btn btn-primary" href={fileHref(snapshot, file.path, gaps[0].d.fullName)}>
               Open the first gap
@@ -169,6 +192,7 @@ export function FileView({ snapshot, ctx }: { snapshot: RepoSnapshot; ctx: FileC
       </div>
 
       <div className="stack">
+        {share && <ShareBanner share={share} />}
         <StrayNotice stray={(parsed.stray ?? [])} />
         <section className="card kpis" aria-label="File facts">
           <div className="kpi">
@@ -199,6 +223,45 @@ export function FileView({ snapshot, ctx }: { snapshot: RepoSnapshot; ctx: FileC
           </div>
         </section>
 
+        <nav className="tabs" aria-label="File views">
+          {(
+            [
+              ["read", "Read side by side"],
+              ["list", "Declarations"],
+              ["map", "Map"],
+            ] as const
+          ).map(([k, label]) => (
+            <Link key={k} href={`${fileHref(snapshot, file.path)}${k === "read" ? "" : `&view=${k}`}`} className="tab" aria-current={tab === k ? "page" : undefined}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        {tab === "read" && (
+          <FileReader
+            owner={info.owner}
+            repo={info.repo}
+            sha={sha}
+            path={file.path}
+            text={ctx.text}
+            links={codeLinks(snapshot, ctx, ctx.text)}
+            marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
+            cards={rows.map(({ d, s }): ReaderCard => ({
+              fullName: d.fullName,
+              name: d.name,
+              kind: d.kind,
+              startLine: d.startLine,
+              endLine: d.endLine,
+              href: fileHref(snapshot, file.path, d.fullName),
+              status: { label: s.label, tone: s.tone, source: s.source },
+              fallback: d.doc ? firstSentence(d.doc, 220) : d.type ? d.type.replace(/\s+/g, " ").slice(0, 220) : "",
+            }))}
+          />
+        )}
+
+        {tab === "map" && <FileMap snapshot={snapshot} ctx={ctx} rows={rows} />}
+
+        {tab === "list" && (
         <div className="grid-main">
           <section className="card" aria-labelledby="decls-h">
             <div className="card-head">
@@ -294,6 +357,7 @@ export function FileView({ snapshot, ctx }: { snapshot: RepoSnapshot; ctx: FileC
             </section>
           </div>
         </div>
+        )}
       </div>
     </>
   );
@@ -313,7 +377,20 @@ function StrayNotice({ stray }: { stray: { line: number; text: string }[] }) {
 
 /* ---------------- One declaration ---------------- */
 
-export function DeclView({ snapshot, ctx, decl }: { snapshot: RepoSnapshot; ctx: FileContext; decl: Decl }) {
+export function DeclView({
+  snapshot,
+  ctx,
+  decl,
+  share,
+  generated,
+}: {
+  snapshot: RepoSnapshot;
+  ctx: FileContext;
+  decl: Decl;
+  share?: SharedNote | null;
+  /** The name that was asked for, when it is generated from this declaration (e.g. by @[to_additive]). */
+  generated?: string | null;
+}) {
   const { info, sha } = snapshot;
   const { file, verified, parsed } = ctx;
   const v = verified?.decls.find((x) => x.name === decl.fullName) ?? null;
@@ -436,13 +513,29 @@ export function DeclView({ snapshot, ctx, decl }: { snapshot: RepoSnapshot; ctx:
           </p>
         </div>
         <div className="actions">
+          <Suspense fallback={null}>
+            <DeclPersonal snapshot={snapshot} path={file.path} decl={decl} />
+          </Suspense>
           <a className="btn btn-secondary" href={githubBlobUrl(info.owner, info.repo, sha, file.path, decl.startLine)} target="_blank" rel="noreferrer">
             Line {decl.startLine} on GitHub <ExternalIcon />
           </a>
         </div>
       </div>
 
+        {generated && (
+          <p className="notice" role="note" style={{ marginBottom: 12 }}>
+            <code>{generated}</code> is not written in this file. Mathlib generates it from this declaration with{" "}
+            <code>@[to_additive]</code>, which turns the multiplicative statement into the additive one (products become sums, 1 becomes 0).
+          </p>
+        )}
+        {share && (
+          <div style={{ marginBottom: 12 }}>
+            <ShareBanner share={share} />
+          </div>
+        )}
         <DeclReader
+          links={codeLinks(snapshot, ctx, decl.source)}
+          marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}
           repo={info.repo}
           sha={sha}
@@ -476,6 +569,9 @@ export function DeclView({ snapshot, ctx, decl }: { snapshot: RepoSnapshot; ctx:
               </ul>
             </div>
           </section>
+          <Suspense fallback={null}>
+            <DeclNotes owner={info.owner} repo={info.repo} path={file.path} decl={decl.fullName} />
+          </Suspense>
           {decl.doc && (
             <section className="card" aria-labelledby="doc-h">
               <div className="card-head">
@@ -602,3 +698,97 @@ export function ErrorPanel({ title, message, children }: { title: string; messag
 }
 
 export { fmtDate };
+
+/* ---------------- Personal slots: read the session, so each streams in behind Suspense ---------------- */
+
+async function RepoPersonal({ owner, repo }: { owner: string; repo: string }) {
+  const [saved, watch] = await Promise.all([getSaved({ kind: "repo", owner, repo }), isWatching(owner, repo)]);
+  return (
+    <>
+      <WatchButton owner={owner} repo={repo} initial={watch.watching} signedIn={watch.signedIn} />
+      <SaveButton item={{ kind: "repo", owner, repo }} initial={saved.saved} signedIn={saved.signedIn} />
+    </>
+  );
+}
+
+async function FilePersonal({ snapshot, path }: { snapshot: RepoSnapshot; path: string }) {
+  const { owner, repo } = snapshot.info;
+  const saved = await getSaved({ kind: "file", owner, repo, path });
+  return (
+    <>
+      <ShareButton address={{ owner, repo, sha: snapshot.sha, path, decl: "" }} lines={{ from: 1, to: 1 }} signedIn={saved.signedIn} />
+      <SaveButton item={{ kind: "file", owner, repo, path }} initial={saved.saved} signedIn={saved.signedIn} />
+    </>
+  );
+}
+
+async function DeclPersonal({ snapshot, path, decl }: { snapshot: RepoSnapshot; path: string; decl: Decl }) {
+  const { owner, repo } = snapshot.info;
+  const saved = await getSaved({ kind: "decl", owner, repo, path, decl: decl.fullName });
+  return (
+    <>
+      <ShareButton
+        address={{ owner, repo, sha: snapshot.sha, path, decl: decl.fullName }}
+        lines={{ from: decl.startLine, to: decl.endLine }}
+        signedIn={saved.signedIn}
+      />
+      <SaveButton item={{ kind: "decl", owner, repo, path, decl: decl.fullName }} initial={saved.saved} signedIn={saved.signedIn} />
+    </>
+  );
+}
+
+async function DeclNotes({ owner, repo, path, decl }: { owner: string; repo: string; path: string; decl: string }) {
+  const item = { kind: "decl" as const, owner, repo, path, decl };
+  const saved = await getSaved(item);
+  return <NotesCard item={item} initialNote={saved.note} initialSaved={saved.saved} signedIn={saved.signedIn} />;
+}
+
+function ShareBanner({ share }: { share: SharedNote }) {
+  return (
+    <section className="share-banner" aria-label="Shared note">
+      <div className="share-who">
+        <strong>{share.author_name || "Someone"}</strong> shared this
+        {share.line_from ? ` · lines ${share.line_from}${share.line_to && share.line_to !== share.line_from ? `–${share.line_to}` : ""} marked` : ""}
+      </div>
+      {share.note && (
+        <div className="share-note">
+          <MathText text={share.note} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The file's declarations as a graph of who uses whom, built from the same name-following as the trust checks. */
+function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
+  const shown = rows.filter((r) => r.d.kind !== "example").slice(0, 150);
+  const inFile = new Set(shown.map((r) => r.d.fullName));
+  const edges: [string, string][] = [];
+  for (const { d } of shown) {
+    for (const u of analyzeDecl(ctx, d).uses) if (u.path === ctx.file.path && inFile.has(u.fullName) && u.fullName !== d.fullName) edges.push([u.fullName, d.fullName]);
+  }
+  const nodes: MapNode[] = shown.map(({ d, s }) => ({
+    id: d.fullName,
+    name: d.name,
+    kind: d.kind,
+    href: fileHref(snapshot, ctx.file.path, d.fullName),
+    tone: s.tone,
+    label: s.label,
+  }));
+  return (
+    <section className="card" aria-labelledby="map-h">
+      <div className="card-head">
+        <h2 id="map-h">What uses what</h2>
+        <span className="note">
+          {edges.length} uses among {nodes.length} declarations · point at one to see its neighbours
+        </span>
+      </div>
+      <div className="card-body">
+        <DepMap nodes={nodes} edges={edges} />
+        <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>
+          An arrow from A to B means B&apos;s statement or proof mentions A. Found by following names in the text, so a use through notation can be missed.
+        </p>
+      </div>
+    </section>
+  );
+}

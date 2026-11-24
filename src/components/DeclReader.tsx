@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Explanation } from "@/lib/explain";
+import { SignInButton } from "./SignIn";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Explanation } from "@/lib/ai/schemas";
 import { locate } from "@/lib/lean/highlight";
 import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
+import { AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
+import type { CodeLink } from "@/lib/links";
 
 export interface ReaderDecl {
   fullName: string;
@@ -17,8 +21,8 @@ export interface ReaderDecl {
 }
 
 type Result =
-  | { phase: "ready"; explanation: Explanation }
-  | { phase: "off"; message: string }
+  | { phase: "ready"; explanation: Explanation; by: string }
+  | { phase: "off"; message: string; signedIn: boolean }
   | { phase: "error"; message: string };
 type State = { phase: "loading" } | Result;
 
@@ -51,6 +55,8 @@ export function DeclReader({
   decl,
   rail,
   below,
+  links,
+  marked,
 }: {
   owner: string;
   repo: string;
@@ -61,7 +67,14 @@ export function DeclReader({
   rail?: ReactNode;
   /** Server-rendered cards that follow the proof (dependencies). */
   below?: ReactNode;
+  /** Names in the code that link to their definitions. */
+  links?: Record<string, CodeLink>;
+  /** Lines marked by a shared link. */
+  marked?: { from: number; to: number } | null;
 }) {
+  const askRef = useRef<AskHandle>(null);
+  const quote = (line: number, text: string) => askRef.current?.quote(line, text);
+  const address = { owner, repo, sha, path, decl: decl.fullName };
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -76,8 +89,8 @@ export function DeclReader({
     fetch(`/api/explain?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
-        if (res.ok && j.explanation) done({ phase: "ready", explanation: j.explanation });
-        else if (res.status === 503) done({ phase: "off", message: j.error ?? "AI explanations are switched off on this server." });
+        if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: j.meta?.provider ?? "AI" });
+        else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI explanations need a key.", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
       })
       .catch((e) => {
@@ -132,7 +145,7 @@ export function DeclReader({
           <section aria-label="In mathematics">
             <h3>In mathematics</h3>
             {state.phase === "loading" && <Skeleton />}
-            {state.phase === "off" && <Off message={state.message} />}
+            {state.phase === "off" && <Off message={state.message} signedIn={state.signedIn} />}
             {state.phase === "error" && <Failed message={state.message} retry={() => setAttempt((a) => a + 1)} />}
             {ex && (
               <>
@@ -164,7 +177,7 @@ export function DeclReader({
                   </ul>
                 )}
                 <p className="ai-note">
-                  Written by Claude from the source, {ex.confidence} confidence. It explains; it does not check. The Lean on the right is
+                  Written by {state.phase === "ready" ? state.by : "AI"} from the source, {ex.confidence} confidence. It explains; it does not check. The Lean on the right is
                   what counts.
                 </p>
               </>
@@ -172,7 +185,7 @@ export function DeclReader({
           </section>
           <section aria-label="In Lean">
             <h3>In Lean</h3>
-            <LeanCode source={signature} firstLine={decl.startLine} ranges={sigRanges} active={activeList} onHover={setActive} label="Lean statement" />
+            <LeanCode source={signature} firstLine={decl.startLine} ranges={sigRanges} active={activeList} onHover={setActive} label="Lean statement" links={links} marked={marked} onLineClick={quote} />
           </section>
         </div>
       </section>
@@ -191,7 +204,7 @@ export function DeclReader({
             <section aria-label="The argument">
               <h3>{["theorem", "lemma", "example"].includes(decl.kind) ? "The argument" : "In words"}</h3>
               {state.phase === "loading" && <Skeleton short />}
-              {state.phase === "off" && <p className="muted" style={{ margin: 0 }}>A proof sketch appears here when AI explanations are on.</p>}
+              {state.phase === "off" && <p className="muted" style={{ margin: 0 }}>A proof sketch appears here once AI explanations are on.</p>}
               {state.phase === "error" && <p className="muted" style={{ margin: 0 }}>No sketch: the explanation failed above.</p>}
               {ex &&
                 (ex.proofSketch.length ? (
@@ -222,6 +235,9 @@ export function DeclReader({
                 active={activeList}
                 onHover={setActive}
                 label="Lean proof"
+                links={links}
+                marked={marked}
+                onLineClick={quote}
               />
             </section>
           </div>
@@ -269,6 +285,8 @@ export function DeclReader({
           </div>
         </section>
       )}
+        {["theorem", "lemma", "example"].includes(decl.kind) && <MeaningCheck address={address} />}
+        <AskPanel ref={askRef} address={address} />
         {below}
       </div>
       <div className="stack">{rail}</div>
@@ -290,10 +308,20 @@ function Skeleton({ short }: { short?: boolean }) {
   );
 }
 
-function Off({ message }: { message: string }) {
+function Off({ message, signedIn }: { message: string; signedIn: boolean }) {
   return (
     <div className="empty">
-      {message} The statement, the trust checks and the dependencies on this page do not need AI and are complete.
+      <p style={{ margin: "0 0 10px" }}>{message}</p>
+      {signedIn ? (
+        <Link className="btn btn-primary btn-small" href="/account">
+          Add a key
+        </Link>
+      ) : (
+        <SignInButton className="btn btn-primary btn-small" next="/account">
+          Sign in to add a key
+        </SignInButton>
+      )}
+      <p style={{ margin: "10px 0 0", fontSize: 13 }}>The statement, the trust checks and the dependencies on this page do not need AI and are complete.</p>
     </div>
   );
 }

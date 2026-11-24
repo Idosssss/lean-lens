@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { Shell } from "@/components/Shell";
+
+export const metadata: Metadata = { title: "What is stored" };
+
+export default function Privacy() {
+  return (
+    <Shell>
+      <div className="page-head plain-page">
+        <h1 className="title">What is stored</h1>
+        <p className="finding">Lean Lens keeps as little as it can. Reading public repositories needs no account.</p>
+        <div className="card" style={{ marginTop: 24 }}>
+          <div className="card-body prose" style={{ paddingTop: 18 }}>
+            <h2 style={{ marginTop: 0 }}>Without an account</h2>
+            <p>Nothing about you is stored. Repositories you opened are remembered only in your own browser.</p>
+            <h2>When you sign in with Google</h2>
+            <p>Your name, email address and picture from Google, so the site can show who is signed in.</p>
+            <h2>Your AI keys</h2>
+            <p>
+              Encrypted with AES-256-GCM before they reach the database, with a secret that only the server holds; each key is also bound to
+              your account, so a copied row cannot be read for anyone else. Keys are used only to answer your own requests, and are never sent
+              back to your browser. Remove a key at any time from your account.
+            </p>
+            <h2>What you save</h2>
+            <p>
+              Saved repositories, files and theorems, your notes, watched projects, AI answers made with your key (so you are not billed twice
+              for the same answer), and share links. Only you can read them, except share links, which anyone with the link can open.
+            </p>
+            <h2>What is sent elsewhere</h2>
+            <p>
+              Lean source from public GitHub repositories is sent to the AI company whose key answers the request (Anthropic, OpenAI or Google).
+              Lemma searches go to LeanSearch and Loogle. Nothing personal is included in either.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Shell>
+  );
+}

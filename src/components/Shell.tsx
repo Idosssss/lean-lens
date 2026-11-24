@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { AccountButton } from "./AccountButton";
 import { CloseIcon, Mark, MenuIcon } from "./icons";
 
 export function Brand() {
@@ -36,13 +37,14 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
           )}
           <Brand />
           <nav className="top-links" aria-label="Site">
-            <Link href="/#examples" className="hide-phone">
-              Examples
+            <Link href="/search">Find a lemma</Link>
+            <Link href="/about" className="hide-phone">
+              How trust works
             </Link>
-            <Link href="/about">How trust works</Link>
             <Link href="/" className="btn btn-primary btn-small hide-phone">
               Open a repository
             </Link>
+            <AccountButton />
           </nav>
         </div>
       </header>
@@ -62,7 +64,19 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
           </main>
         </div>
       ) : (
-        <main className="page">{children}</main>
+        <>
+          <main className="page">{children}</main>
+          <footer className="site-foot">
+            <span>Lean Lens reads public Lean repositories; it never runs them.</span>
+            <nav aria-label="Footer">
+              <Link href="/about">How trust works</Link>
+              <Link href="/privacy">What is stored</Link>
+              <a href="https://github.com/Idosssss/lean-lens" target="_blank" rel="noreferrer">
+                Source
+              </a>
+            </nav>
+          </footer>
+        </>
       )}
     </>
   );
