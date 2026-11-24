@@ -1,7 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type ThinkingConfig } from "@google/genai";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
@@ -52,11 +52,22 @@ function mapError(e: unknown, cred: Credential): never {
   const status = typeof (e as { status?: unknown })?.status === "number" ? (e as { status: number }).status : 0;
   if (status === 401 || status === 403) throw new AiError(`${whose} was rejected. Check it in your account.`, 401);
   if (status === 404) throw new AiError(`${name} does not offer the model "${cred.model}" to this key. Pick another model in your account.`, 400);
-  if (status === 429) throw new AiError(`${name} says the key is over its rate limit or quota. Try again in a minute.`, 429);
+  if (status === 429)
+    throw new AiError(
+      `${whose} has reached its limit for now. Free keys allow only a few requests per minute and per day; wait a minute (or until tomorrow for the daily limit), or use a key with billing.`,
+      429,
+    );
   if (status === 400) throw new AiError(`${name} refused the request (400). Try another model.`, 502);
   if (TRANSIENT.has(status)) throw new AiError(`${name}'s model ${cred.model} is overloaded right now (${status}). Try again in a minute.`, 503);
   if (status) throw new AiError(`${name} answered ${status}.`, 502);
   throw e;
+}
+
+/** Little thinking for Gemini: a zero budget on 2.x Flash (Pro's minimum on 2.x Pro), a low level on newer models. */
+function geminiThinking(model: string): ThinkingConfig | undefined {
+  if (/^gemini-2\./.test(model)) return { thinkingBudget: /pro/.test(model) ? 128 : 0 };
+  if (/^gemini-/.test(model)) return { thinkingLevel: ThinkingLevel.LOW };
+  return undefined;
 }
 
 /** JSON Schema for providers that take one directly (Gemini). */
@@ -71,7 +82,8 @@ function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
  * not retried: a wrong key or a missing quota will not fix itself.
  */
 export async function generate<T>(cred: Credential, prompt: Prompt, schema: z.ZodType<T>, name: string): Promise<T> {
-  const waits = [1000, 3000];
+  // One retry only: every retry is another request against the reader's quota.
+  const waits = [2000];
   for (let attempt = 0; ; attempt++) {
     try {
       return await generateOnce(cred, prompt, schema, name);
@@ -83,7 +95,7 @@ export async function generate<T>(cred: Credential, prompt: Prompt, schema: z.Zo
 }
 
 async function generateOnce<T>(cred: Credential, prompt: Prompt, schema: z.ZodType<T>, name: string): Promise<T> {
-  const maxTokens = prompt.maxTokens ?? 16000;
+  const maxTokens = prompt.maxTokens ?? 8000;
   try {
     if (cred.provider === "anthropic") {
       const client = new Anthropic({ apiKey: cred.apiKey });
@@ -119,16 +131,28 @@ async function generateOnce<T>(cred: Credential, prompt: Prompt, schema: z.ZodTy
     }
 
     const ai = new GoogleGenAI({ apiKey: cred.apiKey });
-    const response = await ai.models.generateContent({
-      model: cred.model,
-      contents: prompt.user,
-      config: {
-        systemInstruction: prompt.system,
-        maxOutputTokens: maxTokens,
-        responseMimeType: "application/json",
-        responseJsonSchema: jsonSchemaOf(schema),
-      },
-    });
+    const ask = (thinkingConfig?: ThinkingConfig) =>
+      ai.models.generateContent({
+        model: cred.model,
+        contents: prompt.user,
+        config: {
+          systemInstruction: prompt.system,
+          maxOutputTokens: maxTokens,
+          responseMimeType: "application/json",
+          responseJsonSchema: jsonSchemaOf(schema),
+          ...(thinkingConfig ? { thinkingConfig } : {}),
+        },
+      });
+    // Hidden "thinking" tokens count against the reader's quota; explaining code needs little of it.
+    const thinking = geminiThinking(cred.model);
+    let response;
+    try {
+      response = await ask(thinking);
+    } catch (e) {
+      // A model that does not take this thinking setting refuses with 400: ask again without it.
+      if (!thinking || (e as { status?: number })?.status !== 400) throw e;
+      response = await ask();
+    }
     const text = response.text;
     if (!text) throw new AiError("Gemini returned no answer; try again.", 502);
     const parsed = schema.safeParse(JSON.parse(text));

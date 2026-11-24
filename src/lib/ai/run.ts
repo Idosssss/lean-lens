@@ -40,7 +40,8 @@ async function generateWithFallback<T>(
     const known = aiErrorOf(e);
     if (!known || !MODEL_PROBLEM.has(known.status)) throw e;
     const models = await listModels(cred.provider, cred.apiKey).catch(() => []);
-    const working = await firstWorkingModel(cred.provider, cred.apiKey, models, { exclude: cred.model });
+    // At most two test requests: each one counts against the reader's quota.
+    const working = await firstWorkingModel(cred.provider, cred.apiKey, models, { exclude: cred.model, limit: 2 });
     if (!working) throw e;
     // Overload is temporary, so keep the reader's choice and only answer this request with the other model.
     if (known.status === 503) {
@@ -67,7 +68,10 @@ export async function runAi<T>(opts: {
   /** When set, answers are saved to the reader's account and reused. */
   cache?: { kind: string; key: string };
 }): Promise<Response> {
-  const p = new URL(opts.request.url).searchParams.get("provider");
+  const sp = new URL(opts.request.url).searchParams;
+  const p = sp.get("provider");
+  // ?cached=1: answer only from saved or shared explanations, never spend a request.
+  const cachedOnly = sp.get("cached") === "1";
   const { user, credential, reason } = await resolveCredential(isProvider(p) ? p : null);
 
   // The shared library answers anyone, key or not, for explanations of public code.
@@ -105,6 +109,7 @@ export async function runAi<T>(opts: {
       const shared = await fromLibrary();
       if (shared) return shared;
     }
+    if (cachedOnly) return Response.json({ none: true, meta: { provider: label, model: credential.model } });
 
     const out = await generateWithFallback(user, credential, await opts.prompt(), opts.schema, opts.name);
     if (opts.cache) {

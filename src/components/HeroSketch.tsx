@@ -20,7 +20,7 @@ const PAGES: Page[] = [
   {
     hand: (
       <>
-        ∀ n ∈ ℕ, ∃ p ≥ n, <span className="hand-ul">p prime</span>
+        ∀ n ∈ ℕ, ∃ p ≥ n, <span className="red-pen">p prime</span>
       </>
     ),
     says: "For every natural number n there is a prime p at least n.",
@@ -30,7 +30,7 @@ const PAGES: Page[] = [
   {
     hand: (
       <>
-        √2 ∉ <span className="hand-ul">ℚ</span>
+        √2 ∉ <span className="red-pen">ℚ</span>
       </>
     ),
     says: "The square root of 2 is irrational.",

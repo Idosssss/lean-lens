@@ -26,6 +26,7 @@ export interface ReaderCard {
 
 type AiState =
   | { phase: "loading" }
+  | { phase: "idle"; provider: string }
   | { phase: "ready"; data: FileExplanation; by: string }
   | { phase: "off"; message: string; signedIn: boolean }
   | { phase: "error"; message: string };
@@ -124,10 +125,13 @@ export function FileReader({
   useEffect(() => {
     const ctrl = new AbortController();
     const done = (value: AiState) => setAi({ key, value });
-    fetch(`/api/explain-file?${new URLSearchParams({ owner, repo, sha, path })}`, { signal: ctrl.signal })
+    // First look only for an explanation already saved or shared (free); write a new one only when asked.
+    const qs = new URLSearchParams({ owner, repo, sha, path, ...(attempt === 0 ? { cached: "1" } : {}) });
+    fetch(`/api/explain-file?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
+        else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
         else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI is off.", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
       })
@@ -135,7 +139,7 @@ export function FileReader({
         if (e.name !== "AbortError") done({ phase: "error", message: "Could not reach the server." });
       });
     return () => ctrl.abort();
-  }, [owner, repo, sha, path, key]);
+  }, [owner, repo, sha, path, key, attempt]);
 
   const byName = useMemo(() => {
     const m = new Map<string, FileExplanation["decls"][number]>();
@@ -183,7 +187,19 @@ export function FileReader({
           </span>
         </p>
       )}
-      {state.phase === "loading" && (
+      {state.phase === "idle" && (
+        <div className="fr-idle">
+          <div>
+            <strong>Read the mathematics of all {cards.length} declarations</strong>
+            <span className="muted"> · one request on your {state.provider} key</span>
+          </div>
+          <button type="button" className="btn btn-primary btn-small" onClick={() => setAttempt((a) => a + 1)}>
+            Explain this file
+          </button>
+        </div>
+      )}
+      {state.phase === "loading" && attempt === 0 && <p className="muted fr-summary">Looking for a saved explanation…</p>}
+      {state.phase === "loading" && attempt > 0 && (
         <AiWait
           compact
           title={`Explaining ${cards.length} declaration${cards.length === 1 ? "" : "s"} in mathematical language`}

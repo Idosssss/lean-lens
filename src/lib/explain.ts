@@ -88,8 +88,9 @@ export async function declPrompt(owner: string, repo: string, sha: string, path:
   };
 }
 
-const FILE_MAX_DECLS = 80;
-const FILE_MAX_CHARS = 60_000;
+// Kept small on purpose: a whole-file explanation is the largest request a reader's key makes.
+const FILE_MAX_DECLS = 60;
+const FILE_MAX_CHARS = 32_000;
 
 export async function filePrompt(owner: string, repo: string, sha: string, path: string): Promise<Prompt> {
   "use cache: remote";
@@ -100,7 +101,7 @@ export async function filePrompt(owner: string, repo: string, sha: string, path:
   const names = ctx.parsed.decls.slice(0, FILE_MAX_DECLS).map((d) => `- ${d.fullName} (${d.kind}, line ${d.startLine})`);
   return {
     system: FILE_SYSTEM,
-    maxTokens: 24000,
+    maxTokens: 10000,
     user: [
       `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.`,
       `Declarations to explain, in order:\n${names.join("\n")}`,

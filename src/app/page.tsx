@@ -23,8 +23,8 @@ const SOURCES = [
   {
     tile: "tile-gray",
     icon: <ChatIcon size={18} />,
-    title: "Claude",
-    text: "Writes the statement in mathematical language and a short proof sketch. It explains; it never changes a label.",
+    title: "AI, with your key",
+    text: "Claude, ChatGPT or Gemini writes the statement in mathematical language and a short proof sketch. It explains; it never changes a label.",
   },
 ];
 
@@ -36,11 +36,15 @@ export default function Home() {
         <div className="hero-text">
           <h1 className="hero-title">
             Read a{" "}
-            <span className="circled">
+            <span className="glow-word">
               Lean
-              <svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M44 20 C 86 4, 170 8, 190 36 C 204 62, 152 86, 96 84 C 38 82, 2 64, 10 40 C 18 18, 62 6, 120 10" pathLength={1} />
-              </svg>
+              <span className="sparkles" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
             </span>{" "}
             repository <span className="marker">like a paper</span>
           </h1>
@@ -60,45 +64,57 @@ export default function Home() {
 
       <section className="section reveal" id="examples" aria-labelledby="examples-h">
         <div className="section-head">
-          <h2 className="section-title" id="examples-h">
-            Start with an example
-          </h2>
+          <div>
+            <span className="eyebrow">Examples</span>
+            <h2 className="section-title" id="examples-h">
+              Start with an <span className="stamp">example</span>
+            </h2>
+          </div>
         </div>
-        <Spotlight className="card">
-          <ul className="examples">
-            {EXAMPLES.map((e, i) => (
-              <li key={e.file}>
-                <Link href={exampleHref(e)} className="example">
-                  <span className="example-num" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <div className="example-title">{e.title}</div>
-                    <div className="example-what">{e.what}</div>
-                  </div>
-                  <div className="example-repo">
-                    <span className="hide-phone">
-                      {e.owner}/{e.repo}
+        <ul className="example-grid">
+          {EXAMPLES.map((e, i) => (
+            <li key={e.file} className={i === 0 ? "wide" : undefined}>
+              <Spotlight className="card example-card lift">
+                <Link href={exampleHref(e)} className="example-link">
+                  <div className="example-top">
+                    <span className="example-num" aria-hidden="true">
+                      {i + 1}
                     </span>
-                    <ChevronIcon />
+                    <code className="example-repo">
+                      {e.owner}/{e.repo}
+                    </code>
                   </div>
+                  <div className="example-title">{e.title}</div>
+                  <div className="example-what">{e.what}</div>
+                  <div className="example-preview" aria-hidden="true">
+                    <span>{e.preview}</span>
+                  </div>
+                  <span className="example-go">
+                    Read it <ChevronIcon />
+                  </span>
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </Spotlight>
+              </Spotlight>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="section reveal" aria-labelledby="sources-h">
         <div className="section-head">
-          <h2 className="section-title" id="sources-h">
-            Every fact says where it came from
-          </h2>
+          <div>
+            <span className="eyebrow">Trust</span>
+            <h2 className="section-title" id="sources-h">
+              Every fact says <span className="squiggle">where it came from</span>
+            </h2>
+          </div>
         </div>
         <p className="section-sub">Three sources, in order of trust. A page never mixes them up.</p>
-        <div className="sources">
-          {SOURCES.map((s) => (
-            <Spotlight className="card source lift" key={s.title}>
+        <div className="sources steps-flow">
+          {SOURCES.map((s, i) => (
+            <Spotlight className={`card source lift source-${i + 1}`} key={s.title}>
+              <span className="source-step" aria-hidden="true">
+                {i + 1}
+              </span>
               <span className={`tile ${s.tile}`} aria-hidden="true">
                 {s.icon}
               </span>
@@ -107,18 +123,46 @@ export default function Home() {
             </Spotlight>
           ))}
         </div>
+        <div className="trust-scale" aria-hidden="true">
+          <span>Checked</span>
+          <i />
+          <span>Explained</span>
+        </div>
       </section>
 
       <section className="section reveal" aria-labelledby="legend-h">
         <div className="section-head">
-          <h2 className="section-title" id="legend-h">
-            What the labels mean
-          </h2>
+          <div>
+            <span className="eyebrow">Labels</span>
+            <h2 className="section-title" id="legend-h">
+              What the{" "}
+              <span className="sketch-box">
+                labels
+                <svg viewBox="0 0 120 50" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M6 9 C 30 4, 80 5, 113 8 C 116 20, 115 34, 112 43 C 80 46, 36 47, 7 44 C 4 32, 5 20, 8 6" pathLength={1} />
+                </svg>
+              </span>{" "}
+              mean
+            </h2>
+          </div>
           <Link href="/about">How each check is made</Link>
         </div>
-        <div className="card legend-wide">
-          <div className="card-body" style={{ paddingTop: 6, paddingBottom: 10 }}>
-            <LegendList />
+        <div className="labels-layout">
+          <div className="labels-intro">
+            <p>
+              The same five words appear on every page. Green means Lean itself checked it; everything else tells you exactly what is
+              missing, or that nobody has checked yet.
+            </p>
+            <div className="pill-fan" aria-hidden="true">
+              <span className="pill pill-positive">Proved</span>
+              <span className="pill pill-warning">Uses an axiom</span>
+              <span className="pill pill-negative">Uses sorry</span>
+            </div>
+          </div>
+          <div className="card legend-wide">
+            <div className="card-body" style={{ paddingTop: 6, paddingBottom: 10 }}>
+              <LegendList />
+            </div>
           </div>
         </div>
       </section>
