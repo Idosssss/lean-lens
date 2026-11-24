@@ -19,6 +19,14 @@ export interface VerifiedDecl {
   type: string;
   axioms: string[];
   sorry: boolean;
+  /** Version 2: `sorry` is written in this declaration itself. */
+  sorryHere?: boolean;
+  /** Version 2: declarations of the project this one refers to (the exact dependency graph). */
+  uses?: string[];
+  /** Version 2: instance arguments, as Lean prints them. */
+  instances?: string[];
+  /** Version 2: universe parameters. */
+  universes?: string[];
 }
 
 export interface VerifiedFile {
@@ -30,7 +38,7 @@ export interface VerifiedFile {
 
 export interface VerifiedReport {
   tool: "lean-lens-export";
-  version: 1;
+  version: 1 | 2;
   leanVersion: string;
   commit: string;
   dirty: boolean;
@@ -83,4 +91,48 @@ export function verifiedFileFor(report: VerifiedReport | null | undefined, path:
 
 export function nonStandardAxioms(axioms: string[]): string[] {
   return axioms.filter((a) => !STANDARD_AXIOMS.includes(a));
+}
+
+export interface SorryStep {
+  name: string;
+  path: string;
+  line: number;
+  /** True for the last step: the declaration where `sorry` is written. */
+  here: boolean;
+}
+
+/**
+ * The exact path from a declaration to a `sorry` under it, from a version-2 report: the shortest
+ * chain through `uses` that ends at a declaration with `sorry` written in it. Null when the report
+ * has no graph, or the declaration does not depend on `sorry`.
+ */
+export function sorryPath(report: VerifiedReport | null | undefined, start: string, opts: { skipSelf?: boolean } = {}): SorryStep[] | null {
+  if (!report || report.version < 2) return null;
+  const byName = new Map<string, { d: VerifiedDecl; path: string }>();
+  for (const f of report.files) for (const d of f.decls) byName.set(d.name, { d, path: f.path });
+  const first = byName.get(start);
+  if (!first || !first.d.sorry) return null;
+  const prev = new Map<string, string | null>([[start, null]]);
+  const queue = [start];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    const node = byName.get(cur);
+    if (!node) continue;
+    if (node.d.sorryHere && !(opts.skipSelf && cur === start)) {
+      const chain: string[] = [];
+      for (let n: string | null = cur; n; n = prev.get(n) ?? null) chain.unshift(n);
+      return chain.map((n) => {
+        const x = byName.get(n)!;
+        return { name: n, path: x.path, line: x.d.line, here: n === cur };
+      });
+    }
+    for (const u of node.d.uses ?? []) {
+      if (prev.has(u)) continue;
+      const next = byName.get(u);
+      if (!next || !next.d.sorry) continue; // only follow what really depends on sorry
+      prev.set(u, cur);
+      queue.push(u);
+    }
+  }
+  return null;
 }

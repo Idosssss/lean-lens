@@ -2,14 +2,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
-import { codeLinks } from "@/lib/links";
+import { codeLinksWithInformal } from "@/lib/links-informal";
 import { hasInformal, informalFor } from "@/lib/informal";
-import { ruleStatement } from "@/lib/lean/latex";
+import { definitionText, describeInstance, ruleStatement } from "@/lib/lean/latex";
 import { proofOutline } from "@/lib/lean/outline";
+import { PaperView, type PaperEntry } from "./PaperView";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
-import { nonStandardAxioms, verifiedFileFor } from "@/lib/verified";
+import { nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { FileFinder } from "./FileFinder";
@@ -145,7 +146,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
 
 /* ---------------- One file: the declaration ledger ---------------- */
 
-export type FileTab = "read" | "list" | "map";
+export type FileTab = "read" | "list" | "map" | "paper";
 
 export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot; ctx: FileContext; tab: FileTab; share?: SharedNote | null }) {
   const { info, sha } = snapshot;
@@ -232,6 +233,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
               ["read", "Read side by side"],
               ["list", "Declarations"],
               ["map", "Map"],
+              ["paper", "Paper"],
             ] as const
           ).map(([k, label]) => (
             <Link key={k} href={`${fileHref(snapshot, file.path)}${k === "read" ? "" : `&view=${k}`}`} className="tab" aria-current={tab === k ? "page" : undefined}>
@@ -248,7 +250,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
             sha={sha}
             path={file.path}
             text={ctx.text}
-            links={codeLinks(snapshot, ctx, ctx.text)}
+            links={await codeLinksWithInformal(snapshot, ctx, ctx.text)}
             marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
             cards={rows.map(({ d, s }): ReaderCard => ({
               fullName: d.fullName,
@@ -265,6 +267,8 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
         )}
 
         {tab === "map" && <FileMap snapshot={snapshot} ctx={ctx} rows={rows} />}
+
+        {tab === "paper" && <FilePaper snapshot={snapshot} ctx={ctx} rows={rows} />}
 
         {tab === "list" && (
         <div className="grid-main">
@@ -401,6 +405,8 @@ export async function DeclView({
   const v = verified?.decls.find((x) => x.name === decl.fullName) ?? null;
   const status = statusOf(decl, v, (parsed.stray ?? []).length > 0);
   const analysis = analyzeDecl(ctx, decl);
+  const sourceDecls = new Map<string, Decl>();
+  for (const f of [ctx.parsed, ...ctx.imported.map((x) => x.parsed)]) for (const d of f.decls) sourceDecls.set(d.fullName, d);
   const vars = variablesInScope(parsed, decl);
   const idx = parsed.decls.indexOf(decl);
   const prev = parsed.decls[idx - 1];
@@ -456,8 +462,33 @@ export async function DeclView({
       : { tone: "neutral", title: "No sorry or admit written here", detail: "Checked in the code, with comments and strings ignored." },
   );
 
-  // 3. What is written below it, in this repository.
-  if (analysis.sorryBelow.length)
+  // 3. Where the sorry comes from: exact, from Lean's dependency graph, when the report covers this file.
+  const exactPath = v ? sorryPath(snapshot.report?.report, decl.fullName, { skipSelf: true }) : null;
+  if (exactPath && exactPath.length > 1)
+    checks.push({
+      tone: "negative",
+      title: "Depends on sorry through",
+      detail: (
+        <>
+          <ol className="sorry-path">
+            {exactPath.map((s, i) => (
+              <li key={s.name} className={s.here ? "here" : undefined}>
+                {i === 0 ? (
+                  <code>{s.name.replace(/^.*\./, "")}</code>
+                ) : (
+                  <Link href={fileHref(snapshot, s.path, s.name)}>
+                    <code>{s.name.replace(/^.*\./, "")}</code>
+                  </Link>
+                )}
+                {s.here && <span className="sorry-tag">sorry written · line {s.line}</span>}
+              </li>
+            ))}
+          </ol>
+          Exact: from the dependency graph in Lean&apos;s report.
+        </>
+      ),
+    });
+  else if (analysis.sorryBelow.length)
     checks.push({
       tone: "negative",
       title: `Relies on ${analysis.sorryBelow.length} declaration${analysis.sorryBelow.length > 1 ? "s" : ""} with sorry`,
@@ -471,7 +502,8 @@ export async function DeclView({
               </Link>
             </span>
           ))}
-          . Found by following names through this file and its imports in the repository.
+          {analysis.sorryBelow[0]?.via ? ` (through ${analysis.sorryBelow[0].via.replace(/^.*\./, "")})` : ""}. Found by following names
+          through the text of this file and its imports; a Lean report makes this exact.
         </>
       ),
     });
@@ -503,6 +535,13 @@ export async function DeclView({
     });
 
   const hasProof = decl.proofStyle === "tactic" || decl.proofStyle === "term";
+  const instanceTexts = v?.instances ?? [...decl.binders.matchAll(/\[([^\[\]]+)\]/g)].map((m) => `[${m[1]}]`);
+  const universes = v?.universes ?? (/\bType\*|\bSort\*|\bType\s+[uvw]\b/.test(decl.binders) ? ["u"] : []);
+  const hidden = [
+    ...instanceTexts.map((t) => ({ code: t, note: describeInstance(t).note, kind: "Instance" })),
+    ...vars.map((t) => ({ code: t.replace(/\s+/g, " "), note: "Added by a `variable` line above the declaration: these arguments are part of the statement although it does not show them.", kind: "Variable" })),
+    ...(universes.length ? [{ code: universes.map((u) => `universe ${u}`).join(", "), note: "Works for types of any size. Safe to ignore when reading the mathematics.", kind: "Universe" }] : []),
+  ];
   // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
   const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
@@ -548,7 +587,7 @@ export async function DeclView({
           outline={outline}
           informal={informal}
           doc={decl.doc}
-          links={codeLinks(snapshot, ctx, decl.source)}
+          links={await codeLinksWithInformal(snapshot, ctx, decl.source)}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}
           repo={info.repo}
@@ -581,6 +620,33 @@ export async function DeclView({
                   </li>
                 ))}
               </ul>
+            </div>
+          </section>
+          <section className="card" aria-labelledby="hidden-h">
+            <div className="card-head">
+              <h2 id="hidden-h">Hidden assumptions</h2>
+              <span className="note">{v?.instances ? "from Lean" : "from the text"}</span>
+            </div>
+            <div className="card-body" style={{ paddingTop: 4 }}>
+              {hidden.length === 0 ? (
+                <p className="muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
+                  None: every assumption is written in the statement.
+                </p>
+              ) : (
+                <ul className="hidden-list">
+                  {hidden.map((h, i) => (
+                    <li key={i}>
+                      <div className="hidden-top">
+                        <span className="hidden-kind">{h.kind}</span>
+                        <code>{h.code}</code>
+                      </div>
+                      <div className="hidden-note">
+                        <Inline text={h.note.charAt(0).toUpperCase() + h.note.slice(1)} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
           <Suspense fallback={null}>
@@ -640,6 +706,15 @@ export async function DeclView({
                         {r.decl.path === file.path ? `line ${r.decl.line}` : `${r.decl.path}, line ${r.decl.line}`}
                         {r.via ? ` · used by ${r.via.split(".").pop()}` : " · in the statement"}
                       </div>
+                      {(() => {
+                        const src = sourceDecls.get(r.decl.fullName);
+                        const text = src ? definitionText(src.kind, src.fullName, src.binders, src.source.slice(src.bodyOffset)) : "";
+                        return text ? (
+                          <div className="def-math">
+                            <Inline text={text} />
+                          </div>
+                        ) : null;
+                      })()}
                     </li>
                   ))}
                 </ul>
@@ -804,5 +879,43 @@ function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileCon
         </p>
       </div>
     </section>
+  );
+}
+
+const PAPER_LABEL: Record<string, string> = {
+  theorem: "Theorem", lemma: "Lemma", example: "Example", def: "Definition", abbrev: "Definition", structure: "Structure",
+  class: "Class", inductive: "Inductive", instance: "Instance", axiom: "Axiom", opaque: "Definition",
+};
+
+/** The file as a paper: every declaration as a numbered statement, made by rules and from Mathlib. */
+async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
+  const { info, sha } = snapshot;
+  const shown = rows.filter((r) => r.d.kind !== "example" || rows.length < 30);
+  const informal = hasInformal(info.owner, info.repo) ? await informalFor(shown.map((r) => r.d.fullName)) : {};
+  const entries: PaperEntry[] = shown.map(({ d, s }) => {
+    const body = d.source.slice(d.bodyOffset);
+    const isProp = ["theorem", "lemma", "example"].includes(d.kind);
+    const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
+    const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
+    const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
+    return {
+      label: PAPER_LABEL[d.kind] ?? "Remark",
+      name: d.fullName,
+      line: d.startLine,
+      title: informal[d.fullName]?.title ?? null,
+      statement: informal[d.fullName]?.text ?? (isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : "")),
+      status: s.label,
+      statusSource: s.source,
+      outline: isProp ? proofOutline(body, bodyLine).map((x) => x.text).slice(0, 12) : [],
+    };
+  });
+  const name = ctx.file.path.split("/").pop()!.replace(/\.lean$/, "");
+  return (
+    <PaperView
+      title={name.replace(/([a-z])([A-Z])/g, "$1 $2")}
+      subtitle={`${info.owner}/${info.repo} · ${ctx.file.path} · commit ${sha.slice(0, 7)}`}
+      abstract={ctx.parsed.moduleDoc}
+      entries={entries}
+    />
   );
 }

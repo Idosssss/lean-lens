@@ -27,7 +27,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   const file = one(sp.file);
   const declName = one(sp.decl);
   const view = one(sp.view);
-  const tab: FileTab = view === "list" || view === "map" ? view : "read";
+  const tab: FileTab = view === "list" || view === "map" || view === "paper" ? view : "read";
   const shareId = one(sp.share);
 
   if (!isValidName(owner) || !isValidName(repo)) {

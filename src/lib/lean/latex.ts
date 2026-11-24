@@ -838,3 +838,73 @@ function joinWords(xs: string[]): string {
   if (xs.length <= 1) return xs.join("");
   return `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 }
+
+/* ---------------- Hidden assumptions and definitions ---------------- */
+
+/** What an instance assumption means, in words. `[DecidableEq α]` → "equality on α can be decided…". */
+export function describeInstance(text: string): { math: string; note: string } {
+  const inner = text.replace(/^\[|\]$/g, "").replace(/^\w+\s*:\s*/, "").trim();
+  const m = /^([\w.]+)\s*(.*)$/.exec(inner);
+  const cls = m?.[1].replace(/^.*\./, "") ?? inner;
+  const arg = m?.[2] ?? "";
+  const a = arg ? `$${leanToLatex(arg).latex}$` : "";
+  const TECH: Record<string, string> = {
+    DecidableEq: `equality on ${a} can be decided by computation. Always true in classical mathematics; it only lets Lean compute.`,
+    Decidable: `the statement ${a} can be decided by computation. Always true classically.`,
+    DecidablePred: `the predicate ${a} can be decided by computation. Always true classically.`,
+    DecidableRel: `the relation ${a} can be decided by computation. Always true classically.`,
+    Inhabited: `${a} has a chosen element.`,
+    Nonempty: `${a} has at least one element.`,
+    NeZero: `${a} $\\neq 0$.`,
+    Fact: `it assumes ${a}.`,
+    Fintype: `${a} is finite (with its elements listed).`,
+    Finite: `${a} is finite.`,
+    Infinite: `${a} is infinite.`,
+    Countable: `${a} is countable.`,
+    CharZero: `${a} has characteristic zero.`,
+    MeasurableSingletonClass: `single points of ${a} are measurable.`,
+    BorelSpace: `the measurable sets of ${a} are its Borel sets.`,
+  };
+  if (TECH[cls]) return { math: text, note: TECH[cls] };
+  const what = CLASSES[cls];
+  if (what) return { math: text, note: `${a} is ${what}.` };
+  return { math: text, note: `an instance of \`${cls}\`${a ? ` for ${a}` : ""}, filled in automatically by Lean.` };
+}
+
+/**
+ * A definition in mathematical language, by rules: the value of a short `def`, the fields of a
+ * `structure` or `class`, the cases of an `inductive`. Empty when nothing reliable can be said.
+ */
+export function definitionText(kind: string, name: string, binders: string, body: string): string {
+  const short = name.replace(/^.*\./, "");
+  const head = `\\mathrm{${short.replace(/_/g, "\\_")}}`;
+  const args = splitBinders(binders)
+    .filter((b) => b.open === "(" && !b.names.every((n) => /^h/.test(n)))
+    .flatMap((b) => b.names)
+    .map((n) => leanToLatex(n).latex);
+  const b = body.replace(/^\s*:=\s*/, "").trim();
+  if (kind === "def" || kind === "abbrev") {
+    if (!b || /^by\b/.test(b) || b.length > 240 || /\bmatch\b|\n\s*\|/.test(b)) return "";
+    const t = leanToLatex(b);
+    if (t.confidence < 0.6) return "";
+    return `$${head}${args.length ? `(${args.join(", ")})` : ""} := ${t.latex}$`;
+  }
+  if (kind === "structure" || kind === "class") {
+    const fields = [...b.matchAll(/^\s*(\w[\w']*)\s*:\s*(.+)$/gm)].slice(0, 8);
+    if (!fields.length) return "";
+    return `Has ${fields.length === 1 ? "one field" : `${fields.length} fields`}: ${fields
+      .map((f) => `$\\mathrm{${f[1].replace(/_/g, "\\_")}}$ ${/^h/.test(f[1]) || PROP_HINT.test(f[2]) ? "asserting" : "in"} $${leanToLatex(f[2]).latex}$`)
+      .join("; ")}.`;
+  }
+  if (kind === "inductive") {
+    const cases = [...b.matchAll(/^\s*\|\s*(\w[\w']*)\s*(.*)$/gm)].slice(0, 8);
+    if (!cases.length) return "";
+    return `Built from ${cases.length === 1 ? "one rule" : `${cases.length} rules`}: ${cases
+      .map((c) => {
+        const ty = c[2].trim().startsWith(":") ? c[2].trim().replace(/^:\s*/, "") : "";
+        return `\`${c[1]}\`${ty ? `, giving $${leanToLatex(ty).latex}$` : ""}`;
+      })
+      .join("; ")}.`;
+  }
+  return "";
+}
