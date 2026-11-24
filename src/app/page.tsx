@@ -4,6 +4,7 @@ import { OpenForm, RecentList } from "@/components/OpenForm";
 import { LegendList } from "@/components/Legend";
 import { ChatIcon, CheckIcon, ChevronIcon, FileIcon } from "@/components/icons";
 import { EXAMPLES, exampleHref } from "@/lib/examples";
+import { HeroSketch } from "@/components/HeroSketch";
 
 const SOURCES = [
   {
@@ -30,14 +31,29 @@ export default function Home() {
   return (
     <Shell>
       <section className="hero">
-        <h1 className="hero-title">Read a Lean repository like a paper</h1>
-        <p className="hero-sub">
-          Paste a GitHub link. Each theorem appears in mathematical language beside its Lean code, with a plain account of what Lean
-          has checked and what it has not.
-        </p>
-        <div className="open">
-          <OpenForm autoFocus />
-          <RecentList />
+        <Doodles />
+        <div className="hero-text">
+          <h1 className="hero-title">
+            Read a{" "}
+            <span className="circled">
+              Lean
+              <svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M30 22 C 70 4, 168 6, 186 34 C 200 60, 150 84, 92 82 C 34 80, 4 62, 14 38 C 22 20, 60 10, 110 12" pathLength={1} />
+              </svg>
+            </span>{" "}
+            repository <span className="marker">like a paper</span>
+          </h1>
+          <p className="hero-sub">
+            Paste a GitHub link. Each theorem appears in mathematical language beside its Lean code, with a plain account of what Lean
+            has checked and what it has not.
+          </p>
+          <div className="open">
+            <OpenForm autoFocus />
+            <RecentList />
+          </div>
+        </div>
+        <div className="hero-art">
+          <HeroSketch />
         </div>
       </section>
 
@@ -103,5 +119,29 @@ export default function Home() {
         </div>
       </section>
     </Shell>
+  );
+}
+
+/** Faint hand-drawn symbols drifting behind the hero. Decorative only. */
+function Doodles() {
+  const marks: [string, string, string, string][] = [
+    // symbol, left, top, delay
+    ["∫", "4%", "12%", "0s"],
+    ["∑", "46%", "4%", "-3s"],
+    ["π", "92%", "10%", "-6s"],
+    ["∀", "2%", "70%", "-2s"],
+    ["⊢", "40%", "86%", "-5s"],
+    ["ℕ", "88%", "78%", "-8s"],
+    ["∞", "60%", "60%", "-4s"],
+    ["√", "24%", "40%", "-7s"],
+  ];
+  return (
+    <div className="doodles" aria-hidden="true">
+      {marks.map(([m, left, top, delay]) => (
+        <span key={m} style={{ left, top, animationDelay: delay }}>
+          {m}
+        </span>
+      ))}
+    </div>
   );
 }

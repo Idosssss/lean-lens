@@ -7,6 +7,7 @@ import type { AskAnswer, CheckResult } from "@/lib/ai/schemas";
 import { Doc } from "./Doc";
 import { MathText } from "./MathText";
 import { byline } from "@/lib/ai/byline";
+import { AiWait } from "./Progress";
 
 export interface DeclAddress {
   owner: string;
@@ -96,9 +97,18 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
             </button>
           </div>
         </form>
-        {out && "failure" in out && <FailureNote f={out.failure} />}
-        {out && "result" in out && (
-          <div className="check-out">
+        {busy && (
+          <div style={{ marginTop: 14 }}>
+            <AiWait
+              compact
+              steps={["Reading the Lean statement and its definitions", "Reading your version", "Comparing them point by point"]}
+              expected={14}
+            />
+          </div>
+        )}
+        {!busy && out && "failure" in out && <FailureNote f={out.failure} />}
+        {!busy && out && "result" in out && (
+          <div className="check-out fade-in">
             <div className="check-verdict">
               <span className={`pill ${VERDICT[out.result.verdict].cls}`}>{VERDICT[out.result.verdict].label}</span>
               <span className="muted" style={{ fontSize: 12 }}>
@@ -153,6 +163,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<{ q: string; a: string; by: string }[]>([]);
+  const [pending, setPending] = useState<string | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -170,11 +181,16 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
     if (question.length < 2) return;
     setBusy(true);
     setFailure(null);
+    setPending(question);
+    setQ("");
     const out = await post<AskAnswer>("/api/ask", { ...address, question, history: history.map(({ q, a }) => ({ q, a })) });
     setBusy(false);
-    if ("failure" in out) return setFailure(out.failure);
+    setPending(null);
+    if ("failure" in out) {
+      setQ(question); // give the question back so it can be sent again
+      return setFailure(out.failure);
+    }
     setHistory((h) => [...h, { q: question, a: out.result.answer, by: out.by }]);
-    setQ("");
   };
 
   return (
@@ -184,12 +200,12 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
         <span className="note hide-phone">Click a line number in the code to ask about that line</span>
       </div>
       <div className="card-body">
-        {history.length > 0 && (
+        {(history.length > 0 || pending) && (
           <ol className="chat">
             {history.map((h, i) => (
               <li key={i}>
                 <div className="chat-q">{h.q}</div>
-                <div className="chat-a">
+                <div className="chat-a fade-in">
                   <Doc text={h.a} />
                   <div className="ai-note" style={{ marginTop: 6 }}>
                     {h.by}
@@ -197,6 +213,14 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
                 </div>
               </li>
             ))}
+            {pending && (
+              <li>
+                <div className="chat-q">{pending}</div>
+                <div className="chat-a">
+                  <AiWait compact steps={["Reading the declaration", "Thinking about your question", "Writing the answer"]} expected={10} />
+                </div>
+              </li>
+            )}
           </ol>
         )}
         <form

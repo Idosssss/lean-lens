@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Shell } from "@/components/Shell";
 import { MathText } from "@/components/MathText";
+import { ProgressBar } from "@/components/Progress";
 import { hitLinks, looksLikeLean, searchLemmas } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Find a lemma" };
@@ -21,7 +23,7 @@ export default function SearchPage(props: PageProps<"/search">) {
       <div className="page-head search-head">
         <h1 className="title">Find a lemma</h1>
         <p className="finding">Describe a fact in words, or type a Lean name or pattern. Results come from Mathlib with an informal statement for each.</p>
-        <Suspense fallback={<SearchForm q="" />}>
+        <Suspense fallback={<Searching />}>
           <Results {...props} />
         </Suspense>
       </div>
@@ -31,7 +33,7 @@ export default function SearchPage(props: PageProps<"/search">) {
 
 function SearchForm({ q }: { q: string }) {
   return (
-    <form action="/search" className="open-form search-form" role="search">
+    <Form action="/search" className="open-form search-form" role="search">
       <label htmlFor="q" className="sr-only">
         Search Mathlib
       </label>
@@ -39,7 +41,32 @@ function SearchForm({ q }: { q: string }) {
       <button className="btn btn-primary" type="submit">
         Search
       </button>
-    </form>
+    </Form>
+  );
+}
+
+/** While LeanSearch and Loogle answer (a few seconds): the bar, and cards the shape of the results. */
+function Searching() {
+  return (
+    <>
+      <SearchForm q="" />
+      <div style={{ margin: "16px 2px" }}>
+        <ProgressBar label="Searching Mathlib" />
+        <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
+          Searching Mathlib with LeanSearch and Loogle…
+        </p>
+      </div>
+      <ol className="hits" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className="card hit">
+            <div className="sk w40" />
+            <div className="sk lg w80" />
+            <div className="sk w90" />
+            <div className="sk w60" style={{ height: 40, marginTop: 12 }} />
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -75,7 +102,7 @@ async function Results({ searchParams }: PageProps<"/search">) {
       {hits.length === 0 ? (
         <p className="empty">Nothing found. Try describing the fact differently, or with fewer symbols.</p>
       ) : (
-        <ol className="hits">
+        <ol className="hits fade-in">
           {hits.map((h) => {
             const links = hitLinks(h);
             return (

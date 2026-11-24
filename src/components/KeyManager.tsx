@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { deleteKey, modelsForKey, saveKey, setDefaultKey, setKeyModel } from "@/app/actions";
 import { PROVIDERS, PROVIDER_IDS, type Provider } from "@/lib/ai/catalog";
+import { AiWait } from "./Progress";
 
 export interface KeyRow {
   provider: Provider;
@@ -164,6 +165,13 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
               Get a key
             </a>
           </div>
+          {pending && (
+            <AiWait
+              compact
+              steps={["Checking the key with " + info.company, "Listing the models it can use", "Sending each a one-line test", "Saving the first that answers"]}
+              expected={6}
+            />
+          )}
         </form>
       )}
       {error && (

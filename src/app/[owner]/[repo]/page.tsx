@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Shell } from "@/components/Shell";
 import { RepoSidebar } from "@/components/RepoSidebar";
 import { createClient } from "@supabase/supabase-js";
+import { ProgressBar } from "@/components/Progress";
 import { DeclView, ErrorPanel, FileView, RepoOverview, type FileTab, type SharedNote } from "@/components/RepoViews";
 import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 import { githubErrorOf, isValidName } from "@/lib/github";
@@ -126,6 +127,10 @@ function Loading() {
   return (
     <Shell sidebar={sidebar}>
       <div aria-busy="true" aria-label="Loading the repository">
+        <div className="page-loading">
+          <ProgressBar label="Opening the repository" />
+          <p className="muted">Reading the repository from GitHub… The first visit to a large repository takes a few seconds; after that it is cached.</p>
+        </div>
         <div className="sk w40" />
         <div className="sk lg w60" style={{ height: 34, marginTop: 12 }} />
         <div className="sk w80" style={{ marginBottom: 28 }} />

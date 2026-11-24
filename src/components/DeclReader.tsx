@@ -10,6 +10,7 @@ import { MathText } from "./MathText";
 import { AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
 import type { CodeLink } from "@/lib/links";
 import { byline } from "@/lib/ai/byline";
+import { AiWait } from "./Progress";
 
 export interface ReaderDecl {
   fullName: string;
@@ -149,7 +150,7 @@ export function DeclReader({
             {state.phase === "off" && <Off message={state.message} signedIn={state.signedIn} />}
             {state.phase === "error" && <Failed message={state.message} retry={() => setAttempt((a) => a + 1)} />}
             {ex && (
-              <>
+              <div className="fade-in">
                 <p className="statement" style={{ margin: 0 }}>
                   <MathText text={ex.statement} />
                 </p>
@@ -181,7 +182,7 @@ export function DeclReader({
                   Written by {state.phase === "ready" ? state.by : "AI"} from the source, {ex.confidence} confidence. It explains; it does not check. The Lean on the right is
                   what counts.
                 </p>
-              </>
+              </div>
             )}
           </section>
           <section aria-label="In Lean">
@@ -296,16 +297,31 @@ export function DeclReader({
   );
 }
 
+const EXPLAIN_STEPS = [
+  "Reading the declaration",
+  "Collecting the definitions it uses",
+  "Asking your AI model",
+  "Writing the statement in mathematics",
+  "Matching each part to the Lean",
+];
+
 function Skeleton({ short }: { short?: boolean }) {
+  if (short) {
+    return (
+      <div aria-hidden="true">
+        <div className="sk w90" />
+        <div className="sk w80" />
+        <div className="sk w60" />
+        <p className="ai-note">The proof sketch arrives with the statement.</p>
+      </div>
+    );
+  }
   return (
-    <div aria-busy="true" aria-label="Writing the explanation">
-      <div className="sk lg w90" />
-      <div className="sk lg w60" />
-      {!short && <div className="sk w80" style={{ marginTop: 16 }} />}
-      <div className="sk w60" />
-      <div className="sk w40" />
-      <p className="ai-note">Your AI model is reading the declaration and the definitions it uses. This takes 10–30 s the first time; after that the answer is saved to your account.</p>
-    </div>
+    <AiWait
+      steps={EXPLAIN_STEPS}
+      expected={18}
+      hint="Meanwhile the code, the trust checks and the definitions to read first are all ready below. Once written, the answer is saved to your account and opens instantly next time."
+    />
   );
 }
 

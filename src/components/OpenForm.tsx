@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { parseGitHubInput } from "@/lib/github-url";
+import { startNavProgress } from "./NavProgress";
 
 const RECENT_KEY = "lean-lens:recent";
 
@@ -24,6 +25,7 @@ export function OpenForm({ autoFocus }: { autoFocus?: boolean }) {
 
   return (
     <form
+      data-no-progress
       onSubmit={(e) => {
         e.preventDefault();
         const href = hrefForInput(value);
@@ -34,6 +36,7 @@ export function OpenForm({ autoFocus }: { autoFocus?: boolean }) {
         setError(null);
         setPending(true);
         remember(value.trim());
+        startNavProgress();
         router.push(href);
       }}
     >
@@ -54,7 +57,13 @@ export function OpenForm({ autoFocus }: { autoFocus?: boolean }) {
           aria-describedby={error ? "repo-error" : "repo-hint"}
         />
         <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? "Opening…" : "Open repository"}
+          {pending ? (
+            <>
+              <span className="spinner light" aria-hidden="true" /> Opening…
+            </>
+          ) : (
+            "Open repository"
+          )}
         </button>
       </div>
       {error ? (

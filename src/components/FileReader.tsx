@@ -2,7 +2,7 @@
 
 import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
 import { segmentLines } from "@/lib/lean/highlight";
 import type { CodeLink } from "@/lib/links";
@@ -11,6 +11,7 @@ import { renderSegment } from "./LeanCode";
 import { MathText } from "./MathText";
 import { Inline } from "./Doc";
 import { byline } from "@/lib/ai/byline";
+import { AiWait } from "./Progress";
 
 export interface ReaderCard {
   fullName: string;
@@ -29,19 +30,26 @@ type AiState =
   | { phase: "off"; message: string; signedIn: boolean }
   | { phase: "error"; message: string };
 
-const GUTTER = 56;
+const GUTTER = 48;
 const GAP = 10;
 
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia("(min-width: 1000px)");
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia("(min-width: 1000px)").matches,
-    () => true,
-  );
+/** Side by side needs room for a card column, the wires and readable code. */
+const SIDE_MIN = 720;
+const SIDE_FLOOR = 520;
+
+/**
+ * The width the reader really has (the file sidebar and margins included), not the window's.
+ * Before it is measured, side by side is assumed; CSS hides the card column on narrow screens meanwhile.
+ */
+function useBoxWidth(el: HTMLElement | null): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return width;
 }
 
 /**
@@ -68,7 +76,14 @@ export function FileReader({
   links: Record<string, CodeLink>;
   marked?: { from: number; to: number } | null;
 }) {
-  const wide = useWide();
+  // A callback ref: switching layouts mounts a new section, and the observer must follow it.
+  const [boxEl, setBoxEl] = useState<HTMLElement | null>(null);
+  const width = useBoxWidth(boxEl);
+  const [layoutChoice, setLayoutChoice] = useState<"auto" | "side" | "stacked">("auto");
+  const roomy = width === null || width >= SIDE_MIN;
+  // Below this even a chosen side-by-side layout cannot fit a card column beside readable code.
+  const canSide = width === null || width >= SIDE_FLOOR;
+  const wide = canSide && (layoutChoice === "side" || (layoutChoice === "auto" && roomy));
   const [active, setActive] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [ai, setAi] = useState<{ key: string; value: AiState } | null>(null);
@@ -118,6 +133,17 @@ export function FileReader({
 
   const header = (
     <div className="fr-head">
+      <div className="fr-toolbar">
+        <div className="seg" role="group" aria-label="Layout">
+          <button type="button" aria-pressed={wide} disabled={!canSide} title={canSide ? undefined : "The screen is too narrow"} onClick={() => setLayoutChoice("side")}>
+            Side by side
+          </button>
+          <button type="button" aria-pressed={!wide} onClick={() => setLayoutChoice("stacked")}>
+            Stacked
+          </button>
+        </div>
+        {!roomy && wide && <span className="muted" style={{ fontSize: 12 }}>Narrow window: widen it, or use Stacked</span>}
+      </div>
       {state.phase === "ready" && (
         <p className="fr-summary">
           <MathText text={state.data.summary} />
@@ -126,7 +152,15 @@ export function FileReader({
           </span>
         </p>
       )}
-      {state.phase === "loading" && <p className="muted fr-summary">Writing the mathematics for each declaration… The labels and code are already complete.</p>}
+      {state.phase === "loading" && (
+        <AiWait
+          compact
+          title={`Explaining ${cards.length} declaration${cards.length === 1 ? "" : "s"} in mathematical language`}
+          steps={["Reading the whole file", "Asking your AI model", "Writing a sentence for each declaration", "Placing each one beside its code"]}
+          expected={Math.min(60, 12 + Math.round(cards.length * 0.6))}
+          hint="The code and the labels are complete already; scroll and read while the mathematics arrives."
+        />
+      )}
       {state.phase === "off" && (
         <p className="fr-summary muted">
           {state.message}{" "}
@@ -174,7 +208,11 @@ export function FileReader({
           {c.kind} · line {c.startLine}
         </div>
         <div className="fr-card-text">
-          {ex ? <MathText text={ex.statement} /> : state.phase === "loading" ? <span className="sk w80" style={{ display: "block" }} /> : <Inline text={c.fallback} />}
+          {ex ? (
+            <span className="fade-in" style={{ display: "block" }}>
+              <MathText text={ex.statement} />
+            </span>
+          ) : state.phase === "loading" ? <span className="sk w80" style={{ display: "block" }} /> : <Inline text={c.fallback} />}
         </div>
         {ex?.caution && <div className="fr-caution">{ex.caution}</div>}
       </article>
@@ -185,7 +223,7 @@ export function FileReader({
     // Phone and narrow screens: each card sits right above its code.
     let ci = 0;
     return (
-      <section className="card fr" aria-label="File with explanations">
+      <section className="card fr" aria-label="File with explanations" ref={setBoxEl}>
         {header}
         <CodeTip>
           <div className="fr-inline">
@@ -210,7 +248,7 @@ export function FileReader({
   }
 
   return (
-    <section className="card fr" aria-label="File with explanations">
+    <section className="card fr" aria-label="File with explanations" ref={setBoxEl}>
       {header}
       <SideBySide
         cards={cards}
@@ -222,6 +260,7 @@ export function FileReader({
         renderCard={card}
         marked={marked}
         activeCard={activeCard}
+        measured={width !== null}
       />
     </section>
   );
@@ -268,6 +307,7 @@ function SideBySide({
   renderCard,
   marked,
   activeCard,
+  measured,
 }: {
   cards: ReaderCard[];
   lines: ReturnType<typeof segmentLines>;
@@ -278,6 +318,8 @@ function SideBySide({
   renderCard: (c: ReaderCard, i: number, style?: React.CSSProperties) => React.ReactNode;
   marked?: { from: number; to: number } | null;
   activeCard: ReaderCard | null;
+  /** False until the reader knows its own width. */
+  measured: boolean;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const codeRef = useRef<HTMLDivElement>(null);
@@ -315,7 +357,7 @@ function SideBySide({
   }, [measure]);
 
   return (
-    <div className="fr-grid" ref={wrap} style={{ minHeight: layout?.height }}>
+    <div className={`fr-grid${measured ? "" : " measuring"}`} ref={wrap} style={{ minHeight: layout?.height }}>
       <div className="fr-cards" style={{ height: layout?.height }}>
         {cards.map((c, i) =>
           renderCard(c, i, { position: "absolute", left: 0, right: 0, top: layout?.tops[i] ?? 0, visibility: layout ? "visible" : "hidden" }),
