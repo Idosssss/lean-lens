@@ -12,6 +12,7 @@ import { MathText } from "./MathText";
 import { Inline } from "./Doc";
 import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
+import { AiPolish } from "./AiTools";
 
 export interface ReaderCard {
   fullName: string;
@@ -22,6 +23,8 @@ export interface ReaderCard {
   href: string;
   status: { label: string; tone: string; source: string };
   fallback: string;
+  /** The statement translated by rules (no AI). */
+  math: string;
 }
 
 type AiState =
@@ -85,6 +88,7 @@ export function FileReader({
   cards,
   links,
   marked: sharedMark,
+  informal,
 }: {
   owner: string;
   repo: string;
@@ -94,6 +98,8 @@ export function FileReader({
   cards: ReaderCard[];
   links: Record<string, CodeLink>;
   marked?: { from: number; to: number } | null;
+  /** Mathlib's informal statements (LeanSearch), by full name. */
+  informal: Record<string, { title: string; text: string }>;
 }) {
   // A callback ref: switching layouts mounts a new section, and the observer must follow it.
   const [boxEl, setBoxEl] = useState<HTMLElement | null>(null);
@@ -188,17 +194,14 @@ export function FileReader({
         </p>
       )}
       {state.phase === "idle" && (
-        <div className="fr-idle">
-          <div>
-            <strong>Read the mathematics of all {cards.length} declarations</strong>
-            <span className="muted"> · one request on your {state.provider} key</span>
-          </div>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => setAttempt((a) => a + 1)}>
-            Explain this file
-          </button>
-        </div>
+        <AiPolish
+          provider={state.provider}
+          adds={`a one-line reading and possible misreadings for all ${cards.length} declarations`}
+          label="Polish this file"
+          onRun={() => setAttempt((a) => a + 1)}
+        />
       )}
-      {state.phase === "loading" && attempt === 0 && <p className="muted fr-summary">Looking for a saved explanation…</p>}
+      {state.phase === "loading" && attempt === 0 && null}
       {state.phase === "loading" && attempt > 0 && (
         <AiWait
           compact
@@ -209,17 +212,14 @@ export function FileReader({
         />
       )}
       {state.phase === "off" && (
-        <p className="fr-summary muted">
-          {state.message}{" "}
+        <p className="ai-hint">
+          The cards come from Mathlib and from rules, with no AI. For one-line AI readings as well,{" "}
           {state.signedIn ? (
-            <Link href="/account" className="btn-text">
-              Add a key
-            </Link>
+            <Link href="/account">add an AI key</Link>
           ) : (
-            <SignInButton className="btn-text" next="/account">
-              Sign in
-            </SignInButton>
+            <SignInButton className="btn-text">sign in and add an AI key</SignInButton>
           )}
+          .
         </p>
       )}
       {state.phase === "error" && (
@@ -255,12 +255,19 @@ export function FileReader({
         <div className="fr-card-kind">
           {c.kind} · line {c.startLine}
         </div>
+        {informal[c.fullName]?.title && <div className="fr-card-informal">{informal[c.fullName].title}</div>}
         <div className="fr-card-text">
           {ex ? (
             <span className="fade-in" style={{ display: "block" }}>
               <MathText text={ex.statement} />
             </span>
-          ) : state.phase === "loading" ? <span className="sk w80" style={{ display: "block" }} /> : <Inline text={c.fallback} />}
+          ) : informal[c.fullName] ? (
+            <MathText text={informal[c.fullName].text} />
+          ) : c.math ? (
+            <MathText text={c.math} />
+          ) : (
+            <Inline text={c.fallback} />
+          )}
         </div>
         {ex?.caution && <div className="fr-caution">{ex.caution}</div>}
       </article>

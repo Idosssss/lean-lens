@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
 import { codeLinks } from "@/lib/links";
+import { hasInformal, informalFor } from "@/lib/informal";
+import { ruleStatement } from "@/lib/lean/latex";
+import { proofOutline } from "@/lib/lean/outline";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
@@ -144,7 +147,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
 
 export type FileTab = "read" | "list" | "map";
 
-export function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot; ctx: FileContext; tab: FileTab; share?: SharedNote | null }) {
+export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot; ctx: FileContext; tab: FileTab; share?: SharedNote | null }) {
   const { info, sha } = snapshot;
   const { parsed, verified, file } = ctx;
   const vmap = new Map(verified?.decls.map((d) => [d.name, d]) ?? []);
@@ -239,6 +242,7 @@ export function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot
 
         {tab === "read" && (
           <FileReader
+            informal={hasInformal(info.owner, info.repo) ? await informalFor(rows.map((r) => r.d.fullName)) : {}}
             owner={info.owner}
             repo={info.repo}
             sha={sha}
@@ -255,6 +259,7 @@ export function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSnapshot
               href: fileHref(snapshot, file.path, d.fullName),
               status: { label: s.label, tone: s.tone, source: s.source },
               fallback: d.doc ? firstSentence(d.doc, 220) : d.type ? d.type.replace(/\s+/g, " ").slice(0, 220) : "",
+              math: ruleStatement(d.kind, d.name, d.binders, d.type).statement,
             }))}
           />
         )}
@@ -377,7 +382,7 @@ function StrayNotice({ stray }: { stray: { line: number; text: string }[] }) {
 
 /* ---------------- One declaration ---------------- */
 
-export function DeclView({
+export async function DeclView({
   snapshot,
   ctx,
   decl,
@@ -498,6 +503,11 @@ export function DeclView({
     });
 
   const hasProof = decl.proofStyle === "tactic" || decl.proofStyle === "term";
+  // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
+  const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
+  const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
+  const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName)) : [];
+  const informal = hasInformal(info.owner, info.repo) ? ((await informalFor([decl.fullName]))[decl.fullName] ?? null) : null;
 
   return (
     <>
@@ -534,6 +544,10 @@ export function DeclView({
           </div>
         )}
         <DeclReader
+          rules={rules}
+          outline={outline}
+          informal={informal}
+          doc={decl.doc}
           links={codeLinks(snapshot, ctx, decl.source)}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}

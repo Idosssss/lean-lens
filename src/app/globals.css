@@ -725,6 +725,45 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .labels-layout:hover .pill-fan .pill:nth-child(2) { transform: rotate(6deg) translateX(8px); }
 .labels-layout:hover .pill-fan .pill:nth-child(3) { transform: rotate(-4deg) translateX(2px); }
 
+/* ---------- Rules first, AI last ---------- */
+.informal-title { font-size: 13px; font-weight: 650; color: var(--blue); letter-spacing: -0.01em; margin: 0 0 6px; }
+.source-note { margin: 12px 0 0; font-size: 12px; color: var(--faint); }
+.ai-slot { margin-top: 16px; }
+.ai-slot:empty { display: none; }
+.ai-hint { margin: 0; font-size: 13px; color: var(--dim); }
+.ai-hint a, .ai-hint .btn-text { color: var(--blue); padding: 0; font-weight: 500; }
+
+/* The one AI action: what it adds, what it costs, one button. */
+.ai-polish {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: var(--r-md); background: linear-gradient(135deg, rgba(0, 122, 255, 0.06), rgba(88, 86, 214, 0.06));
+  border: 1px solid rgba(0, 122, 255, 0.16);
+}
+.ai-polish-icon {
+  width: 36px; height: 36px; border-radius: 11px; display: inline-grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #3f9dff, #5856d6); box-shadow: 0 4px 10px -4px rgba(0, 85, 212, 0.5);
+}
+.ai-polish-title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; }
+.ai-polish-sub { font-size: 12.5px; color: var(--dim); margin-top: 1px; line-height: 1.4; }
+.btn-ai { background: linear-gradient(135deg, #2f8cff, #0060df); color: #fff; box-shadow: 0 2px 6px -2px rgba(0, 85, 212, 0.5); white-space: nowrap; }
+.btn-ai:hover { background: linear-gradient(135deg, #1f7ff5, #0052c4); }
+.fr-head .ai-polish { margin: 0 0 4px; }
+
+.ai-block { border-left: 3px solid #5856d6; background: rgba(88, 86, 214, 0.05); border-radius: 0 10px 10px 0; padding: 10px 12px; font-size: 14.5px; }
+.ai-block-label { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em; color: #5856d6; margin-bottom: 4px; }
+.ai-block .ai-note { margin-top: 6px; }
+
+/* The proof outline: one row per step, its line number on the left. */
+.outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.outline li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 5px 8px; border-radius: 8px; cursor: default; transition: background-color 120ms ease; }
+.outline li:hover, .outline li.active { background: var(--blue-soft); }
+.outline-line { font-family: var(--font-code); font-size: 11px; color: var(--faint); text-align: right; }
+.outline li.active .outline-line { color: var(--blue); }
+.fr-card-text { min-width: 0; }
+.fr-card-text .katex-display { margin: 6px 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; font-size: 0.95em; }
+.fr-card { min-width: 0; }
+.fr-card-informal { font-size: 12.5px; font-weight: 650; color: var(--blue); margin-top: 6px; }
+
 /* ---------- Footer ---------- */
 .site-foot { max-width: 1120px; margin: 96px auto 0; padding: 28px 24px 44px; border-top: 1px solid var(--separator); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 13px; }
 .site-foot nav { display: flex; gap: 18px; }
@@ -774,6 +813,8 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
   .doodles span { font-size: 40px; }
   .open-form { flex-direction: column; }
   .open-form .btn { width: 100%; }
+  .ai-polish { grid-template-columns: auto minmax(0, 1fr); }
+  .ai-polish .btn { grid-column: 1 / -1; width: 100%; }
   .section { margin-top: 64px; }
   .example-grid { grid-template-columns: minmax(0, 1fr); }
   .example-grid li.wide { grid-column: auto; }

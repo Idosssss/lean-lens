@@ -1,0 +1,58 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+
+/**
+ * Informal statements of Mathlib declarations, written ahead of time by LeanSearch (leansearch.net)
+ * for every theorem in Mathlib. Fetched in batches, by exact name, and kept for weeks: no AI call
+ * of ours, nothing spent from the reader's quota.
+ */
+
+export interface Informal {
+  /** A title, e.g. "Infinitude of Prime Numbers". */
+  title: string;
+  /** One or two sentences with $…$ math. */
+  text: string;
+}
+
+const UA = { "User-Agent": "lean-lens (https://github.com/Idosssss/lean-lens)" };
+const BATCH = 20;
+
+export function hasInformal(owner: string, repo: string): boolean {
+  return owner === "leanprover-community" && repo === "mathlib4";
+}
+
+async function batch(names: string[]): Promise<Record<string, Informal>> {
+  const res = await fetch("https://leansearch.net/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...UA },
+    body: JSON.stringify({ query: names, num_results: 3 }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return {};
+  const data = (await res.json()) as { result: Record<string, unknown> }[][];
+  const out: Record<string, Informal> = {};
+  names.forEach((name, i) => {
+    const hit = (data[i] ?? []).find(({ result: r }) => (Array.isArray(r.name) ? (r.name as string[]).join(".") : r.name) === name);
+    const r = hit?.result;
+    if (r && typeof r.informal_description === "string") {
+      out[name] = { title: typeof r.informal_name === "string" ? r.informal_name : "", text: r.informal_description };
+    }
+  });
+  return out;
+}
+
+/** Informal statements for these exact names; names LeanSearch does not know are simply absent. */
+export async function informalFor(names: string[]): Promise<Record<string, Informal>> {
+  "use cache: remote";
+  cacheLife("weeks");
+  const unique = [...new Set(names)].filter((n) => n && !n.startsWith("example@")).slice(0, 120);
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += BATCH) chunks.push(unique.slice(i, i + BATCH));
+  const out: Record<string, Informal> = {};
+  // A few at a time, to be polite to a free service.
+  for (let i = 0; i < chunks.length; i += 3) {
+    const parts = await Promise.all(chunks.slice(i, i + 3).map((c) => batch(c).catch(() => ({}))));
+    for (const p of parts) Object.assign(out, p);
+  }
+  return out;
+}

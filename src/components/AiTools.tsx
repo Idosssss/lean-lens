@@ -256,3 +256,29 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
     </section>
   );
 });
+
+/**
+ * The one way to ask AI for finishing touches: what it adds, what it costs, one button.
+ * Shown only when nothing is saved yet; never runs on its own.
+ */
+export function AiPolish({ provider, adds, onRun, label = "Add AI notes" }: { provider: string; adds: string; onRun: () => void; label?: string }) {
+  return (
+    <div className="ai-polish">
+      <span className="ai-polish-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8z" fill="currentColor" />
+          <path d="M18.5 15l.8 2.1 2.2.8-2.2.8-.8 2.1-.8-2.1-2.2-.8 2.2-.8z" fill="currentColor" opacity=".7" />
+        </svg>
+      </span>
+      <div className="ai-polish-text">
+        <div className="ai-polish-title">Finishing touches with AI</div>
+        <div className="ai-polish-sub">
+          Adds {adds}. One request on your {provider} key.
+        </div>
+      </div>
+      <button type="button" className="btn btn-ai btn-small" onClick={onRun}>
+        {label}
+      </button>
+    </div>
+  );
+}

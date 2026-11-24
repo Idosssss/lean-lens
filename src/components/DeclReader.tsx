@@ -1,16 +1,19 @@
 "use client";
 
-import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Explanation } from "@/lib/ai/schemas";
+import { byline } from "@/lib/ai/byline";
 import { locate } from "@/lib/lean/highlight";
+import type { RuleStatement } from "@/lib/lean/latex";
+import type { OutlineStep } from "@/lib/lean/outline";
+import type { CodeLink } from "@/lib/links";
+import { AiPolish, AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
+import { Inline } from "./Doc";
 import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
-import { AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
-import type { CodeLink } from "@/lib/links";
-import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
+import { SignInButton } from "./SignIn";
 
 export interface ReaderDecl {
   fullName: string;
@@ -22,20 +25,15 @@ export interface ReaderDecl {
   hasProof: boolean;
 }
 
-type Result =
+type Ai =
+  | { phase: "checking" }
+  | { phase: "idle"; provider: string }
+  | { phase: "writing" }
   | { phase: "ready"; explanation: Explanation; by: string }
-  | { phase: "off"; message: string; signedIn: boolean }
+  | { phase: "off"; signedIn: boolean }
   | { phase: "error"; message: string };
-type State = { phase: "loading" } | Result;
 
-const ROLE_LABEL: Record<string, string> = {
-  variable: "Variable",
-  hypothesis: "Hypothesis",
-  conclusion: "Conclusion",
-  field: "Field",
-  constructor: "Constructor",
-  value: "Value",
-};
+const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypothesis: "Assume", conclusion: "Then" };
 
 const TOPIC_LABEL: Record<string, string> = {
   natural_subtraction: "Subtraction on ℕ",
@@ -49,6 +47,11 @@ const TOPIC_LABEL: Record<string, string> = {
   other: "Worth checking",
 };
 
+/**
+ * One declaration, read like a paper. Everything above the AI bar is made by rules and by people
+ * (the author's docstring, LeanSearch's statements for Mathlib) and appears at once; AI only adds
+ * finishing touches, on request.
+ */
 export function DeclReader({
   owner,
   repo,
@@ -59,297 +62,296 @@ export function DeclReader({
   below,
   links,
   marked,
+  rules,
+  outline,
+  informal,
+  doc,
 }: {
   owner: string;
   repo: string;
   sha: string;
   path: string;
   decl: ReaderDecl;
-  /** Server-rendered trust panel, shown beside the proof. */
   rail?: ReactNode;
-  /** Server-rendered cards that follow the proof (dependencies). */
   below?: ReactNode;
-  /** Names in the code that link to their definitions. */
   links?: Record<string, CodeLink>;
-  /** Lines marked by a shared link. */
   marked?: { from: number; to: number } | null;
+  /** The statement translated by rules. */
+  rules: RuleStatement;
+  /** The proof outline read from the tactics. */
+  outline: OutlineStep[];
+  /** Mathlib's informal statement, from LeanSearch. */
+  informal: { title: string; text: string } | null;
+  /** The author's docstring. */
+  doc: string | null;
 }) {
   const askRef = useRef<AskHandle>(null);
   const quote = (line: number, text: string) => askRef.current?.quote(line, text);
   const address = { owner, repo, sha, path, decl: decl.fullName };
+  const isProp = ["theorem", "lemma", "example"].includes(decl.kind);
+
+  // AI: first only look for a saved or shared answer (free); write a new one only when asked.
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; value: Result } | null>(null);
-  const [active, setActive] = useState<number | null>(null);
-  const requestKey = `${owner}/${repo}@${sha}:${path}#${decl.fullName}~${attempt}`;
-  // A result for an older request means this one is still loading.
-  const state: State = result && result.key === requestKey ? result.value : { phase: "loading" };
+  const [ai, setAi] = useState<{ key: string; value: Ai } | null>(null);
+  const key = `${owner}/${repo}@${sha}:${path}#${decl.fullName}~${attempt}`;
+  const state: Ai = ai && ai.key === key ? ai.value : { phase: attempt === 0 ? "checking" : "writing" };
 
   useEffect(() => {
     const ctrl = new AbortController();
-    const done = (value: Result) => setResult({ key: requestKey, value });
-    const qs = new URLSearchParams({ owner, repo, sha, path, decl: decl.fullName });
+    const done = (value: Ai) => setAi({ key, value });
+    const qs = new URLSearchParams({ owner, repo, sha, path, decl: decl.fullName, ...(attempt === 0 ? { cached: "1" } : {}) });
     fetch(`/api/explain?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: byline(j.meta) });
-        else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI explanations need a key.", signedIn: !!j.signedIn });
-        else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
+        else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
+        else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
+        else done({ phase: "error", message: j.error ?? `The AI request failed (${res.status}).` });
       })
       .catch((e) => {
         if (e.name !== "AbortError") done({ phase: "error", message: "Could not reach the server." });
       });
     return () => ctrl.abort();
-  }, [owner, repo, sha, path, decl.fullName, requestKey]);
+  }, [owner, repo, sha, path, decl.fullName, key, attempt]);
 
   const signature = decl.source.slice(0, decl.bodyOffset);
   const body = decl.source.slice(decl.bodyOffset);
   const sigLines = signature.match(/\n/g)?.length ?? 0;
-  // When the proof starts on its own line (`... :=` then a newline), show it from that line.
-  // Otherwise it starts mid-line, after `:=`; pad it so its columns match the source.
   const ownLine = /^[ \t]*\n/.test(body);
   const shownBody = ownLine ? body.replace(/^[ \t]*\n/, "") : signature.slice(signature.lastIndexOf("\n") + 1).replace(/[^\t]/g, " ") + body;
   const bodyFirstLine = decl.startLine + sigLines + (ownLine ? 1 : 0);
 
   const ex = state.phase === "ready" ? state.explanation : null;
+  const [active, setActive] = useState<number | null>(null);
+  const [stepLine, setStepLine] = useState<number | null>(null);
 
-  const { sigRanges, bodyRanges, linked } = useMemo(() => {
-    const sigRanges: CodeRange[] = [];
-    const bodyRanges: CodeRange[] = [];
-    const linked = new Set<number>();
-    if (!ex) return { sigRanges, bodyRanges, linked };
-    ex.parts.forEach((p, i) => {
-      const r = locate(signature, p.lean);
-      if (r) {
-        sigRanges.push({ ...r, id: i });
-        linked.add(i);
-      }
-    });
-    ex.proofSketch.forEach((s, j) => {
-      const r = locate(shownBody, s.lean);
-      if (r) {
-        bodyRanges.push({ ...r, id: 100 + j });
-        linked.add(100 + j);
-      }
-    });
-    return { sigRanges, bodyRanges, linked };
-  }, [ex, signature, shownBody]);
+  // Each rule-made part points at the exact Lean it came from.
+  const sigRanges: CodeRange[] = [];
+  const linked = new Set<number>();
+  rules.parts.forEach((p, i) => {
+    const r = locate(signature, p.lean);
+    if (r) {
+      sigRanges.push({ ...r, id: i });
+      linked.add(i);
+    }
+  });
 
-  const activeList = active === null ? [] : [active];
+  const description = informal?.text ?? null;
+  const partial = rules.confidence < 0.85;
+  const proofMark = stepLine ? { from: stepLine, to: stepLine } : marked;
 
   return (
     <div className="stack">
       <section className="card" aria-labelledby="statement-h">
         <div className="card-head">
           <h2 id="statement-h">Statement</h2>
-          <span className="note hide-phone">Point at a line on the left to find it in the Lean</span>
+          <span className="note hide-phone">Point at a part to find it in the Lean</span>
         </div>
         <div className="reader">
           <section aria-label="In mathematics">
             <h3>In mathematics</h3>
-            {state.phase === "loading" && <Skeleton />}
-            {state.phase === "off" && <Off message={state.message} signedIn={state.signedIn} />}
-            {state.phase === "error" && <Failed message={state.message} retry={() => setAttempt((a) => a + 1)} />}
-            {ex && (
-              <div className="fade-in">
-                <p className="statement" style={{ margin: 0 }}>
-                  <MathText text={ex.statement} />
-                </p>
-                <p className="plain">{ex.plainReading}</p>
-                {ex.parts.length > 0 && (
-                  <ul className="parts">
-                    {ex.parts.map((p, i) => (
-                      <li key={i}>
-                        <button
-                          type="button"
-                          className={`part${active === i ? " active" : ""}`}
-                          onMouseEnter={() => setActive(i)}
-                          onMouseLeave={() => setActive(null)}
-                          onFocus={() => setActive(i)}
-                          onBlur={() => setActive(null)}
-                          aria-describedby={linked.has(i) ? undefined : "unlinked-note"}
-                        >
-                          <span className="role">
-                            {ROLE_LABEL[p.role] ?? p.role}
-                            {!linked.has(i) && <span className="sr-only"> (not found in the source)</span>}
-                          </span>
-                          <MathText text={p.math} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="ai-note">
-                  Written by {state.phase === "ready" ? state.by : "AI"} from the source, {ex.confidence} confidence. It explains; it does not check. The Lean on the right is
-                  what counts.
-                </p>
-              </div>
+            {informal?.title && <div className="informal-title">{informal.title}</div>}
+            <p className="statement" style={{ margin: 0 }}>
+              <MathText text={rules.statement || "This declaration has no statement to translate."} />
+            </p>
+            {description ? (
+              <p className="plain">
+                <MathText text={description} />
+              </p>
+            ) : doc ? (
+              <p className="plain">
+                <Inline text={doc.split(/\n\s*\n/)[0].slice(0, 400)} />
+              </p>
+            ) : null}
+            {rules.parts.length > 1 && (
+              <ul className="parts">
+                {rules.parts.map((p, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      className={`part${active === i ? " active" : ""}`}
+                      onMouseEnter={() => setActive(i)}
+                      onMouseLeave={() => setActive(null)}
+                      onFocus={() => setActive(i)}
+                      onBlur={() => setActive(null)}
+                    >
+                      <span className="role">
+                        {ROLE[p.role] ?? p.role}
+                        {!linked.has(i) && <span className="sr-only"> (not found in the source)</span>}
+                      </span>
+                      <MathText text={p.math} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
+            <p className="source-note">
+              Translated from the Lean by rules{partial ? "; parts it could not read are shown as code" : ""}.
+              {description ? " Description from LeanSearch." : doc ? " Description by the author." : ""}
+            </p>
+
+            <div className="ai-slot">
+              {state.phase === "checking" && null}
+              {state.phase === "idle" && (
+                <AiPolish
+                  provider={state.provider}
+                  adds="a plain-language reading, likely misreadings and a proof sketch"
+                  onRun={() => setAttempt((a) => a + 1)}
+                />
+              )}
+              {state.phase === "writing" && (
+                <AiWait compact title="Adding AI notes" steps={["Reading the declaration", "Asking your AI model", "Writing the notes"]} expected={14} />
+              )}
+              {state.phase === "off" && (
+                <p className="ai-hint">
+                  Want a plain-language reading and possible misreadings?{" "}
+                  {state.signedIn ? (
+                    <Link href="/account">Add an AI key</Link>
+                  ) : (
+                    <SignInButton className="btn-text">Sign in and add an AI key</SignInButton>
+                  )}
+                  .
+                </p>
+              )}
+              {state.phase === "error" && (
+                <p className="ai-hint">
+                  {state.message}{" "}
+                  <button type="button" className="btn-text" onClick={() => setAttempt((a) => a + 1)}>
+                    Try again
+                  </button>
+                </p>
+              )}
+              {ex && (
+                <div className="ai-block fade-in">
+                  <div className="ai-block-label">AI reading</div>
+                  <p style={{ margin: 0 }}>
+                    <MathText text={ex.plainReading} />
+                  </p>
+                  <p className="ai-note">Written by {state.phase === "ready" ? state.by : "AI"}. It explains; it does not check.</p>
+                </div>
+              )}
+            </div>
           </section>
           <section aria-label="In Lean">
             <h3>In Lean</h3>
-            <LeanCode source={signature} firstLine={decl.startLine} ranges={sigRanges} active={activeList} onHover={setActive} label="Lean statement" links={links} marked={marked} onLineClick={quote} />
+            <LeanCode
+              source={signature}
+              firstLine={decl.startLine}
+              ranges={sigRanges}
+              active={active === null ? [] : [active]}
+              onHover={setActive}
+              label="Lean statement"
+              links={links}
+              marked={marked}
+              onLineClick={quote}
+            />
           </section>
         </div>
       </section>
 
       <div className="grid-main">
-      <div className="stack">
-      {decl.hasProof && (
-        <section className="card" aria-labelledby="proof-h">
-          <div className="card-head">
-            <h2 id="proof-h">{["theorem", "lemma", "example"].includes(decl.kind) ? "Proof" : "Definition"}</h2>
-            <span className="note num">
-              Lines {bodyFirstLine}–{bodyFirstLine + (shownBody.replace(/\s+$/, "").match(/\n/g)?.length ?? 0)}
-            </span>
-          </div>
-          <div className="reader proof">
-            <section aria-label="The argument">
-              <h3>{["theorem", "lemma", "example"].includes(decl.kind) ? "The argument" : "In words"}</h3>
-              {state.phase === "loading" && <Skeleton short />}
-              {state.phase === "off" && <p className="muted" style={{ margin: 0 }}>A proof sketch appears here once AI explanations are on.</p>}
-              {state.phase === "error" && <p className="muted" style={{ margin: 0 }}>No sketch: the explanation failed above.</p>}
-              {ex &&
-                (ex.proofSketch.length ? (
-                  <ol className="steps">
-                    {ex.proofSketch.map((s, j) => (
-                      <li
-                        key={j}
-                        className={active === 100 + j ? "active" : undefined}
-                        onMouseEnter={() => setActive(100 + j)}
-                        onMouseLeave={() => setActive(null)}
-                      >
-                        <MathText text={s.step} />
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="muted" style={{ margin: 0 }}>
-                    No argument to summarise: the proof is missing or is only sorry.
-                  </p>
-                ))}
-            </section>
-            <section aria-label="Lean proof">
-              <h3>In Lean</h3>
-              <LeanCode
-                source={shownBody}
-                firstLine={bodyFirstLine}
-                ranges={bodyRanges}
-                active={activeList}
-                onHover={setActive}
-                label="Lean proof"
-                links={links}
-                marked={marked}
-                onLineClick={quote}
-              />
-            </section>
-          </div>
-        </section>
-      )}
-
-      {ex && (ex.warnings.length > 0 || ex.notation.length > 0) && (
-        <section className="card" aria-labelledby="misread-h">
-          <div className="card-head">
-            <h2 id="misread-h">Where a reader could be misled</h2>
-            <span className="note">Suggested by Claude; check each against the source</span>
-          </div>
-          <div className="card-body">
-            {ex.warnings.length === 0 && <p className="muted" style={{ margin: "0 0 8px" }}>No traps found in the statement.</p>}
-            {ex.warnings.map((w, k) => (
-              <div className="warning-row" key={k}>
-                <span className={`pill ${w.severity === "serious" ? "pill-negative" : w.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>
-                  {TOPIC_LABEL[w.topic] ?? w.topic}
+        <div className="stack">
+          {decl.hasProof && (
+            <section className="card" aria-labelledby="proof-h">
+              <div className="card-head">
+                <h2 id="proof-h">{isProp ? "Proof" : "Definition"}</h2>
+                <span className="note num">
+                  Lines {bodyFirstLine}–{bodyFirstLine + (shownBody.replace(/\s+$/, "").match(/\n/g)?.length ?? 0)}
                 </span>
-                <div style={{ marginTop: 6 }}>
-                  <MathText text={w.message} />
-                </div>
-                {w.lean && (
-                  <div style={{ marginTop: 4 }}>
-                    <code className="chip">{w.lean}</code>
+              </div>
+              <div className="reader proof">
+                <section aria-label="Outline">
+                  <h3>{isProp ? "Outline" : "In words"}</h3>
+                  {ex && ex.proofSketch.length > 0 && (
+                    <div className="ai-block fade-in" style={{ marginBottom: 14 }}>
+                      <div className="ai-block-label">The idea (AI)</div>
+                      <ol className="steps">
+                        {ex.proofSketch.map((s, j) => (
+                          <li key={j}>
+                            <MathText text={s.step} />
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  {outline.length ? (
+                    <ol className="outline">
+                      {outline.map((s, i) => (
+                        <li
+                          key={i}
+                          style={{ paddingLeft: s.depth * 16 }}
+                          className={stepLine === s.line ? "active" : undefined}
+                          onMouseEnter={() => setStepLine(s.line)}
+                          onMouseLeave={() => setStepLine(null)}
+                        >
+                          <span className="outline-line num">{s.line}</span>
+                          <span>
+                            <Inline text={s.text} />
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="muted" style={{ margin: 0 }}>
+                      Nothing to outline.
+                    </p>
+                  )}
+                  <p className="source-note">Read from the tactics by rules. Point at a step to see its line.</p>
+                </section>
+                <section aria-label="Lean proof">
+                  <h3>In Lean</h3>
+                  <LeanCode source={shownBody} firstLine={bodyFirstLine} label="Lean proof" links={links} marked={proofMark} onLineClick={quote} />
+                </section>
+              </div>
+            </section>
+          )}
+
+          {ex && (ex.warnings.length > 0 || ex.notation.length > 0) && (
+            <section className="card fade-in" aria-labelledby="misread-h">
+              <div className="card-head">
+                <h2 id="misread-h">Where a reader could be misled</h2>
+                <span className="note">From the AI notes; check each against the source</span>
+              </div>
+              <div className="card-body">
+                {ex.warnings.map((w, k) => (
+                  <div className="warning-row" key={k}>
+                    <span className={`pill ${w.severity === "serious" ? "pill-negative" : w.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>
+                      {TOPIC_LABEL[w.topic] ?? w.topic}
+                    </span>
+                    <div style={{ marginTop: 6 }}>
+                      <MathText text={w.message} />
+                    </div>
+                    {w.lean && (
+                      <div style={{ marginTop: 4 }}>
+                        <code className="chip">{w.lean}</code>
+                      </div>
+                    )}
                   </div>
+                ))}
+                {ex.notation.length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: 13, fontWeight: 500, color: "var(--dim)", margin: "18px 0 6px" }}>Notation</h3>
+                    <ul className="list-plain">
+                      {ex.notation.map((n, k) => (
+                        <li key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 160px) minmax(0, 1fr)", gap: 12 }}>
+                          <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
+                          <span>
+                            <MathText text={n.meaning} />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 )}
               </div>
-            ))}
-            {ex.notation.length > 0 && (
-              <>
-                <h3 style={{ fontSize: 13, fontWeight: 500, color: "var(--muted)", margin: "18px 0 6px" }}>Notation</h3>
-                <ul className="list-plain">
-                  {ex.notation.map((n, k) => (
-                    <li key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 160px) minmax(0, 1fr)", gap: 12 }}>
-                      <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
-                      <span>
-                        <MathText text={n.meaning} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </section>
-      )}
-        {["theorem", "lemma", "example"].includes(decl.kind) && <MeaningCheck address={address} />}
-        <AskPanel ref={askRef} address={address} />
-        {below}
+            </section>
+          )}
+          {isProp && <MeaningCheck address={address} />}
+          <AskPanel ref={askRef} address={address} />
+          {below}
+        </div>
+        <div className="stack">{rail}</div>
       </div>
-      <div className="stack">{rail}</div>
-      </div>
-    </div>
-  );
-}
-
-const EXPLAIN_STEPS = [
-  "Reading the declaration",
-  "Collecting the definitions it uses",
-  "Asking your AI model",
-  "Writing the statement in mathematics",
-  "Matching each part to the Lean",
-];
-
-function Skeleton({ short }: { short?: boolean }) {
-  if (short) {
-    return (
-      <div aria-hidden="true">
-        <div className="sk w90" />
-        <div className="sk w80" />
-        <div className="sk w60" />
-        <p className="ai-note">The proof sketch arrives with the statement.</p>
-      </div>
-    );
-  }
-  return (
-    <AiWait
-      steps={EXPLAIN_STEPS}
-      expected={18}
-      hint="Meanwhile the code, the trust checks and the definitions to read first are all ready below. Once written, the answer is saved to your account and opens instantly next time."
-    />
-  );
-}
-
-function Off({ message, signedIn }: { message: string; signedIn: boolean }) {
-  return (
-    <div className="empty">
-      <p style={{ margin: "0 0 10px" }}>{message}</p>
-      {signedIn ? (
-        <Link className="btn btn-primary btn-small" href="/account">
-          Add a key
-        </Link>
-      ) : (
-        <SignInButton className="btn btn-primary btn-small" next="/account">
-          Sign in to add a key
-        </SignInButton>
-      )}
-      <p style={{ margin: "10px 0 0", fontSize: 13 }}>The statement, the trust checks and the dependencies on this page do not need AI and are complete.</p>
-    </div>
-  );
-}
-
-function Failed({ message, retry }: { message: string; retry: () => void }) {
-  return (
-    <div>
-      <p style={{ margin: "0 0 8px" }}>{message}</p>
-      <button className="btn btn-secondary" onClick={retry}>
-        Try again
-      </button>
     </div>
   );
 }
