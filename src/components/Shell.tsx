@@ -9,7 +9,9 @@ export function Brand() {
   return (
     <Link href="/" className="brand">
       <Mark />
-      <span>Lean Lens</span>
+      <span className="wordmark">
+        Lean<span>Lens</span>
+      </span>
     </Link>
   );
 }
@@ -67,7 +69,10 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
         <>
           <main className="page">{children}</main>
           <footer className="site-foot">
-            <span>Lean Lens reads public Lean repositories; it never runs them.</span>
+            <span className="foot-brand">
+              <Mark size={20} />
+              Lean Lens reads public Lean repositories; it never runs them.
+            </span>
             <nav aria-label="Footer">
               <Link href="/about">How trust works</Link>
               <Link href="/privacy">What is stored</Link>

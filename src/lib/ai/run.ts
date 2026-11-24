@@ -5,6 +5,7 @@ import { supabaseServer, type SessionUser } from "@/lib/supabase/server";
 import { PROVIDERS, isProvider } from "./catalog";
 import { resolveCredential } from "./credentials";
 import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
+import { publishShared, readShared } from "./library";
 
 /**
  * The common path for every AI route: the reader's own key, a saved answer when there is one,
@@ -19,6 +20,8 @@ export interface AiMeta {
   switchedFrom?: string;
   /** True when the switch was only for this answer (the saved model was overloaded, not broken). */
   temporary?: boolean;
+  /** True when the answer comes from the shared library (written earlier, with another reader's key). */
+  shared?: boolean;
 }
 
 /** Errors worth trying another model for: quota (429), overloaded after retries (503), and "model not offered to this key". */
@@ -66,7 +69,22 @@ export async function runAi<T>(opts: {
 }): Promise<Response> {
   const p = new URL(opts.request.url).searchParams.get("provider");
   const { user, credential, reason } = await resolveCredential(isProvider(p) ? p : null);
-  if (!credential || !user) return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: 503 });
+
+  // The shared library answers anyone, key or not, for explanations of public code.
+  const fromLibrary = async () => {
+    if (!opts.cache) return null;
+    const hit = await readShared(opts.cache.kind, opts.cache.key);
+    const parsed = hit ? opts.schema.safeParse(hit.payload) : null;
+    if (!hit || !parsed?.success) return null;
+    const label = isProvider(hit.provider) ? PROVIDERS[hit.provider].label : hit.provider;
+    return Response.json({ result: parsed.data, meta: { provider: label, model: hit.model, shared: true }, saved: true });
+  };
+
+  if (!credential || !user) {
+    const shared = await fromLibrary();
+    if (shared) return shared;
+    return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: 503 });
+  }
 
   const label = PROVIDERS[credential.provider].label;
   try {
@@ -83,6 +101,9 @@ export async function runAi<T>(opts: {
         .maybeSingle();
       const saved = data ? opts.schema.safeParse(data.payload) : null;
       if (saved?.success) return Response.json({ result: saved.data, meta: { provider: label, model: credential.model }, saved: true });
+      // Someone already explained this commit: reuse it rather than bill the reader again.
+      const shared = await fromLibrary();
+      if (shared) return shared;
     }
 
     const out = await generateWithFallback(user, credential, await opts.prompt(), opts.schema, opts.name);
@@ -95,6 +116,7 @@ export async function runAi<T>(opts: {
         model: out.model,
         payload: out.result as object,
       });
+      await publishShared(opts.cache.kind, opts.cache.key, credential.provider, out.model, out.result);
     }
     const meta: AiMeta = {
       provider: label,

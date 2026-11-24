@@ -5,6 +5,7 @@ import { LegendList } from "@/components/Legend";
 import { ChatIcon, CheckIcon, ChevronIcon, FileIcon } from "@/components/icons";
 import { EXAMPLES, exampleHref } from "@/lib/examples";
 import { HeroSketch } from "@/components/HeroSketch";
+import { Spotlight } from "@/components/Spotlight";
 
 const SOURCES = [
   {
@@ -38,7 +39,7 @@ export default function Home() {
             <span className="circled">
               Lean
               <svg viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M30 22 C 70 4, 168 6, 186 34 C 200 60, 150 84, 92 82 C 34 80, 4 62, 14 38 C 22 20, 60 10, 110 12" pathLength={1} />
+                <path d="M44 20 C 86 4, 170 8, 190 36 C 204 62, 152 86, 96 84 C 38 82, 2 64, 10 40 C 18 18, 62 6, 120 10" pathLength={1} />
               </svg>
             </span>{" "}
             repository <span className="marker">like a paper</span>
@@ -57,17 +58,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section" id="examples" aria-labelledby="examples-h">
+      <section className="section reveal" id="examples" aria-labelledby="examples-h">
         <div className="section-head">
           <h2 className="section-title" id="examples-h">
             Start with an example
           </h2>
         </div>
-        <div className="card">
+        <Spotlight className="card">
           <ul className="examples">
-            {EXAMPLES.map((e) => (
+            {EXAMPLES.map((e, i) => (
               <li key={e.file}>
                 <Link href={exampleHref(e)} className="example">
+                  <span className="example-num" aria-hidden="true">
+                    {i + 1}
+                  </span>
                   <div>
                     <div className="example-title">{e.title}</div>
                     <div className="example-what">{e.what}</div>
@@ -82,10 +86,10 @@ export default function Home() {
               </li>
             ))}
           </ul>
-        </div>
+        </Spotlight>
       </section>
 
-      <section className="section" aria-labelledby="sources-h">
+      <section className="section reveal" aria-labelledby="sources-h">
         <div className="section-head">
           <h2 className="section-title" id="sources-h">
             Every fact says where it came from
@@ -94,18 +98,18 @@ export default function Home() {
         <p className="section-sub">Three sources, in order of trust. A page never mixes them up.</p>
         <div className="sources">
           {SOURCES.map((s) => (
-            <div className="card source" key={s.title}>
+            <Spotlight className="card source lift" key={s.title}>
               <span className={`tile ${s.tile}`} aria-hidden="true">
                 {s.icon}
               </span>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
-            </div>
+            </Spotlight>
           ))}
         </div>
       </section>
 
-      <section className="section" aria-labelledby="legend-h">
+      <section className="section reveal" aria-labelledby="legend-h">
         <div className="section-head">
           <h2 className="section-title" id="legend-h">
             What the labels mean

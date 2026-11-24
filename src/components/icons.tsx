@@ -14,15 +14,28 @@ const base = (size: number) => ({
 });
 
 /**
- * The product mark, drawn like Cutline's icon: a progress ring (grey track, blue arc)
- * around the turnstile ⊢, the logician's sign for "proves".
+ * The product mark: a magnifying glass (the lens) holding the turnstile ⊢, the logician's sign for
+ * "proves", on a blue tile in the manner of an iOS app icon.
  */
-export function Mark({ size = 26 }: P) {
+export function Mark({ size = 28 }: P) {
   return (
-    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true">
-      <circle cx="13" cy="13" r="10.5" fill="none" stroke="rgba(120,120,128,0.2)" strokeWidth="3" />
-      <path d="M13 2.5a10.5 10.5 0 1 1-10.5 10.5" fill="none" stroke="#007aff" strokeWidth="3" strokeLinecap="round" />
-      <path d="M10.5 8.5v9M10.5 13h6" stroke="#007aff" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <defs>
+        <linearGradient id="ll-mark-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3F9DFF" />
+          <stop offset="1" stopColor="#0055D4" />
+        </linearGradient>
+        <linearGradient id="ll-mark-sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="8.5" fill="url(#ll-mark-bg)" />
+      <rect width="32" height="32" rx="8.5" fill="url(#ll-mark-sheen)" />
+      <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="none" stroke="#fff" strokeOpacity="0.16" />
+      <circle cx="14" cy="14" r="7.6" fill="#fff" fillOpacity="0.12" stroke="#fff" strokeWidth="2.3" />
+      <path d="M19.7 19.7 L25.2 25.2" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M11.4 10.2 V17.8 M11.4 14 H17" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" fill="none" />
     </svg>
   );
 }

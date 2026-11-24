@@ -14,6 +14,7 @@ const READER_RULES = `Rules:
 - Never claim that something is proved. Whether a proof is complete is checked elsewhere; you only explain.
 - Every "lean" field must be copied character for character from the source you were given, or be an empty string.
 - Write math in LaTeX between $...$ (inline) or $$...$$ (display). Standard notation: $\\mathbb{N}$, $\\forall$, $\\to$, set-builder notation. No Markdown headings.
+- Inside math, escape LaTeX's special characters when you mean them literally: \\# for #, \\% for %, \\& for &, \\_ for _ outside subscripts. Write Lean operators in words or standard notation (e.g. the Rusza distance $d[X ; Y]$), not raw Lean syntax like #.
 - Know the usual traps: truncated subtraction on ℕ (a - b = 0 when a < b), division by zero being 0, coercions (↑) between ℕ, ℤ, ℝ, hypotheses that can never hold or make a statement trivial, missing hypotheses a paper would state, definitions that differ from textbook ones, variables that become implicit arguments through \`variable\`, uses of sorry or axioms.
 - If a definition you need was not given to you, say what you assume it means and lower your confidence.
 - Be concise.`;

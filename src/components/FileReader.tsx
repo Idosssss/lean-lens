@@ -2,7 +2,7 @@
 
 import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
 import { segmentLines } from "@/lib/lean/highlight";
 import type { CodeLink } from "@/lib/links";
@@ -32,6 +32,24 @@ type AiState =
 
 const GUTTER = 48;
 const GAP = 10;
+/** Height of a card shrunk to one line because its neighbours are close in the code. */
+const COMPACT_H = 58;
+
+/** Lines named in the address fragment, as GitHub writes them: #L12 or #L12-L20. */
+function useHashLines(): { from: number; to: number } | null {
+  const hash = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener("hashchange", cb);
+      return () => window.removeEventListener("hashchange", cb);
+    },
+    () => window.location.hash,
+    () => "",
+  );
+  const m = /^#L(\d+)(?:-L(\d+))?$/.exec(hash);
+  if (!m) return null;
+  const from = Number(m[1]);
+  return { from, to: Math.max(from, Number(m[2] ?? m[1])) };
+}
 
 /** Side by side needs room for a card column, the wires and readable code. */
 const SIDE_MIN = 720;
@@ -65,7 +83,7 @@ export function FileReader({
   text,
   cards,
   links,
-  marked,
+  marked: sharedMark,
 }: {
   owner: string;
   repo: string;
@@ -84,6 +102,19 @@ export function FileReader({
   // Below this even a chosen side-by-side layout cannot fit a card column beside readable code.
   const canSide = width === null || width >= SIDE_FLOOR;
   const wide = canSide && (layoutChoice === "side" || (layoutChoice === "auto" && roomy));
+  const hashMark = useHashLines();
+  const marked = sharedMark ?? hashMark;
+
+  // Arriving from a GitHub line link (#L42): bring that line into view once the layout settles.
+  // Keyed on the line number, so hovering (which re-renders) never scrolls the page back.
+  const hashLine = hashMark?.from ?? 0;
+  useEffect(() => {
+    if (!hashLine) return;
+    const id = setTimeout(() => {
+      document.querySelector(`[data-line="${hashLine}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 350);
+    return () => clearTimeout(id);
+  }, [hashLine, wide]);
   const [active, setActive] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [ai, setAi] = useState<{ key: string; value: AiState } | null>(null);
@@ -186,13 +217,14 @@ export function FileReader({
     </div>
   );
 
-  const card = (c: ReaderCard, i: number, style?: React.CSSProperties) => {
+  const card = (c: ReaderCard, i: number, style?: React.CSSProperties, compact?: boolean) => {
     const ex = byName.get(c.fullName);
     return (
       <article
         key={c.fullName + c.startLine}
         data-card={i}
-        className={`fr-card${active === i ? " active" : ""}`}
+        className={`fr-card${active === i ? " active" : ""}${compact ? " compact" : ""}`}
+        tabIndex={compact ? 0 : undefined}
         style={style}
         onMouseEnter={() => setActive(i)}
         onMouseLeave={() => setActive(null)}
@@ -315,7 +347,7 @@ function SideBySide({
   active: number | null;
   setActive: (i: number | null) => void;
   owners: Int32Array;
-  renderCard: (c: ReaderCard, i: number, style?: React.CSSProperties) => React.ReactNode;
+  renderCard: (c: ReaderCard, i: number, style?: React.CSSProperties, compact?: boolean) => React.ReactNode;
   marked?: { from: number; to: number } | null;
   activeCard: ReaderCard | null;
   /** False until the reader knows its own width. */
@@ -323,7 +355,7 @@ function SideBySide({
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const codeRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<{ tops: number[]; anchors: number[]; height: number } | null>(null);
+  const [layout, setLayout] = useState<{ tops: number[]; anchors: number[]; compact: boolean[]; height: number } | null>(null);
 
   const measure = useCallback(() => {
     const code = codeRef.current;
@@ -331,19 +363,24 @@ function SideBySide({
     if (!code || !box) return;
     const cardEls = box.querySelectorAll<HTMLElement>("[data-card]");
     const base = code.getBoundingClientRect().top;
-    const anchors: number[] = [];
-    const tops: number[] = [];
-    let floor = 0;
-    cards.forEach((c, i) => {
+    const anchors = cards.map((c) => {
       const line = code.querySelector<HTMLElement>(`[data-line="${c.startLine}"]`);
-      const anchor = line ? line.getBoundingClientRect().top - base + line.offsetHeight / 2 : 0;
-      anchors.push(anchor);
-      const h = cardEls[i]?.offsetHeight ?? 80;
-      const top = Math.max(anchor - 18, floor);
-      tops.push(top);
-      floor = top + h + GAP;
+      return line ? line.getBoundingClientRect().top - base + line.offsetHeight / 2 : 0;
     });
-    setLayout({ tops, anchors, height: Math.max(code.offsetHeight, floor) });
+    const tops: number[] = [];
+    const compact: boolean[] = [];
+    let floor = 0;
+    cards.forEach((_, i) => {
+      const top = Math.max(anchors[i] - 18, floor);
+      // scrollHeight is the full card even while it is shown shrunk, so opening a card never moves the others.
+      const full = cardEls[i]?.scrollHeight ?? 80;
+      const room = i + 1 < cards.length ? anchors[i + 1] - 18 - top - GAP : Infinity;
+      const shrink = full > room && room < full - 12;
+      tops.push(top);
+      compact.push(shrink);
+      floor = top + (shrink ? COMPACT_H : full) + GAP;
+    });
+    setLayout({ tops, anchors, compact, height: Math.max(code.offsetHeight, floor) });
   }, [cards]);
 
   useLayoutEffect(() => {
@@ -360,7 +397,12 @@ function SideBySide({
     <div className={`fr-grid${measured ? "" : " measuring"}`} ref={wrap} style={{ minHeight: layout?.height }}>
       <div className="fr-cards" style={{ height: layout?.height }}>
         {cards.map((c, i) =>
-          renderCard(c, i, { position: "absolute", left: 0, right: 0, top: layout?.tops[i] ?? 0, visibility: layout ? "visible" : "hidden" }),
+          renderCard(
+            c,
+            i,
+            { position: "absolute", left: 0, right: 0, top: layout?.tops[i] ?? 0, visibility: layout ? "visible" : "hidden" },
+            layout?.compact[i],
+          ),
         )}
       </div>
       <svg className="fr-wires" width={GUTTER} height={layout?.height ?? 0} aria-hidden="true">

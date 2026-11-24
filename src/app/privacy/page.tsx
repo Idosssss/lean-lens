@@ -26,6 +26,12 @@ export default function Privacy() {
               Saved repositories, files and theorems, your notes, watched projects, AI answers made with your key (so you are not billed twice
               for the same answer), and share links. Only you can read them, except share links, which anyone with the link can open.
             </p>
+            <h2>The shared library</h2>
+            <p>
+              When your key explains a theorem or a file from a public repository, that explanation is also kept in a shared library, without
+              your name, so later readers of the same commit see it instantly, including readers with no key. Only explanations of public code
+              are shared; your questions, meaning checks, notes and saved items never are.
+            </p>
             <h2>What is sent elsewhere</h2>
             <p>
               Lean source from public GitHub repositories is sent to the AI company whose key answers the request (Anthropic, OpenAI or Google).

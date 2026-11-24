@@ -49,6 +49,7 @@ The site has no AI key of its own: every AI answer uses the reader's own Claude,
 | `NEXT_PUBLIC_SUPABASE_URL` | for accounts | the Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | for accounts | its publishable key (public by design) |
 | `LEAN_LENS_KEY_SECRET` | for saved AI keys | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts users' keys. One value per Supabase project, shared by every deployment that uses it; changing it makes every saved key unreadable |
+| `LEAN_LENS_PUBLISH_TOKEN` | for the shared library | lets the server add explanations of public code to `lean_lens_public_explanations`; the database keeps only its SHA-256 (`lean_lens_settings`) |
 | `GITHUB_TOKEN` | recommended in production | any token with no scopes; raises GitHub's limit from 60 to 5,000 requests an hour |
 | `LEAN_LENS_EFFORT` | no | `low`, `medium` (default) or `high`, for Claude Opus |
 
@@ -65,7 +66,7 @@ The tables are prefixed `lean_lens_` and every row is readable only by its owner
 2. Add the variables above under Settings → Environment Variables. Use the same `LEAN_LENS_KEY_SECRET` everywhere that shares the Supabase project (local and production here), or keys saved in one place cannot be read in the other.
 3. Add the Vercel address to Supabase's Redirect URLs.
 
-Prompts are built from GitHub content at a pinned commit and cached with `"use cache: remote"`. Answers are saved to the reader's account, so they are not billed twice for the same answer.
+Explanations of public code made with any reader's key are also added to a shared library (first answer wins, written only by the server), so later readers of the same commit, including visitors with no key, see them at once. The home page's examples are pinned to commits so the library keeps matching them. Prompts are built from GitHub content at a pinned commit and cached with `"use cache: remote"`. Answers are saved to the reader's account, so they are not billed twice for the same answer.
 
 ## Add a Lean report to a repository
 
