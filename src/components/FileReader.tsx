@@ -250,7 +250,13 @@ export function FileReader({
           <Link href={c.href} className="decl-name">
             {c.name}
           </Link>
-          <span className={`pill pill-${c.status.tone}`}>{c.status.label}</span>
+          {c.status.tone === "negative" ? (
+            <Link href={`${c.href}#where-sorry`} className="pill-link" title="Show where the sorry is">
+              <span className={`pill pill-${c.status.tone}`}>{c.status.label}</span>
+            </Link>
+          ) : (
+            <span className={`pill pill-${c.status.tone}`}>{c.status.label}</span>
+          )}
         </div>
         <div className="fr-card-kind">
           {c.kind} · line {c.startLine}

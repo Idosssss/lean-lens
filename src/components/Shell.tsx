@@ -75,6 +75,7 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
             </span>
             <nav aria-label="Footer">
               <Link href="/about">How trust works</Link>
+              <Link href="/report">Get Lean&apos;s report</Link>
               <Link href="/privacy">What is stored</Link>
               <a href="https://github.com/Idosssss/lean-lens" target="_blank" rel="noreferrer">
                 Source

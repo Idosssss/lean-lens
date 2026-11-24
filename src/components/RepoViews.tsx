@@ -8,7 +8,7 @@ import { definitionText, describeInstance, ruleStatement } from "@/lib/lean/late
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
 import type { Decl } from "@/lib/lean/parse";
-import { analyzeDecl, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
+import { analyzeDecl, getParsedFile, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
@@ -30,10 +30,17 @@ export interface SharedNote {
 
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
-function Pill({ s }: { s: Status }) {
+function Pill({ s, href }: { s: Status; href?: string }) {
+  const pill = <span className={`pill pill-${s.tone}`}>{s.label}</span>;
   return (
     <span style={{ whiteSpace: "nowrap" }}>
-      <span className={`pill pill-${s.tone}`}>{s.label}</span>
+      {href && s.tone === "negative" ? (
+        <Link href={href} className="pill-link" title="Show where the sorry is">
+          {pill}
+        </Link>
+      ) : (
+        pill
+      )}
       <span className="source-tag">{s.source === "Lean" ? "Lean" : "text"}</span>
     </span>
   );
@@ -110,6 +117,13 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
           <div className="kpi">
             <div className="kpi-label">Report from Lean</div>
             <div className="kpi-value small">{report ? `${covered} files` : "None"}</div>
+            {!report && (
+              <div className="kpi-sub">
+                <Link href="/report" style={{ color: "var(--blue)" }}>
+                  How to add one
+                </Link>
+              </div>
+            )}
             {report && (
               <div className="kpi-sub">
                 Built at <code>{report.report.commit.slice(0, 7)}</code>
@@ -135,9 +149,14 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
             </div>
           </section>
         ) : (
-          <section className="card" aria-labelledby="files-h">
-            <FileFinder files={files} base={`/${info.owner}/${info.repo}`} sha={sha} />
-          </section>
+          <>
+            <Suspense fallback={null}>
+              <RepoMap snapshot={snapshot} />
+            </Suspense>
+            <section className="card" aria-labelledby="files-h">
+              <FileFinder files={files} base={`/${info.owner}/${info.repo}`} sha={sha} />
+            </section>
+          </>
         )}
       </div>
     </>
@@ -312,7 +331,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
                         ) : null}
                       </td>
                       <td style={{ width: 1 }}>
-                        <Pill s={s} />
+                        <Pill s={s} href={`${fileHref(snapshot, file.path, d.fullName)}#where-sorry`} />
                       </td>
                     </tr>
                   ))}
@@ -439,7 +458,7 @@ export async function DeclView({
       ) : (
         <>
           The labels below come from reading the text.{" "}
-          <Link href="/about#verified" style={{ textDecoration: "underline", textUnderlineOffset: 2 }}>
+          <Link href="/report" style={{ textDecoration: "underline", textUnderlineOffset: 2 }}>
             Add a report
           </Link>
         </>
@@ -535,6 +554,13 @@ export async function DeclView({
     });
 
   const hasProof = decl.proofStyle === "tactic" || decl.proofStyle === "term";
+  // Where a "Uses sorry" badge jumps to: the exact path, else the text path, else the first problem.
+  const sorryIdx =
+    [
+      checks.findIndex((c) => c.title === "Depends on sorry through"),
+      checks.findIndex((c) => c.title.startsWith("Relies on")),
+      checks.findIndex((c) => c.tone === "negative"),
+    ].find((i) => i >= 0) ?? -1;
   const instanceTexts = v?.instances ?? [...decl.binders.matchAll(/\[([^\[\]]+)\]/g)].map((m) => `[${m[1]}]`);
   const universes = v?.universes ?? (/\bType\*|\bSort\*|\bType\s+[uvw]\b/.test(decl.binders) ? ["u"] : []);
   const hidden = [
@@ -557,7 +583,7 @@ export async function DeclView({
             <code>{decl.name}</code>
           </h1>
           <p className="finding" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <Pill s={status} />
+            <Pill s={status} href="#where-sorry" />
             <span>{status.detail}</span>
           </p>
         </div>
@@ -611,7 +637,7 @@ export async function DeclView({
             <div className="card-body" style={{ paddingTop: 2 }}>
               <ul className="checks">
                 {checks.map((c, i) => (
-                  <li className="check" key={i}>
+                  <li className="check" key={i} id={i === sorryIdx ? "where-sorry" : undefined}>
                     <StatusMark tone={c.tone} />
                     <div>
                       <div className="check-title">{c.title}</div>
@@ -856,6 +882,9 @@ function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileCon
   for (const { d } of shown) {
     for (const u of analyzeDecl(ctx, d).uses) if (u.path === ctx.file.path && inFile.has(u.fullName) && u.fullName !== d.fullName) edges.push([u.fullName, d.fullName]);
   }
+  // An arrow is red when the sorry passes along it: both ends depend on sorry.
+  const tainted = new Set(shown.filter((r) => r.s.tone === "negative").map((r) => r.d.fullName));
+  const hot = edges.filter(([a, b]) => tainted.has(a) && tainted.has(b)).map(([a, b]) => `${a}>${b}`);
   const nodes: MapNode[] = shown.map(({ d, s }) => ({
     id: d.fullName,
     name: d.name,
@@ -873,9 +902,10 @@ function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileCon
         </span>
       </div>
       <div className="card-body">
-        <DepMap nodes={nodes} edges={edges} />
+        <DepMap nodes={nodes} edges={edges} hot={hot} />
         <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>
-          An arrow from A to B means B&apos;s statement or proof mentions A. Found by following names in the text, so a use through notation can be missed.
+          An arrow from A to B means B&apos;s statement or proof mentions A. Red arrows carry a sorry up to the results that depend on it. Found by
+          following names in the text, so a use through notation can be missed.
         </p>
       </div>
     </section>
@@ -917,5 +947,56 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       abstract={ctx.parsed.moduleDoc}
       entries={entries}
     />
+  );
+}
+
+const REPO_MAP_LIMIT = 150;
+
+/** The repository as a map: files, which file imports which, and where the sorries are. */
+async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
+  const { info, sha, tree, report } = snapshot;
+  const files = tree.leanFiles;
+  if (files.length < 2 || files.length > REPO_MAP_LIMIT) return null;
+  const parsed = await Promise.all(files.map((f) => getParsedFile(info.owner, info.repo, sha, f.path).catch(() => null)));
+  const nodes: MapNode[] = [];
+  const edges: [string, string][] = [];
+  files.forEach((f, i) => {
+    const pf = parsed[i]?.parsed;
+    if (!pf) return;
+    const sorries = pf.decls.filter((d) => d.flags.some((x) => x.kind === "sorry" || x.kind === "admit")).length;
+    const verified = verifiedFileFor(report?.report, f.path, f.sha);
+    const leanSorry = verified?.decls.some((d) => d.sorry);
+    const tone = sorries || leanSorry ? "negative" : verified ? "positive" : "neutral";
+    nodes.push({
+      id: f.path,
+      name: f.path.split("/").pop()!.replace(/\.lean$/, ""),
+      kind: f.path.split("/").slice(-2, -1)[0] ?? "root",
+      href: `/${info.owner}/${info.repo}?ref=${sha}&file=${encodeURIComponent(f.path)}`,
+      tone,
+      label: sorries ? `${sorries} with sorry` : verified ? "checked by Lean" : `${pf.decls.length} decls`,
+    });
+    for (const m of pf.imports) {
+      const dep = moduleFile(tree, m);
+      if (dep && dep.path !== f.path) edges.push([dep.path, f.path]);
+    }
+  });
+  if (!edges.length) return null;
+  const bad = new Set(nodes.filter((n) => n.tone === "negative").map((n) => n.id));
+  const hot = edges.filter(([a, b]) => bad.has(a) && bad.has(b)).map(([a, b]) => `${a}>${b}`);
+  return (
+    <section className="card" aria-labelledby="repomap-h">
+      <div className="card-head">
+        <h2 id="repomap-h">How the files fit together</h2>
+        <span className="note">
+          {nodes.length} files · {edges.length} imports · point at one to see its neighbours
+        </span>
+      </div>
+      <div className="card-body">
+        <DepMap nodes={nodes} edges={edges} hot={hot} />
+        <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>
+          An arrow from A to B means file B imports file A. Red marks files with a sorry, green files Lean has checked.
+        </p>
+      </div>
+    </section>
   );
 }

@@ -22,7 +22,8 @@ const PAD = 16;
  * Which declaration in this file uses which, drawn left to right: definitions and basic lemmas
  * on the left, the results built from them on the right. Colour is the status label.
  */
-export function DepMap({ nodes, edges }: { nodes: MapNode[]; edges: [string, string][] }) {
+export function DepMap({ nodes, edges, hot = [] }: { nodes: MapNode[]; edges: [string, string][]; hot?: string[] }) {
+  const hotSet = new Set(hot);
   const [hover, setHover] = useState<string | null>(null);
 
   const { pos, width, height, near } = useMemo(() => {
@@ -66,6 +67,9 @@ export function DepMap({ nodes, edges }: { nodes: MapNode[]; edges: [string, str
           <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L8 4 L0 8 z" fill="currentColor" />
           </marker>
+          <marker id="arrow-hot" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 L8 4 L0 8 z" fill="#ff3b30" />
+          </marker>
         </defs>
         {edges.map(([from, to], i) => {
           const a = pos.get(from);
@@ -80,7 +84,15 @@ export function DepMap({ nodes, edges }: { nodes: MapNode[]; edges: [string, str
           const dpath = back
             ? `M${a.x + NODE_W / 2} ${a.y + NODE_H} C ${a.x + NODE_W / 2} ${a.y + NODE_H + 30}, ${b.x + NODE_W / 2} ${b.y + NODE_H + 30}, ${b.x + NODE_W / 2} ${b.y + NODE_H}`
             : `M${x1} ${y1} C ${x1 + 40} ${y1}, ${x2 - 40} ${y2}, ${x2 - 2} ${y2}`;
-          return <path key={i} d={dpath} className={`map-edge${on ? " on" : lit ? " dim" : ""}`} markerEnd="url(#arrow)" />;
+          const isHot = hotSet.has(`${from}>${to}`);
+          return (
+            <path
+              key={i}
+              d={dpath}
+              className={`map-edge${isHot ? " hot" : ""}${on ? " on" : lit ? " dim" : ""}`}
+              markerEnd={isHot ? "url(#arrow-hot)" : "url(#arrow)"}
+            />
+          );
         })}
         {nodes.map((n) => {
           const p = pos.get(n.id)!;
