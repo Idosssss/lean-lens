@@ -10,6 +10,7 @@ import { CodeTip } from "./CodeTip";
 import { renderSegment } from "./LeanCode";
 import { MathText } from "./MathText";
 import { Inline } from "./Doc";
+import { byline } from "@/lib/ai/byline";
 
 export interface ReaderCard {
   fullName: string;
@@ -80,7 +81,7 @@ export function FileReader({
     fetch(`/api/explain-file?${new URLSearchParams({ owner, repo, sha, path })}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
-        if (res.ok && j.result) done({ phase: "ready", data: j.result, by: j.meta?.provider ?? "AI" });
+        if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
         else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI is off.", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
       })

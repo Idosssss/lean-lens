@@ -1,6 +1,6 @@
 import { runAi } from "@/lib/ai/run";
 import { FileExplanationSchema } from "@/lib/ai/schemas";
-import { explainFileWithSiteKey, filePrompt } from "@/lib/explain";
+import { filePrompt } from "@/lib/explain";
 import { badRequest, readAddress } from "@/lib/params";
 
 /** GET /api/explain-file?owner=&repo=&sha=&path=[&provider=]: one sentence of mathematics per declaration. */
@@ -14,6 +14,5 @@ export async function GET(request: Request) {
     name: "file_explanation",
     prompt: () => filePrompt(a.owner, a.repo, a.sha, a.path),
     cache: { kind: "file", key: `${a.owner}/${a.repo}@${a.sha}:${a.path}` },
-    siteCached: () => explainFileWithSiteKey(a.owner, a.repo, a.sha, a.path),
   });
 }

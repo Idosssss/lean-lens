@@ -9,6 +9,7 @@ import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
 import { AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
 import type { CodeLink } from "@/lib/links";
+import { byline } from "@/lib/ai/byline";
 
 export interface ReaderDecl {
   fullName: string;
@@ -89,7 +90,7 @@ export function DeclReader({
     fetch(`/api/explain?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
-        if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: j.meta?.provider ?? "AI" });
+        if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: byline(j.meta) });
         else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI explanations need a key.", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
       })
@@ -303,7 +304,7 @@ function Skeleton({ short }: { short?: boolean }) {
       {!short && <div className="sk w80" style={{ marginTop: 16 }} />}
       <div className="sk w60" />
       <div className="sk w40" />
-      <p className="ai-note">Claude is reading the declaration and the definitions it uses. This takes 10–30 s the first time; after that it is cached for every reader.</p>
+      <p className="ai-note">Your AI model is reading the declaration and the definitions it uses. This takes 10–30 s the first time; after that the answer is saved to your account.</p>
     </div>
   );
 }

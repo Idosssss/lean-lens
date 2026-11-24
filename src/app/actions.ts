@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { PROVIDERS, isProvider, type Provider } from "@/lib/ai/catalog";
-import { listModels, pickDefaultModel } from "@/lib/ai/providers";
+import { firstWorkingModel, listModels, probeModel } from "@/lib/ai/providers";
 import { keyStorageConfigured, seal, unseal } from "@/lib/crypto";
 import { isValidName } from "@/lib/github-url";
 import { repoSummary } from "@/lib/summary";
@@ -37,10 +37,16 @@ export async function saveKey(provider: string, rawKey: string): Promise<Result<
     const apiKey = rawKey.trim();
     if (apiKey.length < 20 || apiKey.length > 300 || /\s/.test(apiKey)) return { ok: false, error: "That does not look like an API key." };
     const { user, sb } = await me();
-    // Check the key before storing it: listing models is free and proves the key works.
+    // Check the key before storing it: listing models proves the key is valid, and a one-line
+    // request to each candidate (Flash first for Gemini) finds a model this key can really use.
     const models = await listModels(provider, apiKey);
-    const model = pickDefaultModel(provider, models);
-    if (!model) return { ok: false, error: `The key works, but it has no ${PROVIDERS[provider].label} chat models.` };
+    if (!models.length) return { ok: false, error: `The key works, but it has no ${PROVIDERS[provider].label} chat models.` };
+    const model = await firstWorkingModel(provider, apiKey, models);
+    if (!model)
+      return {
+        ok: false,
+        error: `The key is valid, but none of its ${PROVIDERS[provider].label} models answered (no quota or billing on this key?). Check it at ${new URL(PROVIDERS[provider].keyUrl).host}.`,
+      };
     const { count } = await sb.from("lean_lens_api_keys").select("provider", { count: "exact", head: true }).eq("user_id", user.id);
     const { error } = await sb.from("lean_lens_api_keys").upsert({
       user_id: user.id,
@@ -75,6 +81,17 @@ export async function setKeyModel(provider: string, model: string): Promise<Resu
   try {
     if (!isProvider(provider) || !/^[\w.\-:/]{2,100}$/.test(model)) return { ok: false, error: "Invalid model." };
     const { user, sb } = await me();
+    const { data } = await sb.from("lean_lens_api_keys").select("ciphertext").eq("user_id", user.id).eq("provider", provider).single();
+    if (!data) return { ok: false, error: "No key saved." };
+    const probe = await probeModel(provider, unseal(data.ciphertext, user.id), model);
+    if (!probe.ok)
+      return {
+        ok: false,
+        error:
+          probe.status === 429
+            ? `${model} has no quota on this key (free keys often cannot use Pro models). Kept your current model.`
+            : `${model} did not answer with this key${probe.status ? ` (${probe.status})` : ""}. Kept your current model.`,
+      };
     await sb.from("lean_lens_api_keys").update({ model, updated_at: new Date().toISOString() }).eq("user_id", user.id).eq("provider", provider);
     revalidatePath("/account");
     return { ok: true };

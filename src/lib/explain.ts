@@ -1,8 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import { generate, AiError, type Credential, type Prompt } from "./ai/providers";
-import { PROVIDERS } from "./ai/catalog";
-import { ExplanationSchema, FileExplanationSchema, type Explanation, type FileExplanation } from "./ai/schemas";
+import { AiError, type Prompt } from "./ai/providers";
 import { analyzeDecl, loadFileContext, loadRepo, variablesInScope, type FileContext } from "./repo";
 import type { Decl } from "./lean/parse";
 
@@ -78,10 +76,6 @@ async function loadDecl(owner: string, repo: string, sha: string, path: string, 
   return { snapshot, ctx, decl };
 }
 
-function siteCredential(): Credential {
-  return { provider: "anthropic", model: PROVIDERS.anthropic.defaultModel, apiKey: process.env.ANTHROPIC_API_KEY ?? "", source: "site" };
-}
-
 /** The prompt depends only on GitHub content at a pinned commit, so it is cached for good. */
 export async function declPrompt(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Prompt> {
   "use cache: remote";
@@ -91,13 +85,6 @@ export async function declPrompt(owner: string, repo: string, sha: string, path:
     system: EXPLAIN_SYSTEM,
     user: `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.\n\n${contextFor(ctx, decl)}`,
   };
-}
-
-/** Explanations made with the site's key are the same for everyone, so they are shared and kept. */
-export async function explainWithSiteKey(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Explanation> {
-  "use cache: remote";
-  cacheLife("max");
-  return generate(siteCredential(), await declPrompt(owner, repo, sha, path, declName), ExplanationSchema, "explanation");
 }
 
 const FILE_MAX_DECLS = 80;
@@ -119,12 +106,6 @@ export async function filePrompt(owner: string, repo: string, sha: string, path:
       `The file:\n${ctx.text.slice(0, FILE_MAX_CHARS)}`,
     ].join("\n\n"),
   };
-}
-
-export async function explainFileWithSiteKey(owner: string, repo: string, sha: string, path: string): Promise<FileExplanation> {
-  "use cache: remote";
-  cacheLife("max");
-  return generate(siteCredential(), await filePrompt(owner, repo, sha, path), FileExplanationSchema, "file_explanation");
 }
 
 export async function checkPrompt(owner: string, repo: string, sha: string, path: string, declName: string, intended: string): Promise<Prompt> {

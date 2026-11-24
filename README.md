@@ -42,17 +42,15 @@ cp .env.example .env.local   # then fill it in, see below
 npm run dev
 ```
 
-Without any AI key everything works except the AI features, which say so and offer sign-in. Without Supabase settings, sign-in and saving are switched off.
+The site has no AI key of its own: every AI answer uses the reader's own Claude, ChatGPT or Gemini key, added in their account. When a key is saved, Lean Lens sends each candidate model a one-line request (Flash first for Gemini, since free keys often have no quota for Pro) and keeps the first that answers; if that model later stops answering, it switches to another that does and tells the reader. Without a key everything works except the AI features, which say so and offer sign-in. Without Supabase settings, sign-in and saving are switched off.
 
 | Variable | Needed | What it does |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | for accounts | the Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | for accounts | its publishable key (public by design) |
 | `LEAN_LENS_KEY_SECRET` | for saved AI keys | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts users' keys. One value per Supabase project, shared by every deployment that uses it; changing it makes every saved key unreadable |
-| `ANTHROPIC_API_KEY` | no | the site's own Claude key, for visitors without a key of their own (see `maySiteKey` in `src/lib/ai/credentials.ts`) |
 | `GITHUB_TOKEN` | recommended in production | any token with no scopes; raises GitHub's limit from 60 to 5,000 requests an hour |
-| `LEAN_LENS_EFFORT` | no | `low`, `medium` (default) or `high`, for the default Claude model |
-| `LEAN_LENS_EXPLAIN_PER_HOUR` | no | per-visitor limit on answers from the site's key (default 40) |
+| `LEAN_LENS_EFFORT` | no | `low`, `medium` (default) or `high`, for Claude Opus |
 
 ### Supabase
 
@@ -67,7 +65,7 @@ The tables are prefixed `lean_lens_` and every row is readable only by its owner
 2. Add the variables above under Settings → Environment Variables. Use the same `LEAN_LENS_KEY_SECRET` everywhere that shares the Supabase project (local and production here), or keys saved in one place cannot be read in the other.
 3. Add the Vercel address to Supabase's Redirect URLs.
 
-Explanations made with the site's key are cached per commit with `"use cache: remote"` and shared by every reader. Explanations made with a reader's own key are saved to their account, so they are not billed twice for the same answer.
+Prompts are built from GitHub content at a pinned commit and cached with `"use cache: remote"`. Answers are saved to the reader's account, so they are not billed twice for the same answer.
 
 ## Add a Lean report to a repository
 

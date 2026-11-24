@@ -16,8 +16,6 @@ export interface Credential {
   provider: Provider;
   model: string;
   apiKey: string;
-  /** "site": the server's own key (shared, rate-limited). "user": the visitor's key from their account. */
-  source: "site" | "user";
 }
 
 export interface Prompt {
@@ -44,15 +42,19 @@ export function aiErrorOf(e: unknown): { status: number; message: string } | nul
   return m ? { status: Number(m[1]), message: m[2] } : null;
 }
 
+/** Statuses that mean "busy, try again": server errors, overload (Gemini 503, Anthropic 529). */
+const TRANSIENT = new Set([500, 502, 503, 504, 529]);
+
 function mapError(e: unknown, cred: Credential): never {
   if (e instanceof AiError) throw e;
   const name = PROVIDERS[cred.provider].label;
-  const whose = cred.source === "user" ? `Your ${name} key` : `The site's ${name} key`;
+  const whose = `Your ${name} key`;
   const status = typeof (e as { status?: unknown })?.status === "number" ? (e as { status: number }).status : 0;
-  if (status === 401 || status === 403) throw new AiError(`${whose} was rejected. Check it in your account.`, cred.source === "user" ? 401 : 503);
+  if (status === 401 || status === 403) throw new AiError(`${whose} was rejected. Check it in your account.`, 401);
   if (status === 404) throw new AiError(`${name} does not offer the model "${cred.model}" to this key. Pick another model in your account.`, 400);
   if (status === 429) throw new AiError(`${name} says the key is over its rate limit or quota. Try again in a minute.`, 429);
   if (status === 400) throw new AiError(`${name} refused the request (400). Try another model.`, 502);
+  if (TRANSIENT.has(status)) throw new AiError(`${name}'s model ${cred.model} is overloaded right now (${status}). Try again in a minute.`, 503);
   if (status) throw new AiError(`${name} answered ${status}.`, 502);
   throw e;
 }
@@ -64,7 +66,23 @@ function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
   return s;
 }
 
+/**
+ * One model call, retried after 1 s and 3 s when the provider is overloaded. Other failures are
+ * not retried: a wrong key or a missing quota will not fix itself.
+ */
 export async function generate<T>(cred: Credential, prompt: Prompt, schema: z.ZodType<T>, name: string): Promise<T> {
+  const waits = [1000, 3000];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await generateOnce(cred, prompt, schema, name);
+    } catch (e) {
+      if (aiErrorOf(e)?.status !== 503 || attempt >= waits.length) throw e;
+      await new Promise((r) => setTimeout(r, waits[attempt]));
+    }
+  }
+}
+
+async function generateOnce<T>(cred: Credential, prompt: Prompt, schema: z.ZodType<T>, name: string): Promise<T> {
   const maxTokens = prompt.maxTokens ?? 16000;
   try {
     if (cred.provider === "anthropic") {
@@ -124,7 +142,7 @@ export async function generate<T>(cred: Credential, prompt: Prompt, schema: z.Zo
 
 /** Models this key can use, newest first where the provider says. Doubles as the key check. */
 export async function listModels(provider: Provider, apiKey: string): Promise<{ id: string; label: string }[]> {
-  const cred: Credential = { provider, apiKey, model: "", source: "user" };
+  const cred: Credential = { provider, apiKey, model: "" };
   try {
     if (provider === "anthropic") {
       const page = await new Anthropic({ apiKey }).models.list({ limit: 100 });
@@ -153,11 +171,48 @@ export async function listModels(provider: Provider, apiKey: string): Promise<{ 
   }
 }
 
-/** The model to preselect: the catalog's preference if this key has it, else the first chat model. */
-export function pickDefaultModel(provider: Provider, models: { id: string }[]): string | null {
-  for (const pattern of PROVIDERS[provider].prefer) {
-    const hit = models.find((m) => pattern.test(m.id));
-    if (hit) return hit.id;
+/**
+ * Does this model answer with this key? A one-line request, so it costs next to nothing.
+ * Listing models only proves the key is valid; a model can still be listed and have no quota
+ * (Gemini's Pro models on a free key, for example), so the default is chosen by asking.
+ */
+export async function probeModel(provider: Provider, apiKey: string, model: string): Promise<{ ok: true } | { ok: false; status: number }> {
+  const ask = "Reply with the word OK.";
+  try {
+    if (provider === "anthropic") {
+      await new Anthropic({ apiKey }).messages.create({ model, max_tokens: 16, messages: [{ role: "user", content: ask }] });
+    } else if (provider === "openai") {
+      await new OpenAI({ apiKey }).responses.create({ model, input: ask, max_output_tokens: 16 });
+    } else {
+      await new GoogleGenAI({ apiKey }).models.generateContent({ model, contents: ask, config: { maxOutputTokens: 16 } });
+    }
+    return { ok: true };
+  } catch (e) {
+    const status = typeof (e as { status?: unknown })?.status === "number" ? (e as { status: number }).status : 0;
+    return { ok: false, status };
   }
-  return models[0]?.id ?? null;
+}
+
+/** Models in the order to try: those matching each preference in turn, then the rest. */
+export function candidateModels(models: { id: string }[], prefer: RegExp[]): string[] {
+  const out: string[] = [];
+  for (const p of prefer) for (const m of models) if (p.test(m.id) && !out.includes(m.id)) out.push(m.id);
+  for (const m of models) if (!out.includes(m.id)) out.push(m.id);
+  return out;
+}
+
+/** The first model, in order of preference, that really answers with this key; tries at most `limit`. */
+export async function firstWorkingModel(
+  provider: Provider,
+  apiKey: string,
+  models: { id: string }[],
+  opts: { exclude?: string; limit?: number } = {},
+): Promise<string | null> {
+  const order = candidateModels(models, PROVIDERS[provider].prefer).filter((id) => id !== opts.exclude);
+  for (const id of order.slice(0, opts.limit ?? 4)) {
+    const r = await probeModel(provider, apiKey, id);
+    if (r.ok) return id;
+    if (r.status === 401 || r.status === 403) return null; // the key itself is refused; no model will work
+  }
+  return null;
 }

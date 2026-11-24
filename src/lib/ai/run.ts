@@ -1,32 +1,58 @@
 import "server-only";
 import { z } from "zod";
 import { githubErrorOf } from "@/lib/github";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer, type SessionUser } from "@/lib/supabase/server";
 import { PROVIDERS, isProvider } from "./catalog";
 import { resolveCredential } from "./credentials";
-import { AiError, aiErrorOf, generate, type Credential, type Prompt } from "./providers";
+import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
 
 /**
- * The common path for every AI route: pick a credential, rate-limit the site's shared key,
- * reuse a saved answer when there is one, call the model, and turn failures into clear JSON.
+ * The common path for every AI route: the reader's own key, a saved answer when there is one,
+ * the model call, and failures turned into clear JSON. If the reader's model stops answering
+ * (no quota, withdrawn), another model that works with their key is found, saved, and used.
  */
-
-const WINDOW_MS = 60 * 60 * 1000;
-const PER_HOUR = Number(process.env.LEAN_LENS_EXPLAIN_PER_HOUR ?? 40);
-const hits = new Map<string, number[]>();
-
-function siteLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > PER_HOUR;
-}
 
 export interface AiMeta {
   provider: string;
   model: string;
-  source: "site" | "user";
+  /** Set when the saved model failed and Lean Lens switched to one that works. */
+  switchedFrom?: string;
+  /** True when the switch was only for this answer (the saved model was overloaded, not broken). */
+  temporary?: boolean;
+}
+
+/** Errors worth trying another model for: quota (429), overloaded after retries (503), and "model not offered to this key". */
+const MODEL_PROBLEM = new Set([400, 429, 502, 503]);
+
+async function generateWithFallback<T>(
+  user: SessionUser,
+  cred: Credential,
+  prompt: Prompt,
+  schema: z.ZodType<T>,
+  name: string,
+): Promise<{ result: T; model: string; switchedFrom?: string; temporary?: boolean }> {
+  try {
+    return { result: await generate(cred, prompt, schema, name), model: cred.model };
+  } catch (e) {
+    const known = aiErrorOf(e);
+    if (!known || !MODEL_PROBLEM.has(known.status)) throw e;
+    const models = await listModels(cred.provider, cred.apiKey).catch(() => []);
+    const working = await firstWorkingModel(cred.provider, cred.apiKey, models, { exclude: cred.model });
+    if (!working) throw e;
+    // Overload is temporary, so keep the reader's choice and only answer this request with the other model.
+    if (known.status === 503) {
+      const result = await generate({ ...cred, model: working }, prompt, schema, name);
+      return { result, model: working, switchedFrom: cred.model, temporary: true };
+    }
+    const sb = await supabaseServer();
+    await sb
+      .from("lean_lens_api_keys")
+      .update({ model: working, updated_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .eq("provider", cred.provider);
+    const result = await generate({ ...cred, model: working }, prompt, schema, name);
+    return { result, model: working, switchedFrom: cred.model };
+  }
 }
 
 export async function runAi<T>(opts: {
@@ -35,33 +61,17 @@ export async function runAi<T>(opts: {
   name: string;
   /** Builds the prompt; only called when no saved answer exists. */
   prompt: () => Promise<Prompt>;
-  /** When set, answers are saved per user (own key) and reused. */
+  /** When set, answers are saved to the reader's account and reused. */
   cache?: { kind: string; key: string };
-  /** Answer with the site key through a shared cache instead (same prompt for everyone). */
-  siteCached?: (cred: Credential) => Promise<T>;
 }): Promise<Response> {
-  const url = new URL(opts.request.url);
-  const p = url.searchParams.get("provider");
+  const p = new URL(opts.request.url).searchParams.get("provider");
   const { user, credential, reason } = await resolveCredential(isProvider(p) ? p : null);
-  if (!credential) return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: 503 });
+  if (!credential || !user) return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: 503 });
 
-  const meta: AiMeta = { provider: PROVIDERS[credential.provider].label, model: credential.model, source: credential.source };
-
+  const label = PROVIDERS[credential.provider].label;
   try {
-    if (credential.source === "site") {
-      const ip = opts.request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-      if (siteLimited(ip)) {
-        return Response.json(
-          { error: `The site's shared key allows ${PER_HOUR} answers an hour per visitor. Add your own key in your account for more.`, needsKey: true, signedIn: !!user },
-          { status: 429 },
-        );
-      }
-      const result = opts.siteCached ? await opts.siteCached(credential) : await generate(credential, await opts.prompt(), opts.schema, opts.name);
-      return Response.json({ result, meta });
-    }
-
-    if (opts.cache && user) {
-      const sb = await supabaseServer();
+    const sb = await supabaseServer();
+    if (opts.cache) {
       const { data } = await sb
         .from("lean_lens_explanations")
         .select("payload")
@@ -72,30 +82,32 @@ export async function runAi<T>(opts: {
         .eq("model", credential.model)
         .maybeSingle();
       const saved = data ? opts.schema.safeParse(data.payload) : null;
-      if (saved?.success) return Response.json({ result: saved.data, meta, saved: true });
+      if (saved?.success) return Response.json({ result: saved.data, meta: { provider: label, model: credential.model }, saved: true });
+    }
 
-      const result = await generate(credential, await opts.prompt(), opts.schema, opts.name);
+    const out = await generateWithFallback(user, credential, await opts.prompt(), opts.schema, opts.name);
+    if (opts.cache) {
       await sb.from("lean_lens_explanations").upsert({
         user_id: user.id,
         kind: opts.cache.kind,
         cache_key: opts.cache.key,
         provider: credential.provider,
-        model: credential.model,
-        payload: result as object,
+        model: out.model,
+        payload: out.result as object,
       });
-      return Response.json({ result, meta });
     }
-
-    const result = await generate(credential, await opts.prompt(), opts.schema, opts.name);
-    return Response.json({ result, meta });
+    const meta: AiMeta = {
+      provider: label,
+      model: out.model,
+      ...(out.switchedFrom ? { switchedFrom: out.switchedFrom, temporary: !!out.temporary } : {}),
+    };
+    return Response.json({ result: out.result, meta });
   } catch (e) {
     const known = aiErrorOf(e);
-    if (known) return Response.json({ error: known.message, meta }, { status: known.status });
+    if (known) return Response.json({ error: known.message, meta: { provider: label, model: credential.model } }, { status: known.status });
     const gh = githubErrorOf(e);
     if (gh) return Response.json({ error: gh.message }, { status: gh.kind === "not_found" ? 404 : 502 });
     console.error(`${opts.name} failed`, e);
     return Response.json({ error: "Something went wrong while asking the model." }, { status: 500 });
   }
 }
-
-export { AiError };

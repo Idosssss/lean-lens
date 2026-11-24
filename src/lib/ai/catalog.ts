@@ -28,7 +28,9 @@ export const PROVIDERS: Record<
     label: "Gemini",
     company: "Google",
     defaultModel: "",
-    prefer: [/^gemini-[\d.]+-pro$/, /^gemini-.*pro/, /^gemini-[\d.]+-flash$/],
+    // Flash first: it works on free keys, where the Pro models often have no quota.
+    // Readers with a paid key can switch to Pro in their account.
+    prefer: [/^gemini-[\d.]+-flash$/, /^gemini-[\d.]+-flash-lite$/, /^gemini-[\d.]+-pro$/, /^gemini-/],
     keyHint: "AIza…",
     keyUrl: "https://aistudio.google.com/apikey",
   },

@@ -1,0 +1,9 @@
+/** "Gemini (gemini-2.5-flash)", noting when Lean Lens answered with another model than the reader's. */
+export function byline(meta: { provider?: string; model?: string; switchedFrom?: string; temporary?: boolean } | undefined): string {
+  if (!meta?.provider) return "AI";
+  const base = meta.model ? `${meta.provider} (${meta.model})` : meta.provider;
+  if (!meta.switchedFrom) return base;
+  return meta.temporary
+    ? `${base}; ${meta.switchedFrom} was overloaded, so this answer used ${meta.model}`
+    : `${base}; ${meta.switchedFrom} did not answer with your key, so your account now uses ${meta.model}`;
+}

@@ -80,7 +80,18 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
                 className="input input-small"
                 defaultValue={row.model}
                 disabled={pending}
-                onChange={(e) => start(async () => void (await setKeyModel(provider, e.target.value)))}
+                onChange={(e) => {
+                  const select = e.target;
+                  const next = select.value;
+                  start(async () => {
+                    setError(null);
+                    const r = await setKeyModel(provider, next);
+                    if (!r.ok) {
+                      setError(r.error);
+                      select.value = row.model; // the server kept the old model
+                    }
+                  });
+                }}
               >
                 {!models.some((m) => m.id === row.model) && <option value={row.model}>{row.model}</option>}
                 {models.map((m) => (
@@ -142,7 +153,7 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
           />
           <div className="key-actions">
             <button className="btn btn-primary btn-small" type="submit" disabled={!storageReady || pending || value.trim().length < 20}>
-              {pending ? "Checking…" : "Check and save"}
+              {pending ? "Testing models…" : "Check and save"}
             </button>
             {row && (
               <button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(false)}>

@@ -6,6 +6,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, CheckResult } from "@/lib/ai/schemas";
 import { Doc } from "./Doc";
 import { MathText } from "./MathText";
+import { byline } from "@/lib/ai/byline";
 
 export interface DeclAddress {
   owner: string;
@@ -21,7 +22,7 @@ async function post<T>(url: string, body: object): Promise<{ result: T; by: stri
   try {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
-    if (res.ok && j.result) return { result: j.result as T, by: j.meta?.provider ?? "AI" };
+    if (res.ok && j.result) return { result: j.result as T, by: byline(j.meta) };
     return { failure: { message: j.error ?? `Failed (${res.status}).`, needsKey: j.needsKey, signedIn: j.signedIn } };
   } catch {
     return { failure: { message: "Could not reach the server." } };
