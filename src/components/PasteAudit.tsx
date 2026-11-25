@@ -13,6 +13,16 @@ const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypoth
 
 const noSubscribe = () => () => {};
 
+/** `/paste?case=off-by-one` opens with that case study loaded (the home page's "Spot the flaw" cards). */
+function readCase(): string | null {
+  try {
+    const id = new URLSearchParams(window.location.search).get("case");
+    return CASE_STUDIES.some((c) => c.id === id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 function readDraft(): string {
   try {
     return localStorage.getItem(DRAFT) ?? "";
@@ -27,6 +37,7 @@ function verdict(a: AuditedDecl): { tone: Finding["tone"]; label: string } {
   if (a.sorryPath && a.sorryPath.length > 1) return { tone: "negative", label: "Depends on sorry" };
   if (a.findings.some((f) => f.tone === "negative")) return { tone: "negative", label: "Proves less than it says" };
   if (a.axiomPaths.length) return { tone: "warning", label: "Rests on an axiom" };
+  if (a.nativePath) return { tone: "warning", label: "Trusts the compiler" };
   if (a.findings.some((f) => f.tone === "warning")) return { tone: "warning", label: "Read carefully" };
   return { tone: "neutral", label: "Nothing suspicious in the text" };
 }
@@ -81,7 +92,7 @@ function DeclCard({ a }: { a: AuditedDecl }) {
           </ul>
         )}
 
-        {(a.findings.length > 0 || (a.sorryPath && a.sorryPath.length > 1) || a.axiomPaths.length > 0 || a.hidden.length > 0) && (
+        {(a.findings.length > 0 || (a.sorryPath && a.sorryPath.length > 1) || a.axiomPaths.length > 0 || !!a.nativePath || a.hidden.length > 0) && (
           <ul className="checks paste-checks">
             {a.findings.map((f, i) => (
               <li className="check" key={i}>
@@ -117,6 +128,19 @@ function DeclCard({ a }: { a: AuditedDecl }) {
                 </div>
               </li>
             ))}
+            {a.nativePath && (
+              <li className="check">
+                <StatusMark tone="warning" />
+                <div>
+                  <div className="check-title">Proved by running compiled code</div>
+                  <div className="check-detail">
+                    <Chain names={a.nativePath} end="native_decide" />
+                    native_decide evaluates the claim with Lean&apos;s compiler instead of checking a proof in the kernel. Lean records this as
+                    an extra axiom, and Mathlib does not accept it.
+                  </div>
+                </div>
+              </li>
+            )}
             {a.hidden.map((h, i) => (
               <li className="check" key={`h${i}`}>
                 <StatusMark tone="neutral" />
@@ -166,12 +190,16 @@ function DeclCard({ a }: { a: AuditedDecl }) {
  */
 export function PasteAudit() {
   // The last paste comes back after a reload; until the reader types, the saved draft is the text.
-  const saved = useSyncExternalStore(noSubscribe, readDraft, () => "");
+  const draft = useSyncExternalStore(noSubscribe, readDraft, () => "");
+  const fromUrl = useSyncExternalStore(noSubscribe, readCase, () => null);
+  // A case named in the URL wins over the saved draft, until the reader picks or types something else.
+  const [picked, setExample] = useState<string | null | undefined>(undefined);
+  const example = picked === undefined ? fromUrl : picked;
+  const saved = (picked === undefined && CASE_STUDIES.find((c) => c.id === fromUrl)?.code) || draft;
   const [typed, setCode] = useState<string | null>(null);
   const [ran, setShown] = useState<string | null>(null);
   const code = typed ?? saved;
   const shown = ran ?? saved;
-  const [example, setExample] = useState<string | null>(null);
 
   const audit = useMemo(() => (shown.trim() ? auditPaste(shown) : null), [shown]);
   const study = CASE_STUDIES.find((c) => c.id === example) ?? null;
@@ -218,7 +246,7 @@ export function PasteAudit() {
       </div>
 
       <section className="paste-cases" aria-labelledby="cases-h">
-        <h2 id="cases-h">Five proofs that compile and still mislead</h2>
+        <h2 id="cases-h">{CASE_STUDIES.length} proofs that compile and still mislead</h2>
         <p className="muted">
           Each was checked with Lean and Mathlib (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>). Pick one to see what Lean Lens
           finds.

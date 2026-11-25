@@ -92,6 +92,49 @@ export async function resolveCommit(owner: string, repo: string, ref: string): P
   return sha;
 }
 
+export interface ReportCommit {
+  /** Who committed the report last, as GitHub shows it. */
+  name: string;
+  login: string | null;
+  /** True when a GitHub Actions workflow committed it: built by CI, not edited by hand. */
+  bot: boolean;
+  date: string;
+  url: string;
+}
+
+/**
+ * The last commit (at or before `sha`) that touched `.lean-lens/report.json`. A report committed by
+ * GitHub Actions was produced by the workflow from that commit's code; one committed by a person
+ * may have been built anywhere, or edited. A commit never changes, so this is cached for good.
+ */
+export async function getReportCommit(owner: string, repo: string, sha: string): Promise<ReportCommit | null> {
+  "use cache: remote";
+  cacheLife("max");
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/commits?path=${encodeURIComponent(".lean-lens/report.json")}&sha=${sha}&per_page=1`,
+      { headers: apiHeaders() },
+    );
+    if (!res.ok) return null;
+    const [c] = (await res.json()) as {
+      html_url: string;
+      author: { login: string; type: string } | null;
+      commit: { author: { name: string; date: string } };
+    }[];
+    if (!c) return null;
+    const login = c.author?.login ?? null;
+    return {
+      name: c.commit.author.name,
+      login,
+      bot: login === "github-actions[bot]" || c.commit.author.name === "github-actions[bot]",
+      date: c.commit.author.date,
+      url: c.html_url,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface TreeFile {
   path: string;
   /** Git blob SHA: identical bytes have identical SHAs, at any commit. */

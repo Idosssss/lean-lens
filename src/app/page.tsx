@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { OpenForm, RecentList } from "@/components/OpenForm";
+import { RecentList } from "@/components/OpenForm";
+import { OpenTabs } from "@/components/OpenTabs";
+import { LiveExample } from "@/components/LiveExample";
 import { LegendList } from "@/components/Legend";
 import { ChatIcon, CheckIcon, ChevronIcon, FileIcon } from "@/components/icons";
-import { EXAMPLES, TOUR_HREF, exampleHref } from "@/lib/examples";
-import { HeroSketch } from "@/components/HeroSketch";
+import { EXAMPLES, FLAWS, TOUR_HREF, exampleHref } from "@/lib/examples";
 import { Spotlight } from "@/components/Spotlight";
 
 const SOURCES = [
@@ -18,7 +19,7 @@ const SOURCES = [
     tile: "tile-blue",
     icon: <FileIcon size={18} />,
     title: "The text",
-    text: "Every file is read with comments and strings ignored, to find sorry, admit, axioms and native_decide, also in the lemmas a proof uses.",
+    text: "Every file is read with comments and strings ignored, to find sorry, admit, axioms and native_decide. The lemmas a proof names are followed through the repository, four levels deep; other libraries are not read.",
   },
   {
     tile: "tile-gray",
@@ -49,28 +50,23 @@ export default function Home() {
             repository <span className="marker">like a paper</span>
           </h1>
           <p className="hero-sub">
-            Paste a GitHub link. Each theorem appears in mathematical language beside its Lean code, with a plain account of what Lean
-            has checked and what it has not.
+            Each theorem appears in mathematical language beside its Lean code, with a plain account of what Lean has checked and what
+            it has not.
           </p>
-          <div className="open">
-            <OpenForm autoFocus />
-            <RecentList />
-            <p className="paste-link">
-              No repository? <Link href="/paste">Paste Lean code</Link> from Claude or ChatGPT instead.
-            </p>
-            <Link href={TOUR_HREF} className="tour-link">
+        </div>
+        <div className="open">
+          <OpenTabs />
+          <RecentList />
+          <Link href={TOUR_HREF} className="tour-link">
               New here? Take the one-minute tour
               <svg width="34" height="12" viewBox="0 0 34 12" fill="none" aria-hidden="true">
                 <path d="M1 6c6-4 12 4 18 0s9-3 12 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                 <path d="m27 2 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            </Link>
-          </div>
-        </div>
-        <div className="hero-art">
-          <HeroSketch />
+          </Link>
         </div>
       </section>
+      <LiveExample />
 
       <section className="section reveal" id="examples" aria-labelledby="examples-h">
         <div className="section-head">
@@ -81,9 +77,10 @@ export default function Home() {
             </h2>
           </div>
         </div>
+        <h3 className="example-group">Mathematics</h3>
         <ul className="example-grid">
-          {EXAMPLES.map((e, i) => (
-            <li key={e.file} className={i === 0 ? "wide" : undefined}>
+          {EXAMPLES.filter((e) => e.group === "math").map((e, i) => (
+            <li key={e.file}>
               <Spotlight className="card example-card lift">
                 <Link href={exampleHref(e)} className="example-link">
                   <div className="example-top">
@@ -104,6 +101,49 @@ export default function Home() {
                   </span>
                 </Link>
               </Spotlight>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flaw-head">
+          <h3 className="example-group" id="flaws-h">
+            Spot the <span className="lens">flaw</span>
+          </h3>
+          <p>
+            A green badge is only worth trusting if the red ones appear when they should. Three proofs Lean accepts, each wrong in a
+            different way.
+          </p>
+        </div>
+        <ul className="flaw-grid" aria-labelledby="flaws-h">
+          {FLAWS.map((f) => (
+            <li key={f.case}>
+              <Link href={`/paste?case=${f.case}`} className="card flaw-card lift">
+                <span className="flaw-says">
+                  Lean says <span className={`pill pill-${f.tone}`}>{f.badge}</span>
+                </span>
+                <span className="flaw-title">{f.title}</span>
+                <code className="flaw-code">{f.preview}</code>
+                <span className="flaw-what">{f.what}</span>
+                <span className="flaw-go">
+                  Find it <ChevronIcon />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <h3 className="example-group">Computer science</h3>
+        <ul className="cs-list">
+          {EXAMPLES.filter((e) => e.group === "cs").map((e) => (
+            <li key={e.file}>
+              <Link href={exampleHref(e)} className="cs-row">
+                <span className="cs-title">{e.title}</span>
+                <code className="example-repo">
+                  {e.owner}/{e.repo}
+                </code>
+                <span className="cs-what">{e.what}</span>
+                <ChevronIcon />
+              </Link>
             </li>
           ))}
         </ul>

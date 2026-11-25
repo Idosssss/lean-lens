@@ -1,0 +1,229 @@
+{
+  "file": {
+    "summary": "This file sets up liveness for a labelled transition system (LTS), i.e. a relation $s \\xrightarrow{\\mu} s'$ on states. It defines $\\mathrm{MustReach}(Q, s)$, meaning every run from $s$ hits the goal set $Q$ without getting stuck first, and $\\mathrm{IsRanking}(Q, V)$ for a function $V : \\mathrm{State} \\to \\mathbb{N}$ that strictly decreases along every step outside $Q$. The one theorem states that a ranking function yields $\\mathrm{MustReach}$ from every state; the later results T2 to T6 are only planned in the module comment.",
+    "decls": [
+      {
+        "name": "Cslib.LTS.MustReach",
+        "statement": "$\\mathrm{MustReach}(Q)$ is the least set of states containing $Q$ and containing every non-terminal state $s$ all of whose successors $s'$ (under any label) already lie in it.",
+        "caution": "It is an inductive (least fixed point) predicate, so it forbids infinite runs that avoid $Q$, not only stuck ones."
+      },
+      {
+        "name": "Cslib.LTS.IsRanking",
+        "statement": "$V : \\mathrm{State} \\to \\mathbb{N}$ is a ranking function for $Q$ if every state $s \\notin Q$ has at least one outgoing transition and every transition $s \\xrightarrow{\\mu} s'$ satisfies $V(s') < V(s)$.",
+        "caution": "The condition is imposed on every state outside $Q$, reachable or not."
+      },
+      {
+        "name": "Cslib.LTS.mustReach_of_isRanking",
+        "statement": "If $V$ is a ranking function for $Q$, then $\\mathrm{MustReach}(Q, s)$ holds for every state $s$.",
+        "caution": "It says nothing about how many steps are needed; the step bound is only a planned later result."
+      }
+    ]
+  },
+  "decls": {
+    "Cslib.LTS.MustReach": {
+      "headline": "Every run must reach the goal set",
+      "statement": "Let $(S, L, \\to)$ be a labelled transition system and $Q \\subseteq S$. Define $\\mathrm{MustReach}(Q) \\subseteq S$ as the smallest set such that (i) $Q \\subseteq \\mathrm{MustReach}(Q)$, and (ii) if $s$ has at least one outgoing transition and $s' \\in \\mathrm{MustReach}(Q)$ for every transition $s \\xrightarrow{\\mu} s'$, then $s \\in \\mathrm{MustReach}(Q)$.",
+      "plainReading": "A state must reach the goal set if it is already in the goal, or if it can move and every possible move lands in a state that must reach the goal. Because the definition is the smallest such set, no run can wander forever outside the goal.",
+      "parts": [
+        {
+          "role": "variable",
+          "lean": "(lts : LTS State Label)",
+          "math": "A labelled transition system with states $S$, labels $L$ and transition relation $s \\xrightarrow{\\mu} s'$."
+        },
+        {
+          "role": "variable",
+          "lean": "(Q : Set State)",
+          "math": "The goal set $Q \\subseteq S$."
+        },
+        {
+          "role": "value",
+          "lean": ": State → Prop",
+          "math": "$\\mathrm{MustReach}(Q)$ is a predicate on states, i.e. a subset of $S$."
+        },
+        {
+          "role": "constructor",
+          "lean": "| here {s : State} : s ∈ Q → MustReach lts Q s",
+          "math": "Base rule: if $s \\in Q$ then $s \\in \\mathrm{MustReach}(Q)$."
+        },
+        {
+          "role": "hypothesis",
+          "lean": "| step {s : State} : ¬ lts.IsTerminal s →",
+          "math": "Step rule, first premise: $s$ is not terminal, i.e. $s \\xrightarrow{\\mu} s'$ for some $\\mu, s'$."
+        },
+        {
+          "role": "constructor",
+          "lean": "(∀ μ s', lts.Tr s μ s' → MustReach lts Q s') → MustReach lts Q s",
+          "math": "Step rule, second premise and conclusion: if every successor $s'$ of $s$ (under any label $\\mu$) is in $\\mathrm{MustReach}(Q)$, then so is $s$."
+        }
+      ],
+      "proofSketch": [],
+      "notation": [
+        {
+          "lean": "inductive ... : State → Prop",
+          "meaning": "An inductively defined predicate: the least subset of states closed under the listed rules (constructors). Membership is witnessed by a finite derivation tree, which may be infinitely branching."
+        },
+        {
+          "lean": "lts.Tr s μ s'",
+          "meaning": "The transition relation: $s \\xrightarrow{\\mu} s'$."
+        },
+        {
+          "lean": "lts.IsTerminal s",
+          "meaning": "$s$ has no outgoing transitions: $\\forall \\mu\\, s',\\ \\neg (s \\xrightarrow{\\mu} s')$."
+        },
+        {
+          "lean": "Set State",
+          "meaning": "A subset of the state type."
+        }
+      ],
+      "warnings": [
+        {
+          "severity": "note",
+          "topic": "unusual_definition",
+          "message": "Being inductive (a least fixed point), the definition rules out infinite runs that stay outside $Q$ forever as well as runs that get stuck outside $Q$; there is no fairness assumption, all branches count. For infinitely branching systems it does not give a uniform bound on the number of steps needed.",
+          "lean": "inductive MustReach (lts : LTS State Label) (Q : Set State) : State → Prop"
+        },
+        {
+          "severity": "note",
+          "topic": "implicit_variables",
+          "message": "The state type and label type are implicit arguments coming from the file's `variable` line; they are arbitrary types, with no finiteness assumed.",
+          "lean": "(lts : LTS State Label)"
+        }
+      ],
+      "confidence": "high"
+    },
+    "Cslib.LTS.IsRanking": {
+      "headline": "Ranking function towards a goal set",
+      "statement": "A function $V : S \\to \\mathbb{N}$ is a ranking function for $Q$ if for every state $s \\notin Q$: $s$ has at least one outgoing transition, and $V(s') < V(s)$ for every transition $s \\xrightarrow{\\mu} s'$.",
+      "plainReading": "Outside the goal set, every state can move, and every move strictly lowers a natural-number measure. Since such a measure cannot decrease forever, runs are forced into the goal.",
+      "parts": [
+        {
+          "role": "variable",
+          "lean": "(lts : LTS State Label)",
+          "math": "A labelled transition system on states $S$ with labels $L$."
+        },
+        {
+          "role": "variable",
+          "lean": "(Q : Set State)",
+          "math": "The goal set $Q \\subseteq S$."
+        },
+        {
+          "role": "variable",
+          "lean": "(V : State → ℕ)",
+          "math": "A candidate measure $V : S \\to \\mathbb{N}$."
+        },
+        {
+          "role": "hypothesis",
+          "lean": "∀ s, s ∉ Q →",
+          "math": "For every state $s \\notin Q$ (the condition says nothing about states in $Q$)."
+        },
+        {
+          "role": "conclusion",
+          "lean": "(¬ lts.IsTerminal s) ∧",
+          "math": "$s$ is not terminal: it has some outgoing transition."
+        },
+        {
+          "role": "conclusion",
+          "lean": "(∀ μ s', lts.Tr s μ s' → V s' < V s)",
+          "math": "Every transition $s \\xrightarrow{\\mu} s'$ satisfies $V(s') < V(s)$."
+        }
+      ],
+      "proofSketch": [],
+      "notation": [
+        {
+          "lean": "ℕ",
+          "meaning": "The natural numbers $\\{0, 1, 2, \\dots\\}$, which are well-ordered, so strict decrease cannot go on forever."
+        },
+        {
+          "lean": "lts.IsTerminal s",
+          "meaning": "$s$ has no outgoing transitions."
+        },
+        {
+          "lean": "lts.Tr s μ s'",
+          "meaning": "The transition $s \\xrightarrow{\\mu} s'$."
+        }
+      ],
+      "warnings": [
+        {
+          "severity": "note",
+          "topic": "unusual_definition",
+          "message": "The condition is required at every state outside $Q$, including states unreachable from where you start; textbook ranking functions are often only required on reachable states, so this version is stronger.",
+          "lean": "∀ s, s ∉ Q →"
+        }
+      ],
+      "confidence": "high"
+    },
+    "Cslib.LTS.mustReach_of_isRanking": {
+      "headline": "Ranking functions guarantee reaching the goal",
+      "statement": "Let $(S, L, \\to)$ be a labelled transition system, $Q \\subseteq S$, and $V : S \\to \\mathbb{N}$ a ranking function for $Q$. Then $\\mathrm{MustReach}(Q, s)$ holds for every $s \\in S$: every run from $s$ reaches $Q$ and does not get stuck before doing so.",
+      "plainReading": "If you have a natural-number measure that every step outside the goal lowers, and nothing outside the goal is stuck, then every run from any state ends up in the goal.",
+      "parts": [
+        {
+          "role": "variable",
+          "lean": "(lts : LTS State Label)",
+          "math": "A labelled transition system $(S, L, \\to)$."
+        },
+        {
+          "role": "variable",
+          "lean": "{Q : Set State} {V : State → ℕ}",
+          "math": "A goal set $Q \\subseteq S$ and a measure $V : S \\to \\mathbb{N}$ (implicit, inferred from $h$)."
+        },
+        {
+          "role": "hypothesis",
+          "lean": "(h : lts.IsRanking Q V)",
+          "math": "$V$ is a ranking function for $Q$."
+        },
+        {
+          "role": "variable",
+          "lean": "(s : State)",
+          "math": "An arbitrary starting state $s$."
+        },
+        {
+          "role": "conclusion",
+          "lean": "lts.MustReach Q s",
+          "math": "$s \\in \\mathrm{MustReach}(Q)$."
+        }
+      ],
+      "proofSketch": [
+        {
+          "step": "Strong induction on $V(s) \\in \\mathbb{N}$ (well-founded recursion with measure $V(s)$).",
+          "lean": "termination_by V s"
+        },
+        {
+          "step": "If $s \\in Q$, use the base rule of $\\mathrm{MustReach}$.",
+          "lean": "MustReach.here hQ"
+        },
+        {
+          "step": "Otherwise the ranking hypothesis gives that $s$ is not terminal and $V(s') < V(s)$ for every transition $s \\xrightarrow{\\mu} s'$.",
+          "lean": "have ⟨hNotTerm, hStep⟩ := h s hQ"
+        },
+        {
+          "step": "Apply the step rule: for each successor $s'$, $V(s') < V(s)$, so the induction hypothesis gives $\\mathrm{MustReach}(Q, s')$.",
+          "lean": "have _decreasing_proof : V s' < V s := hStep μ s' hTr"
+        }
+      ],
+      "notation": [
+        {
+          "lean": "termination_by V s",
+          "meaning": "The proof calls itself recursively; Lean accepts this because $V(s)$ strictly decreases at each recursive call. This is induction on $V(s)$."
+        },
+        {
+          "lean": "if hQ : s ∈ Q then ... else ...",
+          "meaning": "Case split on whether $s \\in Q$ (classical decidability)."
+        },
+        {
+          "lean": "lts.IsRanking Q V",
+          "meaning": "The ranking-function predicate defined above."
+        }
+      ],
+      "warnings": [
+        {
+          "severity": "note",
+          "topic": "implicit_variables",
+          "message": "The state and label types come from the file's `variable` line and are arbitrary; no finiteness or finite branching is assumed.",
+          "lean": "(lts : LTS State Label)"
+        }
+      ],
+      "confidence": "high"
+    }
+  }
+}

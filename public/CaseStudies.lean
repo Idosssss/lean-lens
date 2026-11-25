@@ -49,8 +49,26 @@ theorem pow_le_sq (n : ℕ) : 2 ^ (n + 10) ≤ (n + 10) ^ 2 :=
   key_estimate (n + 10)
 end Case5
 
+namespace Case6
+/-- A buffer of capacity `c` never overflows: its length stays strictly below `c`. -/
+def NeverOverflows (c : ℕ) (len : ℕ → ℕ) : Prop := ∀ t, len t ≤ c
+
+/-- A queue that drops packets once it holds `c` of them never overflows. -/
+theorem dropping_queue_safe (c : ℕ) (arrivals : ℕ → ℕ) :
+    NeverOverflows c (fun t => min (arrivals t) c) :=
+  fun t => min_le_right (arrivals t) c
+end Case6
+
+namespace Case7
+/-- 2³¹ − 1 is prime (a Mersenne prime, found by Euler in 1772). -/
+theorem mersenne_31_prime : Nat.Prime (2 ^ 31 - 1) := by
+  native_decide
+end Case7
+
 #print axioms Case1.infinitely_many_primes
 #print axioms Case2.cycle_three_colorable
 #print axioms Case3.goldbach
 #print axioms Case4.prime_sum_two_squares
 #print axioms Case5.pow_le_sq
+#print axioms Case6.dropping_queue_safe
+#print axioms Case7.mersenne_31_prime

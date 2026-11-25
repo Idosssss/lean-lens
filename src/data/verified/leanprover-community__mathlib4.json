@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "tool": "lean-lens-export",
+ "root": "Mathlib.Data.Nat.Prime.Infinite",
+ "leanVersion": "4.37.0-rc1",
+ "generatedAt": "2026-11-22T13:49:36+02:00",
+ "files": [
+  {
+   "path": "Mathlib/Data/Nat/Prime/Infinite.lean",
+   "module": "Mathlib.Data.Nat.Prime.Infinite",
+   "decls": [
+    {
+     "uses": [
+      "Nat.exists_infinite_primes"
+     ],
+     "universes": [],
+     "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
+     "sorryHere": false,
+     "sorry": false,
+     "private": false,
+     "name": "Nat.not_bddAbove_setOfPred_prime",
+     "line": 47,
+     "kind": "theorem",
+     "instances": [],
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "uses": [
+      "Nat.not_bddAbove_setOfPred_prime"
+     ],
+     "universes": [],
+     "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
+     "sorryHere": false,
+     "sorry": false,
+     "private": false,
+     "name": "Nat.not_bddAbove_setOf_prime",
+     "line": 53,
+     "kind": "theorem",
+     "instances": [],
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    },
+    {
+     "uses": [],
+     "universes": [],
+     "type": "∀ (n : Nat), Exists fun p => And (instLENat.le n p) (Nat.Prime p)",
+     "sorryHere": false,
+     "sorry": false,
+     "private": false,
+     "name": "Nat.exists_infinite_primes",
+     "line": 35,
+     "kind": "theorem",
+     "instances": [],
+     "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+     ]
+    }
+   ],
+   "blobSha": "79528b1b74ea3e9a92a5e9df93afb7bdd78e85c8"
+  }
+ ],
+ "dirty": false,
+ "commit": "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+}

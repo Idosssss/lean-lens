@@ -187,7 +187,7 @@ export default function AccuracyPage() {
                 depend on <code>sorry</code>, and following names through the file finds {follow}.
               </p>
               <p>
-                Mathlib and CSLib contain no <code>sorry</code>, so this benchmark cannot show one reached through another file. The five{" "}
+                Mathlib and CSLib contain no <code>sorry</code>, so this benchmark cannot show one reached through another file. The seven{" "}
                 <Link href="/paste">case studies</Link> and the <Link href="/report#audit-h">#audit</Link> tests cover that case.
               </p>
             </div>

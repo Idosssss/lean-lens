@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import { segmentLines } from "@/lib/lean/highlight";
-import { GLOSSARY } from "@/lib/lean/glossary";
+import { GLOSSARY, GLOSSARY_NAMES } from "@/lib/lean/glossary";
 import type { CodeLink } from "@/lib/links";
 import { CodeTip } from "./CodeTip";
 
@@ -91,7 +91,7 @@ export function renderSegment(
       </Link>
     );
   }
-  const gloss = s.cls === "kw" || s.cls === "sym" || s.cls === "sorry" ? GLOSSARY[s.text] : undefined;
+  const gloss = s.cls === "kw" || s.cls === "sym" || s.cls === "sorry" || (s.cls === "ident" && GLOSSARY_NAMES.has(s.text)) ? GLOSSARY[s.text] : undefined;
   return (
     <span key={k} className={[cls, gloss ? "tk-gloss" : ""].filter(Boolean).join(" ") || undefined} data-tip={gloss} onMouseEnter={enter}>
       {s.text}

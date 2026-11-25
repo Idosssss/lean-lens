@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { getRawFile, getRepoInfo, getTree, resolveCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
+import { getRawFile, getReportCommit, getRepoInfo, getTree, resolveCommit, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
 import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile } from "./lean/parse";
 import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
 
@@ -17,7 +17,7 @@ export interface RepoSnapshot {
   sha: string;
   ref: string;
   tree: RepoTree;
-  report: { report: VerifiedReport; source: ReportSource } | null;
+  report: { report: VerifiedReport; source: ReportSource; committed: ReportCommit | null } | null;
 }
 
 export async function loadRepo(owner: string, repo: string, ref?: string): Promise<RepoSnapshot> {
@@ -25,7 +25,9 @@ export async function loadRepo(owner: string, repo: string, ref?: string): Promi
   const useRef = ref || info.defaultBranch;
   const sha = await resolveCommit(info.owner, info.repo, useRef);
   const tree = await getTree(info.owner, info.repo, sha);
-  const report = await getVerifiedReport(info.owner, info.repo, sha, tree);
+  const found = await getVerifiedReport(info.owner, info.repo, sha, tree);
+  const committed = found?.source === "repository" ? await getReportCommit(info.owner, info.repo, sha) : null;
+  const report = found ? { ...found, committed } : null;
   return { info, sha, ref: useRef, tree, report };
 }
 

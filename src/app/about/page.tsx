@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { LegendList } from "@/components/Legend";
 
@@ -46,6 +47,40 @@ export default function About() {
             </div>
           </section>
 
+          <section className="card" aria-labelledby="axioms-h" id="axioms">
+            <div className="card-head">
+              <h2 id="axioms-h">The three standard axioms</h2>
+            </div>
+            <div className="card-body prose">
+              <p>
+                Lean&apos;s kernel checks every step, but it starts from a few axioms, as set theory starts from ZFC. Almost every proof in
+                Mathlib uses some of these three, and a mathematician uses all of them without noticing:
+              </p>
+              <dl className="axiom-list">
+                <dt>
+                  <code>propext</code>
+                </dt>
+                <dd>Two statements that imply each other are equal. On paper: “equivalent statements are interchangeable”.</dd>
+                <dt>
+                  <code>Classical.choice</code>
+                </dt>
+                <dd>
+                  The axiom of choice: from a proof that something exists, pick one. It also gives excluded middle, so proof by
+                  contradiction works as usual.
+                </dd>
+                <dt>
+                  <code>Quot.sound</code>
+                </dt>
+                <dd>Elements related by an equivalence relation become equal in the quotient, as in ℤ/nℤ.</dd>
+              </dl>
+              <p>
+                A proof that uses only these is <em>Proved</em>. Anything else is shown by name: <code>sorryAx</code> means a gap,{" "}
+                <code>Lean.ofReduceBool</code> or a <code>native_decide</code> axiom means the compiler, not the kernel, did a step, and an
+                axiom the project declares is an assumption to read.
+              </p>
+            </div>
+          </section>
+
           <section className="card" aria-labelledby="verified-h" id="verified">
             <div className="card-head">
               <h2 id="verified-h">Add a report from Lean to your repository</h2>
@@ -54,14 +89,15 @@ export default function About() {
               <p>Run this once in your project after it builds, and commit the result. It needs nothing beyond Lean and git.</p>
               <ol>
                 <li>
-                  Download <a href="/LeanLensExport.lean" style={{ textDecoration: "underline" }}>LeanLensExport.lean</a> into your project.
+                  Download <a href="/LeanLensExport.lean" style={{ textDecoration: "underline" }}>LeanLensExport.lean</a> outside your
+                  project, for example to <code>/tmp</code>, so the export does not mark your files as changed.
                 </li>
                 <li>
                   Build, then export, replacing <code>MyProject</code> with your library&apos;s root module:
                   <pre>
                     <code>{`lake build
 mkdir -p .lean-lens
-lake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json`}</code>
+lake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json`}</code>
                   </pre>
                 </li>
                 <li>
@@ -69,8 +105,16 @@ lake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json`}</co
                   the text until you export again.
                 </li>
               </ol>
-              <p className="muted">
-                The report is only as trustworthy as the machine that built it: Lean Lens checks that it matches the files, not who wrote it.
+              <p>
+                <strong>How a report is tied to the code.</strong> For every file, the report records the git hash of the exact bytes Lean
+                compiled. A file is shown as checked by Lean only when that hash equals the hash of the file you are reading; change one
+                character and that file falls back to reading the text.
+              </p>
+              <p>
+                <strong>Who built it.</strong> The hash proves the report describes these files, not that Lean wrote it: a report could be
+                edited by hand. So each repository page shows who committed the report. With the{" "}
+                <Link href="/report">GitHub workflow</Link>, the commit is made by GitHub Actions from that commit&apos;s code, and the
+                page says <em>by GitHub Actions</em>; a report committed by a person is labelled with their name.
               </p>
             </div>
           </section>

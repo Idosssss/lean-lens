@@ -4,7 +4,7 @@ export const LEGEND: { label: string; tone: string; source: string; meaning: str
   { label: "Uses sorry", tone: "negative", source: "Lean", meaning: "Lean reports a gap: this proof, or a lemma under it, contains sorry." },
   { label: "Uses an axiom", tone: "warning", source: "Lean", meaning: "The proof assumes something beyond the standard axioms. Read which one." },
   { label: "Contains sorry", tone: "negative", source: "text", meaning: "The word sorry (or admit) is written in this declaration's code." },
-  { label: "No sorry in text", tone: "neutral", source: "text", meaning: "Nothing suspicious is written here. Not a proof: the lemmas it calls were not checked, and Lean was not run." },
+  { label: "No sorry in text", tone: "neutral", source: "text", meaning: "Nothing suspicious is written here, or in the repository's lemmas it was traced to. Not a proof: Lean was not run, and other libraries, tactics and notation were not followed." },
 ];
 
 export function LegendList() {

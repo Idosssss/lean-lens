@@ -1,6 +1,6 @@
 /**
- * Five autoformalized proofs that compile but do not prove what they claim, one per failure mode.
- * Each was checked with Lean and Mathlib (all five are in public/CaseStudies.lean, with
+ * Seven autoformalized proofs that compile but do not prove what they claim, one per failure mode.
+ * Each was checked with Lean and Mathlib (all seven are in public/CaseStudies.lean, with
  * `#print axioms`); `lean` says what Lean reports, `catch` what a reader needs to see.
  * Generated from that file, so the code here is exactly the code Lean checked.
  */
@@ -53,5 +53,21 @@ export const CASE_STUDIES: CaseStudy[] = [
     "lean": "Accepted without warnings; #print axioms lists Case5.key_estimate, an axiom, and the axiom is false (2¹⁰ > 10²).",
     "catch": "The proof is one line because the inequality it needs is declared as an axiom. Nothing marks it as unproved except the word axiom.",
     "code": "import Mathlib\n\n/-- A growth estimate used in the proof. -/\naxiom key_estimate (n : ℕ) : 2 ^ n ≤ n ^ 2\n\n/-- Exponentials eventually lose to squares. -/\ntheorem pow_le_sq (n : ℕ) : 2 ^ (n + 10) ≤ (n + 10) ^ 2 :=\n  key_estimate (n + 10)\n"
+  },
+  {
+    "id": "off-by-one",
+    "title": "A green badge for the wrong theorem",
+    "mode": "≤ where < was meant",
+    "lean": "Proved. Lean reports only propext.",
+    "catch": "The docstring promises the length stays strictly below c; the definition says ≤ c. The theorem is true as written, and false as promised: a queue holding exactly c packets is full. Lean checks the proof, not that the definition says what was meant.",
+    "code": "import Mathlib\n\n/-- A buffer of capacity `c` never overflows: its length stays strictly below `c`. -/\ndef NeverOverflows (c : ℕ) (len : ℕ → ℕ) : Prop := ∀ t, len t ≤ c\n\n/-- A queue that drops packets once it holds `c` of them never overflows. -/\ntheorem dropping_queue_safe (c : ℕ) (arrivals : ℕ → ℕ) :\n    NeverOverflows c (fun t => min (arrivals t) c) :=\n  fun t => min_le_right (arrivals t) c\n"
+  },
+  {
+    "id": "native-decide",
+    "title": "Proved by the compiler, not the kernel",
+    "mode": "native_decide",
+    "lean": "Accepted. #print axioms lists the standard three and an extra axiom, Case7.mersenne_31_prime._native.native_decide.ax_1_1: the compiled evaluation is trusted, not checked by Lean's kernel.",
+    "catch": "The statement is true, but the proof is a computation run by compiled code, so it rests on the whole compiler being correct rather than on Lean's small kernel. Mathlib does not accept native_decide for this reason.",
+    "code": "import Mathlib\n\n/-- 2³¹ − 1 is prime (a Mersenne prime, found by Euler in 1772). -/\ntheorem mersenne_31_prime : Nat.Prime (2 ^ 31 - 1) := by\n  native_decide\n"
   }
 ];

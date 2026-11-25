@@ -1,0 +1,305 @@
+{
+  "file": {
+    "summary": "This file states and proves the Polynomial Freiman–Ruzsa conjecture over $\\mathbb{F}_2$: if $A$ is a finite nonempty subset of an elementary abelian $2$-group $G$ with $|A+A| \\le K|A|$, then $A$ is covered by fewer than $2K^{12}$ translates of a subgroup $H$ with $|H| \\le |A|$. The combinatorial statement is deduced from the entropic PFR theorem (imported from another file) applied to a uniform random variable on $A$, followed by the Ruzsa covering lemma; the earlier declarations are supporting lemmas about uniform random variables and positivity.",
+    "decls": [
+      {
+        "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero",
+        "statement": "If $U, V$ are independent and uniform on finite sets $A, B$ of a finite abelian group, then $\\mathbb{P}(U = V) = \\frac{|A \\cap B|}{|A|\\,|B|}$.",
+        "caution": ""
+      },
+      {
+        "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub",
+        "statement": "If $U, V$ are independent and uniform on finite sets $A, B$, then for every $x$, $\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}$.",
+        "caution": ""
+      },
+      {
+        "name": "PFR_conjecture_pos_aux",
+        "statement": "If $A$ is finite and nonempty and $|A - A| \\le K|A|$, then $|A| > 0$, $|A - A| > 0$ and $K > 0$.",
+        "caution": ""
+      },
+      {
+        "name": "PFR_conjecture_pos_aux'",
+        "statement": "If $A$ is finite and nonempty and $|A + A| \\le K|A|$, then $|A| > 0$, $|A + A| > 0$ and $K > 0$.",
+        "caution": ""
+      },
+      {
+        "name": "rdist_le_of_isUniform_of_card_sub_le",
+        "statement": "If $A$ is finite and nonempty with $|A - A| \\le K|A|$ and $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
+        "caution": "The ambient group $G$ and its countability come from a `variable` line, not from the statement."
+      },
+      {
+        "name": "rdist_le_of_isUniform_of_doubling",
+        "statement": "In an elementary abelian $2$-group, if $A$ is finite and nonempty with $|A + A| \\le K|A|$ and $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
+        "caution": "The characteristic-2 hypothesis is the implicit instance `[Module (ZMod 2) G]` from a `variable` line."
+      },
+      {
+        "name": "PFR_conjecture_aux",
+        "statement": "In a finite elementary abelian $2$-group, if $A \\neq \\emptyset$ and $|A+A| \\le K|A|$, there are a subgroup $H$ and a set $c$ with $A \\subseteq c + H$, $|c| \\le K^{13/2}|A|^{1/2}|H|^{-1/2}$ and $K^{-11}|A| \\le |H| \\le K^{11}|A|$.",
+        "caution": "Finiteness of $G$ and the characteristic-2 structure come from implicit `variable` lines."
+      },
+      {
+        "name": "PFR_conjecture",
+        "statement": "Let $G$ be an elementary abelian $2$-group (possibly infinite) and $A \\subseteq G$ finite, nonempty, with $|A+A| \\le K|A|$. Then there is a finite subgroup $H$ with $|H| \\le |A|$ and a finite set $c$ with $|c| < 2K^{12}$ and $A \\subseteq c + H$.",
+        "caution": "The bound on the number of translates is strict, $|c| < 2K^{12}$, with $K^{12}$ a real power."
+      }
+    ]
+  },
+  "decls": {
+    "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero": {
+      "headline": "Collision probability of independent uniform variables",
+      "statement": "Let $G$ be a finite abelian group, $A, B \\subseteq G$ finite, and $U, V$ independent random variables uniformly distributed on $A$ and $B$ respectively. Then $$\\mathbb{P}(U - V = 0) = \\frac{|A \\cap B|}{|A|\\,|B|}.$$",
+      "plainReading": "Two independent uniform random points, one from A and one from B, coincide with probability equal to the size of the overlap divided by the product of the sizes.",
+      "parts": [
+        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group with the discrete-type measurable structure, $A, B$ finite subsets, $\\Omega$ a probability space, $U, V : \\Omega \\to G$ (all from the `variable` block)" },
+        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniformly distributed on $A$" },
+        { "role": "hypothesis", "lean": "(Umeas : Measurable U)", "math": "$U$ is measurable" },
+        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniformly distributed on $B$" },
+        { "role": "hypothesis", "lean": "(Vmeas : Measurable V)", "math": "$V$ is measurable" },
+        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent" },
+        { "role": "conclusion", "lean": "(ℙ : Measure Ω).real ((U - V) ⁻¹' {0})", "math": "$\\mathbb{P}(U - V = 0)$, as a real number" },
+        { "role": "conclusion", "lean": "(A ∩ B).card / (A.card * B.card)", "math": "$= |A \\cap B| / (|A|\\,|B|)$, computed in $\\mathbb{R}$" }
+      ],
+      "proofSketch": [
+        { "step": "Write the event $\\{U = V\\}$ as the disjoint union over $g \\in G$ of $\\{U = g\\} \\cap \\{V = g\\}$.", "lean": "⋃ (g : G), (U ⁻¹' {g} ∩ V⁻¹' {g})" },
+        { "step": "By independence each term factors as $\\mathbb{P}(U = g)\\,\\mathbb{P}(V = g)$.", "lean": "h_indep.measureReal_inter_preimage_eq_mul" },
+        { "step": "Terms with $g \\notin A \\cap B$ vanish, so the sum runs over $A \\cap B$.", "lean": "Finset.sum_subset W.subset_univ _" },
+        { "step": "Each remaining term equals $\\frac{1}{|A|}\\cdot\\frac{1}{|B|}$; summing gives $|A\\cap B|/(|A||B|)$.", "lean": "(1 / A.card : ℝ) * (1 / B.card)" }
+      ],
+      "notation": [
+        { "lean": "(ℙ : Measure Ω).real", "meaning": "The probability measure on $\\Omega$, with values taken as real numbers rather than extended nonnegative reals." },
+        { "lean": "(U - V) ⁻¹' {0}", "meaning": "The preimage of $\\{0\\}$ under $\\omega \\mapsto U(\\omega) - V(\\omega)$, i.e. the event $U = V$." },
+        { "lean": "IsUniform A U", "meaning": "$U$ takes values in $A$ almost surely and is equidistributed on $A$." },
+        { "lean": "IndepFun U V", "meaning": "$U$ and $V$ are independent random variables." },
+        { "lean": ".card", "meaning": "Number of elements of a finite set (Finset), a natural number cast to $\\mathbb{R}$ here." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "implicit_variables", "message": "The group $G$ (finite, abelian), the probability space $\\Omega$ and the sets $A, B$ are introduced by a `variable` line above the lemma, not in its statement.", "lean": "" },
+        { "severity": "note", "topic": "division_by_zero", "message": "The right side uses real division, where $x/0 = 0$; this does not matter here because a uniform variable on an empty set cannot exist on a probability space, so $A$ and $B$ are forced to be nonempty.", "lean": "(A ∩ B).card / (A.card * B.card)" }
+      ],
+      "confidence": "high"
+    },
+    "ProbabilityTheory.IsUniform.measureReal_preimage_sub": {
+      "headline": "Difference distribution of independent uniform variables",
+      "statement": "Let $G$ be a finite abelian group, $A, B \\subseteq G$ finite, and $U, V$ independent and uniform on $A$ and $B$. Then for every $x \\in G$, $$\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}.$$",
+      "plainReading": "The chance that U minus V equals a given x is the size of the overlap of A with the shifted set B + x, divided by the product of the sizes of A and B.",
+      "parts": [
+        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group, $A, B$ finite subsets, $\\Omega$ a probability space, $U, V : \\Omega \\to G$ (from the `variable` block)" },
+        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniform on $A$" },
+        { "role": "hypothesis", "lean": "(Umeas : Measurable U)", "math": "$U$ is measurable" },
+        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniform on $B$" },
+        { "role": "hypothesis", "lean": "(Vmeas : Measurable V)", "math": "$V$ is measurable" },
+        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent" },
+        { "role": "variable", "lean": "(x : G)", "math": "$x \\in G$" },
+        { "role": "conclusion", "lean": "(ℙ : Measure Ω).real ((U - V) ⁻¹' {x}) = (A ∩ (B + {x})).card / (A.card * B.card)", "math": "$\\mathbb{P}(U - V = x) = |A \\cap (B + x)| / (|A|\\,|B|)$" }
+      ],
+      "proofSketch": [
+        { "step": "Set $W = V + x$; then $W$ is uniform on $B + x$.", "lean": "let W := fun ω ↦ V ω + x" },
+        { "step": "$U$ and $W$ are independent, since $W$ is a function of $V$.", "lean": "h_indep.comp measurable_id this" },
+        { "step": "The event $\\{U - V = x\\}$ equals $\\{U - W = 0\\}$.", "lean": "(U - V) ⁻¹' {x} = (U - W) ⁻¹' {0}" },
+        { "step": "Apply the previous lemma to $U$ and $W$.", "lean": "Uunif.measureReal_preimage_sub_zero Umeas Wunif Wmeas UWindep" }
+      ],
+      "notation": [
+        { "lean": "B + {x}", "meaning": "The translate $B + x = \\{b + x : b \\in B\\}$ (pointwise sum of finite sets)." },
+        { "lean": "(U - V) ⁻¹' {x}", "meaning": "The event $U - V = x$." },
+        { "lean": "(ℙ : Measure Ω).real", "meaning": "The probability, as a real number." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "implicit_variables", "message": "$G$, $\\Omega$, $A$, $B$, $U$, $V$ and the finiteness of $G$ come from the `variable` line above the lemma.", "lean": "" }
+      ],
+      "confidence": "high"
+    },
+    "PFR_conjecture_pos_aux": {
+      "headline": "Positivity from a small difference set",
+      "statement": "Let $G$ be an abelian group, $A \\subseteq G$ finite and nonempty, and $K \\in \\mathbb{R}$ with $|A - A| \\le K|A|$. Then $|A| > 0$, $|A - A| > 0$ and $K > 0$.",
+      "plainReading": "If a nonempty finite set satisfies the difference-set bound with constant K, then K must be positive, and the set and its difference set have positive size.",
+      "parts": [
+        { "role": "variable", "lean": "{G : Type*} [AddCommGroup G]", "math": "$G$ an abelian group" },
+        { "role": "variable", "lean": "{A : Set G}", "math": "$A \\subseteq G$" },
+        { "role": "hypothesis", "lean": "(hA : A.Finite)", "math": "$A$ is finite" },
+        { "role": "variable", "lean": "{K : ℝ}", "math": "$K \\in \\mathbb{R}$" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(hAK : (A - A).ncard ≤ K * A.ncard)", "math": "$|A - A| \\le K|A|$" },
+        { "role": "conclusion", "lean": "(0 : ℝ) < A.ncard ∧ (0 : ℝ) < (A - A).ncard ∧ 0 < K", "math": "$0 < |A|$, $0 < |A - A|$ and $0 < K$" }
+      ],
+      "proofSketch": [
+        { "step": "$A - A$ is finite and nonempty, so $|A - A| > 0$.", "lean": "Set.ncard_pos (hA.sub hA)" },
+        { "step": "Hence $0 < K|A|$; since $|A| \\ge 0$, both $K > 0$ and $|A| > 0$.", "lean": "mul_pos_iff.1 (card_AA_pos.trans_le hAK)" }
+      ],
+      "notation": [
+        { "lean": "ncard", "meaning": "Cardinality of a set as a natural number; it is $0$ for infinite sets, which is why finiteness of $A$ is assumed." },
+        { "lean": "A - A", "meaning": "The difference set $\\{a - a' : a, a' \\in A\\}$." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "coercion", "message": "The cardinalities are natural numbers cast to $\\mathbb{R}$ so they can be compared with $K|A|$ for real $K$.", "lean": "(hAK : (A - A).ncard ≤ K * A.ncard)" }
+      ],
+      "confidence": "high"
+    },
+    "PFR_conjecture_pos_aux'": {
+      "headline": "Positivity from a small sumset",
+      "statement": "Let $G$ be an abelian group, $A \\subseteq G$ finite and nonempty, and $K \\in \\mathbb{R}$ with $|A + A| \\le K|A|$. Then $|A| > 0$, $|A + A| > 0$ and $K > 0$.",
+      "plainReading": "Same as the previous lemma, but with the sumset A + A in place of the difference set.",
+      "parts": [
+        { "role": "variable", "lean": "{G : Type*} [AddCommGroup G]", "math": "$G$ an abelian group" },
+        { "role": "variable", "lean": "{A : Set G}", "math": "$A \\subseteq G$" },
+        { "role": "hypothesis", "lean": "(hA : A.Finite)", "math": "$A$ is finite" },
+        { "role": "variable", "lean": "{K : ℝ}", "math": "$K \\in \\mathbb{R}$" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(hAK : (A + A).ncard ≤ K * A.ncard)", "math": "$|A + A| \\le K|A|$" },
+        { "role": "conclusion", "lean": "(0 : ℝ) < A.ncard ∧ (0 : ℝ) < (A + A).ncard ∧ 0 < K", "math": "$0 < |A|$, $0 < |A + A|$ and $0 < K$" }
+      ],
+      "proofSketch": [
+        { "step": "$A + A$ is finite and nonempty, so $|A + A| > 0$.", "lean": "Set.ncard_pos (hA.add hA)" },
+        { "step": "Hence $0 < K|A|$, which forces $K > 0$ and $|A| > 0$.", "lean": "mul_pos_iff.1 (card_AA_pos.trans_le hAK)" }
+      ],
+      "notation": [
+        { "lean": "ncard", "meaning": "Cardinality of a set as a natural number ($0$ for infinite sets)." },
+        { "lean": "A + A", "meaning": "The sumset $\\{a + a' : a, a' \\in A\\}$." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "coercion", "message": "The cardinalities are natural numbers cast to $\\mathbb{R}$ so they can be compared with $K|A|$ for real $K$.", "lean": "(hAK : (A + A).ncard ≤ K * A.ncard)" }
+      ],
+      "confidence": "high"
+    },
+    "rdist_le_of_isUniform_of_card_sub_le": {
+      "headline": "Uniform variable on a set with small difference set",
+      "statement": "Let $G$ be a countable abelian group and $A \\subseteq G$ finite and nonempty with $|A - A| \\le K|A|$. If $U_0$ is uniformly distributed on $A$, then $$d[U_0 ; U_0] \\le \\log K.$$",
+      "plainReading": "A uniform random element of a set with small difference set has small Ruzsa distance from itself: at most the logarithm of the doubling constant.",
+      "parts": [
+        { "role": "variable", "lean": "", "math": "$G$ an abelian group, assumed countable, $A \\subseteq G$, $K \\in \\mathbb{R}$ (from the `variable` line)" },
+        { "role": "hypothesis", "lean": "[A_fin : Finite A]", "math": "$A$ is finite" },
+        { "role": "variable", "lean": "[MeasurableSingletonClass G]", "math": "$G$ carries a measurable structure in which singletons are measurable" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(hA : (A - A).ncard ≤ K * A.ncard)", "math": "$|A - A| \\le K|A|$" },
+        { "role": "variable", "lean": "{Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)] {U₀ : Ω → G}", "math": "$U_0$ a random variable on a probability space $\\Omega$ with values in $G$" },
+        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniform on $A$" },
+        { "role": "hypothesis", "lean": "(U₀meas : Measurable U₀)", "math": "$U_0$ is measurable" },
+        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$" }
+      ],
+      "proofSketch": [
+        { "step": "From the hypotheses, $|A| > 0$ and $K > 0$, so the logarithms make sense.", "lean": "PFR_conjecture_pos_aux A.toFinite hA₀ hA" },
+        { "step": "Take independent copies $U, U'$ of $U_0$; both are uniform on $A$.", "lean": "independent_copies_two U₀meas U₀meas" },
+        { "step": "$U - U'$ takes values in $A - A$, so $H[U - U'] \\le \\log|A - A|$.", "lean": "entropy_le_log_card_of_mem_finite (Set.Finite.sub A_fin A_fin) (hU.sub hU')" },
+        { "step": "By hypothesis, $\\log|A - A| \\le \\log K + \\log|A|$.", "lean": "rw [← log_mul K_pos.ne' A_pos.ne']; gcongr" },
+        { "step": "For independent variables, $d[U ; U'] = H[U - U'] - \\tfrac12 H[U] - \\tfrac12 H[U']$, and $H[U] = H[U'] = \\log|A|$; so $d[U ; U'] \\le \\log K$.", "lean": "rw [UU'_indep.rdist_eq hU hU', Uunif.entropy_eq' A_fin hU, U'unif.entropy_eq' A_fin hU']" },
+        { "step": "Ruzsa distance depends only on the distributions, so $d[U_0 ; U_0] = d[U ; U']$.", "lean": "idU.rdist_congr idU'" }
+      ],
+      "notation": [
+        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0] = H[U - U'] - \\tfrac12 H[U] - \\tfrac12 H[U']$ for independent $U, U'$ with the law of $U_0$. It is not zero in general." },
+        { "lean": "log", "meaning": "The natural logarithm on $\\mathbb{R}$." },
+        { "lean": "[A_fin : Finite A]", "meaning": "The set $A$, viewed as a type, is finite." },
+        { "lean": "ncard", "meaning": "Cardinality of a set as a natural number ($0$ for infinite sets)." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "implicit_variables", "message": "$G$, $A$, $K$, the group structure and the assumption that $G$ is countable come from the `variable` line above the theorem; $G$ need not be finite.", "lean": "" },
+        { "severity": "note", "topic": "coercion", "message": "The cardinalities are natural numbers cast to $\\mathbb{R}$; $K$ is real and its positivity is derived, not assumed.", "lean": "(hA : (A - A).ncard ≤ K * A.ncard)" }
+      ],
+      "confidence": "high"
+    },
+    "rdist_le_of_isUniform_of_doubling": {
+      "headline": "Uniform variable on a set of small doubling",
+      "statement": "Let $G$ be a countable elementary abelian $2$-group and $A \\subseteq G$ finite and nonempty with $|A + A| \\le K|A|$. If $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
+      "plainReading": "In a group where every element is its own inverse, a uniform random element of a set with doubling constant K has Ruzsa self-distance at most log K.",
+      "parts": [
+        { "role": "variable", "lean": "", "math": "$G$ a countable abelian group with $2x = 0$ for all $x$ (an $\\mathbb{F}_2$-vector space), $A \\subseteq G$, $K \\in \\mathbb{R}$ (from `variable` lines)" },
+        { "role": "hypothesis", "lean": "[A_fin : Finite A]", "math": "$A$ is finite" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(hA : (A + A).ncard ≤ K * A.ncard)", "math": "$|A + A| \\le K|A|$" },
+        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniform on $A$" },
+        { "role": "hypothesis", "lean": "(U₀meas : Measurable U₀)", "math": "$U_0$ is measurable" },
+        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$" }
+      ],
+      "proofSketch": [
+        { "step": "In characteristic $2$, $A - A = A + A$, so the previous theorem applies.", "lean": "rdist_le_of_isUniform_of_card_sub_le hA₀ (by simpa [Set.sub_eq_add]) U₀unif U₀meas" }
+      ],
+      "notation": [
+        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0]$ between two independent copies of $U_0$." },
+        { "lean": "log", "meaning": "The natural logarithm on $\\mathbb{R}$." }
+      ],
+      "warnings": [
+        { "severity": "caution", "topic": "implicit_variables", "message": "The characteristic-2 hypothesis is the instance `[Module (ZMod 2) G]` from a `variable` line, and countability of $G$ comes from another; neither appears in the statement itself.", "lean": "" }
+      ],
+      "confidence": "high"
+    },
+    "PFR_conjecture_aux": {
+      "headline": "Covering by cosets with balanced sizes",
+      "statement": "Let $G$ be a finite elementary abelian $2$-group, $A \\subseteq G$ nonempty and $K \\in \\mathbb{R}$ with $|A + A| \\le K|A|$. Then there are a subgroup $H \\le G$ and a set $c \\subseteq G$ with $A \\subseteq c + H$, $$|c| \\le K^{13/2}\\,|A|^{1/2}\\,|H|^{-1/2}, \\qquad |H| \\le K^{11}|A|, \\qquad |A| \\le K^{11}|H|.$$",
+      "plainReading": "A set of small doubling in a finite group of exponent 2 is covered by a controlled number of cosets of a subgroup whose size is comparable to the size of the set, up to a factor K to the 11.",
+      "parts": [
+        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group with an $\\mathbb{F}_2$-module structure (so $2x = 0$), also assumed countable; $A \\subseteq G$; $K \\in \\mathbb{R}$ (all from `variable` lines)" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(hA : (A + A).ncard ≤ K * A.ncard)", "math": "$|A + A| \\le K|A|$" },
+        { "role": "conclusion", "lean": "∃ (H : Submodule (ZMod 2) G) (c : Set G),", "math": "there exist a subgroup ($\\mathbb{F}_2$-subspace) $H$ and a set $c$ such that" },
+        { "role": "conclusion", "lean": "Nat.card c ≤ K ^ (13/2 : ℝ) * A.ncard ^ (1/2 : ℝ) * (H : Set G).ncard ^ (-1/2 : ℝ) ∧", "math": "$|c| \\le K^{13/2}|A|^{1/2}|H|^{-1/2}$" },
+        { "role": "conclusion", "lean": "(H : Set G).ncard ≤ K ^ 11 * A.ncard", "math": "$|H| \\le K^{11}|A|$" },
+        { "role": "conclusion", "lean": "A.ncard ≤ K ^ 11 * (H : Set G).ncard", "math": "$|A| \\le K^{11}|H|$" },
+        { "role": "conclusion", "lean": "A ⊆ c + H", "math": "$A \\subseteq c + H$" }
+      ],
+      "proofSketch": [
+        { "step": "Since $G$ has exponent $2$, $A + A = A - A$; also $|A| > 0$ and $K > 0$.", "lean": "rw [← Set.sub_eq_add] at hA" },
+        { "step": "Let $U_A$ be uniform on $A$. Then $d[U_A ; U_A] \\le \\log K$.", "lean": "rdist_le_of_isUniform_of_card_sub_le hA₀ hA UAunif UAmeas" },
+        { "step": "Apply entropic PFR (with parameter $\\eta = 1/9$) to the pair $(U_A, U_A)$: it yields a subgroup $H$ and $U_H$ uniform on $H$ with $d[U_A ; U_H] \\le \\tfrac{11}{2}\\log K$.", "lean": "entropic_PFR_conjecture p (by norm_num)" },
+        { "step": "Pass to independent copies $V_A, V_H$ of $U_A, U_H$; the distance bound transfers.", "lean": "independent_copies_two UAmeas UHmeas" },
+        { "step": "$H[V_A] = \\log|A|$, $H[V_H] = \\log|H|$, and $|H[V_A] - H[V_H]| \\le 2\\,d[V_A ; V_H] \\le 11\\log K$; exponentiating gives $K^{-11}|A| \\le |H| \\le K^{11}|A|$.", "lean": "apply (diff_ent_le_rdist VAmeas VHmeas).trans" },
+        { "step": "By independence $d[V_A ; V_H] = H[V_A - V_H] - \\tfrac12\\log|A| - \\tfrac12\\log|H|$, so $H[V_A - V_H] \\le \\tfrac{11}{2}\\log K + \\tfrac12\\log|A| + \\tfrac12\\log|H|$.", "lean": "rw [Vindep.rdist_eq VAmeas VHmeas] at this" },
+        { "step": "Some value $x_0$ is taken by $V_A - V_H$ with probability at least $e^{-H[V_A - V_H]}$.", "lean": "prob_ge_exp_neg_entropy' _ ((VAmeas.sub VHmeas).comp measurable_id')" },
+        { "step": "That probability is $|A \\cap (H + x_0)|/(|A||H|)$, hence $|A \\cap (H + x_0)| \\ge K^{-11/2}|A|^{1/2}|H|^{1/2}$.", "lean": "rw [VA'unif.measureReal_preimage_sub VAmeas VH'unif VHmeas Vindep] at h₀" },
+        { "step": "Let $B = A \\cap (H + x_0)$. Since $|A + B| \\le |A + A| \\le K|A|$, the Ruzsa covering lemma covers $A$ by $u + (B - B)$ with $|u| \\le |A+B|/|B| \\le K^{13/2}|A|^{1/2}|H|^{-1/2}$.", "lean": "Set.ruzsa_covering_add (toFinite A) (toFinite (A ∩ ((H + {x₀} : Set G)))) Hne (by exact Z3)" },
+        { "step": "$B - B \\subseteq (H + x_0) - (H + x_0) = H$, so $A \\subseteq u + H$; take $c = u$.", "lean": "rw [add_sub_add_comm, singleton_sub_singleton, sub_self]" }
+      ],
+      "notation": [
+        { "lean": "Submodule (ZMod 2) G", "meaning": "An $\\mathbb{F}_2$-linear subspace of $G$; in a group of exponent $2$ this is the same as a subgroup." },
+        { "lean": "(H : Set G).ncard", "meaning": "The number of elements of $H$, as a natural number." },
+        { "lean": "Nat.card c", "meaning": "The number of elements of the set $c$ (would be $0$ if $c$ were infinite; here $G$ is finite)." },
+        { "lean": "c + H", "meaning": "The pointwise sum $\\{x + h : x \\in c,\\ h \\in H\\}$, a union of cosets of $H$." },
+        { "lean": "K ^ 11", "meaning": "A real power: a file-wide macro makes every `^` in this file the real power function with real base and exponent." }
+      ],
+      "warnings": [
+        { "severity": "caution", "topic": "implicit_variables", "message": "$G$, $A$, $K$ and the hypotheses that $G$ is finite, countable and an $\\mathbb{F}_2$-module (exponent $2$) all come from `variable` lines above; none of them appear in the statement.", "lean": "" },
+        { "severity": "note", "topic": "coercion", "message": "All cardinalities are natural numbers cast to $\\mathbb{R}$, and every power is a real power; $|H|^{-1/2}$ is harmless since $H$ contains $0$.", "lean": "(H : Set G).ncard ^ (-1/2 : ℝ)" }
+      ],
+      "confidence": "high"
+    },
+    "PFR_conjecture": {
+      "headline": "Polynomial Freiman–Ruzsa conjecture over F2",
+      "statement": "Let $G$ be an abelian group in which $2x = 0$ for all $x$ (for instance $\\mathbb{F}_2^n$), and let $A \\subseteq G$ be finite and nonempty with $|A + A| \\le K|A|$. Then there exist a finite subgroup $H \\le G$ with $|H| \\le |A|$ and a finite set $c \\subseteq G$ with $|c| < 2K^{12}$ such that $$A \\subseteq c + H.$$",
+      "plainReading": "A set of small doubling in a vector space over the two-element field is covered by fewer than 2K^12 translates of a subgroup no larger than the set itself.",
+      "parts": [
+        { "role": "variable", "lean": "{G : Type*} [AddCommGroup G] [Module (ZMod 2) G]", "math": "$G$ an abelian group that is an $\\mathbb{F}_2$-vector space, i.e. an elementary abelian $2$-group; not assumed finite" },
+        { "role": "variable", "lean": "{A : Set G} {K : ℝ}", "math": "$A \\subseteq G$ and $K \\in \\mathbb{R}$" },
+        { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
+        { "role": "hypothesis", "lean": "(Afin : A.Finite)", "math": "$A$ is finite" },
+        { "role": "hypothesis", "lean": "(hA : (A + A).ncard ≤ K * A.ncard)", "math": "$|A + A| \\le K|A|$" },
+        { "role": "conclusion", "lean": "∃ (H : Submodule (ZMod 2) G) (c : Set G), c.Finite ∧ (H : Set G).Finite ∧", "math": "there exist a subgroup $H$ and a set $c$, both finite, such that" },
+        { "role": "conclusion", "lean": "Nat.card c < 2 * K ^ 12", "math": "$|c| < 2K^{12}$" },
+        { "role": "conclusion", "lean": "(H : Set G).ncard ≤ A.ncard", "math": "$|H| \\le |A|$" },
+        { "role": "conclusion", "lean": "A ⊆ c + H", "math": "$A \\subseteq c + H$, i.e. $A$ is covered by the $|c|$ translates $x + H$, $x \\in c$" }
+      ],
+      "proofSketch": [
+        { "step": "Reduce to finite $G$: replace $G$ by the $\\mathbb{F}_2$-span of $A$, which is finite since $A$ is, and transport $H$ and $c$ back along the inclusion.", "lean": "wlog hG : Finite G generalizing G with H" },
+        { "step": "The span used in the reduction.", "lean": "let G' := Submodule.span (ZMod 2) A" },
+        { "step": "Record $|A| > 0$ and $K > 0$.", "lean": "PFR_conjecture_pos_aux' A.toFinite hA₀ hA" },
+        { "step": "By the auxiliary statement (entropic PFR plus Ruzsa covering), get $H$ and $c$ with $A \\subseteq c + H$, $|c| \\le K^{13/2}|A|^{1/2}|H|^{-1/2}$ and $K^{-11}|A| \\le |H| \\le K^{11}|A|$.", "lean": "PFR_conjecture_aux hA₀ hA" },
+        { "step": "Split according to whether $|H| \\le |A|$.", "lean": "rcases le_or_gt ((H : Set G).ncard) A.ncard with h|h" },
+        { "step": "If $|H| \\le |A|$, keep $H$: using $|A| \\le K^{11}|H|$, $|c| \\le K^{13/2}(K^{11}|H|)^{1/2}|H|^{-1/2} = K^{12} < 2K^{12}$.", "lean": "_ = K ^ 12 := by rpow_ring; norm_num" },
+        { "step": "If $|H| > |A|$, choose a subgroup $H' \\le H$ with $|H'| \\le |A| < 2|H'|$ (possible since subgroup sizes are powers of $2$).", "lean": "ZModModule.exists_submodule_subset_card_le Nat.prime_two H h.le A_pos'.ne'" },
+        { "step": "Pick a set $u$ of coset representatives of $H'$ in $H$, so $H = u + H'$ and $|u| = |H|/|H'|$; then $A \\subseteq (c + u) + H'$.", "lean": "H'.toAddSubgroup.exists_left_transversal_of_le (H := H.toAddSubgroup) H'H" },
+        { "step": "Count: $|c + u| \\le |c|\\,|u| < K^{13/2}|A|^{1/2}|H|^{-1/2}\\cdot\\frac{|H|}{|A|/2} = 2K^{13/2}|A|^{-1/2}|H|^{1/2} \\le 2K^{12}$, using $|H| \\le K^{11}|A|$.", "lean": "≤ Nat.card c * Nat.card u := mod_cast natCard_add_le" },
+        { "step": "Final simplification of the powers.", "lean": "_ = 2 * K ^ 12 := by" }
+      ],
+      "notation": [
+        { "lean": "Module (ZMod 2) G", "meaning": "$G$ is a vector space over $\\mathbb{F}_2 = \\mathbb{Z}/2\\mathbb{Z}$; equivalently $x + x = 0$ for every $x \\in G$." },
+        { "lean": "Submodule (ZMod 2) G", "meaning": "An $\\mathbb{F}_2$-subspace of $G$, which here is the same thing as a subgroup." },
+        { "lean": "ncard", "meaning": "Cardinality of a set as a natural number; it is $0$ for infinite sets." },
+        { "lean": "Nat.card c", "meaning": "Cardinality of the set $c$ ($0$ if infinite); the conclusion also asserts $c$ is finite." },
+        { "lean": "c + H", "meaning": "The pointwise sum $\\{x + h : x \\in c,\\ h \\in H\\}$, the union of the cosets $x + H$ for $x \\in c$." },
+        { "lean": "K ^ 12", "meaning": "The real power $K^{12}$: a file-wide macro turns every `^` in this file into the real power function." }
+      ],
+      "warnings": [
+        { "severity": "note", "topic": "implicit_variables", "message": "The only hypothesis making $G$ an elementary abelian $2$-group is the instance argument `[Module (ZMod 2) G]`; $G$ is not assumed finite (unlike the auxiliary lemma), which is why finiteness of $H$ and $c$ is part of the conclusion.", "lean": "{G : Type*} [AddCommGroup G] [Module (ZMod 2) G]" },
+        { "severity": "note", "topic": "coercion", "message": "The bound is a strict inequality between reals: $|c|$ is cast to $\\mathbb{R}$ and $K^{12}$ is a real power. $K$ is an arbitrary real; $K > 0$ (indeed $K \\ge 1$) follows from the hypotheses.", "lean": "Nat.card c < 2 * K ^ 12" },
+        { "severity": "note", "topic": "other", "message": "\"Translates of a subgroup\" is expressed as $A \\subseteq c + H$ with a pointwise sumset; the number of translates is $|c|$.", "lean": "A ⊆ c + H" }
+      ],
+      "confidence": "high"
+    }
+  }
+}

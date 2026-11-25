@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GLOSSARY } from "@/lib/lean/glossary";
 import { Suspense } from "react";
 import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
@@ -32,12 +33,14 @@ export interface SharedNote {
 
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
+/** A status badge; a red or orange one links to the check that shows where the problem is. */
 function Pill({ s, href }: { s: Status; href?: string }) {
   const pill = <span className={`pill pill-${s.tone}`}>{s.label}</span>;
+  const target = href && (s.tone === "negative" ? `${href}#where-sorry` : s.tone === "warning" ? `${href}#where-axiom` : null);
   return (
     <span style={{ whiteSpace: "nowrap" }}>
-      {href && s.tone === "negative" ? (
-        <Link href={href} className="pill-link" title="Show where the sorry is">
+      {target ? (
+        <Link href={target} className="pill-link" title={s.tone === "negative" ? "Show where the sorry is" : "Show where the axiom comes in"}>
           {pill}
         </Link>
       ) : (
@@ -130,6 +133,14 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
               <div className="kpi-sub">
                 Built at <code>{report.report.commit.slice(0, 7)}</code>
                 {report.source === "bundled" ? ", kept by Lean Lens" : ""}
+                {report.committed && (
+                  <>
+                    {" · "}
+                    <a href={report.committed.url} target="_blank" rel="noreferrer" title={report.committed.bot ? "Committed by the GitHub workflow, from the code at that commit" : "Committed by a person: built on their machine"}>
+                      {report.committed.bot ? "by GitHub Actions" : `committed by ${report.committed.login ?? report.committed.name}`}
+                    </a>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -343,7 +354,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
                         ) : null}
                       </td>
                       <td style={{ width: 1 }}>
-                        <Pill s={s} href={`${fileHref(snapshot, file.path, d.fullName)}#where-sorry`} />
+                        <Pill s={s} href={fileHref(snapshot, file.path, d.fullName)} />
                       </td>
                     </tr>
                   ))}
@@ -458,7 +469,22 @@ export async function DeclView({
           : {
               tone: ["theorem", "lemma", "example"].includes(decl.kind) ? "positive" : "neutral",
               title: "Lean: no sorry, standard axioms only",
-              detail: v.axioms.length ? `Axioms: ${v.axioms.join(", ")}.` : "It uses no axioms at all.",
+              detail: v.axioms.length ? (
+                <>
+                  Axioms:{" "}
+                  {v.axioms.map((ax, i) => (
+                    <span key={ax}>
+                      {i > 0 && ", "}
+                      <Link href="/about#axioms" className="axiom-name" title={GLOSSARY[ax] ?? undefined}>
+                        {ax}
+                      </Link>
+                    </span>
+                  ))}
+                  .
+                </>
+              ) : (
+                "It uses no axioms at all."
+              ),
             },
     );
   } else {
@@ -603,6 +629,13 @@ export async function DeclView({
       checks.findIndex((c) => c.title.startsWith("Relies on")),
       checks.findIndex((c) => c.tone === "negative"),
     ].find((i) => i >= 0) ?? -1;
+  // Where an "Uses an axiom" or "native_decide" badge jumps to.
+  const axiomIdx =
+    [
+      checks.findIndex((c) => c.title.startsWith("Rests on the axiom")),
+      checks.findIndex((c) => c.title.startsWith("Lean: uses")),
+      checks.findIndex((c) => c.tone === "warning"),
+    ].find((i) => i >= 0) ?? -1;
   const instanceTexts = v?.instances ?? [...decl.binders.matchAll(/\[([^\[\]]+)\]/g)].map((m) => `[${m[1]}]`);
   const universes = v?.universes ?? (/\bType\*|\bSort\*|\bType\s+[uvw]\b/.test(decl.binders) ? ["u"] : []);
   const hidden = [
@@ -626,7 +659,7 @@ export async function DeclView({
             <code>{decl.name}</code>
           </h1>
           <p className="finding" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <Pill s={status} href="#where-sorry" />
+            <Pill s={status} href="" />
             <span>{status.detail}</span>
           </p>
         </div>
@@ -682,7 +715,7 @@ export async function DeclView({
             <div className="card-body" style={{ paddingTop: 2 }}>
               <ul className="checks">
                 {checks.map((c, i) => (
-                  <li className="check" key={i} id={i === sorryIdx ? "where-sorry" : undefined}>
+                  <li className="check" key={i} id={i === sorryIdx ? "where-sorry" : i === axiomIdx ? "where-axiom" : undefined}>
                     <StatusMark tone={c.tone} />
                     <div>
                       <div className="check-title">{c.title}</div>
@@ -757,7 +790,7 @@ export async function DeclView({
             <>
           <section className="card" aria-labelledby="read-h">
             <div className="card-head">
-              <h2 id="read-h">Read these first</h2>
+              <h2 id="read-h">Definitions to audit</h2>
               <span className="note num">{analysis.readFirst.length}</span>
             </div>
             <div className="card-body" style={{ paddingTop: 4 }}>
@@ -766,6 +799,11 @@ export async function DeclView({
                   The statement uses no definition from this repository.
                 </p>
               ) : (
+                <>
+                <p className="audit-note">
+                  Defined in this repository, not in Mathlib: the theorem means what these say, so check each says what its name
+                  promises.
+                </p>
                 <ul className="list-plain">
                   {analysis.readFirst.map((r) => (
                     <li key={r.decl.fullName}>
@@ -789,6 +827,7 @@ export async function DeclView({
                     </li>
                   ))}
                 </ul>
+                </>
               )}
               {analysis.outside.length > 0 && (
                 <>

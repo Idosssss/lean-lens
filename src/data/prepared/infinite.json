@@ -1,0 +1,69 @@
+{
+  "file": {
+    "summary": "This file proves Euclid's theorem that there are infinitely many primes. It is stated in two forms: for every $n \\in \\mathbb{N}$ there is a prime $p \\ge n$, and the set of primes is not bounded above. The proof uses the smallest prime factor of $n! + 1$.",
+    "decls": [
+      {
+        "name": "Nat.exists_infinite_primes",
+        "statement": "For every $n \\in \\mathbb{N}$ there exists a prime $p$ with $n \\le p$.",
+        "caution": "The inequality is $n \\le p$, not strict; the strict version follows by applying it to $n+1$."
+      },
+      {
+        "name": "Nat.not_bddAbove_setOfPred_prime",
+        "statement": "The set $\\{p \\in \\mathbb{N} : p \\text{ prime}\\}$ is not bounded above.",
+        "caution": ""
+      }
+    ]
+  },
+  "decls": {
+    "Nat.exists_infinite_primes": {
+      "headline": "Euclid's theorem: arbitrarily large primes",
+      "statement": "For every $n \\in \\mathbb{N}$ there exists a prime $p$ with $n \\le p$.",
+      "plainReading": "Whatever natural number you pick, there is a prime at least that large, so there are infinitely many primes.",
+      "parts": [
+        { "role": "variable", "lean": "(n : ℕ)", "math": "An arbitrary natural number $n$." },
+        { "role": "conclusion", "lean": "∃ p, n ≤ p ∧ Prime p", "math": "There is $p \\in \\mathbb{N}$ with $n \\le p$ and $p$ prime." }
+      ],
+      "proofSketch": [
+        { "step": "Let $p$ be the smallest prime factor of $n! + 1$.", "lean": "let p := minFac (n ! + 1)" },
+        { "step": "Since $n! \\ge 1$, we have $n! + 1 \\ne 1$, so its smallest factor greater than $1$ is prime.", "lean": "have pp : Prime p := minFac_prime f1" },
+        { "step": "Suppose $p < n$. Then $p \\le n$, so $p \\mid n!$.", "lean": "have h₁ : p ∣ n ! := dvd_factorial (minFac_pos _) h" },
+        { "step": "As $p \\mid n! + 1$ and $p \\mid n!$, we get $p \\mid 1$.", "lean": "have h₂ : p ∣ 1 := (Nat.dvd_add_iff_right h₁).2 (minFac_dvd _)" },
+        { "step": "A prime cannot divide $1$, a contradiction; hence $n \\le p$.", "lean": "pp.not_dvd_one h₂" }
+      ],
+      "notation": [
+        { "lean": "Prime p", "meaning": "Here this is `Nat.Prime p` (the file is inside `namespace Nat`): $p \\ge 2$ and its only divisors are $1$ and $p$." },
+        { "lean": "n !", "meaning": "The factorial $n!$." },
+        { "lean": "minFac", "meaning": "`Nat.minFac m` is the smallest divisor of $m$ that is at least $2$ (with `minFac 1 = 1`)." },
+        { "lean": "∣", "meaning": "Divides: $a \\mid b$." }
+      ],
+      "warnings": [
+        {
+          "severity": "note",
+          "topic": "other",
+          "message": "The conclusion is $n \\le p$, not $n < p$; for a strictly larger prime apply the theorem to $n + 1$, as the next declaration does.",
+          "lean": "n ≤ p"
+        }
+      ],
+      "confidence": "high"
+    },
+    "Nat.not_bddAbove_setOfPred_prime": {
+      "headline": "The primes are not bounded above",
+      "statement": "The set $\\{p \\in \\mathbb{N} : p \\text{ prime}\\}$ has no upper bound in $\\mathbb{N}$.",
+      "plainReading": "No natural number is greater than or equal to every prime.",
+      "parts": [
+        { "role": "conclusion", "lean": "¬BddAbove { p | Prime p }", "math": "There is no $M \\in \\mathbb{N}$ with $p \\le M$ for every prime $p$." }
+      ],
+      "proofSketch": [
+        { "step": "Not bounded above means: for every $n$ there is an element of the set strictly greater than $n$.", "lean": "rw [not_bddAbove_iff]" },
+        { "step": "Given $n$, apply Euclid's theorem to $n + 1$ to get a prime $p \\ge n + 1$, i.e. $p > n$.", "lean": "obtain ⟨p, hi, hp⟩ := exists_infinite_primes n.succ" }
+      ],
+      "notation": [
+        { "lean": "BddAbove", "meaning": "`BddAbove S` means $\\exists M,\\ \\forall x \\in S,\\ x \\le M$." },
+        { "lean": "{ p | Prime p }", "meaning": "The set of natural numbers $p$ that are prime (`Nat.Prime`)." },
+        { "lean": "n.succ", "meaning": "The successor $n + 1$." }
+      ],
+      "warnings": [],
+      "confidence": "high"
+    }
+  }
+}

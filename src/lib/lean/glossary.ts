@@ -84,7 +84,20 @@ export const GLOSSARY: Record<string, string> = {
   at: "Applies the tactic to a hypothesis instead of the goal.",
   sorry: "A placeholder for a missing proof. Lean accepts it, but nothing that uses it is proved.",
   admit: "Same as sorry: a missing proof.",
+  // Axioms: the three every classical proof may use, named where they appear
+  propext: "Propositional extensionality: two statements that imply each other are equal. One of Lean's three standard axioms.",
+  "Classical.choice": "The axiom of choice: from a proof that something exists, pick one. Standard in mathematics; one of Lean's three standard axioms.",
+  "Quot.sound": "Elements related by an equivalence relation are equal in the quotient. One of Lean's three standard axioms.",
+  "Classical.em": "Excluded middle: every statement is true or false. Follows from Lean's standard axioms.",
   // Symbols
+  "⊢": "The goal: what is left to prove, with the hypotheses listed above it. It appears in Lean's messages, not in finished code.",
+  "∀": "For all: `∀ x, P x` is $\\forall x,\\ P(x)$.",
+  "∃": "There exists: `∃ x, P x` is $\\exists x,\\ P(x)$. A proof must give the witness.",
+  "∧": "And.",
+  "∨": "Or (inclusive).",
+  "¬": "Not: `¬ P` means $P$ implies False.",
+  "↔": "If and only if.",
+  "→": "Implies, or a function type: `A → B` is a map from $A$ to $B$.",
   "↑": "A coercion: the same number seen in a larger type, e.g. $n \\in \\mathbb{N}$ as a real number.",
   "⁻¹": "Inverse. In a field, $0^{-1} = 0$ by convention in Lean.",
   "∑": "A finite sum, e.g. `∑ i ∈ s, f i` is $\\sum_{i \\in s} f(i)$.",
@@ -105,3 +118,6 @@ export const GLOSSARY: Record<string, string> = {
 };
 
 export const GLOSSARY_SYMBOLS = Object.keys(GLOSSARY).filter((k) => !/^[\p{L}_]/u.test(k));
+
+/** Library names with a glossary entry (shown on hover like keywords): the standard axioms. */
+export const GLOSSARY_NAMES = new Set(["propext", "Classical.choice", "Quot.sound", "Classical.em"]);

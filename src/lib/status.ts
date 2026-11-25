@@ -44,7 +44,7 @@ export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = fals
   if (native)
     return { label: "native_decide", tone: "warning", source: "text", detail: `Line ${native.line} trusts compiled code, which adds the axiom Lean.ofReduceBool.` };
   if (isProp)
-    return { label: "No sorry in text", tone: "neutral", source: "text", detail: "No sorry, admit or axiom is written here. Lemmas it uses were not checked; Lean has not confirmed this." };
+    return { label: "No sorry in text", tone: "neutral", source: "text", detail: "No sorry, admit or axiom is written here. Lean has not confirmed this: lemmas from other libraries, and any hidden in tactics or notation, were not checked." };
   return { label: d.kind === "instance" ? "Instance" : "Definition", tone: "neutral", source: "text", detail: "No sorry written in this definition." };
 }
 

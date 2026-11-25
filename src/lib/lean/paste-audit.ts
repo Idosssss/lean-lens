@@ -30,6 +30,8 @@ export interface AuditedDecl {
   sorryPath: string[] | null;
   /** For each `axiom` declared in the paste that this rests on, the chain down to it. */
   axiomPaths: { axiom: string; path: string[] }[];
+  /** Shortest chain to a declaration proved by native_decide (trusts compiled code). */
+  nativePath: string[] | null;
   hidden: { code: string; note: string }[];
   /** Definitions of the paste it relies on, nearest first. */
   relies: AuditedDecl[];
@@ -52,7 +54,56 @@ export interface PasteAudit {
  * `body` is the definition's value with `:=` removed and trimmed ("True", "fun x => x ∈ S", …).
  */
 export function vacuityReason(d: Decl, body: string): string | null {
-  // TODO(human)
+  if (!body) return null;
+  // Strip the lambdas: `fun n c => True` has the same body as `True` once its arguments are bound.
+  const lambda = /^(?:fun|λ)\s+([^=]*?)\s*=>\s*/u;
+  let core = body;
+  const lambdaArgs: string[] = [];
+  for (let m = lambda.exec(core); m; m = lambda.exec(core)) {
+    lambdaArgs.push(...m[1].replace(/[()]/g, " ").split(/\s+/).filter((x) => x && x !== ":" && !/^[:\p{S}]/u.test(x)));
+    core = core.slice(m[0].length).trim();
+  }
+  core = core.replace(/^\(\s*([\s\S]*?)\s*\)$/u, "$1");
+  const tail = lambdaArgs.length ? " for every argument" : "";
+  if (/^(True|⊤)$/u.test(core)) return `Its value is True${tail}, so everything satisfies it and any theorem that uses it says nothing about the intended notion.`;
+  if (/^(False|⊥)$/u.test(core)) return `Its value is False${tail}, so nothing satisfies it: a theorem that assumes it holds vacuously.`;
+  if (/^(sorry|admit)$/.test(core)) return "Its value is sorry: the definition was never written, so nothing proved about it means anything yet.";
+  // A proposition that never looks at its arguments is a constant: it cannot single anything out.
+  const isPropDef = d.type.trim() === "Prop" || /→\s*Prop$/.test(d.type.trim());
+  const args = [...d.binders.matchAll(/[({]\s*([^:(){}]+?)\s*:/g)].flatMap((m) => m[1].split(/\s+/)).concat(lambdaArgs).filter((x) => x && x !== "_");
+  if (isPropDef && args.length > 0) {
+    const mentions = (x: string) => new RegExp(`(^|[^\\p{L}\\p{N}_'.])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}_'])`, "u").test(core);
+    if (!args.some(mentions)) return `It is a proposition about ${args.join(", ")} whose value never mentions ${args.length > 1 ? "them" : "it"}, so it is the same statement for every input.`;
+  }
+  return null;
+}
+
+/**
+ * The docstring promises one inequality and the code states another: "strictly below c" over
+ * `≤ c`, or "at most" over `<`. The proof then checks a different statement than the one described,
+ * and Lean has no way to notice: comments are not checked.
+ */
+export function docMismatch(d: Decl): Finding | null {
+  if (!d.doc) return null;
+  const doc = d.doc.toLowerCase();
+  // Arrows and pipes are not comparisons.
+  const code = d.source.replace(/=>|->|<-|<\||\|>|<;>|<\$>|<\*>/g, " ");
+  const strictInCode = /[<>]/.test(code);
+  const weakInCode = /[≤≥]/.test(code);
+  const saysStrict = /\bstrictly\b|\b(less|smaller|fewer|greater|larger|more) than\b|\bbelow\b|\babove\b|\bexceeds?\b/.test(doc) && !/\bor equal\b/.test(doc);
+  const saysWeak = /\bat (most|least)\b|\bno (more|less|fewer) than\b|\bor equal\b|\bdoes not exceed\b/.test(doc);
+  if (saysStrict && weakInCode && !strictInCode)
+    return {
+      tone: "warning",
+      title: "The comment says strict, the code says ≤",
+      detail: "The docstring describes a strict inequality, but the code only uses ≤ or ≥. The proof checks the weaker statement; check which one was meant.",
+    };
+  if (saysWeak && strictInCode && !weakInCode)
+    return {
+      tone: "warning",
+      title: "The comment says ≤, the code says strict",
+      detail: "The docstring says “at most” or “at least”, but the code uses < or >. Check which inequality was meant.",
+    };
   return null;
 }
 
@@ -214,6 +265,8 @@ export function auditPaste(src: string): PasteAudit {
       const why = vacuityReason(d, body);
       if (why) findings.push({ tone: "warning", title: "This definition looks vacuous", detail: why });
     }
+    const mismatch = docMismatch(d);
+    if (mismatch) findings.push(mismatch);
     base.set(d, {
       decl: d,
       isProp,
@@ -221,6 +274,7 @@ export function auditPaste(src: string): PasteAudit {
       definition: isProp ? "" : definitionText(d.kind, d.fullName, d.binders, d.source.slice(d.bodyOffset)),
       sorryPath: null,
       axiomPaths: [],
+      nativePath: null,
       hidden: [...d.binders.matchAll(/\[([^[\]]+)\]/g)].map((m) => ({ code: `[${m[1]}]`, note: describeInstance(`[${m[1]}]`).note })),
       relies: [],
       findings,
@@ -230,6 +284,7 @@ export function auditPaste(src: string): PasteAudit {
   for (const d of decls) {
     const a = base.get(d)!;
     a.sorryPath = written(d) ? [d.name] : shortestPath(d, uses, written);
+    a.nativePath = shortestPath(d, uses, (x) => x.flags.some((f) => f.kind === "native_decide"));
     for (const ax of axioms) {
       if (ax === d) continue;
       const path = shortestPath(d, uses, (x) => x === ax);
@@ -241,6 +296,13 @@ export function auditPaste(src: string): PasteAudit {
     if (a.isProp) {
       a.findings.push(...boundFindings(d));
       for (const r of a.relies) {
+        const off = r.findings.find((f) => f.title.startsWith("The comment says"));
+        if (off)
+          a.findings.push({
+            tone: "warning",
+            title: `${r.decl.name} may not say what its comment says`,
+            detail: `${off.detail} This theorem is about the definition as written.`,
+          });
         const vac = r.findings.find((f) => f.title === "This definition looks vacuous");
         if (vac)
           a.findings.push({

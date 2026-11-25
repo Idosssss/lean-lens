@@ -6,6 +6,7 @@ import { PROVIDERS, isProvider } from "./catalog";
 import { resolveCredential } from "./credentials";
 import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
 import { publishShared, readShared } from "./library";
+import { PREPARED_BY, readPrepared } from "./prepared";
 
 /**
  * The common path for every AI route: the reader's own key, a saved answer when there is one,
@@ -22,6 +23,8 @@ export interface AiMeta {
   temporary?: boolean;
   /** True when the answer comes from the shared library (written earlier, with another reader's key). */
   shared?: boolean;
+  /** True for the built-in examples, whose explanations ship with the site. */
+  prepared?: boolean;
 }
 
 /** Errors worth trying another model for: quota (429), overloaded after retries (503), and "model not offered to this key". */
@@ -69,6 +72,11 @@ export async function runAi<T>(opts: {
   cache?: { kind: string; key: string };
 }): Promise<Response> {
   const sp = new URL(opts.request.url).searchParams;
+  // Built-in examples ship with their explanations: nobody needs a key, nobody is billed.
+  if (opts.cache) {
+    const ready = opts.schema.safeParse(readPrepared(opts.cache.kind, opts.cache.key));
+    if (ready.success) return Response.json({ result: ready.data, meta: PREPARED_BY, saved: true });
+  }
   const p = sp.get("provider");
   // ?cached=1: answer only from saved or shared explanations, never spend a request.
   const cachedOnly = sp.get("cached") === "1";
