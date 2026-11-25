@@ -47,7 +47,7 @@ export function OpenForm({ autoFocus }: { autoFocus?: boolean }) {
         <input
           id="repo-input"
           className="input"
-          placeholder="github.com/owner/repo, or a link to a .lean file"
+          placeholder="github.com/owner/repo"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoFocus={autoFocus}

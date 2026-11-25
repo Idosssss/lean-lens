@@ -57,7 +57,7 @@ export function AccountLists({ saved, watches, shares }: { saved: SavedRow[]; wa
         </div>
         {saved.length === 0 ? (
           <div className="card-body">
-            <p className="empty">Nothing saved yet. Use Save on a repository, file or theorem; your notes appear here.</p>
+            <p className="empty">Nothing saved yet. Use Save on a repository, file or theorem and it appears here.</p>
           </div>
         ) : (
           <ul className="rows">
@@ -73,7 +73,6 @@ export function AccountLists({ saved, watches, shares }: { saved: SavedRow[]; wa
                       {s.owner}/{s.repo}
                       {s.path && !s.decl ? ` · ${s.path}` : ""} · {date(s.updated_at)}
                     </div>
-                    {s.note && <p className="row-note">{s.note}</p>}
                   </div>
                   <button
                     type="button"

@@ -1,70 +1,81 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { TOUR_HREF } from "@/lib/examples";
 
 /**
- * The home page's notebook: a pencil writes a theorem by hand, then the same statement types
- * itself out in Lean underneath. It is what Lean Lens does, run backwards. Each Lean line is a
- * real Mathlib statement.
+ * The home page's one moving thing: a pencil writes a theorem on paper, then a screen beside it
+ * types the same statement in Lean. When both are written, pointing at a piece of the handwriting
+ * lights the Lean that says it. The tabs below choose a theorem. Each Lean line is a real Mathlib
+ * statement.
  */
 
-interface Page {
+interface Piece {
   hand: ReactNode;
+  /** The exact substring of `lean` that says this piece. */
+  lean: string;
+}
+
+interface Page {
+  name: string;
+  pieces: Piece[];
   /** Words for screen readers, since the handwriting is decorative markup. */
   says: string;
   lean: string;
-  name: string;
+  /** One thing a reader of the Lean should notice. */
+  note: string;
 }
 
 const PAGES: Page[] = [
   {
-    hand: (
-      <>
-        ∀ n ∈ ℕ, ∃ p ≥ n, <span className="red-pen">p prime</span>
-      </>
-    ),
-    says: "For every natural number n there is a prime p at least n.",
-    lean: "theorem exists_infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ p.Prime",
     name: "Euclid",
+    pieces: [
+      { hand: "∀ n, ", lean: "(n : ℕ)" },
+      { hand: "∃ p ≥ n, ", lean: "∃ p, n ≤ p" },
+      { hand: "p prime", lean: "p.Prime" },
+    ],
+    says: "For every natural number n there is a prime p at least n.",
+    lean: "theorem exists_infinite_primes (n : ℕ) :\n    ∃ p, n ≤ p ∧ p.Prime",
+    note: "Lean says n ≤ p: at least n, not bigger than n.",
   },
   {
-    hand: (
-      <>
-        √2 ∉ <span className="red-pen">ℚ</span>
-      </>
-    ),
+    name: "√2",
+    pieces: [
+      { hand: "√2 ", lean: "(√2)" },
+      { hand: "∉ ℚ", lean: "Irrational" },
+    ],
     says: "The square root of 2 is irrational.",
-    lean: "theorem irrational_sqrt_two : Irrational (√2)",
-    name: "Pythagoreans",
+    lean: "theorem irrational_sqrt_two :\n    Irrational (√2)",
+    note: "Irrational x: a real number that is not a rational one.",
   },
   {
-    hand: (
-      <>
-        e<sup>iπ</sup> + 1 = 0
-      </>
-    ),
-    says: "e to the i pi, plus one, is zero.",
-    lean: "Complex.exp (π * Complex.I) + 1 = 0",
     name: "Euler",
+    pieces: [
+      { hand: <>e<sup>iπ</sup></>, lean: "Complex.exp (π * Complex.I)" },
+      { hand: " + 1 = 0", lean: "+ 1 = 0" },
+    ],
+    says: "e to the i pi, plus one, is zero.",
+    lean: "theorem euler :\n    Complex.exp (π * Complex.I) + 1 = 0",
+    note: "e^z is Complex.exp z, and i is Complex.I.",
   },
   {
-    hand: (
-      <>
-        ∑<sub className="hand-sub">k ≤ n</sub> k = <span className="frac"><span>n(n+1)</span><span>2</span></span>
-      </>
-    ),
-    says: "The sum of k for k up to n is n times n plus one over two.",
-    lean: "∑ k ∈ Finset.range (n + 1), k = n * (n + 1) / 2",
     name: "Gauss",
+    pieces: [
+      { hand: <>∑<sub className="hand-sub">k≤n</sub> k</>, lean: "∑ k ∈ Finset.range (n + 1), k" },
+      { hand: <> = <span className="frac"><span>n(n+1)</span><span>2</span></span></>, lean: "n * (n + 1) / 2" },
+    ],
+    says: "The sum of k for k up to n is n times n plus one over two.",
+    lean: "theorem gauss (n : ℕ) :\n    ∑ k ∈ Finset.range (n + 1), k\n      = n * (n + 1) / 2",
+    note: "On ℕ, / rounds down. Harmless here: n(n+1) is even.",
   },
 ];
 
 // Seconds per phase.
-const WRITE = 2.4;
-const PAUSE = 0.5;
-const TYPE_PER_CHAR = 0.035;
-const HOLD = 2.6;
-const FADE = 0.5;
+const WRITE = 1.5;
+const PAUSE = 0.25;
+const TYPE_PER_CHAR = 0.011;
+const HOLD = 5;
 
 function useReducedMotion(): boolean {
   return useSyncExternalStore(
@@ -78,35 +89,68 @@ function useReducedMotion(): boolean {
   );
 }
 
+const writtenBy = (p: Page) => WRITE + PAUSE + p.lean.length * TYPE_PER_CHAR;
+
+/** The Lean text cut into plain runs and the runs a piece of handwriting points at. */
+function runs(p: Page): { text: string; piece: number | null }[] {
+  const marks = p.pieces
+    .map((x, i) => ({ i, at: p.lean.indexOf(x.lean), len: x.lean.length }))
+    .filter((m) => m.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const out: { text: string; piece: number | null }[] = [];
+  let pos = 0;
+  for (const m of marks) {
+    if (m.at > pos) out.push({ text: p.lean.slice(pos, m.at), piece: null });
+    out.push({ text: p.lean.slice(m.at, m.at + m.len), piece: m.i });
+    pos = m.at + m.len;
+  }
+  out.push({ text: p.lean.slice(pos), piece: null });
+  return out;
+}
+
 export function HeroSketch() {
   const still = useReducedMotion();
   const [clock, setClock] = useState({ page: 0, t: 0 });
+  const [on, setOn] = useState<number | null>(null);
+  // Pointing at the sketch holds the current theorem; choosing one stops the rotation.
+  const [held, setHeld] = useState(false);
+  const [chosen, setChosen] = useState(false);
+  const frozen = useRef(false);
+  useEffect(() => {
+    frozen.current = held || chosen;
+  }, [held, chosen]);
 
+  // The clock is wall time since the page began, so a slow frame never slows the writing down.
+  const startedAt = useRef(0);
+  const page = useRef(0);
   useEffect(() => {
     if (still) return;
     let raf = 0;
-    let start = performance.now();
-    let page = 0;
-    let last = 0;
+    let hiddenAt = 0;
+    startedAt.current = performance.now();
     const tick = (now: number) => {
-      const t = (now - start) / 1000;
-      last = t;
-      const total = WRITE + PAUSE + PAGES[page].lean.length * TYPE_PER_CHAR + HOLD + FADE;
-      if (t > total) {
-        page = (page + 1) % PAGES.length;
-        start = now;
-        setClock({ page, t: 0 });
-      } else {
-        setClock({ page, t });
+      let t = (now - startedAt.current) / 1000;
+      const end = writtenBy(PAGES[page.current]);
+      if (frozen.current && t > end) {
+        startedAt.current = now - end * 1000;
+        t = end;
+      } else if (t > end + HOLD) {
+        page.current = (page.current + 1) % PAGES.length;
+        startedAt.current = now;
+        t = 0;
       }
+      // Once everything is written nothing moves, so stop re-rendering until the next theorem.
+      const shown = Math.min(t, end);
+      setClock((c) => (c.page === page.current && c.t === shown ? c : { page: page.current, t: shown }));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    // Pause when the tab is hidden; resume where it was.
     const onVis = () => {
-      if (document.hidden) cancelAnimationFrame(raf);
-      else {
-        start = performance.now() - last * 1000;
+      if (document.hidden) {
+        hiddenAt = performance.now();
+        cancelAnimationFrame(raf);
+      } else {
+        if (hiddenAt) startedAt.current += performance.now() - hiddenAt;
         raf = requestAnimationFrame(tick);
       }
     };
@@ -117,57 +161,127 @@ export function HeroSketch() {
     };
   }, [still]);
 
-  const p = PAGES[still ? 0 : clock.page];
-  const t = still ? 999 : clock.t;
-  const typeStart = WRITE + PAUSE;
-  const typeEnd = typeStart + p.lean.length * TYPE_PER_CHAR;
-  const fadeStart = typeEnd + HOLD;
+  const choose = (i: number) => {
+    setChosen(true);
+    setOn(null);
+    page.current = i;
+    startedAt.current = performance.now();
+    setClock({ page: i, t: 0 });
+  };
 
-  // Ease the pen: quick in the middle of the line, slower at the ends, like a hand.
+  const p = PAGES[clock.page];
+  const t = still ? 999 : clock.t;
   const raw = Math.min(1, t / WRITE);
   const written = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
-  const typed = Math.max(0, Math.min(p.lean.length, Math.floor((t - typeStart) / TYPE_PER_CHAR)));
-  const opacity = t > fadeStart ? Math.max(0, 1 - (t - fadeStart) / FADE) : 1;
+  const typed = t >= writtenBy(p) ? p.lean.length : Math.max(0, Math.min(p.lean.length, Math.floor((t - WRITE - PAUSE) / TYPE_PER_CHAR + 1e-6)));
+  const done = typed >= p.lean.length;
   const writing = raw < 1;
   const wobble = writing ? Math.sin(t * 38) * 1.6 : 0;
 
+  const shown: { text: string; piece: number | null }[] = [];
+  for (let i = 0, left = typed, all = runs(p); i < all.length; left -= all[i].text.length, i++)
+    shown.push({ ...all[i], text: all[i].text.slice(0, Math.max(0, left)) });
+
+  const point = (i: number | null) => done && setOn(i);
+
   return (
-    <figure className="sketch" aria-label="A theorem written by hand and the same theorem in Lean">
-      <div className="sketch-tape" aria-hidden="true" />
+    <figure
+      className="sketch"
+      aria-label="A theorem written by hand and the same theorem in Lean"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => {
+        setHeld(false);
+        setOn(null);
+      }}
+    >
       <div className="sketch-paper">
-        <div className="sketch-label">
-          <span>On paper</span>
-          <span className="sketch-who">{p.name}</span>
-        </div>
-        <div className="sketch-line" style={{ opacity }}>
+        <div className="sketch-tape" aria-hidden="true" />
+        <span className="sketch-label">
+          On paper <span className="sketch-who">{p.name}</span>
+        </span>
+        <div className="sketch-line">
           <span className="sr-only">{p.says}</span>
-          <span className="hand" aria-hidden="true" style={{ clipPath: `inset(-20% ${(1 - written) * 100}% -40% -4%)` }}>
-            {p.hand}
+          <span className="hand" aria-hidden="true" style={{ clipPath: `inset(-30% ${(1 - written) * 100}% -40% -4%)` }}>
+            {p.pieces.map((x, i) => (
+              <span key={i} className={`hand-piece${done && on === i ? " on" : ""}`} onMouseEnter={() => point(i)} onMouseLeave={() => point(null)}>
+                {x.hand}
+              </span>
+            ))}
           </span>
-          <span
-            className={`pencil${writing ? " writing" : ""}`}
-            aria-hidden="true"
-            style={{ left: `${written * 100}%`, transform: `translate(-12px, ${-26 + wobble}px) rotate(${writing ? wobble : 6}deg)` }}
-          >
-            <Pencil />
-          </span>
+          {!still && (
+            <span
+              className="pencil"
+              aria-hidden="true"
+              style={{
+                left: `${written * 100}%`,
+                opacity: writing ? 1 : 0,
+                transform: `translate(-12px, ${-30 + wobble}px) rotate(${wobble}deg)`,
+              }}
+            >
+              <Pencil />
+            </span>
+          )}
         </div>
+      </div>
 
-        <svg className="sketch-arrow" viewBox="0 0 120 40" aria-hidden="true" style={{ opacity: t > WRITE ? opacity : 0 }}>
-          <path d="M6 8 C 30 34, 70 36, 104 22" pathLength={1} className={t > WRITE ? "draw" : ""} />
-          <path d="M96 14 L106 21 L95 28" pathLength={1} className={t > WRITE + 0.3 ? "draw" : ""} />
-        </svg>
+      <svg className="sketch-arrow" viewBox="0 0 120 60" aria-hidden="true" style={{ opacity: t > WRITE ? 1 : 0 }}>
+        <path d="M14 4 C 6 30, 30 50, 84 46" pathLength={1} className={t > WRITE ? "draw" : ""} />
+        <path d="M74 38 L86 46 L74 54" pathLength={1} className={t > WRITE + 0.3 ? "draw" : ""} />
+      </svg>
 
-        <div className="sketch-label">
+      <div className="sketch-screen">
+        <div className="screen-bar">
+          <span className="screen-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
           <span>In Lean</span>
         </div>
-        <pre className="sketch-lean" style={{ opacity }}>
+        <pre className="sketch-lean">
           <code>
-            {p.lean.slice(0, typed)}
-            <span className={`caret${typed >= p.lean.length ? " idle" : ""}`} aria-hidden="true" />
+            {shown.map((s, i) =>
+              s.piece === null ? (
+                <span key={i}>
+                  {s.text.split(/(\btheorem\b)/).map((w, j) => (w === "theorem" ? <span key={j} className="lean-kw">{w}</span> : w))}
+                </span>
+              ) : (
+                <span
+                  key={i}
+                  className={`lean-piece${done ? " live" : ""}${done && on === s.piece ? " on" : ""}`}
+                  onMouseEnter={() => point(s.piece)}
+                  onMouseLeave={() => point(null)}
+                >
+                  {s.text}
+                </span>
+              ),
+            )}
+            {!done && <span className="caret" aria-hidden="true" />}
           </code>
         </pre>
+        <p className="sketch-note" style={{ opacity: done ? 1 : 0 }}>
+          {p.note}
+        </p>
       </div>
+
+      <figcaption className="sketch-foot">
+        <div className="sketch-pick" role="group" aria-label="Choose a theorem">
+          {PAGES.map((x, i) => (
+            <button
+              key={x.name}
+              type="button"
+              aria-pressed={i === clock.page}
+              onClick={() => choose(i)}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+        <Link href={TOUR_HREF.replace("&tour=1", "")} className="btn-line sketch-try">
+          Try it on a real proof
+        </Link>
+      </figcaption>
+      <p className="sketch-more">Point at the handwriting to find its Lean. Every theorem page works this way.</p>
     </figure>
   );
 }

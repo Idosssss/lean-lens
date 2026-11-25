@@ -21,7 +21,7 @@ import { DepMap, type MapNode } from "./DepMap";
 import { FileReader, type ReaderCard } from "./FileReader";
 import { MathText } from "./MathText";
 import { Tour, TourButton } from "./Tour";
-import { NotesCard, SaveButton, ShareButton, WatchButton } from "./PersonalTools";
+import { SaveButton, ShareButton, WatchButton } from "./PersonalTools";
 
 export interface SharedNote {
   note: string;
@@ -753,9 +753,6 @@ export async function DeclView({
               )}
             </div>
           </section>
-          <Suspense fallback={null}>
-            <DeclNotes owner={info.owner} repo={info.repo} path={file.path} decl={decl.fullName} />
-          </Suspense>
           {decl.doc && (
             <section className="card" aria-labelledby="doc-h">
               <div className="card-head">
@@ -934,12 +931,6 @@ async function DeclPersonal({ snapshot, path, decl }: { snapshot: RepoSnapshot; 
       <SaveButton item={{ kind: "decl", owner, repo, path, decl: decl.fullName }} initial={saved.saved} signedIn={saved.signedIn} />
     </>
   );
-}
-
-async function DeclNotes({ owner, repo, path, decl }: { owner: string; repo: string; path: string; decl: string }) {
-  const item = { kind: "decl" as const, owner, repo, path, decl };
-  const saved = await getSaved(item);
-  return <NotesCard item={item} initialNote={saved.note} initialSaved={saved.saved} signedIn={saved.signedIn} />;
 }
 
 function ShareBanner({ share }: { share: SharedNote }) {

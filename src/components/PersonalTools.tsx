@@ -57,61 +57,6 @@ export function WatchButton({ owner, repo, initial, signedIn }: { owner: string;
   );
 }
 
-/** Private notes on a declaration, kept with the saved item. */
-export function NotesCard({ item, initialNote, initialSaved, signedIn }: { item: ItemAddress; initialNote: string; initialSaved: boolean; signedIn: boolean }) {
-  const [note, setNote] = useState(initialNote);
-  const [savedNote, setSavedNote] = useState(initialNote);
-  const [status, setStatus] = useState<string | null>(initialSaved ? null : null);
-  const [pending, start] = useTransition();
-  
-  return (
-    <section className="card" aria-labelledby="notes-h">
-      <div className="card-head">
-        <h2 id="notes-h">Your notes</h2>
-        <span className="note">Private to you</span>
-      </div>
-      <div className="card-body">
-        {signedIn ? (
-          <>
-            <textarea
-              className="input textarea"
-              rows={4}
-              value={note}
-              placeholder="What this means, what to check, questions for later…"
-              onChange={(e) => setNote(e.target.value)}
-              aria-label="Your notes on this declaration"
-            />
-            <div className="key-actions" style={{ marginTop: 8 }}>
-              <button
-                type="button"
-                className="btn btn-primary btn-small"
-                disabled={pending || note === savedNote}
-                onClick={() =>
-                  start(async () => {
-                    const r = await setSaved(item, true, note);
-                    if (r.ok) {
-                      setSavedNote(note);
-                      setStatus("Saved to your account");
-                    } else setStatus(r.error);
-                  })
-                }
-              >
-                {pending ? "Saving…" : "Save note"}
-              </button>
-              {status && <span className="muted" style={{ fontSize: 13 }}>{status}</span>}
-            </div>
-          </>
-        ) : (
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-            <SignInButton className="btn-text">Sign in</SignInButton>{" "}
-            to keep notes on any theorem; they appear in your account.
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
-
 /** Create a link to this declaration with a note and the lines it is about. */
 export function ShareButton({
   address,

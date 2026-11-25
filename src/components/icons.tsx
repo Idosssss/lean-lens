@@ -56,6 +56,12 @@ export const ChevronIcon = ({ size = 16, className, open }: P & { open?: boolean
     <path d="M6 3.5 10.5 8 6 12.5" />
   </svg>
 );
+/** A plain right arrow for "go" links: shaft and head, centred on the text's x-height. */
+export const ArrowIcon = ({ size = 16, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <path d="M3 8h9.5M9 4.5 12.5 8 9 11.5" />
+  </svg>
+);
 export const ExternalIcon = ({ size = 14, className }: P) => (
   <svg {...base(size)} className={className}>
     <path d="M9.5 2.25h4.25V6.5M13.5 2.5 7.5 8.5M12 9.5v4.25H2.25V4H6.5" />
