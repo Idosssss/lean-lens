@@ -5,6 +5,44 @@ import { CopyCode } from "@/components/CopyCode";
 
 export const metadata: Metadata = { title: "Get Lean's report" };
 
+const WORKFLOW = `name: Lean Lens report
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Installs Lean, fetches the Mathlib cache if the project uses Mathlib, runs lake build.
+      - uses: leanprover/lean-action@v1
+      - name: Write the report
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/LeanLensExport.lean" https://lean-lens.vercel.app/LeanLensExport.lean
+          mkdir -p .lean-lens
+          lake env lean --run "$RUNNER_TEMP/LeanLensExport.lean" MyProject > .lean-lens/report.json
+      # Optional: replay every proof through Lean's kernel once more with lean4checker.
+      # - name: Re-check with lean4checker
+      #   run: |
+      #     git clone --depth 1 --branch "$(cut -d: -f2 lean-toolchain)" https://github.com/leanprover/lean4checker "$RUNNER_TEMP/lean4checker"
+      #     (cd "$RUNNER_TEMP/lean4checker" && lake build)
+      #     lake env "$RUNNER_TEMP/lean4checker/.lake/build/bin/lean4checker" MyProject
+      - name: Commit it
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .lean-lens/report.json
+          git diff --cached --quiet || git commit -m "Update Lean Lens report [skip ci]"
+          git push
+`;
+
+const AUDIT = `import MyProject.LeanLensAudit
+
+#audit MyProject.mainTheorem`;
+
 const STEPS: { title: string; text: string; code?: string }[] = [
   {
     title: "Build the project",
@@ -13,13 +51,13 @@ const STEPS: { title: string; text: string; code?: string }[] = [
   },
   {
     title: "Download the export script",
-    text: "One Lean file. It reads the built project and writes a report; it changes nothing in your code.",
-    code: "curl -sSfLO https://lean-lens.vercel.app/LeanLensExport.lean",
+    text: "One Lean file. It reads the built project and writes a report; it changes nothing in your code. Keep it outside the repository, so the report does not count it as an uncommitted change.",
+    code: "curl -sSfL -o /tmp/LeanLensExport.lean https://lean-lens.vercel.app/LeanLensExport.lean",
   },
   {
     title: "Run it",
     text: "Replace MyProject with your library's root module (the name in lakefile, e.g. LeanProject).",
-    code: "mkdir -p .lean-lens\nlake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json",
+    code: "mkdir -p .lean-lens\nlake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json",
   },
   {
     title: "Commit the report",
@@ -54,6 +92,36 @@ export default function ReportPage() {
           ))}
         </ol>
 
+        <section className="card report-alt" aria-labelledby="ci-h">
+          <div className="card-head">
+            <h2 id="ci-h">Or let GitHub keep it up to date</h2>
+            <span className="note">.github/workflows/lean-lens.yml</span>
+          </div>
+          <div className="card-body prose">
+            <p>
+              Save this file in your repository and the report is rebuilt and committed on every push to <code>main</code>. Replace{" "}
+              <code>MyProject</code> with your library&apos;s root module. The commented step adds <code>lean4checker</code>, which replays
+              each proof through Lean&apos;s kernel again.
+            </p>
+            <CopyCode code={WORKFLOW} label="GitHub workflow" />
+          </div>
+        </section>
+
+        <section className="card report-alt" aria-labelledby="audit-h">
+          <div className="card-head">
+            <h2 id="audit-h">The same checks inside Lean: #audit</h2>
+          </div>
+          <div className="card-body prose">
+            <p>
+              Copy <Link href="/LeanLensAudit.lean">LeanLensAudit.lean</Link> into your project (for example as{" "}
+              <code>MyProject/LeanLensAudit.lean</code>) and write <code>#audit</code> before any theorem. The infoview shows its instance
+              arguments and hypotheses, its axioms, the shortest path to any <code>sorry</code> or project axiom under it, and the
+              project&apos;s definitions it relies on with their bodies, so a vacuous definition is visible at once.
+            </p>
+            <CopyCode code={AUDIT} label="Use #audit" />
+          </div>
+        </section>
+
         <section className="card report-gain" aria-labelledby="gain-h">
           <div className="card-head">
             <h2 id="gain-h">What changes on your pages</h2>
@@ -86,6 +154,11 @@ export default function ReportPage() {
                   <td>every axiom the proof rests on, as <code>#print axioms</code> gives them</td>
                 </tr>
                 <tr>
+                  <td>An axiom the project declares</td>
+                  <td>named, if written in the same file</td>
+                  <td>the exact path from the theorem down to it</td>
+                </tr>
+                <tr>
                   <td>Hidden assumptions</td>
                   <td>read from the brackets in the text</td>
                   <td>the instance arguments Lean actually elaborated</td>
@@ -113,6 +186,10 @@ export default function ReportPage() {
             <p>
               The script is short and readable: <Link href="/LeanLensExport.lean">LeanLensExport.lean</Link>. It uses Lean&apos;s own{" "}
               <code>collectAxioms</code> and the compiled environment, nothing else.
+            </p>
+            <p>
+              How much does the text alone miss? It was measured on ten targets, from this course project to all of CSLib:{" "}
+              <Link href="/accuracy">text versus Lean</Link>.
             </p>
           </div>
         </section>

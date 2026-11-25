@@ -1,0 +1,926 @@
+{
+  "generated": "2026-11-25",
+  "leanVersion": "leanprover/lean4:v4.37.0-rc1",
+  "mathlib": "31ce06eaadf4a200c0e1407c5f10953cf606b8f8",
+  "cslib": "be203abd82cdad92e84287ae44e22db05bad5d59",
+  "targets": [
+    {
+      "label": "Course project (lean_project)",
+      "module": "LeanProject",
+      "why": "a project in progress, with sorry",
+      "files": 2,
+      "lines": 50,
+      "compiled": 3,
+      "text": 3,
+      "matched": 3,
+      "compiledOnly": {
+        "count": 0,
+        "examples": [],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 0,
+          "examples": []
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 2,
+        "writtenText": 2,
+        "writtenAgree": 3,
+        "dependsCompiled": 2,
+        "dependsFoundByTextLocal": 2,
+        "dependsFoundByTextFollowing": 2,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 0,
+        "textFound": 0,
+        "declsMissing": 0,
+        "examples": []
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "CSLib (all of it)",
+      "module": "Cslib",
+      "why": "a whole library: 300+ files, cross-file dependencies",
+      "files": 316,
+      "lines": 52251,
+      "compiled": 5995,
+      "text": 5147,
+      "matched": 5141,
+      "compiledOnly": {
+        "count": 854,
+        "examples": [
+          "Cslib.Logic.Modal.Lean.Parser.Attr.modal",
+          "Cslib.Logic.Modal.Lean.Parser.Attr.modal?",
+          "Cslib.Logic.Modal.Lean.Parser.Attr.modal!?",
+          "Cslib.Logic.Modal.Lean.Parser.Attr.modal!",
+          "Relation.RightEuclidean.rightEuclidean"
+        ],
+        "copied": {
+          "count": 44,
+          "examples": [
+            "Cslib.CCS.lts",
+            "PFunctor.hMul_A",
+            "PFunctor.zero_B",
+            "PFunctor.hAdd_A"
+          ]
+        },
+        "alias": {
+          "count": 36,
+          "examples": [
+            "Cslib.LTS.DeterministicStateLabel.subsingleton_image",
+            "Cslib.LTS.Deterministic.subsingleton_image",
+            "Cslib.LTS.DeterministicState.subsingleton_image",
+            "Cslib.ωSequence.cons_head_tail"
+          ]
+        },
+        "syntax": {
+          "count": 142,
+          "examples": [
+            "Cslib.Logic.Modal.Lean.Parser.Attr.modal",
+            "Cslib.Logic.Modal.Lean.Parser.Attr.modal?",
+            "Cslib.Logic.Modal.Lean.Parser.Attr.modal!?",
+            "Cslib.Logic.Modal.Lean.Parser.Attr.modal!"
+          ]
+        },
+        "field": {
+          "count": 502,
+          "examples": [
+            "Relation.RightEuclidean.rightEuclidean",
+            "Relation.LeftEuclidean.leftEuclidean",
+            "Relation.Serial.serial",
+            "Cslib.LTS.FinitelyBranching.image_finite"
+          ]
+        },
+        "other": {
+          "count": 130,
+          "examples": [
+            "Set.instCoeDepForallForallPropForallElemForall_cslib",
+            "Cslib.CCS.instDecidableEqContext.decEq",
+            "Cslib.CCS.Act.instDecidableCoOfDecidableEq",
+            "Cslib.CCS.instDecidableEqContext",
+            "Cslib.CCS.instDecidableEqProcess",
+            "Cslib.CCS.ccsProcν__"
+          ]
+        }
+      },
+      "textOnly": {
+        "count": 6,
+        "examples": [
+          "instance@L648",
+          "instance@L71",
+          "instance@L65",
+          "instance@L112",
+          "instance@L343"
+        ]
+      },
+      "private": 214,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 5141,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 2603,
+        "textFound": 897,
+        "declsMissing": 1163,
+        "examples": [
+          {
+            "name": "OrderHom.le_prevFixed_of_map_ge",
+            "path": "Cslib/Foundations/Order/FixedPoints.lean",
+            "line": 33,
+            "compiled": [
+              "[CompleteLattice α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "OrderHom.nextFixed_induction",
+            "path": "Cslib/Foundations/Order/FixedPoints.lean",
+            "line": 39,
+            "compiled": [
+              "[CompleteLattice α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "OrderHom.nextFixed_le_of_map_le",
+            "path": "Cslib/Foundations/Order/FixedPoints.lean",
+            "line": 27,
+            "compiled": [
+              "[CompleteLattice α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "OrderHom.nextFixed_bot_coe",
+            "path": "Cslib/Foundations/Order/FixedPoints.lean",
+            "line": 20,
+            "compiled": [
+              "[CompleteLattice α]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Nat.Prime.Infinite",
+      "module": "Mathlib.Data.Nat.Prime.Infinite",
+      "why": "a short classical proof",
+      "files": 1,
+      "lines": 58,
+      "compiled": 3,
+      "text": 2,
+      "matched": 2,
+      "compiledOnly": {
+        "count": 1,
+        "examples": [
+          "Nat.not_bddAbove_setOf_prime"
+        ],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 1,
+          "examples": [
+            "Nat.not_bddAbove_setOf_prime"
+          ]
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 2,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 0,
+        "textFound": 0,
+        "declsMissing": 0,
+        "examples": []
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Nat.Prime.Basic",
+      "module": "Mathlib.Data.Nat.Prime.Basic",
+      "why": "many small lemmas",
+      "files": 1,
+      "lines": 272,
+      "compiled": 55,
+      "text": 50,
+      "matched": 50,
+      "compiledOnly": {
+        "count": 5,
+        "examples": [
+          "Nat.Coprime.odd_of_left",
+          "Nat.forall_prime_of_two_of_odd",
+          "Nat.Coprime.odd_of_right",
+          "Odd.coprime_two_left",
+          "Odd.coprime_two_right"
+        ],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 5,
+          "examples": [
+            "Nat.Coprime.odd_of_left",
+            "Nat.forall_prime_of_two_of_odd",
+            "Nat.Coprime.odd_of_right",
+            "Odd.coprime_two_left"
+          ]
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 50,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 0,
+        "textFound": 0,
+        "declsMissing": 0,
+        "examples": []
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · SumFourSquares",
+      "module": "Mathlib.NumberTheory.SumFourSquares",
+      "why": "a long proof built from lemmas",
+      "files": 1,
+      "lines": 215,
+      "compiled": 8,
+      "text": 8,
+      "matched": 8,
+      "compiledOnly": {
+        "count": 0,
+        "examples": [],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 0,
+          "examples": []
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 1,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 8,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 2,
+        "textFound": 2,
+        "declsMissing": 0,
+        "examples": []
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Algebra.Group.Basic",
+      "module": "Mathlib.Algebra.Group.Basic",
+      "why": "@[to_additive] writes half the lemmas",
+      "files": 1,
+      "lines": 1100,
+      "compiled": 462,
+      "text": 222,
+      "matched": 222,
+      "compiledOnly": {
+        "count": 240,
+        "examples": [
+          "nsmul_add_nsmul_eq_zero",
+          "sub_eq_zero_of_eq",
+          "right_ne_add",
+          "neg_add_eq_neg_add_iff_add_eq_add",
+          "sub_add_eq_sub_sub"
+        ],
+        "copied": {
+          "count": 231,
+          "examples": [
+            "nsmul_add_nsmul_eq_zero",
+            "right_ne_add",
+            "neg_add_eq_neg_add_iff_add_eq_add",
+            "sub_add_eq_sub_sub"
+          ]
+        },
+        "alias": {
+          "count": 6,
+          "examples": [
+            "sub_eq_zero_of_eq",
+            "additive_of_symm_of_total",
+            "div_eq_one_of_eq",
+            "additive_of_symmetric_of_total"
+          ]
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 3,
+          "examples": [
+            "zsmul_induction_right",
+            "zsmul_induction_left",
+            "additive_of_total"
+          ]
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 15,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 222,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 241,
+        "textFound": 13,
+        "declsMissing": 218,
+        "examples": [
+          {
+            "name": "one_div_div",
+            "path": "Mathlib/Algebra/Group/Basic.lean",
+            "line": 405,
+            "compiled": [
+              "[DivisionMonoid α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "div_div_div_eq",
+            "path": "Mathlib/Algebra/Group/Basic.lean",
+            "line": 582,
+            "compiled": [
+              "[DivisionCommMonoid α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "eq_of_inv_mul_eq_one",
+            "path": "Mathlib/Algebra/Group/Basic.lean",
+            "line": 384,
+            "compiled": [
+              "[DivisionMonoid α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "div_mul_div_cancel'",
+            "path": "Mathlib/Algebra/Group/Basic.lean",
+            "line": 984,
+            "compiled": [
+              "[CommGroup G]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Order.Basic",
+      "module": "Mathlib.Order.Basic",
+      "why": "section variables everywhere",
+      "files": 1,
+      "lines": 1102,
+      "compiled": 290,
+      "text": 170,
+      "matched": 170,
+      "compiledOnly": {
+        "count": 120,
+        "examples": [
+          "Eq.trans_gt",
+          "forall_lt_imp_le_iff_le_of_dense",
+          "StrongLT.le",
+          "LT.lt.lt_or_gt",
+          "LE.le.eq_or_lt_dec"
+        ],
+        "copied": {
+          "count": 69,
+          "examples": [
+            "forall_lt_imp_le_iff_le_of_dense",
+            "LT.lt.lt_or_gt",
+            "max_rec",
+            "le_of_forall_gt_imp_ne"
+          ]
+        },
+        "alias": {
+          "count": 25,
+          "examples": [
+            "StrongLT.le",
+            "LE.le.eq_or_lt_dec",
+            "LT.lt.trans_eq",
+            "LT.lt.le"
+          ]
+        },
+        "syntax": {
+          "count": 2,
+          "examples": [
+            "«term_≺_»",
+            "«term_⁻¹'o_»"
+          ]
+        },
+        "field": {
+          "count": 1,
+          "examples": [
+            "DenselyOrdered.dense"
+          ]
+        },
+        "other": {
+          "count": 23,
+          "examples": [
+            "Eq.trans_gt",
+            "le_trans'",
+            "LT.lt.ne'",
+            "LE.le.eq_of_not_lt'",
+            "ge_trans'",
+            "LE.le.lt_or_eq'"
+          ]
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 7,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 170,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 226,
+        "textFound": 99,
+        "declsMissing": 96,
+        "examples": [
+          {
+            "name": "Prod.swap_le_mk",
+            "path": "Mathlib/Order/Basic.lean",
+            "line": 897,
+            "compiled": [
+              "[LE α]",
+              "[LE β]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "le_of_forall_lt_imp_ne",
+            "path": "Mathlib/Order/Basic.lean",
+            "line": 360,
+            "compiled": [
+              "[LinearOrder α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "min_rec",
+            "path": "Mathlib/Order/Basic.lean",
+            "line": 390,
+            "compiled": [
+              "[LinearOrder α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "le_of_forall_lt",
+            "path": "Mathlib/Order/Basic.lean",
+            "line": 352,
+            "compiled": [
+              "[LinearOrder α]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Topology.Basic",
+      "module": "Mathlib.Topology.Basic",
+      "why": "instance arguments from variable lines",
+      "files": 1,
+      "lines": 258,
+      "compiled": 45,
+      "text": 43,
+      "matched": 43,
+      "compiledOnly": {
+        "count": 2,
+        "examples": [
+          "IsOpen.isClosed_compl",
+          "TopologicalSpace.ext_isClosed"
+        ],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 2,
+          "examples": [
+            "IsOpen.isClosed_compl",
+            "TopologicalSpace.ext_isClosed"
+          ]
+        },
+        "syntax": {
+          "count": 0,
+          "examples": []
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 43,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 40,
+        "textFound": 3,
+        "declsMissing": 37,
+        "examples": [
+          {
+            "name": "isClosed_compl_iff",
+            "path": "Mathlib/Topology/Basic.lean",
+            "line": 167,
+            "compiled": [
+              "[TopologicalSpace X]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "IsClosed.and",
+            "path": "Mathlib/Topology/Basic.lean",
+            "line": 218,
+            "compiled": [
+              "[TopologicalSpace X]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "Set.Finite.isClosed_biUnion",
+            "path": "Mathlib/Topology/Basic.lean",
+            "line": 185,
+            "compiled": [
+              "[TopologicalSpace X]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "isOpen_biUnion",
+            "path": "Mathlib/Topology/Basic.lean",
+            "line": 77,
+            "compiled": [
+              "[TopologicalSpace X]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · SimpleGraph.Basic",
+      "module": "Mathlib.Combinatorics.SimpleGraph.Basic",
+      "why": "structures and generated lemmas",
+      "files": 1,
+      "lines": 1178,
+      "compiled": 243,
+      "text": 217,
+      "matched": 217,
+      "compiledOnly": {
+        "count": 26,
+        "examples": [
+          "SimpleGraph.incidenceSetEquivNeighborSet_symm_apply_coe",
+          "aesop_graph?",
+          "SimpleGraph.mk'_apply_adj",
+          "SimpleGraph.edgeSet_mono",
+          "Sym2.IsDiag.not_mem_edgeSet"
+        ],
+        "copied": {
+          "count": 1,
+          "examples": [
+            "completeBipartiteGraph_adj"
+          ]
+        },
+        "alias": {
+          "count": 14,
+          "examples": [
+            "SimpleGraph.edgeSet_mono",
+            "Sym2.IsDiag.not_mem_edgeSet",
+            "SimpleGraph.IsUniversal.of_neighborSet_eq",
+            "SimpleGraph.IsIsolated.neighborSet_eq_empty"
+          ]
+        },
+        "syntax": {
+          "count": 3,
+          "examples": [
+            "aesop_graph?",
+            "aesop_graph",
+            "aesop_graph_nonterminal"
+          ]
+        },
+        "field": {
+          "count": 8,
+          "examples": [
+            "SimpleGraph.incidenceSetEquivNeighborSet_symm_apply_coe",
+            "SimpleGraph.mk'_apply_adj",
+            "SimpleGraph.default_def",
+            "SimpleGraph.incidenceSetEquivNeighborSet_apply_coe"
+          ]
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 217,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 53,
+        "textFound": 39,
+        "declsMissing": 10,
+        "examples": [
+          {
+            "name": "SimpleGraph.incidenceSetEquivNeighborSet",
+            "path": "Mathlib/Combinatorics/SimpleGraph/Basic.lean",
+            "line": 1009,
+            "compiled": [
+              "[DecidableEq V]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "SimpleGraph.Inf.adjDecidable",
+            "path": "Mathlib/Combinatorics/SimpleGraph/Basic.lean",
+            "line": 384,
+            "compiled": [
+              "[DecidableRel G.Adj]",
+              "[DecidableRel H.Adj]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "SimpleGraph.Compl.adjDecidable",
+            "path": "Mathlib/Combinatorics/SimpleGraph/Basic.lean",
+            "line": 395,
+            "compiled": [
+              "[DecidableRel G.Adj]",
+              "[DecidableEq V]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "SimpleGraph.otherVertexOfIncident",
+            "path": "Mathlib/Combinatorics/SimpleGraph/Basic.lean",
+            "line": 988,
+            "compiled": [
+              "[DecidableEq V]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    },
+    {
+      "label": "Mathlib · Finset.Card",
+      "module": "Mathlib.Data.Finset.Card",
+      "why": "a large file of combinatorics",
+      "files": 1,
+      "lines": 994,
+      "compiled": 161,
+      "text": 154,
+      "matched": 154,
+      "compiledOnly": {
+        "count": 7,
+        "examples": [
+          "Finset.filter_card_eq",
+          "Finset.card_union_of_disjoint",
+          "Finset.Nonempty.card_pos",
+          "Finset.«term#_»",
+          "Finset.Nonempty.card_ne_zero"
+        ],
+        "copied": {
+          "count": 0,
+          "examples": []
+        },
+        "alias": {
+          "count": 6,
+          "examples": [
+            "Finset.filter_card_eq",
+            "Finset.card_union_of_disjoint",
+            "Finset.Nonempty.card_pos",
+            "Finset.Nonempty.card_ne_zero"
+          ]
+        },
+        "syntax": {
+          "count": 1,
+          "examples": [
+            "Finset.«term#_»"
+          ]
+        },
+        "field": {
+          "count": 0,
+          "examples": []
+        },
+        "other": {
+          "count": 0,
+          "examples": []
+        }
+      },
+      "textOnly": {
+        "count": 0,
+        "examples": []
+      },
+      "private": 0,
+      "sorry": {
+        "writtenCompiled": 0,
+        "writtenText": 0,
+        "writtenAgree": 154,
+        "dependsCompiled": 0,
+        "dependsFoundByTextLocal": 0,
+        "dependsFoundByTextFollowing": 0,
+        "missedExamples": []
+      },
+      "instances": {
+        "compiled": 80,
+        "textFound": 28,
+        "declsMissing": 52,
+        "examples": [
+          {
+            "name": "Finset.card_union_add_card_inter",
+            "path": "Mathlib/Data/Finset/Card.lean",
+            "line": 573,
+            "compiled": [
+              "[DecidableEq α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "nodup_iff_le_length_dedup",
+            "path": "Mathlib/Data/Finset/Card.lean",
+            "line": 206,
+            "compiled": [
+              "[DecidableEq α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "Multiset.toFinset_card_of_nodup",
+            "path": "Mathlib/Data/Finset/Card.lean",
+            "line": 195,
+            "compiled": [
+              "[DecidableEq α]"
+            ],
+            "text": 0
+          },
+          {
+            "name": "List.toFinset_card_le",
+            "path": "Mathlib/Data/Finset/Card.lean",
+            "line": 212,
+            "compiled": [
+              "[DecidableEq α]"
+            ],
+            "text": 0
+          }
+        ]
+      },
+      "customAxioms": []
+    }
+  ]
+}

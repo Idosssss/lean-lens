@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ProgressBar } from "@/components/Progress";
 import { DeclView, ErrorPanel, FileView, RepoOverview, type FileTab, type SharedNote } from "@/components/RepoViews";
 import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
+import type { PaletteRepo } from "@/components/CommandPalette";
 import { githubErrorOf, isValidName } from "@/lib/github";
 import { loadFileContext, loadRepo, type RepoSnapshot } from "@/lib/repo";
 import type { Decl } from "@/lib/lean/parse";
@@ -47,11 +48,12 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   }
 
   const sidebar = <RepoSidebar snapshot={snapshot} current={file ?? null} />;
+  const paletteRepo: PaletteRepo = { owner: snapshot.info.owner, repo: snapshot.info.repo, sha: snapshot.sha };
   const repoName = `${snapshot.info.owner}/${snapshot.info.repo}`;
 
   if (!file) {
     return (
-      <Shell sidebar={sidebar}>
+      <Shell sidebar={sidebar} repo={paletteRepo}>
         <RepoOverview snapshot={snapshot} />
       </Shell>
     );
@@ -64,7 +66,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     const gh = githubErrorOf(e);
     if (gh) {
       return (
-        <Shell sidebar={sidebar}>
+        <Shell sidebar={sidebar} repo={paletteRepo}>
           <ErrorPanel title="Could not read the file" message={gh.message} />
         </Shell>
       );
@@ -73,7 +75,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   }
   if (!ctx) {
     return (
-      <Shell sidebar={sidebar}>
+      <Shell sidebar={sidebar} repo={paletteRepo}>
         <ErrorPanel title="File not found" message={`${file} is not a Lean file in ${repoName} at commit ${snapshot.sha.slice(0, 7)}.`}>
           <Link className="btn btn-secondary" href={`/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`}>
             See all files
@@ -84,18 +86,21 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   }
 
   const share = shareId ? await loadShare(shareId) : null;
+  paletteRepo.fileDecls = ctx.parsed.decls
+    .filter((d) => d.kind !== "example")
+    .map((d): [string, string, string, number] => [d.fullName, d.kind, file, d.startLine]);
   if (declName) {
     const found = findDecl(ctx.parsed.decls, declName);
     if (found) {
       return (
-        <Shell sidebar={sidebar}>
+        <Shell sidebar={sidebar} repo={paletteRepo}>
           <DeclView snapshot={snapshot} ctx={ctx} decl={found.decl} share={share} generated={found.generated ? declName : null} />
         </Shell>
       );
     }
   }
   return (
-    <Shell sidebar={sidebar}>
+    <Shell sidebar={sidebar} repo={paletteRepo}>
       <FileView snapshot={snapshot} ctx={ctx} tab={tab} share={share} />
     </Shell>
   );

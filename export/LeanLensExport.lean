@@ -15,6 +15,7 @@ modules under that root it records:
   constants Lean generates for it), as opposed to coming from something it uses;
 * `uses`: the declarations of this project that its statement or proof refers to, which is the
   exact dependency graph, so Lean Lens can show the path from a theorem to the `sorry` under it;
+* `private`: whether it was declared `private` (its name is given as written);
 * `instances`: its instance arguments (`[Fintype α]`, `[DecidableEq α]`, …), the assumptions
   Lean fills in silently; and `universes`, its universe parameters.
 
@@ -61,8 +62,15 @@ def blobShas : IO (Std.HashMap String String) := do
 def moduleToPath (mod : Name) : String :=
   (mod.toString.replace "." "/") ++ ".lean"
 
+/-- The name a person wrote: `private theorem foo` is stored as `_private.<module>.0.foo`. -/
+def userName (n : Name) : Name := (privateToUserName? n).getD n
+
+/-- Auxiliary constants Lean generates (`foo._proof_1`, `foo.match_1`). A `private` declaration
+is *not* one: its stored name starts with `_private` but it was written by a person. -/
+def isAux (n : Name) : Bool := (userName n).isInternal
+
 def skip (env : Environment) (n : Name) (ci : ConstantInfo) : Bool :=
-  n.isInternal || isAuxRecursor env n || isNoConfusion env n ||
+  isAux n || isAuxRecursor env n || isNoConfusion env n ||
     (match ci with | .ctorInfo _ | .recInfo _ | .quotInfo _ => true | _ => false) ||
     n.hasMacroScopes
 
@@ -85,7 +93,7 @@ def usedThroughAux (env : Environment) (ci : ConstantInfo) : NameSet := Id.run d
     todo := todo.pop
     if seen.contains c then continue
     seen := seen.insert c
-    if c.isInternal then
+    if isAux c then
       if let some aux := env.find? c then
         todo := todo ++ aux.getUsedConstantsAsSet.toArray
     else
@@ -115,14 +123,15 @@ def declJson (env : Environment) (root : Name) (n : Name) (ci : ConstantInfo) : 
     c != n && inProject env root c && (match env.find? c with | some cc => !skip env c cc | none => false)
   let insts ← try instanceArgs ci.type catch _ => pure #[]
   return some <| Json.mkObj [
-    ("name", toJson n.toString),
+    ("name", toJson (userName n).toString),
+    ("private", toJson (isPrivateName n)),
     ("kind", toJson (kindOf ci)),
     ("line", toJson line),
     ("type", toJson (toString fmt)),
     ("axioms", toJson (axioms.map (·.toString))),
     ("sorry", toJson (axioms.contains ``sorryAx)),
     ("sorryHere", toJson (used.contains ``sorryAx)),
-    ("uses", toJson (uses.map (·.toString))),
+    ("uses", toJson (uses.map (userName · |>.toString))),
     ("instances", toJson insts),
     ("universes", toJson (ci.levelParams.map (·.toString)))
   ]

@@ -12,7 +12,7 @@
 type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
 
 const OPS = [
-  "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
+  "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
   "∧", "∨", "¬", "+", "-", "*", "/", "%", "^", "•", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
   "∀", "∃!", "∃", "∑", "∏", "⋃", "⋂", "λ", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "#", "@", "..", ".",
 ].sort((a, b) => b.length - a.length);
@@ -137,7 +137,7 @@ class Parser {
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
     "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"],
     "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
-    "<|": [3, "r"], "|>": [3, "l"],
+    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"],
   };
 
   expr(minBp = 0): Node {
@@ -413,7 +413,7 @@ const SUB: Record<string, string> = { "₀": "0", "₁": "1", "₂": "2", "₃":
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
   "⊂": "\\subsetneq", "⊇": "\\supseteq", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
-  "+": "+", "-": "-", "*": "\\cdot", "×": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
+  "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
 };
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
@@ -447,7 +447,7 @@ const FN: Record<string, (a: string[]) => string> = {
   deriv: (a) => (a.length > 1 ? `${p(a[0])}'(${a[1]})` : `${p(a[0])}'`), "Matrix.det": (a) => `\\det ${p(a[0])}`, dist: (a) => `d(${a.join(", ")})`,
   norm: (a) => `\\lVert ${a[0]} \\rVert`, "Polynomial.eval": (a) => `${p(a[1])}(${a[0]})`, "Polynomial.degree": (a) => `\\deg ${p(a[0])}`,
   "Polynomial.natDegree": (a) => `\\deg ${p(a[0])}`, "Nat.choose": (a) => `\\binom{${a[0]}}{${a[1]}}`, "Real.pi": () => "\\pi", "Real.rpow": (a) => `${p(a[0])}^{${a[1]}}`,
-  Fin: (a) => `\\{0, \\dots, ${a[0]} - 1\\}`, "Nat.totient": (a) => `\\varphi(${a[0]})`, "Nat.divisors": (a) => `\\{d : d \\mid ${a[0]}\\}`,
+  Fin: (a) => (/^\d+$/.test(a[0]) && Number(a[0]) <= 6 ? `\\{${[...Array(Number(a[0])).keys()].join(", ")}\\}` : `\\{0, \\dots, ${a[0]} - 1\\}`), "Nat.totient": (a) => `\\varphi(${a[0]})`, "Nat.divisors": (a) => `\\{d : d \\mid ${a[0]}\\}`,
   "Set.range": (a) => `\\operatorname{range} ${p(a[0])}`, "Finset.sum": (a) => `\\sum_{${a[0]}} ${a[1] ?? ""}`, "Real.cosh": (a) => `\\cosh ${p(a[0])}`,
   ZMod: (a) => `\\mathbb{Z}/${a[0]}\\mathbb{Z}`, Set: (a) => `\\text{subsets of } ${a[0]}`, Finset: (a) => `\\text{finite subsets of } ${a[0]}`,
   List: (a) => `\\text{lists in } ${a[0]}`, Polynomial: (a) => `${a[0]}[X]`,
@@ -478,6 +478,8 @@ function ident(v: string): string {
 
 interface Ctx {
   unknown: number;
+  /** Names and symbols the rules had no translation for: candidates for new rules. */
+  misses: Set<string>;
 }
 
 function print(n: Node, c: Ctx, prec = 0): string {
@@ -486,6 +488,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
       return n.v;
     case "raw":
       c.unknown++;
+      if (n.v) c.misses.add(n.v.slice(0, 40));
       return n.v ? `\\texttt{${n.v.replace(/[\\{}$&#%_^~]/g, (m) => `\\${m === "\\" ? "backslash " : m}`)}}` : "";
     case "id":
       if (n.v === "∅") return "\\emptyset";
@@ -536,7 +539,14 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.q === "λ") return `${n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
       const sym = n.q === "∀" ? "\\forall" : n.q === "∃!" ? "\\exists!" : "\\exists";
       const vs = n.vars.filter((v) => v !== "_").map(ident).join(", ");
-      const dom = n.bound ? ` ${REL[n.bound.op] ?? n.bound.op} ${print(n.bound.e, c)}` : n.ty ? ` \\in ${print(n.ty, c)}` : "";
+      const fnType = n.ty?.k === "bin" && n.ty.op === "→";
+      const dom = n.bound
+        ? ` ${REL[n.bound.op] ?? n.bound.op} ${print(n.bound.e, c)}`
+        : n.ty
+          ? fnType
+            ? ` : ${print(n.ty, c).replace(/\\implies/g, "\\to")}`
+            : ` \\in ${print(n.ty, c)}`
+          : "";
       const out = `${sym} ${vs}${dom},\\ ${print(n.body, c)}`;
       return prec > 0 ? `\\left(${out}\\right)` : out;
     }
@@ -617,6 +627,8 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
     if (fn) return fn(args.map((a) => print(a, c)));
     if (name === "Nat.cast" || name === "Int.cast" || name === "Rat.cast") return print(args[0], c, prec);
   }
+  // A library name shown as plain \mathrm{name}(…): it has no rule yet.
+  if (name && (/^\p{Lu}[\p{L}\d_']*\./u.test(name) || /^\p{Lu}[\p{L}\d_']{2,}$/u.test(name))) c.misses.add(name);
   const head = name ? ident(name) : print(n.f, c, 96);
   const shown = args.filter((a) => !(a.k === "id" && /^(ℝ|ℂ|ℚ)$/.test(a.v) && name && /Differentiable|Continuous/.test(name)));
   return `${head}(${shown.map((a) => print(a, c)).join(", ")})`;
@@ -628,25 +640,27 @@ export interface Translated {
   latex: string;
   /** How much was understood: 1 = everything, lower = some pieces shown as code. */
   confidence: number;
+  /** Names and symbols without a rule. */
+  misses: string[];
 }
 
 /** Translate one Lean term to LaTeX (no dollar signs). */
 export function leanToLatex(src: string): Translated {
   const toks = tokenize(src.replace(/\s+/g, " ").trim());
-  if (!toks.length) return { latex: "", confidence: 0 };
+  if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
     const tree = parser.expr(0);
-    const c: Ctx = { unknown: parser.unknown };
+    const c: Ctx = { unknown: parser.unknown, misses: new Set() };
     let latex = print(tree, c);
     if (!parser.done()) {
       c.unknown += toks.length - parser.i;
       latex += ` \\ \\texttt{…}`;
     }
     const confidence = Math.max(0, 1 - c.unknown / Math.max(4, toks.length / 2));
-    return { latex, confidence };
+    return { latex, confidence, misses: [...c.misses] };
   } catch {
-    return { latex: `\\texttt{${src.slice(0, 80).replace(/[\\{}$&#%_^~]/g, " ")}}`, confidence: 0 };
+    return { latex: `\\texttt{${src.slice(0, 80).replace(/[\\{}$&#%_^~]/g, " ")}}`, confidence: 0, misses: ["(could not parse)"] };
   }
 }
 
@@ -661,6 +675,8 @@ export interface StatementPart {
 }
 
 export interface RuleStatement {
+  /** Names and symbols the rules could not translate (see the coverage page). */
+  misses: string[];
   /** One paragraph in the style of a paper, with $…$ math. */
   statement: string;
   parts: StatementPart[];
@@ -748,10 +764,12 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   const parts: StatementPart[] = [];
   let unknown = 0;
   let total = 0;
+  const misses = new Set<string>();
   const tr = (s: string) => {
     const t = leanToLatex(s);
     total++;
     unknown += 1 - t.confidence;
+    for (const m of t.misses) misses.add(m);
     return t.latex;
   };
 
@@ -764,6 +782,10 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       const m = /^([\w.]+)\s+(.*)$/.exec(b.type);
       const cls = m?.[1].replace(/^.*\./, "") ?? b.type;
       if (SKIP_CLASSES.test(cls)) continue;
+      if (cls === "Fact" && m) {
+        parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(m[2].trim())}$` });
+        continue;
+      }
       const args = m ? m[2].trim().split(/\s+/) : [];
       let math: string;
       if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && args.length === 2) {
@@ -831,6 +853,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
     statement: sentences.join(" ").replace(/\s+/g, " ").trim(),
     parts,
     confidence: total ? Math.max(0, 1 - unknown / total) : 1,
+    misses: [...misses],
   };
 }
 

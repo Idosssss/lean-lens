@@ -136,3 +136,40 @@ export function sorryPath(report: VerifiedReport | null | undefined, start: stri
   }
   return null;
 }
+
+/**
+ * The exact path from a declaration to an axiom the project declares itself (not one of the
+ * standard three, not sorryAx): the shortest chain through `uses`, following only declarations
+ * whose axioms include it, to one that refers to the axiom directly. The last step is the axiom.
+ * Null for an axiom declared outside the project, which the report's graph does not contain.
+ */
+export function axiomPath(report: VerifiedReport | null | undefined, start: string, axiom: string): SorryStep[] | null {
+  if (!report || report.version < 2) return null;
+  const byName = new Map<string, { d: VerifiedDecl; path: string }>();
+  for (const f of report.files) for (const d of f.decls) byName.set(d.name, { d, path: f.path });
+  const target = byName.get(axiom);
+  if (!target || !byName.get(start)?.d.axioms.includes(axiom)) return null;
+  const prev = new Map<string, string | null>([[start, null]]);
+  const queue = [start];
+  while (queue.length) {
+    const cur = queue.shift()!;
+    const node = byName.get(cur);
+    if (!node) continue;
+    if (cur === axiom || (node.d.uses ?? []).includes(axiom)) {
+      if (cur !== axiom) prev.set(axiom, cur);
+      const chain: string[] = [];
+      for (let n: string | null = axiom; n; n = prev.get(n) ?? null) chain.unshift(n);
+      return chain.map((n) => {
+        const x = byName.get(n)!;
+        return { name: n, path: x.path, line: x.d.line, here: n === axiom };
+      });
+    }
+    for (const u of node.d.uses ?? []) {
+      if (prev.has(u)) continue;
+      if (!byName.get(u)?.d.axioms.includes(axiom)) continue;
+      prev.set(u, cur);
+      queue.push(u);
+    }
+  }
+  return null;
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AccountButton } from "./AccountButton";
+import { CommandPalette, type PaletteRepo } from "./CommandPalette";
 import { CloseIcon, Mark, MenuIcon } from "./icons";
 
 export function Brand() {
@@ -20,7 +21,7 @@ export function Brand() {
  * A light top bar on every page. Repository pages add a file sidebar under it;
  * on tablets and phones the sidebar folds into a sheet opened from the bar.
  */
-export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: ReactNode }) {
+export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; children: ReactNode; repo?: PaletteRepo }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -38,6 +39,14 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
             </button>
           )}
           <Brand />
+          <button type="button" className="search-trigger" onClick={() => window.dispatchEvent(new Event("lean-lens:palette"))} aria-label="Search (⌘K)">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <span className="hide-phone">{repo ? `Jump to… ` : "Search "}</span>
+            <kbd className="hide-phone">⌘K</kbd>
+          </button>
           <nav className="top-links" aria-label="Site">
             <Link href="/search">Find a lemma</Link>
             <Link href="/about" className="hide-phone">
@@ -50,6 +59,7 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
           </nav>
         </div>
       </header>
+      <CommandPalette repo={repo} />
       {sidebar ? (
         <div className="shell">
           <aside
@@ -76,6 +86,9 @@ export function Shell({ sidebar, children }: { sidebar?: ReactNode; children: Re
             <nav aria-label="Footer">
               <Link href="/about">How trust works</Link>
               <Link href="/report">Get Lean&apos;s report</Link>
+              <Link href="/paste">Paste Lean code</Link>
+              <Link href="/translator">Translator coverage</Link>
+              <Link href="/accuracy">Text versus Lean</Link>
               <Link href="/privacy">What is stored</Link>
               <a href="https://github.com/Idosssss/lean-lens" target="_blank" rel="noreferrer">
                 Source

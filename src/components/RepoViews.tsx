@@ -7,10 +7,11 @@ import { hasInformal, informalFor } from "@/lib/informal";
 import { definitionText, describeInstance, ruleStatement } from "@/lib/lean/latex";
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
+import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
-import { analyzeDecl, getParsedFile, moduleFile, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
+import { analyzeDecl, getParsedFile, moduleFile, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
-import { nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
+import { axiomPath, nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { FileFinder } from "./FileFinder";
@@ -18,6 +19,7 @@ import { ExternalIcon, StatusMark } from "./icons";
 import { DepMap, type MapNode } from "./DepMap";
 import { FileReader, type ReaderCard } from "./FileReader";
 import { MathText } from "./MathText";
+import { Tour, TourButton } from "./Tour";
 import { NotesCard, SaveButton, ShareButton, WatchButton } from "./PersonalTools";
 
 export interface SharedNote {
@@ -178,6 +180,16 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
   const reportForRepo = snapshot.report?.report.files.find((f) => f.path === file.path);
   const reportState = verified ? "matches" : reportForRepo ? "stale" : "none";
   const name = file.path.split("/").pop()!;
+  await recordTranslations(
+    parsed.decls
+      .filter((d) => d.kind !== "example")
+      .slice(0, 200)
+      .map((d) => ({
+        place: `${info.owner}/${info.repo}:${d.fullName}`,
+        misses: realGaps(ctx, d, ruleStatement(d.kind, d.name, d.binders, d.type).misses),
+        example: d.type,
+      })),
+  );
 
   const finding =
     (parsed.stray ?? []).length > 0 && !verified
@@ -507,7 +519,37 @@ export async function DeclView({
         </>
       ),
     });
-  else if (analysis.sorryBelow.length)
+  // 3b. The same for an axiom the project declares itself.
+  for (const ax of v ? nonStandardAxioms(v.axioms).filter((a) => a !== "sorryAx") : []) {
+    const path = axiomPath(snapshot.report?.report, decl.fullName, ax);
+    if (path && path.length > 1)
+      checks.push({
+        tone: "warning",
+        title: `Rests on the axiom ${ax.replace(/^.*\./, "")} through`,
+        detail: (
+          <>
+            <ol className="sorry-path axiom-path">
+              {path.map((s, i) => (
+                <li key={s.name} className={s.here ? "here" : undefined}>
+                  {i === 0 ? (
+                    <code>{s.name.replace(/^.*\./, "")}</code>
+                  ) : (
+                    <Link href={fileHref(snapshot, s.path, s.name)}>
+                      <code>{s.name.replace(/^.*\./, "")}</code>
+                    </Link>
+                  )}
+                  {s.here && <span className="sorry-tag">axiom declared · line {s.line}</span>}
+                </li>
+              ))}
+            </ol>
+            An axiom is assumed, not proved. Read what it says before trusting anything above it.
+          </>
+        ),
+      });
+  }
+  if (exactPath && exactPath.length > 1) {
+    // the exact path is already listed above
+  } else if (analysis.sorryBelow.length)
     checks.push({
       tone: "negative",
       title: `Relies on ${analysis.sorryBelow.length} declaration${analysis.sorryBelow.length > 1 ? "s" : ""} with sorry`,
@@ -570,6 +612,7 @@ export async function DeclView({
   ];
   // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
   const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
+  await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName)) : [];
   const informal = hasInformal(info.owner, info.repo) ? ((await informalFor([decl.fullName]))[decl.fullName] ?? null) : null;
@@ -594,8 +637,10 @@ export async function DeclView({
           <a className="btn btn-secondary" href={githubBlobUrl(info.owner, info.repo, sha, file.path, decl.startLine)} target="_blank" rel="noreferrer">
             Line {decl.startLine} on GitHub <ExternalIcon />
           </a>
+          <TourButton />
         </div>
       </div>
+      <Tour />
 
         {generated && (
           <p className="notice" role="note" style={{ marginBottom: 12 }}>
@@ -999,4 +1044,9 @@ async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
       </div>
     </section>
   );
+}
+
+/** Translator gaps that are real: names the repository defines itself are shown by their own name on purpose. */
+function realGaps(ctx: FileContext, d: Decl, misses: string[]): string[] {
+  return misses.filter((m) => !/^\p{L}/u.test(m) || !resolveToken(m, d.namespace, ctx.parsed.opens, ctx.index));
 }

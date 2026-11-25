@@ -1,0 +1,20 @@
+import { githubErrorOf, isValidName } from "@/lib/github";
+import { repoIndex } from "@/lib/repo-index";
+
+/** GET /api/index?owner=&repo=&sha= — every file and declaration, for ⌘K. Pinned to a commit, so cached hard. */
+export async function GET(request: Request) {
+  const sp = new URL(request.url).searchParams;
+  const owner = sp.get("owner") ?? "";
+  const repo = sp.get("repo") ?? "";
+  const sha = sp.get("sha") ?? "";
+  if (!isValidName(owner) || !isValidName(repo) || !/^[0-9a-f]{40}$/.test(sha)) {
+    return Response.json({ error: "Missing or malformed parameters." }, { status: 400 });
+  }
+  try {
+    const index = await repoIndex(owner, repo, sha);
+    return Response.json(index, { headers: { "Cache-Control": "public, s-maxage=31536000, stale-while-revalidate=86400" } });
+  } catch (e) {
+    const gh = githubErrorOf(e);
+    return Response.json({ error: gh?.message ?? "Could not list the repository." }, { status: gh?.kind === "not_found" ? 404 : 502 });
+  }
+}

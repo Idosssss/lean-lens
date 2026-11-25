@@ -839,7 +839,40 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .copy-code pre { margin: 0; padding: 12px 90px 12px 14px; background: #16161a; color: #f2f2f7; border-radius: 12px; font-size: 13px; line-height: 1.6; overflow-x: auto; }
 .copy-btn { position: absolute; top: 8px; right: 8px; height: 30px; padding: 0 12px; font-size: 12.5px; }
 .report-table td { font-size: 14px; }
+.gap-example { font-size: 12px; color: var(--dim); overflow-wrap: anywhere; }
+.coverage-page { max-width: 900px; }
 .error-code { margin-top: 18px; font-size: 12px; color: var(--faint); font-family: var(--font-code); }
+
+/* ---------- ⌘K ---------- */
+.search-trigger {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; margin-left: 18px;
+  border: 1px solid var(--stroke-strong); border-radius: 10px; background: var(--surface); color: var(--dim); font-size: 13.5px; cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.search-trigger:hover { border-color: rgba(0, 122, 255, 0.4); box-shadow: 0 0 0 3px var(--blue-soft); color: var(--text); }
+.search-trigger kbd, .palette kbd {
+  font-family: var(--font-text); font-size: 11px; color: var(--dim); background: var(--fill); border-radius: 5px; padding: 1px 5px; border: 1px solid var(--stroke);
+}
+.palette-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(17, 17, 20, 0.28); backdrop-filter: blur(2px); display: flex; justify-content: center; padding: 12vh 16px 16px; }
+.palette {
+  width: min(640px, 100%); max-height: 70vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--stroke); overflow: hidden; animation: palette-in 140ms ease-out;
+}
+@keyframes palette-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.palette-input { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--separator); color: var(--dim); }
+.palette-input input { flex: 1; border: 0; outline: none; font: inherit; font-size: 16px; color: var(--text); background: none; }
+.palette-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+.palette-list li[role="option"] { display: grid; grid-template-columns: 86px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.palette-list li.on { background: var(--blue-soft); }
+.palette-kind { grid-row: 1 / span 2; align-self: center; justify-self: start; font-size: 10.5px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); background: var(--fill); border-radius: 6px; padding: 2px 7px; }
+.palette-kind.kind-theorem, .palette-kind.kind-lemma { color: var(--pill-positive-ink); background: var(--pill-positive-bg); }
+.palette-kind.kind-def, .palette-kind.kind-structure, .palette-kind.kind-inductive, .palette-kind.kind-class { color: var(--blue); background: var(--blue-soft); }
+.palette-kind.kind-search { color: #fff; background: var(--ink); }
+.palette-title { font-weight: 600; font-family: var(--font-code); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-sub { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-note { padding: 14px 12px; font-size: 13px; color: var(--dim); }
+.palette-foot { display: flex; justify-content: space-between; padding: 8px 14px; border-top: 1px solid var(--separator); font-size: 12px; color: var(--dim); }
+@media (max-width: 760px) { .search-trigger { margin-left: auto; padding: 0 9px; } .palette-foot { display: none; } }
 
 /* ---------- Footer ---------- */
 .site-foot { max-width: 1120px; margin: 96px auto 0; padding: 28px 24px 44px; border-top: 1px solid var(--separator); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 13px; }
@@ -937,3 +970,104 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
   .progress.indeterminate > i { animation: none; left: 0; width: 100%; opacity: 0.35; }
   .spinner { animation-duration: 2.4s; }
 }
+
+/* Guided tour: a spotlight cut out of a dimmed page, and a card that rises beside it. */
+.tour { position: fixed; inset: 0; z-index: 90; }
+.tour-spot {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(17, 17, 20, 0.52), 0 0 0 2px var(--blue), 0 0 24px 4px rgba(0, 122, 255, 0.35);
+  transition: top 0.35s cubic-bezier(.2,.8,.2,1), left 0.35s cubic-bezier(.2,.8,.2,1), width 0.35s cubic-bezier(.2,.8,.2,1), height 0.35s cubic-bezier(.2,.8,.2,1);
+}
+.tour-card {
+  position: fixed; width: 360px; background: var(--surface); border-radius: 16px; padding: 18px 18px 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28); animation: tour-rise 0.3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes tour-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.tour-count { font-size: 12px; color: var(--blue); font-weight: 600; letter-spacing: 0.04em; }
+.tour-title { font-size: 18px; margin: 4px 0 6px; letter-spacing: -0.02em; }
+.tour-body { margin: 0; color: var(--text); font-size: 15px; line-height: 1.5; }
+.tour-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.tour-skip { background: none; border: 0; padding: 4px 0; color: var(--dim); font: inherit; font-size: 13px; cursor: pointer; margin-right: auto; }
+.tour-skip:hover { color: var(--text); }
+.tour-dots { display: flex; gap: 4px; margin-right: 6px; }
+.tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--stroke-strong); transition: width 0.25s, background 0.25s; }
+.tour-dots i.on { width: 16px; background: var(--blue); }
+.tour-btn { padding: 7px 14px; }
+@media (prefers-reduced-motion: reduce) { .tour-spot, .tour-card { transition: none; animation: none; } }
+
+/* Home: the tour link's arrow is a hand-drawn squiggle that straightens and slides on hover. */
+.tour-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--blue); font-weight: 500; font-size: 15px; text-decoration: none; }
+.tour-link svg path:first-child { stroke-dasharray: 40; stroke-dashoffset: 0; transition: d 0.35s ease, transform 0.35s ease; }
+.tour-link svg { transition: transform 0.35s cubic-bezier(.2,.8,.2,1); }
+.tour-link:hover svg { transform: translateX(4px); }
+.tour-link:hover svg path:first-child { d: path("M1 6c6 0 12 0 18 0s9 0 12 0"); }
+
+/* Report page: the GitHub workflow and #audit cards sit between the steps and the comparison. */
+.report-alt { margin-top: 16px; }
+.report-alt .card-head .note { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.axiom-path li.here code { background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
+
+/* Paste Lean code */
+.paste { display: grid; gap: 16px; margin-top: 22px; }
+.paste-input { padding: 12px; }
+.paste-area { width: 100%; min-height: 240px; font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 13.5px; border-radius: 12px; tab-size: 2; }
+.paste-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.paste-bar kbd { margin-left: 6px; font-size: 11px; opacity: 0.75; font-family: inherit; }
+.paste-cases h2 { font-size: 17px; margin: 6px 0 2px; letter-spacing: -0.02em; }
+.paste-cases > p { margin: 0 0 12px; font-size: 14px; }
+.case-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+/* Each case is an index card: a numbered tab on the left that fills with blue when chosen. */
+.case-chip { display: flex; align-items: stretch; gap: 0; text-align: left; padding: 0; border: 1px solid var(--stroke-strong); background: var(--surface); border-radius: 12px; overflow: hidden; cursor: pointer; font: inherit; color: var(--text); transition: border-color 0.2s, transform 0.2s; }
+.case-chip:hover { border-color: var(--blue); transform: translateY(-1px); }
+.case-chip > span:last-child { padding: 9px 12px; display: grid; gap: 2px; }
+.case-num { display: grid; place-items: center; width: 30px; flex: none; background: var(--well); color: var(--dim); font-weight: 700; font-size: 13px; transition: background 0.2s, color 0.2s; }
+.case-chip.on { border-color: var(--blue); }
+.case-chip.on .case-num { background: var(--blue); color: #fff; }
+.case-title { font-weight: 600; font-size: 14px; line-height: 1.25; }
+.case-mode { font-size: 12px; color: var(--dim); }
+.case-verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.case-verdict { background: var(--surface); border-radius: var(--r-md); padding: 14px 16px; box-shadow: var(--shadow); }
+.case-verdict p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; }
+.case-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+.case-verdict-catch { box-shadow: inset 3px 0 0 var(--warn), var(--shadow); }
+.case-verdict-catch .case-label { color: var(--pill-warning-ink); }
+@media (max-width: 720px) { .case-verdicts { grid-template-columns: 1fr; } }
+.paste-results { display: grid; gap: 12px; }
+.paste-results > .finding { margin: 4px 0; }
+.paste-decl .card-head h2 { font-size: 16px; }
+.paste-decl .card-head { gap: 10px; flex-wrap: wrap; }
+.paste-statement { font-size: 17px; margin: 0 0 10px; }
+.paste-parts { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.paste-parts li { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(0, 0.9fr); gap: 10px; align-items: baseline; font-size: 14.5px; }
+.paste-parts .role { font-size: 12px; font-weight: 600; color: var(--dim); }
+.paste-lean { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paste-checks { margin-top: 4px; }
+.paste-relies h3 { font-size: 13px; color: var(--dim); font-weight: 600; margin: 12px 0 6px; }
+.paste-relies ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14.5px; }
+.paste-decl:target { animation: paste-flash 1.4s ease-out; }
+@keyframes paste-flash { from { box-shadow: 0 0 0 3px var(--blue-soft), var(--shadow); } }
+/* Home: the paste line, a quiet sentence whose link gets a dotted underline that becomes solid. */
+.paste-link { margin: 14px 0 0; font-size: 15px; color: var(--dim); }
+.paste-link a { color: var(--text); font-weight: 600; text-decoration: underline dotted var(--faint); text-decoration-thickness: 2px; text-underline-offset: 4px; transition: text-decoration-color 0.25s; }
+.paste-link a:hover { text-decoration-style: solid; text-decoration-color: var(--blue); }
+.palette-kind.kind-page { background: var(--well); color: var(--text); }
+
+/* Text versus Lean */
+.accuracy-kpis { margin: 22px 0 16px; }
+.accuracy-page .table-scroll { overflow-x: auto; padding-top: 0; }
+.accuracy-table th { white-space: normal; vertical-align: bottom; }
+.accuracy-table .num-col, .accuracy-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.acc-target { font-weight: 600; }
+.acc-why { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+.accuracy-findings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+@media (max-width: 860px) { .accuracy-findings { grid-template-columns: 1fr; } }
+.acc-examples { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.acc-lead { margin: 0 0 10px; font-size: 14.5px; line-height: 1.55; }
+/* The counts read like a ledger: right-aligned figures in a fixed column beside each cause. */
+.acc-causes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.acc-causes li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.acc-count { text-align: right; font-weight: 700; font-size: 17px; color: var(--blue); }
+.acc-cause { display: block; font-weight: 600; font-size: 14.5px; }
+
+/* Data-heavy pages get more width than prose pages. */
+.plain-page.accuracy-page, .plain-page.paste-page { max-width: 1040px; }

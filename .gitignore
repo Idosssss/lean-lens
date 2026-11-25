@@ -44,3 +44,6 @@ next-env.d.ts
 # design-skill working files
 /.taste-skill
 /.claude
+
+# Benchmark exports (large; regenerate with bench/benchmark.mjs)
+bench/out/

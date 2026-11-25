@@ -50,6 +50,11 @@ export const EXAMPLES = [
   },
 ] as const;
 
+/** The theorem the guided tour walks through: short, fully proved, with a proof outline. */
+export const TOUR_HREF =
+  "/leanprover-community/mathlib4?ref=aad247f928b1eb7c58478742119fdd15a37f0ffd" +
+  `&file=${encodeURIComponent("Mathlib/Data/Nat/Prime/Infinite.lean")}&decl=Nat.exists_infinite_primes&tour=1`;
+
 export function exampleHref(e: (typeof EXAMPLES)[number]): string {
   return `/${e.owner}/${e.repo}?ref=${e.ref}&file=${encodeURIComponent(e.file)}`;
 }

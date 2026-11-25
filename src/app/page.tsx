@@ -3,7 +3,7 @@ import { Shell } from "@/components/Shell";
 import { OpenForm, RecentList } from "@/components/OpenForm";
 import { LegendList } from "@/components/Legend";
 import { ChatIcon, CheckIcon, ChevronIcon, FileIcon } from "@/components/icons";
-import { EXAMPLES, exampleHref } from "@/lib/examples";
+import { EXAMPLES, TOUR_HREF, exampleHref } from "@/lib/examples";
 import { HeroSketch } from "@/components/HeroSketch";
 import { Spotlight } from "@/components/Spotlight";
 
@@ -55,6 +55,16 @@ export default function Home() {
           <div className="open">
             <OpenForm autoFocus />
             <RecentList />
+            <p className="paste-link">
+              No repository? <Link href="/paste">Paste Lean code</Link> from Claude or ChatGPT instead.
+            </p>
+            <Link href={TOUR_HREF} className="tour-link">
+              New here? Take the one-minute tour
+              <svg width="34" height="12" viewBox="0 0 34 12" fill="none" aria-hidden="true">
+                <path d="M1 6c6-4 12 4 18 0s9-3 12 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="m27 2 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
           </div>
         </div>
         <div className="hero-art">
