@@ -34,6 +34,61 @@ export interface SharedNote {
 const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
 
 /** A status badge; a red or orange one links to the check that shows where the problem is. */
+/**
+ * The answer to "can I trust this?" in one line, under the theorem's name: what Lean (or the text)
+ * says, then buttons to the evidence: where the sorry or axiom is, the definitions to audit, the
+ * assumptions the statement does not show.
+ */
+function Verdict({ status, definitions, hidden, sorryAt, axiomAt }: { status: Status; definitions: number; hidden: number; sorryAt: boolean; axiomAt: boolean }) {
+  const headline =
+    status.source === "Lean"
+      ? status.tone === "positive"
+        ? "Proved by Lean"
+        : status.tone === "negative"
+          ? "Not proved: Lean finds sorry under it"
+          : status.tone === "warning"
+            ? `Checked by Lean, but ${status.label.toLowerCase()}`
+            : "Accepted by Lean"
+      : status.tone === "negative"
+        ? "Not proved: sorry is written here"
+        : status.tone === "warning"
+          ? status.label === "File may not build" ? "The file may not build" : "Read with care: it assumes something"
+          : "Not checked by Lean yet";
+  return (
+    <div className={`verdict verdict-${status.tone}`}>
+      <StatusMark tone={status.tone} />
+      <div className="verdict-text">
+        <div className="verdict-head">
+          {headline} <span className="source-tag">from {status.source === "Lean" ? "Lean" : "the text"}</span>
+        </div>
+        <div className="verdict-detail">{status.detail}</div>
+      </div>
+      <div className="verdict-links">
+        {status.tone === "negative" && sorryAt && (
+          <a href="#where-sorry" className="btn-line btn-line-small">
+            Where the sorry is
+          </a>
+        )}
+        {status.tone === "warning" && axiomAt && (
+          <a href="#where-axiom" className="btn-line btn-line-small">
+            Where the axiom is
+          </a>
+        )}
+        {definitions > 0 && (
+          <a href="#read-h" className="btn-line btn-line-small">
+            {definitions} definition{definitions > 1 ? "s" : ""} to audit
+          </a>
+        )}
+        {hidden > 0 && (
+          <a href="#hidden-h" className="btn-line btn-line-small">
+            {hidden} hidden assumption{hidden > 1 ? "s" : ""}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Pill({ s, href }: { s: Status; href?: string }) {
   const pill = <span className={`pill pill-${s.tone}`}>{s.label}</span>;
   const target = href && (s.tone === "negative" ? `${href}#where-sorry` : s.tone === "warning" ? `${href}#where-axiom` : null);
@@ -658,10 +713,6 @@ export async function DeclView({
           <h1 className="title">
             <code>{decl.name}</code>
           </h1>
-          <p className="finding" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            <Pill s={status} href="" />
-            <span>{status.detail}</span>
-          </p>
         </div>
         <div className="actions">
           <Suspense fallback={null}>
@@ -673,6 +724,7 @@ export async function DeclView({
           <TourButton />
         </div>
       </div>
+      <Verdict status={status} definitions={analysis.readFirst.length} hidden={hidden.length} sorryAt={sorryIdx >= 0} axiomAt={axiomIdx >= 0} />
       <Tour />
 
         {generated && (

@@ -104,7 +104,7 @@ export default function Home() {
               </svg>
             </span>
           </h2>
-          <p>Three proofs Lean accepts that still mislead. A green badge is only worth trusting if these get caught.</p>
+          <p>Three proofs that Lean accepts, each misleading in a different way. Lean Lens points at the exact line.</p>
         </div>
         <ul className="home-cards">
           {FLAWS.map((f) => (
@@ -114,11 +114,25 @@ export default function Home() {
                   Lean says <span className={`pill pill-${f.tone}`}>{f.badge}</span>
                 </span>
                 <span className="home-card-title">{f.title}</span>
-                <span className="home-card-text">{f.what}</span>
+                <span className="flaw-rows">
+                  <span className="flaw-row">
+                    <span className="flaw-key">Claims</span>
+                    <span>{f.claims}</span>
+                  </span>
+                  <span className="flaw-row">
+                    <span className="flaw-key">The flaw</span>
+                    <span>{f.wrong}</span>
+                  </span>
+                </span>
+                <code className="flaw-line">
+                  {f.code.before}
+                  <mark>{f.code.flaw}</mark>
+                  {f.code.after}
+                </code>
                 <span className="home-card-foot">
                   <span />
                   <span className="btn-line home-go">
-                    Find the flaw <ArrowIcon size={15} />
+                    See how it is caught <ArrowIcon size={15} />
                   </span>
                 </span>
               </Link>

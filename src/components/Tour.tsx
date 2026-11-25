@@ -52,8 +52,9 @@ const STEPS: Step[] = [
 
 /** Decide whether the tour starts by itself on this visit. `asked` is true when the link said ?tour=1. */
 function shouldAutoStart(asked: boolean, seen: boolean): boolean {
-  // A link that asks for the tour always gets it; otherwise only a first visit, and only once.
-  return asked || !seen;
+  // Only when asked (?tour=1, or the Take the tour button): opening a theorem should show the theorem.
+  void seen;
+  return asked;
 }
 
 function readSeen(): boolean {

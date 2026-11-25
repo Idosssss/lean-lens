@@ -80,7 +80,8 @@ export function renderSegment(
   onHover?: (id: number | null) => void,
 ): ReactNode {
   const hl = s.marks.some((m) => activeSet.has(m));
-  const cls = [s.cls !== "plain" && s.cls !== "ident" ? `tk-${s.cls}` : "", hl ? "hl" : ""].filter(Boolean).join(" ");
+  // Code tied to a piece of mathematics is underlined faintly, and fully when that piece is pointed at.
+  const cls = [s.cls !== "plain" && s.cls !== "ident" ? `tk-${s.cls}` : "", s.marks.length ? "lnk" : "", hl ? "hl" : ""].filter(Boolean).join(" ");
   const enter = s.marks.length && onHover ? () => onHover(s.marks[s.marks.length - 1]) : undefined;
   const word = s.text.replace(/\.+$/, "");
   const link = s.cls === "ident" ? links?.[word] : undefined;
