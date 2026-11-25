@@ -33,13 +33,18 @@ function tryKatex(tex: string, display: boolean): string | null {
   }
 }
 
+/** Plain text between formulas: escaped, with `backticks` shown as code, as models often write Lean names. */
+function textHtml(s: string): string {
+  return escapeHtml(s).replace(/`([^`\n]+)`/g, '<code class="tx-code">$1</code>');
+}
+
 export function render(text: string): string {
   const out: string[] = [];
   const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
     const i = m.index ?? 0;
-    out.push(escapeHtml(text.slice(last, i)));
+    out.push(textHtml(text.slice(last, i)));
     const display = m[1] !== undefined || m[4] !== undefined;
     const tex = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
     // A bare % would silently comment out the rest of the formula, so it is escaped up front.
@@ -47,6 +52,6 @@ export function render(text: string): string {
     out.push(tryKatex(first, display) ?? tryKatex(repairTex(tex), display) ?? `<code class="tex-fallback">${escapeHtml(tex)}</code>`);
     last = i + m[0].length;
   }
-  out.push(escapeHtml(text.slice(last)));
+  out.push(textHtml(text.slice(last)));
   return out.join("");
 }

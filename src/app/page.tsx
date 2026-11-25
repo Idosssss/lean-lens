@@ -48,18 +48,24 @@ export default function Home() {
                 <i />
               </span>
             </span>{" "}
-            repository <span className="marker">like a paper</span>
+            repository <br className="title-break" />
+            <span className="marker">like a paper</span>
           </h1>
           <p className="home-sub">
             Each theorem in mathematical language beside its Lean code, with a plain account of what Lean has checked and what it has
             not.
           </p>
-          <OpenTabs />
-          <RecentList />
-          <Link href={TOUR_HREF} className="btn-line home-tour">
+          <div className="home-open">
+            <OpenTabs />
+            <RecentList />
+          </div>
+          <Link href={TOUR_HREF} className="home-tour">
             New here? Take the one-minute tour <ArrowIcon size={15} />
           </Link>
         </div>
+      </section>
+
+      <section className="home-showcase" aria-label="How a theorem is read">
         <HeroSketch />
       </section>
 

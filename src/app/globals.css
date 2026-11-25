@@ -1421,3 +1421,337 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .home-cards li, .home-card { min-width: 0; }
 .title-row { margin-bottom: 0; align-items: center; }
 .verdict { margin: 14px 0 22px; max-width: none; }
+
+/* No code box scrolls sideways: long lines wrap, so every character is visible. */
+.flaw-line, .flaw-code, .prose pre, .fr-code, .copy-code pre, .def-math, .paste-lean, .home-card-foot code, .doc pre, .decl-doc pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; overflow-x: visible; text-overflow: clip;
+}
+.paste-lean { white-space: normal; }
+.home-card-foot { align-items: flex-end; }
+.home-card-foot code { min-width: 0; }
+.flaw-line { line-height: 1.6; padding: 12px 14px; font-size: 12.5px; }
+.flaw-line { min-height: calc(4 * 1.6em + 26px); }
+.tx-code { font-family: var(--font-code); font-size: 0.88em; background: var(--fill); border-radius: 4px; padding: 0 4px; }
+
+/* ======================================================================
+   Depth and touch. One system for the whole site:
+   surfaces are raised (layered shadow), fields and code are sunk (inset),
+   buttons are tactile (a lit top edge, and they press in when clicked),
+   segmented controls sit in a recessed track with the choice raised.
+   ====================================================================== */
+:root {
+  --edge: rgba(16, 16, 20, 0.09);
+  --edge-strong: rgba(16, 16, 20, 0.16);
+  --raise-1: 0 1px 1px rgba(16, 16, 20, 0.04), 0 2px 4px -1px rgba(16, 16, 20, 0.06);
+  --raise-2: 0 1px 2px rgba(16, 16, 20, 0.05), 0 10px 24px -12px rgba(16, 16, 20, 0.18);
+  --raise-3: 0 2px 4px rgba(16, 16, 20, 0.06), 0 18px 36px -16px rgba(16, 16, 20, 0.26);
+  --sink: inset 0 1px 2px rgba(16, 16, 20, 0.08);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Raised surfaces. */
+.card, .home-card, .trust-step, .home-list, .verdict, .home-sources, .case-chip, .paste-decl {
+  border: 1px solid var(--edge); box-shadow: var(--raise-2);
+}
+.home-card, .case-chip { transition: box-shadow 180ms ease, border-color 180ms ease; }
+.home-card:hover, .case-chip:hover { box-shadow: var(--raise-3); border-color: var(--edge-strong); }
+.topbar { box-shadow: 0 1px 0 var(--edge), 0 6px 16px -14px rgba(16, 16, 20, 0.35); }
+.sketch-screen { box-shadow: var(--raise-3); border-color: var(--edge-strong); }
+
+/* Sunk wells: code, definitions, fields. */
+.code, .flaw-line, .def-math, .prose pre, .fr-code {
+  background: #f6f6f8; border: 1px solid rgba(16, 16, 20, 0.06); box-shadow: var(--sink);
+}
+.input, .textarea, .paste-area {
+  background: #fff; border: 1px solid var(--edge-strong); box-shadow: var(--sink);
+}
+.input:focus, .textarea:focus, .paste-area:focus { border-color: var(--blue); box-shadow: var(--sink), 0 0 0 3px var(--blue-soft); }
+
+/* Tactile buttons. */
+.btn { transition: background 140ms ease, box-shadow 140ms ease, border-color 140ms ease, transform 80ms ease; }
+.btn-primary {
+  background: linear-gradient(180deg, #2c2c33 0%, #16161a 100%); color: #fff; border: 1px solid #0b0b0e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 14px -8px rgba(0, 0, 0, 0.5);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #36363e 0%, #1d1d22 100%); }
+.btn-primary:active { background: #141418; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5); transform: translateY(1px); opacity: 1; }
+.btn-primary:disabled { box-shadow: none; }
+.btn-secondary, .btn-line, .btn-danger {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
+  border: 1px solid var(--edge-strong); border-bottom-color: rgba(16, 16, 20, 0.22);
+  box-shadow: var(--lit), var(--raise-1);
+}
+.btn-secondary:hover, .btn-line:hover, a:hover > .btn-line, .home-card:hover .btn-line, .home-list a:hover .btn-line {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f1f4 100%); border-color: rgba(16, 16, 20, 0.24); box-shadow: var(--lit), var(--raise-2);
+}
+.btn-secondary:active, .btn-line:active, .btn-danger:active {
+  background: #efeff2; box-shadow: inset 0 1px 3px rgba(16, 16, 20, 0.16); transform: translateY(1px); opacity: 1;
+}
+.btn-line { transition: background 140ms ease, box-shadow 140ms ease, border-color 140ms ease, transform 80ms ease; }
+
+/* Recessed tracks with a raised choice. */
+.open-switch, .sketch-pick, .seg, .tabs {
+  display: inline-flex; gap: 2px; padding: 3px; overflow: visible;
+  background: #ebebee; border: 1px solid rgba(16, 16, 20, 0.07); border-radius: 10px;
+  box-shadow: inset 0 1px 2px rgba(16, 16, 20, 0.1);
+}
+.open-switch button, .sketch-pick button, .seg button, .tabs .tab {
+  border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--dim);
+  height: 32px; padding: 0 14px; font-size: 13.5px; font-weight: 600; transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.open-switch button + button, .sketch-pick button + button { border-left: 1px solid transparent; }
+.open-switch button.on, .sketch-pick button[aria-pressed="true"], .seg button.on, .seg button[aria-pressed="true"], .tabs .tab.active, .tabs .tab[aria-selected="true"] {
+  background: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%); color: var(--ink);
+  border-color: rgba(16, 16, 20, 0.1); box-shadow: var(--lit), 0 1px 2px rgba(16, 16, 20, 0.12), 0 2px 6px -2px rgba(16, 16, 20, 0.12);
+}
+.open-switch button:not(.on):hover, .sketch-pick button[aria-pressed="false"]:hover { background: rgba(255, 255, 255, 0.55); color: var(--text); }
+
+/* Small raised pieces: chips, the workflow arrows, icon tiles. */
+.chip { background: linear-gradient(180deg, #fff, #f6f6f8); border: 1px solid var(--edge-strong); box-shadow: var(--lit), var(--raise-1); border-radius: 8px; }
+.trust-arrow { background: linear-gradient(180deg, #fff, #f4f4f7); border-color: var(--edge-strong); box-shadow: var(--lit), var(--raise-2); }
+.trust-icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(16, 16, 20, 0.08); }
+.case-chip.on { box-shadow: inset 0 1px 3px rgba(16, 16, 20, 0.14); border-color: rgba(0, 122, 255, 0.45); background: #f4f8ff; }
+
+/* Status badges: a hairline of their own colour, so they read as objects, not tinted text. */
+.pill-positive { box-shadow: inset 0 0 0 1px rgba(30, 123, 52, 0.18); }
+.pill-negative { box-shadow: inset 0 0 0 1px rgba(196, 22, 28, 0.16); }
+.pill-warning { box-shadow: inset 0 0 0 1px rgba(161, 74, 0, 0.18); }
+.pill-neutral { box-shadow: inset 0 0 0 1px rgba(60, 60, 67, 0.14); }
+
+/* ======================================================================
+   v3: spacious layout + liquid glass.
+   A soft colour field sits behind the graph paper; surfaces are frosted
+   glass with a lit top edge; buttons are blue glass. Paper stays paper.
+   ====================================================================== */
+:root {
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.74);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-line: rgba(16, 24, 40, 0.08);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(16, 24, 40, 0.05), 0 14px 36px -18px rgba(28, 56, 120, 0.28);
+  --glass-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 2px 4px rgba(16, 24, 40, 0.06), 0 22px 44px -18px rgba(28, 56, 120, 0.34);
+}
+
+/* The colour field the glass floats over, under the graph paper. */
+body {
+  background-color: #eef1f6;
+  background-image:
+    linear-gradient(rgba(0, 122, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 122, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(rgba(0, 122, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 122, 255, 0.03) 1px, transparent 1px),
+    radial-gradient(60vw 50vh at 12% 8%, rgba(120, 180, 255, 0.35), transparent 70%),
+    radial-gradient(50vw 50vh at 92% 18%, rgba(190, 160, 255, 0.28), transparent 70%),
+    radial-gradient(60vw 60vh at 70% 92%, rgba(120, 225, 210, 0.25), transparent 70%);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+  background-attachment: scroll, scroll, scroll, scroll, fixed, fixed, fixed;
+}
+
+/* Glass surfaces. */
+.card, .home-card, .trust-step, .home-list, .verdict, .case-chip, .paste-decl, .trust-arrow {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+}
+.card, .home-card, .trust-step, .home-list, .verdict { border-radius: 16px; }
+.home-card:hover, .case-chip:hover { box-shadow: var(--glass-shadow-hover); border-color: rgba(255, 255, 255, 0.95); }
+.verdict-positive { background: linear-gradient(160deg, rgba(236, 252, 241, 0.85), rgba(255, 255, 255, 0.55)); border-color: rgba(52, 199, 89, 0.35); }
+.verdict-negative { background: linear-gradient(160deg, rgba(255, 240, 239, 0.85), rgba(255, 255, 255, 0.55)); border-color: rgba(255, 59, 48, 0.3); }
+.verdict-warning { background: linear-gradient(160deg, rgba(255, 246, 232, 0.85), rgba(255, 255, 255, 0.55)); border-color: rgba(255, 149, 0, 0.35); }
+.topbar { background: rgba(246, 248, 252, 0.6); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border-bottom: 1px solid rgba(255, 255, 255, 0.7); box-shadow: 0 1px 0 var(--glass-line), 0 8px 24px -18px rgba(28, 56, 120, 0.35); }
+.sketch-screen {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.86), rgba(255, 255, 255, 0.66));
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge); border-radius: 16px; box-shadow: var(--glass-shadow-hover);
+}
+.screen-bar { background: rgba(255, 255, 255, 0.45); border-radius: 16px 16px 0 0; border-bottom: 1px solid var(--glass-line); }
+
+/* Wells inside glass: lighter, still sunk, fully readable. */
+.code, .flaw-line, .def-math, .prose pre, .fr-code { background: rgba(244, 246, 250, 0.85); border: 1px solid rgba(16, 24, 40, 0.06); box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.07); border-radius: 10px; }
+.input, .textarea, .paste-area { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(16, 24, 40, 0.12); box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.07); border-radius: 12px; }
+
+/* Buttons: blue glass. Primary is saturated, secondary is a light-blue pane. */
+.btn, .btn-line { border-radius: 12px; }
+.btn-primary {
+  background: linear-gradient(180deg, #3d9bff 0%, #0a72f0 100%); color: #fff; border: 1px solid rgba(0, 86, 200, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 40, 120, 0.2), 0 1px 2px rgba(0, 60, 160, 0.25), 0 8px 18px -8px rgba(0, 110, 240, 0.6);
+}
+.btn-primary:hover { background: linear-gradient(180deg, #4ea5ff 0%, #1479f2 100%); }
+.btn-primary:active { background: #0a6be0; box-shadow: inset 0 2px 5px rgba(0, 40, 120, 0.45); transform: translateY(1px); }
+.btn-primary:disabled { background: linear-gradient(180deg, #9cc8ff, #7fb6fb); border-color: transparent; box-shadow: none; }
+.btn-secondary, .btn-line, .btn-danger {
+  background: linear-gradient(180deg, rgba(240, 247, 255, 0.92) 0%, rgba(220, 235, 255, 0.78) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+  color: #0a5ad6; border: 1px solid rgba(0, 122, 255, 0.24); border-bottom-color: rgba(0, 90, 214, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 60, 160, 0.08), 0 6px 14px -8px rgba(0, 90, 214, 0.35);
+}
+.btn-secondary:hover, .btn-line:hover, a:hover > .btn-line, .home-card:hover .btn-line, .home-list a:hover .btn-line {
+  background: linear-gradient(180deg, rgba(232, 243, 255, 0.98) 0%, rgba(206, 228, 255, 0.86) 100%); border-color: rgba(0, 122, 255, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 2px rgba(0, 60, 160, 0.1), 0 10px 20px -10px rgba(0, 90, 214, 0.45);
+}
+.btn-secondary:active, .btn-line:active { background: rgba(206, 226, 252, 0.95); box-shadow: inset 0 2px 4px rgba(0, 60, 160, 0.2); transform: translateY(1px); }
+.btn-line svg, .btn-secondary svg { color: #0a5ad6; }
+.btn-danger { color: var(--pill-negative-ink); }
+
+/* Segmented controls: a frosted track, the choice a raised pane of glass. */
+.open-switch, .sketch-pick, .seg, .tabs {
+  background: rgba(255, 255, 255, 0.35); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.7); border-radius: 13px; padding: 4px;
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.08), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.open-switch button, .sketch-pick button, .seg button, .tabs .tab { border-radius: 9px; height: 34px; padding: 0 16px; font-size: 14px; }
+.open-switch button.on, .sketch-pick button[aria-pressed="true"], .seg button.on, .seg button[aria-pressed="true"], .tabs .tab.active, .tabs .tab[aria-selected="true"] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(244, 248, 255, 0.92)); color: #0a5ad6;
+  border-color: rgba(255, 255, 255, 0.9); box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(16, 24, 40, 0.12), 0 4px 10px -4px rgba(28, 56, 120, 0.25);
+}
+
+/* ---------------- Layout: one centred hero, then a full-width showcase ---------------- */
+.page { max-width: 1200px; padding: 0 32px 120px; }
+.home-hero { display: block; position: relative; text-align: center; padding: 112px 0 56px; }
+.home-hero-text { max-width: 780px; margin: 0 auto; position: relative; z-index: 1; }
+.home-title { font-size: 66px; line-height: 1.05; letter-spacing: -0.035em; }
+.home-sub { font-size: 19px; line-height: 1.6; max-width: 56ch; margin: 24px auto 40px; }
+.home-open { max-width: 620px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+.home-open .open-tabs { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.home-open .open-switch { margin-bottom: 16px; }
+.home-open .open-form, .home-open .open-paste { width: 100%; }
+.home-hero .open-form .input, .home-hero .open-form .btn, .open-paste .btn { height: 52px; }
+.home-hero .open-form .input { font-size: 16px; padding: 0 16px; }
+.home-hero .open-form .btn { padding: 0 24px; font-size: 15.5px; }
+.home-open .recent { justify-content: center; }
+.home-open p, .home-open .hint { text-align: center; }
+.home-tour { display: inline-flex; align-items: center; gap: 6px; margin-top: 26px; font-size: 15px; font-weight: 500; color: var(--blue); border: 0; background: none; box-shadow: none; height: auto; padding: 0; }
+.home-tour:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.home-tour svg { color: var(--blue); }
+
+.home-showcase { padding: 24px 0 112px; position: relative; z-index: 1; }
+.sketch { max-width: 1080px; margin: 0 auto; display: block; }
+.sketch-stage { display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); align-items: center; }
+.sketch-paper { width: auto; transform: rotate(-1.2deg); padding: 40px 36px 40px 64px; min-height: 236px; display: flex; flex-direction: column; justify-content: center; }
+.hand { font-size: 52px; }
+.sketch-line { min-height: 90px; }
+.sketch-arrow { position: static; width: 84px; height: 42px; margin: 0; }
+.sketch-screen { margin: 0; align-self: stretch; display: flex; flex-direction: column; }
+.sketch-lean { flex: 1; font-size: 16px; padding: 22px 24px 10px; }
+.sketch-note { padding: 12px 24px 20px; }
+.sketch-foot { margin: 36px 0 0; justify-content: center; gap: 20px; flex-wrap: wrap; }
+.sketch-more { margin: 16px 0 0; text-align: center; font-size: 14.5px; }
+
+/* Sections: more air, clear heads. */
+.home-section { padding: 104px 0; border-top: 1px solid rgba(16, 24, 40, 0.07); }
+.home-head { margin-bottom: 40px; align-items: flex-end; }
+.home-head h2 { font-size: 32px; letter-spacing: -0.03em; }
+.home-head p { font-size: 16px; line-height: 1.55; }
+.home-cards { gap: 28px; }
+.home-card { padding: 28px; gap: 12px; }
+.home-card-title { font-size: 18px; }
+.flaw-rows { gap: 14px; }
+.flaw-row { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; font-size: 14.5px; }
+.trust-flow { gap: 48px; }
+.trust-arrow { left: -24px; width: 36px; height: 36px; border-radius: 11px; }
+.trust-step { padding: 28px; }
+.home-list a { padding: 22px 28px; }
+
+@media (max-width: 1000px) {
+  .home-title { font-size: 48px; }
+  .sketch-stage { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sketch-arrow { justify-self: center; transform: rotate(90deg); }
+  .sketch-paper { transform: none; }
+  .home-section { padding: 72px 0; }
+}
+@media (max-width: 600px) {
+  .page { padding: 0 16px 80px; }
+  .home-hero { padding: 64px 0 32px; }
+  .home-title { font-size: 38px; }
+  .hand { font-size: 36px; }
+}
+.home-open .open-tabs { align-items: stretch; }
+.home-open .open-switch { align-self: center; }
+.home-open .open-tabs form, .home-open .open-form, .home-open .open-paste { align-self: stretch; width: 100%; }
+/* The pencil may travel past the paper, never past the window. */
+.home-showcase, .home-hero { overflow-x: clip; }
+@media (max-width: 1000px) {
+  .home-head { align-items: flex-start; }
+  .home-head p { text-align: left; }
+}
+
+/* Title: "like a paper" always stays together, on its own line on wide screens. */
+.home-title .marker { white-space: nowrap; }
+@media (max-width: 600px) { .title-break { display: none; } }
+
+/* Top bar: one height for everything (38px), a search field you can actually see. */
+:root { --topbar: 64px; }
+.topbar-inner { max-width: 1200px; padding: 0 32px; gap: 14px; }
+.search-trigger {
+  height: 38px; width: 300px; padding: 0 10px 0 14px; margin-left: 24px; justify-content: flex-start; gap: 10px; font-size: 14px;
+  background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(16, 24, 40, 0.12); border-radius: 12px; box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+.search-trigger kbd { margin-left: auto; }
+.topbar .btn-small, .topbar .btn { height: 38px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
+.top-links { gap: 24px; font-size: 14.5px; }
+@media (max-width: 1000px) { .search-trigger { width: 200px; } }
+@media (max-width: 760px) { .search-trigger { width: auto; margin-left: 8px; } }
+
+/* One control height under the sketch: tabs track and button line up (44px). */
+.sketch-foot { align-items: center; }
+.sketch-pick { height: 44px; align-items: center; }
+.sketch-try { height: 44px; padding: 0 18px; font-size: 14px; }
+
+/* Button text and icons sit on the same centre line everywhere. */
+.btn, .btn-line { line-height: 1; }
+.btn svg, .btn-line svg { flex: none; display: block; }
+/* Nothing may widen the page: the stamp's entrance starts scaled up, so sections clip sideways. */
+.home-section { overflow-x: clip; }
+/* Search label on one line, shortened with an ellipsis when space runs out. */
+.search-trigger { min-width: 0; white-space: nowrap; }
+.search-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.top-links a { white-space: nowrap; }
+@media (max-width: 600px) {
+  .topbar-inner { padding: 0 16px; gap: 10px; }
+  .top-links > a:first-child { display: none; }
+  .search-trigger { margin-left: auto; }
+}
+
+/* The sketch's arrow: one drawn for side by side, one for stacked; never a rotated copy. */
+.sketch-arrow { overflow: visible; }
+.sketch-arrow path { stroke: #1b2f63; stroke-width: 2.4; }
+.sketch-arrow-side { display: block; justify-self: center; width: 80px; height: 40px; }
+.sketch-arrow-down { display: none; justify-self: center; width: 40px; height: 66px; transform: none; }
+@media (max-width: 1000px) {
+  .sketch-arrow-side { display: none; }
+  .sketch-arrow-down { display: block; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sketch-arrow path { animation: none !important; stroke-dashoffset: 0; }
+}
+
+/* The paper, more like paper: warm stock, ink that bleeds a little, real tape, a lifted shadow. */
+.sketch-paper {
+  background-color: #fffdf8;
+  background-image:
+    linear-gradient(90deg, transparent 40px, rgba(232, 72, 64, 0.45) 40px, rgba(232, 72, 64, 0.45) 41.5px, transparent 41.5px),
+    linear-gradient(rgba(70, 130, 220, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(70, 130, 220, 0.13) 1px, transparent 1px),
+    radial-gradient(120% 90% at 50% 40%, rgba(255, 255, 255, 0) 60%, rgba(120, 100, 60, 0.06) 100%);
+  background-size: 100% 100%, 22px 22px, 22px 22px, 100% 100%;
+  border: 1px solid rgba(120, 100, 60, 0.12); border-radius: 3px;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, 0.06), 0 4px 8px -4px rgba(40, 30, 10, 0.12), 0 24px 34px -20px rgba(40, 30, 10, 0.4);
+}
+.hand { color: #1d2f6b; text-shadow: 0 0 0.6px rgba(29, 47, 107, 0.55), 0.3px 0.4px 0 rgba(29, 47, 107, 0.18); }
+.hand-glyph { display: inline-block; width: 0.62em; height: 0.58em; vertical-align: -0.04em; overflow: visible; }
+.hand-glyph path { fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; }
+.hand sup { font-size: 0.55em; vertical-align: 0.85em; margin-left: 0.04em; }
+.sketch-tape {
+  top: -14px; width: 120px; height: 30px; transform: translateX(-50%) rotate(-2.5deg);
+  background: linear-gradient(180deg, rgba(255, 244, 190, 0.8), rgba(250, 232, 160, 0.72));
+  box-shadow: 0 1px 2px rgba(60, 50, 10, 0.12);
+  clip-path: polygon(0% 8%, 4% 0%, 8% 10%, 13% 2%, 18% 9%, 82% 4%, 87% 0%, 92% 9%, 96% 1%, 100% 10%, 100% 90%, 96% 100%, 91% 91%, 86% 100%, 81% 93%, 19% 96%, 14% 100%, 9% 92%, 4% 99%, 0% 90%);
+}
+.sketch-label { color: rgba(60, 60, 67, 0.55); }
+.sketch-who { color: rgba(29, 47, 107, 0.4); }
+.hand sup { font-size: 0.6em; }
+.hand-glyph { width: 0.78em; height: 0.72em; vertical-align: -0.06em; }
+/* Footer links wrap onto more lines instead of running off a phone screen. */
+.site-foot nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.site-foot nav a { white-space: nowrap; }

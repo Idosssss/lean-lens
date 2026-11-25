@@ -52,7 +52,7 @@ const PAGES: Page[] = [
   {
     name: "Euler",
     pieces: [
-      { hand: <>e<sup>iπ</sup></>, lean: "Complex.exp (π * Complex.I)" },
+      { hand: <>e<sup>i<HandPi /></sup></>, lean: "Complex.exp (π * Complex.I)" },
       { hand: " + 1 = 0", lean: "+ 1 = 0" },
     ],
     says: "e to the i pi, plus one, is zero.",
@@ -194,74 +194,78 @@ export function HeroSketch() {
         setOn(null);
       }}
     >
-      <div className="sketch-paper">
-        <div className="sketch-tape" aria-hidden="true" />
-        <span className="sketch-label">
-          On paper <span className="sketch-who">{p.name}</span>
-        </span>
-        <div className="sketch-line">
-          <span className="sr-only">{p.says}</span>
-          <span className="hand" aria-hidden="true" style={{ clipPath: `inset(-30% ${(1 - written) * 100}% -40% -4%)` }}>
-            {p.pieces.map((x, i) => (
-              <span key={i} className={`hand-piece${done && on === i ? " on" : ""}`} onMouseEnter={() => point(i)} onMouseLeave={() => point(null)}>
-                {x.hand}
-              </span>
-            ))}
+      <div className="sketch-stage">
+        <div className="sketch-paper">
+          <div className="sketch-tape" aria-hidden="true" />
+          <span className="sketch-label">
+            On paper <span className="sketch-who">{p.name}</span>
           </span>
-          {!still && (
-            <span
-              className="pencil"
-              aria-hidden="true"
-              style={{
-                left: `${written * 100}%`,
-                opacity: writing ? 1 : 0,
-                transform: `translate(-12px, ${-30 + wobble}px) rotate(${wobble}deg)`,
-              }}
-            >
-              <Pencil />
+          <div className="sketch-line">
+            <span className="sr-only">{p.says}</span>
+            <span className="hand" aria-hidden="true" style={{ clipPath: written >= 1 ? "none" : `inset(-30% ${(1 - written) * 100}% -40% -8%)` }}>
+              {p.pieces.map((x, i) => (
+                <span key={i} className={`hand-piece${done && on === i ? " on" : ""}`} onMouseEnter={() => point(i)} onMouseLeave={() => point(null)}>
+                  {x.hand}
+                </span>
+              ))}
             </span>
-          )}
-        </div>
-      </div>
-
-      <svg className="sketch-arrow" viewBox="0 0 120 60" aria-hidden="true" style={{ opacity: t > WRITE ? 1 : 0 }}>
-        <path d="M14 4 C 6 30, 30 50, 84 46" pathLength={1} className={t > WRITE ? "draw" : ""} />
-        <path d="M74 38 L86 46 L74 54" pathLength={1} className={t > WRITE + 0.3 ? "draw" : ""} />
-      </svg>
-
-      <div className="sketch-screen">
-        <div className="screen-bar">
-          <span className="screen-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>In Lean</span>
-        </div>
-        <pre className="sketch-lean">
-          <code>
-            {shown.map((s, i) =>
-              s.piece === null ? (
-                <span key={i}>
-                  {s.text.split(/(\btheorem\b)/).map((w, j) => (w === "theorem" ? <span key={j} className="lean-kw">{w}</span> : w))}
-                </span>
-              ) : (
-                <span
-                  key={i}
-                  className={`lean-piece${done ? " live" : ""}${done && on === s.piece ? " on" : ""}`}
-                  onMouseEnter={() => point(s.piece)}
-                  onMouseLeave={() => point(null)}
-                >
-                  {s.text}
-                </span>
-              ),
+            {!still && (
+              <span
+                className="pencil"
+                aria-hidden="true"
+                style={{
+                  left: `${written * 100}%`,
+                  opacity: writing ? 1 : 0,
+                  transform: `translate(-12px, ${-30 + wobble}px) rotate(${wobble}deg)`,
+                }}
+              >
+                <Pencil />
+              </span>
             )}
-            {!done && <span className="caret" aria-hidden="true" />}
-          </code>
-        </pre>
-        <p className="sketch-note" style={{ opacity: done ? 1 : 0 }}>
-          {p.note}
-        </p>
+          </div>
+        </div>
+        <svg key={`side-${clock.page}`} className="sketch-arrow sketch-arrow-side" viewBox="0 0 80 40" aria-hidden="true" style={{ opacity: t > WRITE ? 1 : 0 }}>
+          <path d="M6 26 C 24 8, 50 8, 72 22" pathLength={1} className={t > WRITE ? "draw" : ""} />
+          <path d="M66.9 12.2 L72 22 L61.0 21.5" pathLength={1} className={t > WRITE + 0.3 ? "draw" : ""} />
+        </svg>
+        <svg key={`down-${clock.page}`} className="sketch-arrow sketch-arrow-down" viewBox="0 0 40 66" aria-hidden="true" style={{ opacity: t > WRITE ? 1 : 0 }}>
+          <path d="M20 4 C 8 22, 8 42, 22 60" pathLength={1} className={t > WRITE ? "draw" : ""} />
+          <path d="M20.5 49.1 L22 60 L11.8 55.9" pathLength={1} className={t > WRITE + 0.3 ? "draw" : ""} />
+        </svg>
+        <div className="sketch-screen">
+          <div className="screen-bar">
+            <span className="screen-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>In Lean</span>
+          </div>
+          <pre className="sketch-lean">
+            <code>
+              {shown.map((s, i) =>
+                s.piece === null ? (
+                  <span key={i}>
+                    {s.text.split(/(\btheorem\b)/).map((w, j) => (w === "theorem" ? <span key={j} className="lean-kw">{w}</span> : w))}
+                  </span>
+                ) : (
+                  <span
+                    key={i}
+                    className={`lean-piece${done ? " live" : ""}${done && on === s.piece ? " on" : ""}`}
+                    onMouseEnter={() => point(s.piece)}
+                    onMouseLeave={() => point(null)}
+                  >
+                    {s.text}
+                  </span>
+                ),
+              )}
+              {!done && <span className="caret" aria-hidden="true" />}
+            </code>
+          </pre>
+          <p className="sketch-note" style={{ opacity: done ? 1 : 0 }}>
+            {p.note}
+          </p>
+        </div>
       </div>
 
       <figcaption className="sketch-foot">
@@ -283,6 +287,17 @@ export function HeroSketch() {
       </figcaption>
       <p className="sketch-more">Point at the handwriting to find its Lean. Every theorem page works this way.</p>
     </figure>
+  );
+}
+
+/** π in the same hand as the rest: the handwriting font (Caveat) has no Greek letters. */
+function HandPi() {
+  return (
+    <svg className="hand-glyph" viewBox="0 0 26 24" aria-hidden="true">
+      <path d="M2.5 8.5 C 8 6.2, 16 5.6, 23.5 6.6" />
+      <path d="M9.5 7.6 C 9.6 12.5, 8.6 17.2, 6.2 21" />
+      <path d="M16.6 7 C 16 12, 16.4 17, 19.6 20.2" />
+    </svg>
   );
 }
 

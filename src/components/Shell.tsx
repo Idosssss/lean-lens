@@ -44,7 +44,7 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
               <circle cx="7" cy="7" r="4.6" stroke="currentColor" strokeWidth="1.6" />
               <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
-            <span className="hide-phone">{repo ? `Jump to… ` : "Search "}</span>
+            <span className="hide-phone">{repo ? "Jump to a file or theorem" : "Search examples and pages"}</span>
             <kbd className="hide-phone">⌘K</kbd>
           </button>
           <nav className="top-links" aria-label="Site">
