@@ -275,7 +275,11 @@ export function FileReader({
             <Inline text={c.fallback} />
           )}
         </div>
-        {ex?.caution && <div className="fr-caution">{ex.caution}</div>}
+        {ex?.caution && (
+          <div className="fr-caution">
+            <MathText text={ex.caution} />
+          </div>
+        )}
       </article>
     );
   };
