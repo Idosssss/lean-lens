@@ -1755,3 +1755,149 @@ body {
 /* Footer links wrap onto more lines instead of running off a phone screen. */
 .site-foot nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .site-foot nav a { white-space: nowrap; }
+
+/* ---------- The study (/study and /study/results) ---------- */
+.study-page { max-width: 1120px; }
+.study-intro, .study-done { max-width: 720px; }
+.study-intro .finding, .study-done .finding { margin-bottom: 0; }
+
+/* Intro: three numbered steps, then the consent card. */
+.study-steps { list-style: none; margin: 28px 0 20px; padding: 0; display: grid; gap: 10px; }
+.study-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; }
+.study-steps strong { display: block; font-weight: 600; }
+.study-steps span:not(.study-step-num) { color: var(--dim); font-size: 14px; }
+.study-step-num, .study-q-num {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: 13px;
+}
+.study-consent .card-body { padding-top: 18px; }
+.study-consent p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.55; }
+.study-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
+.study-check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--blue); flex: none; }
+.study-start { margin-top: 16px; min-width: 140px; }
+
+/* Progress across the top: a segmented bar with step names. */
+.study-top { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 22px; }
+.study-stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; flex: 1; }
+.study-stepper li { display: grid; gap: 6px; min-width: 0; }
+.study-stepper-bar { height: 4px; border-radius: 2px; background: var(--fill); transition: background 250ms ease; }
+.study-stepper li.done .study-stepper-bar { background: var(--blue); }
+.study-stepper li.on .study-stepper-bar { background: linear-gradient(90deg, var(--blue) 50%, var(--blue-soft) 50%); }
+.study-stepper-name { font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.study-stepper li.done .study-stepper-name { color: var(--dim); }
+.study-stepper li.on .study-stepper-name { color: var(--text); font-weight: 600; }
+.study-quit { font-size: 13px; color: var(--dim); white-space: nowrap; padding-top: 0; }
+.study-quit:hover { color: var(--pill-negative-ink); }
+.study-quit-ask { display: inline-flex; gap: 4px; align-items: baseline; font-size: 13px; white-space: nowrap; }
+.study-quit-ask .btn-text { font-size: 13px; }
+.study-quit-yes { color: var(--pill-negative-ink); }
+
+/* Questions. */
+.study-form { max-width: 720px; }
+.study-q { border: 0; margin: 0; padding: 14px 0 18px; border-bottom: 1px solid var(--separator); min-width: 0; }
+.study-q:last-of-type { border-bottom: 0; }
+/* A floated legend lays out like a heading; a plain one sits on the fieldset border with odd gaps. */
+.study-q legend { float: left; width: 100%; display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: 15px; padding: 0; margin: 0 0 12px; line-height: 1.4; }
+.study-q legend + * { clear: both; }
+.study-q legend .study-q-num { flex: none; margin-top: -2px; }
+.study-q-hint { margin: -6px 0 10px; color: var(--dim); font-size: 13px; }
+.study-choices, .study-multi { display: flex; flex-wrap: wrap; gap: 8px; }
+.study-choice {
+  min-height: 38px; padding: 0 14px; border-radius: var(--r-md); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--edge-strong, var(--stroke-strong)); font-size: 14px; font-weight: 500;
+  transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
+}
+.study-choice:hover { border-color: var(--blue); }
+.study-choice[aria-checked="true"], .study-choice[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 1px var(--blue) inset; }
+.study-multi .study-choice[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; font-weight: 700; }
+.study-scale { max-width: 420px; }
+.study-scale-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.study-scale-btn {
+  height: 42px; border-radius: var(--r-md); cursor: pointer; font-size: 15px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--edge-strong, var(--stroke-strong));
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+.study-scale-btn:hover { border-color: var(--blue); }
+.study-scale-btn[aria-checked="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.study-scale-ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--dim); }
+.study-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+
+/* One proof: the condition banner, then the proof beside a sticky answer panel. */
+.study-condition { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--stroke); font-size: 14px; color: var(--dim); }
+.study-condition .pill { flex: none; }
+.study-condition-lens { background: var(--blue-soft); border-color: rgba(0, 122, 255, 0.18); color: var(--text); }
+.study-condition-lens .pill { background: var(--blue); color: #fff; }
+.study-item-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.study-proof { display: grid; gap: 16px; min-width: 0; }
+.study-claim { box-shadow: inset 3px 0 0 var(--blue), var(--raise-2, var(--shadow)); }
+.study-claim-text { margin: 0; font-size: 18px; line-height: 1.55; letter-spacing: -0.02em; }
+.study-section-h { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue); margin: 6px 0 -6px 2px; }
+.study-lens { display: grid; gap: 12px; }
+.study-panel { position: sticky; top: calc(var(--topbar) + 16px); }
+.study-panel .card-body { padding-top: 6px; }
+.study-panel .study-q legend { font-size: 15.5px; }
+.study-answers { display: grid; gap: 8px; }
+.study-answer {
+  display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border-radius: var(--r-md); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--edge-strong, var(--stroke-strong)); font-size: 15px; font-weight: 500; text-align: left;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.study-answer::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--faint); flex: none; transition: border 150ms ease; }
+.study-answer:hover { border-color: var(--blue); }
+.study-answer[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.study-answer[aria-checked="true"]::before { border: 5px solid var(--blue); }
+.study-panel .study-scale { max-width: none; }
+.study-submit { width: 100%; margin-top: 4px; }
+.study-locked { margin: 8px 0 0; text-align: center; font-size: 12px; }
+.study-reveal-head { display: flex; align-items: center; gap: 8px; font-size: 17px; padding-top: 10px; }
+.study-reveal.is-right { box-shadow: inset 0 3px 0 var(--good), var(--raise-2, var(--shadow)); }
+.study-reveal.is-wrong { box-shadow: inset 0 3px 0 var(--bad), var(--raise-2, var(--shadow)); }
+.study-reveal.is-unsure { box-shadow: inset 0 3px 0 var(--faint), var(--raise-2, var(--shadow)); }
+.study-truth { margin: 10px 0 6px; font-weight: 600; font-size: 15.5px; }
+.study-truth .muted { font-weight: 400; }
+.study-explain { margin: 0 0 12px; font-size: 14.5px; line-height: 1.55; }
+.study-reveal .note { display: block; margin-bottom: 14px; font-size: 13px; color: var(--dim); }
+.study-peek { margin-top: 20px; }
+.study-peek summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: 14.5px; margin-bottom: 12px; }
+
+/* Thank-you. */
+.study-score { margin: 22px 0 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+.study-done-actions { margin-top: 22px; }
+
+/* Results. */
+.study-results { display: grid; gap: 16px; margin-top: 22px; }
+.study-token { max-width: 720px; }
+.study-token .card-body { padding-top: 16px; }
+.study-token-row { display: flex; gap: 8px; }
+.study-token .note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+.study-token .notice { margin: 10px 0 0; }
+.study-small { margin: -6px 0 0; font-size: 13px; color: var(--dim); }
+.study-empty { margin: 8px 2px; }
+.study-results .table td .note { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+.study-results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.study-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.study-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 14px; }
+.study-bar { grid-column: 1; height: 6px; border-radius: 3px; background: var(--blue); min-width: 4px; }
+.study-bars .num { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.study-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.study-quotes li { border-left: 3px solid var(--blue-soft); padding-left: 12px; }
+.study-quotes p { margin: 0 0 2px; font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; }
+.study-quotes .note { font-size: 12px; color: var(--dim); }
+
+@media (max-width: 980px) {
+  .study-item-grid { grid-template-columns: 1fr; }
+  .study-panel { position: static; }
+}
+@media (max-width: 720px) {
+  .study-top { flex-direction: column; gap: 10px; }
+  .study-stepper { flex: none; width: 100%; }
+  .study-stepper-name { display: none; }
+  .study-stepper li.on .study-stepper-name { display: block; position: absolute; }
+  .study-stepper li { position: relative; padding-bottom: 18px; }
+  .study-results-grid { grid-template-columns: 1fr; }
+  .study-token-row { flex-direction: column; }
+  .study-condition { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-choice, .study-scale-btn, .study-answer, .study-stepper-bar { transition: none; }
+}

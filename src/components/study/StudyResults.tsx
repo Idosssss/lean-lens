@@ -1,0 +1,289 @@
+"use client";
+
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { conditionStats, featureCounts, itemStats, toCsv, trustShift, type ConditionStats } from "@/lib/study/analysis";
+import { LOCAL_RESPONSES, type StudyResponse } from "@/lib/study/items";
+
+const noSubscribe = () => () => {};
+const readLocal = () => {
+  try {
+    return localStorage.getItem(LOCAL_RESPONSES) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+
+const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : "–");
+const fmt = (x: number | null, digits = 1) => (x === null ? "–" : x.toFixed(digits));
+
+function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function Row({ label, plain, lens, hint }: { label: string; plain: string; lens: string; hint?: string }) {
+  return (
+    <tr>
+      <td>
+        {label}
+        {hint && <div className="note">{hint}</div>}
+      </td>
+      <td className="right num">{plain}</td>
+      <td className="right num">{lens}</td>
+    </tr>
+  );
+}
+
+function Comparison({ plain, lens }: { plain: ConditionStats; lens: ConditionStats }) {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          <th></th>
+          <th className="right">Plain code</th>
+          <th className="right">Lean Lens</th>
+        </tr>
+      </thead>
+      <tbody>
+        <Row label="Judged correctly" plain={`${pct(plain.correct, plain.judged)} (${plain.correct}/${plain.judged})`} lens={`${pct(lens.correct, lens.judged)} (${lens.correct}/${lens.judged})`} />
+        <Row
+          label="Flawed proofs caught"
+          hint="Answered “No” to a proof that does not prove its claim"
+          plain={`${pct(plain.flawedCaught, plain.flawed)} (${plain.flawedCaught}/${plain.flawed})`}
+          lens={`${pct(lens.flawedCaught, lens.flawed)} (${lens.flawedCaught}/${lens.flawed})`}
+        />
+        <Row
+          label="Sound proofs trusted"
+          hint="Answered “Yes” to a proof that does prove its claim"
+          plain={`${pct(plain.soundTrusted, plain.sound)} (${plain.soundTrusted}/${plain.sound})`}
+          lens={`${pct(lens.soundTrusted, lens.sound)} (${lens.soundTrusted}/${lens.sound})`}
+        />
+        <Row label="Confidence when right" hint="1 to 5" plain={fmt(plain.meanConfidenceRight)} lens={fmt(lens.meanConfidenceRight)} />
+        <Row label="Confidence when wrong" hint="Lower is better calibrated" plain={fmt(plain.meanConfidenceWrong)} lens={fmt(lens.meanConfidenceWrong)} />
+        <Row label="Median time per proof" plain={plain.medianSeconds === null ? "–" : `${Math.round(plain.medianSeconds)} s`} lens={lens.medianSeconds === null ? "–" : `${Math.round(lens.medianSeconds)} s`} />
+      </tbody>
+    </table>
+  );
+}
+
+export function StudyResults() {
+  const localRaw = useSyncExternalStore(noSubscribe, readLocal, () => "[]");
+  const localRows = useMemo(() => {
+    try {
+      const xs = JSON.parse(localRaw) as StudyResponse[];
+      return Array.isArray(xs) ? xs : [];
+    } catch {
+      return [];
+    }
+  }, [localRaw]);
+
+  const [token, setToken] = useState("");
+  const [remote, setRemote] = useState<StudyResponse[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/study/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      const body = (await res.json().catch(() => ({}))) as { rows?: StudyResponse[]; error?: string };
+      if (!res.ok) setError(body.error ?? "Could not load the responses.");
+      else setRemote(body.rows ?? []);
+    } catch {
+      setError("Could not reach the server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Server rows and rows kept on this device, each response once.
+  const rows = useMemo(() => {
+    const byId = new Map<string, StudyResponse>();
+    for (const r of [...(remote ?? []), ...localRows]) if (!byId.has(r.id)) byId.set(r.id, r);
+    return [...byId.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  }, [remote, localRows]);
+
+  const plain = conditionStats(rows, "plain");
+  const lens = conditionStats(rows, "lens");
+  const items = itemStats(rows);
+  const trust = trustShift(rows);
+  const features = featureCounts(rows);
+  const missing = rows.filter((r) => r.after.missing).map((r) => ({ id: r.id, role: r.about.role, text: r.after.missing }));
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  return (
+    <div className="study-results">
+      <form
+        className="card study-token"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (token.trim().length >= 8) load();
+        }}
+      >
+        <div className="card-body">
+          <label className="field-label" htmlFor="study-token">
+            Study token
+          </label>
+          <div className="study-token-row">
+            <input
+              id="study-token"
+              className="input"
+              type="password"
+              autoComplete="off"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder="The token set in the database"
+            />
+            <button type="submit" className="btn btn-primary" disabled={loading || token.trim().length < 8}>
+              {loading ? "Loading…" : "Load responses"}
+            </button>
+          </div>
+          <p className="note">
+            {remote
+              ? `${remote.length} from the server, ${localRows.length} saved on this device.`
+              : localRows.length
+                ? `${localRows.length} response${localRows.length > 1 ? "s" : ""} saved on this device are shown below. Load the server's responses with the token.`
+                : "Responses from the server need the token; answers given on this device appear here without it."}
+          </p>
+          {error && (
+            <p className="notice" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </form>
+
+      {rows.length === 0 ? (
+        <p className="muted study-empty">No responses yet.</p>
+      ) : (
+        <>
+          <div className="card kpis">
+            <div className="kpi">
+              <div className="kpi-label">Participants</div>
+              <div className="kpi-value num">{rows.length}</div>
+            </div>
+            <div className="kpi">
+              <div className="kpi-label">Correct, plain code</div>
+              <div className="kpi-value num">{pct(plain.correct, plain.judged)}</div>
+            </div>
+            <div className="kpi">
+              <div className="kpi-label">Correct, Lean Lens</div>
+              <div className="kpi-value num">{pct(lens.correct, lens.judged)}</div>
+            </div>
+            <div className="kpi">
+              <div className="kpi-label">Trust in Lean, before → after</div>
+              <div className="kpi-value num">
+                {fmt(trust.before)} → {fmt(trust.after)}
+              </div>
+              <div className="kpi-sub">Mean on a 1–5 scale</div>
+            </div>
+          </div>
+
+          {rows.length < 10 && <p className="note study-small">With fewer than ten participants, read these numbers as a description of who took part, not as evidence.</p>}
+
+          <section className="card" aria-labelledby="cmp-h">
+            <div className="card-head">
+              <h2 id="cmp-h">Plain code versus Lean Lens</h2>
+              <span className="note">Every participant saw both, on different proofs</span>
+            </div>
+            <Comparison plain={plain} lens={lens} />
+          </section>
+
+          <section className="card" aria-labelledby="items-h">
+            <div className="card-head">
+              <h2 id="items-h">By proof</h2>
+            </div>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Proof</th>
+                  <th>Proves the claim?</th>
+                  <th className="right">Right, plain</th>
+                  <th className="right">Right, Lean Lens</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((i) => (
+                  <tr key={i.id}>
+                    <td>
+                      <code>{i.id}</code>
+                      <div className="note">{i.kind}</div>
+                    </td>
+                    <td>
+                      <span className={`pill ${i.correct === "yes" ? "pill-positive" : "pill-negative"}`}>{i.correct === "yes" ? "Yes" : "No"}</span>
+                    </td>
+                    <td className="right num">{i.plain.n ? `${i.plain.right}/${i.plain.n}` : "–"}</td>
+                    <td className="right num">{i.lens.n ? `${i.lens.right}/${i.lens.n}` : "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+
+          <div className="study-results-grid">
+            <section className="card" aria-labelledby="feat-h">
+              <div className="card-head">
+                <h2 id="feat-h">What helped</h2>
+              </div>
+              <div className="card-body">
+                {features.length === 0 ? (
+                  <p className="muted">Nobody chose a feature yet.</p>
+                ) : (
+                  <ul className="study-bars">
+                    {features.map((f) => (
+                      <li key={f.feature}>
+                        <span>{f.feature}</span>
+                        <span className="study-bar" style={{ width: `${(100 * f.count) / rows.length}%` }} />
+                        <span className="num muted">{f.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            <section className="card" aria-labelledby="missing-h">
+              <div className="card-head">
+                <h2 id="missing-h">What is still missing</h2>
+                <span className="note">{missing.length} answers</span>
+              </div>
+              <div className="card-body">
+                {missing.length === 0 ? (
+                  <p className="muted">No answers yet.</p>
+                ) : (
+                  <ul className="study-quotes">
+                    {missing.map((m) => (
+                      <li key={m.id}>
+                        <p>{m.text}</p>
+                        <span className="note">{m.role || "No role given"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </div>
+
+          <div className="study-actions">
+            <button type="button" className="btn btn-primary" onClick={() => download(`lean-lens-study-${stamp}.csv`, toCsv(rows), "text/csv;charset=utf-8")}>
+              Download CSV
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => download(`lean-lens-study-${stamp}.json`, JSON.stringify(rows, null, 2), "application/json")}
+            >
+              Download JSON
+            </button>
+            <span className="note">One CSV row per judged proof.</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -87,6 +87,7 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
               <Link href="/about">How trust works</Link>
               <Link href="/report">Get Lean&apos;s report</Link>
               <Link href="/paste">Paste Lean code</Link>
+              <Link href="/study">The audit challenge</Link>
               <Link href="/translator">Translator coverage</Link>
               <Link href="/accuracy">Text versus Lean</Link>
               <Link href="/privacy">What is stored</Link>

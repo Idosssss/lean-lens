@@ -32,7 +32,7 @@ function readDraft(): string {
 }
 
 /** One overall verdict per declaration, from the worst thing found. */
-function verdict(a: AuditedDecl): { tone: Finding["tone"]; label: string } {
+export function verdict(a: AuditedDecl): { tone: Finding["tone"]; label: string } {
   if (a.decl.flags.some((f) => f.kind === "sorry" || f.kind === "admit")) return { tone: "negative", label: "sorry written here" };
   if (a.sorryPath && a.sorryPath.length > 1) return { tone: "negative", label: "Depends on sorry" };
   if (a.findings.some((f) => f.tone === "negative")) return { tone: "negative", label: "Proves less than it says" };
@@ -57,7 +57,7 @@ function Chain({ names, end }: { names: string[]; end: string }) {
   );
 }
 
-function DeclCard({ a }: { a: AuditedDecl }) {
+export function DeclCard({ a }: { a: AuditedDecl }) {
   const v = verdict(a);
   const d = a.decl;
   return (
