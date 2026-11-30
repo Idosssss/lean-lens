@@ -50,6 +50,15 @@ export interface VerifiedReport {
 
 export const STANDARD_AXIOMS = ["propext", "Classical.choice", "Quot.sound"];
 
+/**
+ * Axioms that mean compiled code was trusted (native_decide): `Lean.ofReduceBool` and
+ * `Lean.trustCompiler` in older Lean; from Lean 4.2x, one axiom per use, named
+ * `<theorem>._native.native_decide.ax_…`.
+ */
+export function isCompilerAxiom(name: string): boolean {
+  return name === "Lean.ofReduceBool" || name === "Lean.trustCompiler" || /\._native\.native_decide\./.test(name);
+}
+
 /** Reports bundled with the site for the demo repositories, keyed by lower-case `owner/repo`. */
 const BUNDLED: Record<string, VerifiedReport> = {
   "idosssss/lean_project": leanProjectReport as VerifiedReport,

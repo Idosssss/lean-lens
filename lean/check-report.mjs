@@ -20,6 +20,7 @@ for (const [name, want] of Object.entries(expected)) {
   else {
     if (want.axioms === "standard" && !d.axioms.every((a) => STANDARD.has(a))) problems.push(`expected only the standard axioms`);
     for (const a of want.include ?? []) if (!d.axioms.includes(a)) problems.push(`expected axiom ${a}`);
+    if (want.includeMatching && !d.axioms.some((a) => new RegExp(want.includeMatching).test(a))) problems.push(`expected an axiom matching /${want.includeMatching}/`);
     if ("sorry" in want && d.sorry !== want.sorry) problems.push(`expected sorry = ${want.sorry}`);
     if ("sorryHere" in want && d.sorryHere !== want.sorryHere) problems.push(`expected sorryHere = ${want.sorryHere}`);
   }

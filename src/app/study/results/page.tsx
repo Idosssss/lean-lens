@@ -8,9 +8,9 @@ export default function StudyResultsPage() {
   return (
     <Shell>
       <div className="page-head study-page">
-        <span className="eyebrow">For the researchers</span>
+        <span className="eyebrow">The audit challenge</span>
         <h1 className="title">Study results</h1>
-        <p className="finding">Responses to the Lean audit challenge, compared between plain code and Lean Lens. Export them for analysis.</p>
+        <p className="finding">How well participants judged proofs, with plain code and with Lean Lens. Signed-in visitors see the summary; the researchers also see every response and can export them.</p>
         <StudyResults />
       </div>
     </Shell>

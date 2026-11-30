@@ -1867,6 +1867,8 @@ body {
 /* Results. */
 .study-results { display: grid; gap: 16px; margin-top: 22px; }
 .study-token { max-width: 720px; }
+.study-table-scroll { overflow-x: auto; }
+.study-table-scroll .table { min-width: 460px; }
 .study-token .card-body { padding-top: 16px; }
 .study-token .note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
 .study-token .notice { margin: 10px 0 0; }
