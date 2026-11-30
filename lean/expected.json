@@ -11,6 +11,8 @@
   "StudyTwoAb.two_ab_le_sq_add_sq": { "axioms": "standard" },
   "StudyEuclid.exists_prime_factor": { "axioms": "standard" },
   "StudyEuclid.infinitely_many_primes": { "axioms": "standard" },
+  "StudyKey.pinned_variable_leaves_out_primes": { "axioms": "standard" },
+  "StudyKey.off_by_one_claim_is_false": { "axioms": "standard" },
   "Mis.TruncatedSubtraction.claim": { "axioms": "standard" },
   "Mis.TruncatedSubtraction.flaw": { "axioms": "standard" },
   "Mis.DivisionByZero.claim": { "axioms": "standard" },

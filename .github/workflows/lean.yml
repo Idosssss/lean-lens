@@ -6,9 +6,9 @@ name: Lean
 on:
   push:
     branches: [main]
-    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   pull_request:
-    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,9 @@ jobs:
           cmp export/LeanLensExport.lean public/LeanLensExport.lean
           cmp export/LeanLensAudit.lean public/LeanLensAudit.lean
 
+      - name: The code the site shows is the code compiled here
+        run: node lean/check-site-code.mjs
+
       # Installs the toolchain in lean/lean-toolchain, fetches the Mathlib cache, runs lake build.
       - uses: leanprover/lean-action@v1
         with:
@@ -42,9 +45,8 @@ jobs:
         working-directory: lean
         run: node check-report.mjs report.json expected.json
 
-      # Replays the proofs through the kernel once more, one module at a time. The modules with the
-      # site's proofs must pass. leanchecker 4.36 crashes (exit 139) when given the root module, which
-      # also imports the audit tool's metaprograms; those two modules are checked but not required.
+      # Replays the proofs through the kernel once more, one module at a time: leanchecker 4.36
+      # crashes (exit 139) when given the root module, but each module passes on its own.
       - name: Re-check the proofs with leanchecker
         id: leanchecker
         working-directory: lean
@@ -57,7 +59,7 @@ jobs:
             set +e; lake env leanchecker "LeanLensChecks.$m"; code=$?; set -e
             echo "leanchecker LeanLensChecks.$m: exit $code"
             echo "- \`LeanLensChecks.$m\`: exit $code" >> "$GITHUB_STEP_SUMMARY"
-            case "$m" in LeanLensAudit|AuditTest) ;; *) [ "$code" = 0 ] || failed=1 ;; esac
+            [ "$code" = 0 ] || failed=1
           done
           [ "$failed" = 0 ]
 

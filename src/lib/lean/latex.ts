@@ -865,12 +865,31 @@ function joinWords(xs: string[]): string {
 /* ---------------- Hidden assumptions and definitions ---------------- */
 
 /** What an instance assumption means, in words. `[DecidableEq α]` → "equality on α can be decided…". */
+/** Arguments of an application, split at top level: `(ZMod 2) G` gives ["(ZMod 2)", "G"]. */
+function topLevelArgs(src: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of src.trim()) {
+    if ("([{⟨".includes(ch)) depth++;
+    if (")]}⟩".includes(ch)) depth--;
+    if (/\s/.test(ch) && depth === 0) {
+      if (cur) out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 export function describeInstance(text: string): { math: string; note: string } {
   const inner = text.replace(/^\[|\]$/g, "").replace(/^\w+\s*:\s*/, "").trim();
   const m = /^([\w.]+)\s*(.*)$/.exec(inner);
   const cls = m?.[1].replace(/^.*\./, "") ?? inner;
   const arg = m?.[2] ?? "";
-  const a = arg ? `$${leanToLatex(arg).latex}$` : "";
+  // `(ℙ : Measure Ω)` names ℙ; the type ascription only helps Lean.
+  const shown = arg.replace(/^\(\s*([^\s:()]+)\s*:\s*[^()]*\)$/, "$1");
+  const a = shown ? `$${leanToLatex(shown).latex}$` : "";
   const TECH: Record<string, string> = {
     DecidableEq: `equality on ${a} can be decided by computation. Always true in classical mathematics; it only lets Lean compute.`,
     Decidable: `the statement ${a} can be decided by computation. Always true classically.`,
@@ -887,8 +906,18 @@ export function describeInstance(text: string): { math: string; note: string } {
     CharZero: `${a} has characteristic zero.`,
     MeasurableSingletonClass: `single points of ${a} are measurable.`,
     BorelSpace: `the measurable sets of ${a} are its Borel sets.`,
+    MeasureSpace: `${a} comes with a chosen measure, written $\\mathbb{P}$ or \`volume\`.`,
+    IsProbabilityMeasure: `${a} is a probability measure: the whole space has measure 1.`,
+    IsFiniteMeasure: `${a} is a finite measure.`,
   };
   if (TECH[cls]) return { math: text, note: TECH[cls] };
+  // Two-argument structures: `[Module R M]` says M is an R-module, not that "R M" is a module.
+  const two = topLevelArgs(arg);
+  if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && two.length === 2) {
+    const [r, x] = two.map((t) => leanToLatex(t.replace(/^\((.*)\)$/, "$1")).latex);
+    const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
+    return { math: text, note: cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}.` : `$${x}$ is ${article(kind)} ${kind} over $${r}$.` };
+  }
   const what = CLASSES[cls];
   if (what) return { math: text, note: `${a} is ${what}.` };
   return { math: text, note: `an instance of \`${cls}\`${a ? ` for ${a}` : ""}, filled in automatically by Lean.` };
