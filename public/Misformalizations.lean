@@ -49,7 +49,7 @@ namespace Mis.ContradictoryHypotheses
 
 /-- A strictly increasing sequence of natural numbers bounded by $5$ reaches $5$. -/
 theorem claim (f : ℕ → ℕ) (hinc : ∀ n, f n < f (n + 1)) (hbdd : ∀ n, f n ≤ 5) : ∃ n, f n = 5 := by
-  have := (strictMono_nat_of_lt_succ hinc).id_le 6
+  have h6 : 6 ≤ f 6 := (strictMono_nat_of_lt_succ hinc).id_le 6
   have := hbdd 6
   omega
 
@@ -57,7 +57,7 @@ theorem claim (f : ℕ → ℕ) (hinc : ∀ n, f n < f (n + 1)) (hbdd : ∀ n, f
 `f n ≥ n`. The theorem above is vacuous, and its conclusion could have been anything. -/
 theorem flaw : ¬ ∃ f : ℕ → ℕ, (∀ n, f n < f (n + 1)) ∧ ∀ n, f n ≤ 5 := by
   rintro ⟨f, hinc, hbdd⟩
-  have := (strictMono_nat_of_lt_succ hinc).id_le 6
+  have h6 : 6 ≤ f 6 := (strictMono_nat_of_lt_succ hinc).id_le 6
   have := hbdd 6
   omega
 
