@@ -7,6 +7,7 @@ import { resolveCredential } from "./credentials";
 import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
 import { publishShared, readShared } from "./library";
 import { PREPARED_BY, readPrepared } from "./prepared";
+import { PROMPT_REVISION } from "./revision";
 
 /**
  * The common path for every AI route: the reader's own key, a saved answer when there is one,
@@ -77,6 +78,8 @@ export async function runAi<T>(opts: {
     const ready = opts.schema.safeParse(readPrepared(opts.cache.kind, opts.cache.key));
     if (ready.success) return Response.json({ result: ready.data, meta: PREPARED_BY, saved: true });
   }
+  // Saved and shared answers are keyed by the prompt revision, so answers to an older prompt are written again.
+  const stored = opts.cache ? { kind: opts.cache.kind, key: `${opts.cache.key}|${PROMPT_REVISION}` } : null;
   const p = sp.get("provider");
   // ?cached=1: answer only from saved or shared explanations, never spend a request.
   const cachedOnly = sp.get("cached") === "1";
@@ -84,8 +87,8 @@ export async function runAi<T>(opts: {
 
   // The shared library answers anyone, key or not, for explanations of public code.
   const fromLibrary = async () => {
-    if (!opts.cache) return null;
-    const hit = await readShared(opts.cache.kind, opts.cache.key);
+    if (!stored) return null;
+    const hit = await readShared(stored.kind, stored.key);
     const parsed = hit ? opts.schema.safeParse(hit.payload) : null;
     if (!hit || !parsed?.success) return null;
     const label = isProvider(hit.provider) ? PROVIDERS[hit.provider].label : hit.provider;
@@ -101,13 +104,13 @@ export async function runAi<T>(opts: {
   const label = PROVIDERS[credential.provider].label;
   try {
     const sb = await supabaseServer();
-    if (opts.cache) {
+    if (stored) {
       const { data } = await sb
         .from("lean_lens_explanations")
         .select("payload")
         .eq("user_id", user.id)
-        .eq("kind", opts.cache.kind)
-        .eq("cache_key", opts.cache.key)
+        .eq("kind", stored.kind)
+        .eq("cache_key", stored.key)
         .eq("provider", credential.provider)
         .eq("model", credential.model)
         .maybeSingle();
@@ -120,16 +123,16 @@ export async function runAi<T>(opts: {
     if (cachedOnly) return Response.json({ none: true, meta: { provider: label, model: credential.model } });
 
     const out = await generateWithFallback(user, credential, await opts.prompt(), opts.schema, opts.name);
-    if (opts.cache) {
+    if (stored) {
       await sb.from("lean_lens_explanations").upsert({
         user_id: user.id,
-        kind: opts.cache.kind,
-        cache_key: opts.cache.key,
+        kind: stored.kind,
+        cache_key: stored.key,
         provider: credential.provider,
         model: out.model,
         payload: out.result as object,
       });
-      await publishShared(opts.cache.kind, opts.cache.key, credential.provider, out.model, out.result);
+      await publishShared(stored.kind, stored.key, credential.provider, out.model, out.result);
     }
     const meta: AiMeta = {
       provider: label,

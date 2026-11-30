@@ -1,16 +1,16 @@
 {
   "file": {
-    "summary": "This file states and proves the Polynomial Freiman–Ruzsa conjecture over $\\mathbb{F}_2$: if $A$ is a finite nonempty subset of an elementary abelian $2$-group $G$ with $|A+A| \\le K|A|$, then $A$ is covered by fewer than $2K^{12}$ translates of a subgroup $H$ with $|H| \\le |A|$. The combinatorial statement is deduced from the entropic PFR theorem (imported from another file) applied to a uniform random variable on $A$, followed by the Ruzsa covering lemma; the earlier declarations are supporting lemmas about uniform random variables and positivity.",
+    "summary": "This file states and proves the Polynomial Freiman–Ruzsa conjecture over $\\mathbb{F}_2$: if $A$ is a finite nonempty subset of an elementary abelian $2$-group $G$ with $|A+A| \\le K|A|$, then $A$ is covered by fewer than $2K^{12}$ translates of a subgroup $H$ with $|H| \\le |A|$. The combinatorial statement is deduced from the entropic PFR theorem (imported from another file) applied to a uniform random variable on $A$, followed by the Ruzsa covering lemma; the earlier declarations are supporting lemmas about uniform random variables and positivity. Throughout the file a local `macro_rules` makes every power `x ^ y` a real power, with base and exponent cast to $\\mathbb{R}$.",
     "decls": [
       {
         "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero",
-        "statement": "If $U, V$ are independent and uniform on finite sets $A, B$ of a finite abelian group, then $\\mathbb{P}(U = V) = \\frac{|A \\cap B|}{|A|\\,|B|}$.",
-        "caution": ""
+        "statement": "Let $G$ be a finite abelian group in which singletons are measurable, and let $\\Omega$ carry the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure. If $U, V : \\Omega \\to G$ are measurable, independent under $\\mathbb{P}$, and uniform under $\\mathbb{P}$ on finite sets $A, B \\subseteq G$, then $\\mathbb{P}(U = V) = \\frac{|A \\cap B|}{|A|\\,|B|}$.",
+        "caution": "$\\mathbb{P}$ is not fixed in advance: it is whatever measure the `MeasureSpace` instance on $\\Omega$ provides, and that it is a probability measure is the hypothesis `[IsProbabilityMeasure ℙ]` from a `variable` line."
       },
       {
         "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub",
-        "statement": "If $U, V$ are independent and uniform on finite sets $A, B$, then for every $x$, $\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}$.",
-        "caution": ""
+        "statement": "Under the same assumptions ($\\mathbb{P}$ the measure of the `MeasureSpace` instance on $\\Omega$, assumed a probability measure; $U, V$ measurable, independent and uniform on finite $A, B$ under $\\mathbb{P}$), for every $x \\in G$, $\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}$.",
+        "caution": "The probability measure, the finiteness of $G$ and the measurable singletons all come from the `variable` line, not from the statement."
       },
       {
         "name": "PFR_conjecture_pos_aux",
@@ -24,38 +24,38 @@
       },
       {
         "name": "rdist_le_of_isUniform_of_card_sub_le",
-        "statement": "If $A$ is finite and nonempty with $|A - A| \\le K|A|$ and $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
-        "caution": "The ambient group $G$ and its countability come from a `variable` line, not from the statement."
+        "statement": "Let $G$ be a countable abelian group in which singletons are measurable, and $A \\subseteq G$ finite and nonempty with $|A - A| \\le K|A|$. If $U_0$ is a measurable random variable on $\\Omega$, uniform on $A$ under the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure, then $d[U_0 ; U_0] \\le \\log K$.",
+        "caution": "Countability of $G$ comes from a `variable` line; the probability measure is the `MeasureSpace` instance on $\\Omega$ together with the hypothesis `[IsProbabilityMeasure ℙ]`."
       },
       {
         "name": "rdist_le_of_isUniform_of_doubling",
-        "statement": "In an elementary abelian $2$-group, if $A$ is finite and nonempty with $|A + A| \\le K|A|$ and $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
-        "caution": "The characteristic-2 hypothesis is the implicit instance `[Module (ZMod 2) G]` from a `variable` line."
+        "statement": "In a countable elementary abelian $2$-group $G$ with measurable singletons, if $A$ is finite and nonempty with $|A + A| \\le K|A|$ and $U_0$ is a measurable random variable uniform on $A$ under the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure, then $d[U_0 ; U_0] \\le \\log K$.",
+        "caution": "The characteristic-2 hypothesis is the instance `[Module (ZMod 2) G]` and countability is `[Countable G]`, both from `variable` lines; the measure is the `MeasureSpace` instance on $\\Omega$, assumed a probability measure."
       },
       {
         "name": "PFR_conjecture_aux",
         "statement": "In a finite elementary abelian $2$-group, if $A \\neq \\emptyset$ and $|A+A| \\le K|A|$, there are a subgroup $H$ and a set $c$ with $A \\subseteq c + H$, $|c| \\le K^{13/2}|A|^{1/2}|H|^{-1/2}$ and $K^{-11}|A| \\le |H| \\le K^{11}|A|$.",
-        "caution": "Finiteness of $G$ and the characteristic-2 structure come from implicit `variable` lines."
+        "caution": "Finiteness, countability and the characteristic-2 structure of $G$ come from `variable` lines, and the powers are real powers because of a local `macro_rules` at the top of the file."
       },
       {
         "name": "PFR_conjecture",
         "statement": "Let $G$ be an elementary abelian $2$-group (possibly infinite) and $A \\subseteq G$ finite, nonempty, with $|A+A| \\le K|A|$. Then there is a finite subgroup $H$ with $|H| \\le |A|$ and a finite set $c$ with $|c| < 2K^{12}$ and $A \\subseteq c + H$.",
-        "caution": "The bound on the number of translates is strict, $|c| < 2K^{12}$, with $K^{12}$ a real power."
+        "caution": "The bound on the number of translates is strict, $|c| < 2K^{12}$, and $K^{12}$ is a real power because of a local `macro_rules` at the top of the file."
       }
     ]
   },
   "decls": {
     "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero": {
       "headline": "Collision probability of independent uniform variables",
-      "statement": "Let $G$ be a finite abelian group, $A, B \\subseteq G$ finite, and $U, V$ independent random variables uniformly distributed on $A$ and $B$ respectively. Then $$\\mathbb{P}(U - V = 0) = \\frac{|A \\cap B|}{|A|\\,|B|}.$$",
+      "statement": "Let $G$ be a finite abelian group in which singletons are measurable, $A, B \\subseteq G$ finite, and let $\\Omega$ carry the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure. If $U, V : \\Omega \\to G$ are measurable, independent under $\\mathbb{P}$, and uniformly distributed under $\\mathbb{P}$ on $A$ and $B$ respectively, then $$\\mathbb{P}(U - V = 0) = \\frac{|A \\cap B|}{|A|\\,|B|}.$$",
       "plainReading": "Two independent uniform random points, one from A and one from B, coincide with probability equal to the size of the overlap divided by the product of the sizes.",
       "parts": [
-        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group with the discrete-type measurable structure, $A, B$ finite subsets, $\\Omega$ a probability space, $U, V : \\Omega \\to G$ (all from the `variable` block)" },
-        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniformly distributed on $A$" },
+        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group with a σ-algebra in which singletons are measurable (`[Finite G] [MeasurableSpace G] [MeasurableSingletonClass G]`); $A, B$ finite subsets of $G$; $\\Omega$ a type with a `MeasureSpace` instance whose measure $\\mathbb{P}$ is assumed to be a probability measure (`[IsProbabilityMeasure ℙ]`); $U, V : \\Omega \\to G$. All from the `variable` block." },
+        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniformly distributed on $A$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(Umeas : Measurable U)", "math": "$U$ is measurable" },
-        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniformly distributed on $B$" },
+        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniformly distributed on $B$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(Vmeas : Measurable V)", "math": "$V$ is measurable" },
-        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent" },
+        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent under $\\mathbb{P}$" },
         { "role": "conclusion", "lean": "(ℙ : Measure Ω).real ((U - V) ⁻¹' {0})", "math": "$\\mathbb{P}(U - V = 0)$, as a real number" },
         { "role": "conclusion", "lean": "(A ∩ B).card / (A.card * B.card)", "math": "$= |A \\cap B| / (|A|\\,|B|)$, computed in $\\mathbb{R}$" }
       ],
@@ -66,29 +66,30 @@
         { "step": "Each remaining term equals $\\frac{1}{|A|}\\cdot\\frac{1}{|B|}$; summing gives $|A\\cap B|/(|A||B|)$.", "lean": "(1 / A.card : ℝ) * (1 / B.card)" }
       ],
       "notation": [
-        { "lean": "(ℙ : Measure Ω).real", "meaning": "The probability measure on $\\Omega$, with values taken as real numbers rather than extended nonnegative reals." },
+        { "lean": "(ℙ : Measure Ω).real", "meaning": "$\\mathbb{P}$, the measure that the `MeasureSpace` instance puts on $\\Omega$ (also called `volume`), with values taken as real numbers. That it is a probability measure is an instance hypothesis from the `variable` line." },
         { "lean": "(U - V) ⁻¹' {0}", "meaning": "The preimage of $\\{0\\}$ under $\\omega \\mapsto U(\\omega) - V(\\omega)$, i.e. the event $U = V$." },
-        { "lean": "IsUniform A U", "meaning": "$U$ takes values in $A$ almost surely and is equidistributed on $A$." },
-        { "lean": "IndepFun U V", "meaning": "$U$ and $V$ are independent random variables." },
+        { "lean": "IsUniform A U", "meaning": "Uniform with respect to an implicit measure, here $\\mathbb{P}$: $U \\in A$ almost surely and every point of $A$ has the same probability." },
+        { "lean": "IndepFun U V", "meaning": "$U$ and $V$ are independent with respect to an implicit measure, here $\\mathbb{P}$." },
         { "lean": ".card", "meaning": "Number of elements of a finite set (Finset), a natural number cast to $\\mathbb{R}$ here." }
       ],
       "warnings": [
-        { "severity": "note", "topic": "implicit_variables", "message": "The group $G$ (finite, abelian), the probability space $\\Omega$ and the sets $A, B$ are introduced by a `variable` line above the lemma, not in its statement.", "lean": "" },
+        { "severity": "caution", "topic": "implicit_variables", "message": "$\\mathbb{P}$ is not a fixed probability: it is whatever measure the `MeasureSpace` instance on $\\Omega$ provides. That it is a probability measure is the instance hypothesis `[IsProbabilityMeasure ℙ]` in the `variable` line above, and uniformity and independence are both measured with this $\\mathbb{P}$.", "lean": "(ℙ : Measure Ω).real" },
+        { "severity": "note", "topic": "implicit_variables", "message": "The group $G$ (finite, abelian, with measurable singletons), the space $\\Omega$ with its measure, the sets $A, B$ and the variables $U, V$ are introduced by a `variable` line above the lemma, not in its statement.", "lean": "" },
         { "severity": "note", "topic": "division_by_zero", "message": "The right side uses real division, where $x/0 = 0$; this does not matter here because a uniform variable on an empty set cannot exist on a probability space, so $A$ and $B$ are forced to be nonempty.", "lean": "(A ∩ B).card / (A.card * B.card)" }
       ],
       "confidence": "high"
     },
     "ProbabilityTheory.IsUniform.measureReal_preimage_sub": {
       "headline": "Difference distribution of independent uniform variables",
-      "statement": "Let $G$ be a finite abelian group, $A, B \\subseteq G$ finite, and $U, V$ independent and uniform on $A$ and $B$. Then for every $x \\in G$, $$\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}.$$",
+      "statement": "Let $G$ be a finite abelian group in which singletons are measurable, $A, B \\subseteq G$ finite, and let $\\Omega$ carry the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure. If $U, V : \\Omega \\to G$ are measurable, independent under $\\mathbb{P}$, and uniform under $\\mathbb{P}$ on $A$ and $B$, then for every $x \\in G$, $$\\mathbb{P}(U - V = x) = \\frac{|A \\cap (B + x)|}{|A|\\,|B|}.$$",
       "plainReading": "The chance that U minus V equals a given x is the size of the overlap of A with the shifted set B + x, divided by the product of the sizes of A and B.",
       "parts": [
-        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group, $A, B$ finite subsets, $\\Omega$ a probability space, $U, V : \\Omega \\to G$ (from the `variable` block)" },
-        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniform on $A$" },
+        { "role": "variable", "lean": "", "math": "$G$ a finite abelian group with a σ-algebra in which singletons are measurable (`[Finite G] [MeasurableSpace G] [MeasurableSingletonClass G]`); $A, B$ finite subsets of $G$; $\\Omega$ a type with a `MeasureSpace` instance whose measure $\\mathbb{P}$ is assumed to be a probability measure (`[IsProbabilityMeasure ℙ]`); $U, V : \\Omega \\to G$. All from the `variable` block." },
+        { "role": "hypothesis", "lean": "(Uunif : IsUniform A U)", "math": "$U$ is uniformly distributed on $A$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(Umeas : Measurable U)", "math": "$U$ is measurable" },
-        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniform on $B$" },
+        { "role": "hypothesis", "lean": "(Vunif : IsUniform B V)", "math": "$V$ is uniformly distributed on $B$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(Vmeas : Measurable V)", "math": "$V$ is measurable" },
-        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent" },
+        { "role": "hypothesis", "lean": "(h_indep : IndepFun U V)", "math": "$U$ and $V$ are independent under $\\mathbb{P}$" },
         { "role": "variable", "lean": "(x : G)", "math": "$x \\in G$" },
         { "role": "conclusion", "lean": "(ℙ : Measure Ω).real ((U - V) ⁻¹' {x}) = (A ∩ (B + {x})).card / (A.card * B.card)", "math": "$\\mathbb{P}(U - V = x) = |A \\cap (B + x)| / (|A|\\,|B|)$" }
       ],
@@ -101,10 +102,11 @@
       "notation": [
         { "lean": "B + {x}", "meaning": "The translate $B + x = \\{b + x : b \\in B\\}$ (pointwise sum of finite sets)." },
         { "lean": "(U - V) ⁻¹' {x}", "meaning": "The event $U - V = x$." },
-        { "lean": "(ℙ : Measure Ω).real", "meaning": "The probability, as a real number." }
+        { "lean": "(ℙ : Measure Ω).real", "meaning": "$\\mathbb{P}$, the measure that the `MeasureSpace` instance puts on $\\Omega$ (also called `volume`), with values taken as real numbers. That it is a probability measure is an instance hypothesis from the `variable` line." }
       ],
       "warnings": [
-        { "severity": "note", "topic": "implicit_variables", "message": "$G$, $\\Omega$, $A$, $B$, $U$, $V$ and the finiteness of $G$ come from the `variable` line above the lemma.", "lean": "" }
+        { "severity": "caution", "topic": "implicit_variables", "message": "$\\mathbb{P}$ is not a fixed probability: it is whatever measure the `MeasureSpace` instance on $\\Omega$ provides. That it is a probability measure is the instance hypothesis `[IsProbabilityMeasure ℙ]` in the `variable` line above, and uniformity and independence are both measured with this $\\mathbb{P}$.", "lean": "(ℙ : Measure Ω).real" },
+        { "severity": "note", "topic": "implicit_variables", "message": "$G$, $\\Omega$ and its measure, $A$, $B$, $U$, $V$, the finiteness of $G$ and the measurable singletons come from the `variable` line above the lemma.", "lean": "" }
       ],
       "confidence": "high"
     },
@@ -162,7 +164,7 @@
     },
     "rdist_le_of_isUniform_of_card_sub_le": {
       "headline": "Uniform variable on a set with small difference set",
-      "statement": "Let $G$ be a countable abelian group and $A \\subseteq G$ finite and nonempty with $|A - A| \\le K|A|$. If $U_0$ is uniformly distributed on $A$, then $$d[U_0 ; U_0] \\le \\log K.$$",
+      "statement": "Let $G$ be a countable abelian group in which singletons are measurable, and $A \\subseteq G$ finite and nonempty with $|A - A| \\le K|A|$. Let $\\Omega$ carry the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure. If $U_0 : \\Omega \\to G$ is measurable and uniformly distributed on $A$ under $\\mathbb{P}$, then $$d[U_0 ; U_0] \\le \\log K,$$ where the Ruzsa distance is computed with $\\mathbb{P}$.",
       "plainReading": "A uniform random element of a set with small difference set has small Ruzsa distance from itself: at most the logarithm of the doubling constant.",
       "parts": [
         { "role": "variable", "lean": "", "math": "$G$ an abelian group, assumed countable, $A \\subseteq G$, $K \\in \\mathbb{R}$ (from the `variable` line)" },
@@ -170,10 +172,10 @@
         { "role": "variable", "lean": "[MeasurableSingletonClass G]", "math": "$G$ carries a measurable structure in which singletons are measurable" },
         { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
         { "role": "hypothesis", "lean": "(hA : (A - A).ncard ≤ K * A.ncard)", "math": "$|A - A| \\le K|A|$" },
-        { "role": "variable", "lean": "{Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)] {U₀ : Ω → G}", "math": "$U_0$ a random variable on a probability space $\\Omega$ with values in $G$" },
-        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniform on $A$" },
+        { "role": "variable", "lean": "{Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)] {U₀ : Ω → G}", "math": "$\\Omega$ a type whose `MeasureSpace` instance gives a measure $\\mathbb{P}$, assumed to be a probability measure, and $U_0 : \\Omega \\to G$" },
+        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniformly distributed on $A$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(U₀meas : Measurable U₀)", "math": "$U_0$ is measurable" },
-        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$" }
+        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$, the Ruzsa distance of $U_0$ from itself under $\\mathbb{P}$" }
       ],
       "proofSketch": [
         { "step": "From the hypotheses, $|A| > 0$ and $K > 0$, so the logarithms make sense.", "lean": "PFR_conjecture_pos_aux A.toFinite hA₀ hA" },
@@ -184,7 +186,7 @@
         { "step": "Ruzsa distance depends only on the distributions, so $d[U_0 ; U_0] = d[U ; U']$.", "lean": "idU.rdist_congr idU'" }
       ],
       "notation": [
-        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0] = H[U - U'] - \\tfrac12 H[U] - \\tfrac12 H[U']$ for independent $U, U'$ with the law of $U_0$. It is not zero in general." },
+        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0] = H[U - U'] - \\tfrac12 H[U] - \\tfrac12 H[U']$ for independent $U, U'$ with the law of $U_0$. It is not zero in general; it is computed with the implicit measure $\\mathbb{P}$ on $\\Omega$." },
         { "lean": "log", "meaning": "The natural logarithm on $\\mathbb{R}$." },
         { "lean": "[A_fin : Finite A]", "meaning": "The set $A$, viewed as a type, is finite." },
         { "lean": "ncard", "meaning": "Cardinality of a set as a natural number ($0$ for infinite sets)." }
@@ -197,22 +199,23 @@
     },
     "rdist_le_of_isUniform_of_doubling": {
       "headline": "Uniform variable on a set of small doubling",
-      "statement": "Let $G$ be a countable elementary abelian $2$-group and $A \\subseteq G$ finite and nonempty with $|A + A| \\le K|A|$. If $U_0$ is uniform on $A$, then $d[U_0 ; U_0] \\le \\log K$.",
+      "statement": "Let $G$ be a countable elementary abelian $2$-group in which singletons are measurable, and $A \\subseteq G$ finite and nonempty with $|A + A| \\le K|A|$. Let $\\Omega$ carry the measure $\\mathbb{P}$ that the `MeasureSpace` instance puts on $\\Omega$, assumed to be a probability measure. If $U_0 : \\Omega \\to G$ is measurable and uniformly distributed on $A$ under $\\mathbb{P}$, then $$d[U_0 ; U_0] \\le \\log K,$$ where the Ruzsa distance is computed with $\\mathbb{P}$.",
       "plainReading": "In a group where every element is its own inverse, a uniform random element of a set with doubling constant K has Ruzsa self-distance at most log K.",
       "parts": [
         { "role": "variable", "lean": "", "math": "$G$ a countable abelian group with $2x = 0$ for all $x$ (an $\\mathbb{F}_2$-vector space), $A \\subseteq G$, $K \\in \\mathbb{R}$ (from `variable` lines)" },
         { "role": "hypothesis", "lean": "[A_fin : Finite A]", "math": "$A$ is finite" },
         { "role": "hypothesis", "lean": "(hA₀ : A.Nonempty)", "math": "$A \\neq \\emptyset$" },
         { "role": "hypothesis", "lean": "(hA : (A + A).ncard ≤ K * A.ncard)", "math": "$|A + A| \\le K|A|$" },
-        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniform on $A$" },
+        { "role": "variable", "lean": "{Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (ℙ : Measure Ω)] {U₀ : Ω → G}", "math": "$\\Omega$ a type whose `MeasureSpace` instance gives a measure $\\mathbb{P}$, assumed to be a probability measure, and $U_0 : \\Omega \\to G$" },
+        { "role": "hypothesis", "lean": "(U₀unif : IsUniform A U₀)", "math": "$U_0$ is uniformly distributed on $A$ under $\\mathbb{P}$" },
         { "role": "hypothesis", "lean": "(U₀meas : Measurable U₀)", "math": "$U_0$ is measurable" },
-        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$" }
+        { "role": "conclusion", "lean": "d[U₀ # U₀] ≤ log K", "math": "$d[U_0 ; U_0] \\le \\log K$, the Ruzsa distance of $U_0$ from itself under $\\mathbb{P}$" }
       ],
       "proofSketch": [
         { "step": "In characteristic $2$, $A - A = A + A$, so the previous theorem applies.", "lean": "rdist_le_of_isUniform_of_card_sub_le hA₀ (by simpa [Set.sub_eq_add]) U₀unif U₀meas" }
       ],
       "notation": [
-        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0]$ between two independent copies of $U_0$." },
+        { "lean": "d[U₀ # U₀]", "meaning": "Ruzsa distance $d[U_0 ; U_0]$ between two independent copies of $U_0$; it is computed with the implicit measure $\\mathbb{P}$ on $\\Omega$." },
         { "lean": "log", "meaning": "The natural logarithm on $\\mathbb{R}$." }
       ],
       "warnings": [
@@ -251,11 +254,11 @@
         { "lean": "(H : Set G).ncard", "meaning": "The number of elements of $H$, as a natural number." },
         { "lean": "Nat.card c", "meaning": "The number of elements of the set $c$ (would be $0$ if $c$ were infinite; here $G$ is finite)." },
         { "lean": "c + H", "meaning": "The pointwise sum $\\{x + h : x \\in c,\\ h \\in H\\}$, a union of cosets of $H$." },
-        { "lean": "K ^ 11", "meaning": "A real power: a file-wide macro makes every `^` in this file the real power function with real base and exponent." }
+        { "lean": "K ^ 11", "meaning": "A real power $K^{11}$: in this file a local `macro_rules` casts the base and exponent of every `^` to $\\mathbb{R}$." }
       ],
       "warnings": [
         { "severity": "caution", "topic": "implicit_variables", "message": "$G$, $A$, $K$ and the hypotheses that $G$ is finite, countable and an $\\mathbb{F}_2$-module (exponent $2$) all come from `variable` lines above; none of them appear in the statement.", "lean": "" },
-        { "severity": "note", "topic": "coercion", "message": "All cardinalities are natural numbers cast to $\\mathbb{R}$, and every power is a real power; $|H|^{-1/2}$ is harmless since $H$ contains $0$.", "lean": "(H : Set G).ncard ^ (-1/2 : ℝ)" }
+        { "severity": "note", "topic": "coercion", "message": "All cardinalities are natural numbers cast to $\\mathbb{R}$, and every power is a real power: a local `macro_rules` at the top of the file casts the base and exponent of each `^` to $\\mathbb{R}$, so even `K ^ 11` is $K^{11}$ as a real power. $|H|^{-1/2}$ is harmless since $H$ contains $0$.", "lean": "(H : Set G).ncard ^ (-1/2 : ℝ)" }
       ],
       "confidence": "high"
     },
@@ -292,11 +295,11 @@
         { "lean": "ncard", "meaning": "Cardinality of a set as a natural number; it is $0$ for infinite sets." },
         { "lean": "Nat.card c", "meaning": "Cardinality of the set $c$ ($0$ if infinite); the conclusion also asserts $c$ is finite." },
         { "lean": "c + H", "meaning": "The pointwise sum $\\{x + h : x \\in c,\\ h \\in H\\}$, the union of the cosets $x + H$ for $x \\in c$." },
-        { "lean": "K ^ 12", "meaning": "The real power $K^{12}$: a file-wide macro turns every `^` in this file into the real power function." }
+        { "lean": "K ^ 12", "meaning": "A real power $K^{12}$: in this file a local `macro_rules` casts the base and exponent of every `^` to $\\mathbb{R}$." }
       ],
       "warnings": [
         { "severity": "note", "topic": "implicit_variables", "message": "The only hypothesis making $G$ an elementary abelian $2$-group is the instance argument `[Module (ZMod 2) G]`; $G$ is not assumed finite (unlike the auxiliary lemma), which is why finiteness of $H$ and $c$ is part of the conclusion.", "lean": "{G : Type*} [AddCommGroup G] [Module (ZMod 2) G]" },
-        { "severity": "note", "topic": "coercion", "message": "The bound is a strict inequality between reals: $|c|$ is cast to $\\mathbb{R}$ and $K^{12}$ is a real power. $K$ is an arbitrary real; $K > 0$ (indeed $K \\ge 1$) follows from the hypotheses.", "lean": "Nat.card c < 2 * K ^ 12" },
+        { "severity": "note", "topic": "coercion", "message": "The bound is a strict inequality between reals: $|c|$ is cast to $\\mathbb{R}$, and $K^{12}$ is a real power because a local `macro_rules` at the top of the file casts the base and exponent of every `^` to $\\mathbb{R}$. $K$ is an arbitrary real; $K > 0$ (indeed $K \\ge 1$) follows from the hypotheses.", "lean": "Nat.card c < 2 * K ^ 12" },
         { "severity": "note", "topic": "other", "message": "\"Translates of a subgroup\" is expressed as $A \\subseteq c + H$ with a pointwise sumset; the number of translates is $|c|$.", "lean": "A ⊆ c + H" }
       ],
       "confidence": "high"

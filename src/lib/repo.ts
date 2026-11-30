@@ -1,12 +1,24 @@
 import { cacheLife } from "next/cache";
 import { getRawFile, getReportCommit, getRepoInfo, getTree, resolveCommit, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
-import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile } from "./lean/parse";
+import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile, type ScopedCommand } from "./lean/parse";
 import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
 
 /** Parse a file at a commit. Pinned to a commit, so the parse is cached for good. */
-export async function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
+/**
+ * Bump when the shape or meaning of parseLean's output changes: parsed files are cached for good,
+ * and the revision is part of the cache key, so entries from an older parser are never read.
+ * 2: notation commands and namespace/section scope ids.
+ */
+const PARSER_REVISION = 2;
+
+export function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
+  return parsedFileAt(owner, repo, sha, path, PARSER_REVISION);
+}
+
+async function parsedFileAt(owner: string, repo: string, sha: string, path: string, revision: number): Promise<{ text: string; parsed: ParsedFile } | null> {
   "use cache: remote";
   cacheLife("max");
+  void revision; // only part of the cache key
   const text = await getRawFile(owner, repo, sha, path);
   if (text === null) return null;
   return { text, parsed: parseLean(text) };
@@ -244,8 +256,14 @@ export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
 }
 
 /** Variables in scope at a declaration: these silently become arguments of the statement. */
+/** Written earlier, inside blocks that are all still open at the declaration (Lean's scoping of `variable` and local notation). */
+const inScope = (decl: Decl) => (v: ScopedCommand) => v.line < decl.startLine && v.scope.every((id, i) => decl.scope[i] === id);
+
 export function variablesInScope(parsed: ParsedFile, decl: Decl): string[] {
-  return parsed.variables
-    .filter((v) => v.line < decl.startLine && (decl.namespace === v.namespace || decl.namespace.startsWith(v.namespace)))
-    .map((v) => v.text);
+  return parsed.variables.filter(inScope(decl)).map((v) => v.text);
+}
+
+/** Notation and macros declared earlier in the file, which can change what the statement's symbols mean. */
+export function notationsInScope(parsed: ParsedFile, decl: Decl): string[] {
+  return parsed.notations.filter(inScope(decl)).map((v) => v.text);
 }
