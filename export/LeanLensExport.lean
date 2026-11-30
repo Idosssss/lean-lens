@@ -94,8 +94,11 @@ def usedThroughAux (env : Environment) (ci : ConstantInfo) : NameSet := Id.run d
     if seen.contains c then continue
     seen := seen.insert c
     if isAux c then
-      if let some aux := env.find? c then
-        todo := todo ++ aux.getUsedConstantsAsSet.toArray
+      match env.find? c with
+      -- An axiom Lean generates itself (`native_decide` makes one per use) is still an axiom: keep it.
+      | some (.axiomInfo _) => out := out.insert c
+      | some aux => todo := todo ++ aux.getUsedConstantsAsSet.toArray
+      | none => pure ()
     else
       out := out.insert c
   return out

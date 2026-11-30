@@ -105,6 +105,9 @@ $$;
 revoke all on function lean_lens_study_submit(uuid, text, jsonb) from public;
 revoke all on function lean_lens_study_export() from public;
 revoke all on function lean_lens_study_summary() from public;
+-- Supabase grants anon execute on new functions directly, which `from public` does not undo.
+revoke execute on function lean_lens_study_export() from anon;
+revoke execute on function lean_lens_study_summary() from anon;
 grant execute on function lean_lens_study_submit(uuid, text, jsonb) to anon, authenticated;
 grant execute on function lean_lens_study_export() to authenticated;
 grant execute on function lean_lens_study_summary() to authenticated;

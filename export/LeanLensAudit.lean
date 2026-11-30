@@ -49,8 +49,11 @@ def usedThroughAux (env : Environment) (ci : ConstantInfo) : NameSet := Id.run d
     if seen.contains c then continue
     seen := seen.insert c
     if isAux c then
-      if let some aux := env.find? c then
-        todo := todo ++ aux.getUsedConstantsAsSet.toArray
+      match env.find? c with
+      -- An axiom Lean generates itself (`native_decide` makes one per use) is still an axiom: keep it.
+      | some (.axiomInfo _) => out := out.insert c
+      | some aux => todo := todo ++ aux.getUsedConstantsAsSet.toArray
+      | none => pure ()
     else
       out := out.insert c
   return out
@@ -213,9 +216,13 @@ elab "#audit " id:ident : command => do
   else
     out := out.push m!"\n✓ No sorry anywhere under it."
   for ax in custom do
+    let native := (ax.toString.splitOn "native_decide").length > 1
     match blamePath env root n ax with
     | some chain =>
-      out := out.push m!"\n⚠ Rests on the axiom {.ofConstName ax}. Shortest path to it:\n  {chainMsg chain} → {.ofConstName ax}"
+      if native then
+        out := out.push m!"\n⚠ Proved by native_decide in {.ofConstName chain.back!}: Lean ran compiled code instead of checking a proof, and records this as an extra axiom. Path:\n  {chainMsg chain}"
+      else
+        out := out.push m!"\n⚠ Rests on the axiom {.ofConstName ax}. Shortest path to it:\n  {chainMsg chain} → {.ofConstName ax}"
     | none =>
       out := out.push m!"\n⚠ Rests on the axiom {.ofConstName ax}, through a declaration outside this project."
   -- Definitions to read first.
