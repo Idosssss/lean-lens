@@ -78,6 +78,15 @@ lake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json
 
 Commit `.lean-lens/report.json`. The script is in `export/` and is also served at `/LeanLensExport.lean`.
 
+## The faculty study (`/study`)
+
+A 12-minute study for mathematicians: four short Lean proofs, two sound and two flawed, and for each the question "does this code prove the claim, exactly as stated?". Every participant reads two proofs as plain code and two with Lean Lens; which half gets which is assigned at random, so both conditions are compared on every proof. Before and after, a few questions on their role, their familiarity with Lean and how much they trust a Lean proof. Nothing identifying is asked, and nothing is kept unless they finish.
+
+- The proofs and the questions are in `src/lib/study/items.ts`. The flawed proofs are case studies from `public/CaseStudies.lean`; the sound ones are in `public/Study.lean` (check them with `lake env lean Study.lean`).
+- Answers are stored through two database functions; run `supabase/study.sql` once in the Supabase SQL editor and set the study token as its header explains. Each finished response is also kept in the browser it was given in, so an in-person session loses nothing if the server cannot store it.
+- Add `?src=<tag>` to the link (for example `/study?src=faculty-dec`) to tag a session.
+- `/study/results` shows the comparison, the answers by proof, what helped and the open answers, and exports CSV (one row per judged proof) or JSON. It asks for the study token; answers given on the same device appear without it.
+
 ## Layout
 
 ```
@@ -93,6 +102,7 @@ src/lib/crypto.ts         AES-256-GCM for users' keys
 src/lib/supabase/         clients for the browser and the server
 src/app/actions.ts        server actions: keys, saving, notes, watching, sharing
 src/components/           the screens (FileReader, DeclReader, DepMap, KeyManager…)
+src/lib/study/            the study at /study: proofs, questions, storage, summary numbers
 export/                   the Lean export script
 ```
 

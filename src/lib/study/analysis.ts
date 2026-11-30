@@ -1,0 +1,111 @@
+import { STUDY_ITEMS, isCorrect, type Condition, type StudyResponse } from "./items";
+
+/**
+ * Summary numbers for /study/results, and the CSV export (one row per judged proof, so it opens
+ * directly in a spreadsheet or R/pandas).
+ */
+
+export interface ConditionStats {
+  judged: number;
+  correct: number;
+  /** Flawed proofs answered "no". */
+  flawedCaught: number;
+  flawed: number;
+  /** Sound proofs answered "yes". */
+  soundTrusted: number;
+  sound: number;
+  meanConfidenceRight: number | null;
+  meanConfidenceWrong: number | null;
+  medianSeconds: number | null;
+}
+
+function mean(xs: number[]): number | null {
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+}
+
+function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+export function conditionStats(rows: StudyResponse[], condition: Condition): ConditionStats {
+  const items = rows.flatMap((r) => r.items).filter((i) => i.condition === condition);
+  const truth = new Map(STUDY_ITEMS.map((i) => [i.id, i.correct]));
+  const flawed = items.filter((i) => truth.get(i.id) === "no");
+  const sound = items.filter((i) => truth.get(i.id) === "yes");
+  return {
+    judged: items.length,
+    correct: items.filter(isCorrect).length,
+    flawedCaught: flawed.filter((i) => i.answer === "no").length,
+    flawed: flawed.length,
+    soundTrusted: sound.filter((i) => i.answer === "yes").length,
+    sound: sound.length,
+    meanConfidenceRight: mean(items.filter(isCorrect).map((i) => i.confidence)),
+    meanConfidenceWrong: mean(items.filter((i) => !isCorrect(i)).map((i) => i.confidence)),
+    medianSeconds: median(items.map((i) => i.ms / 1000)),
+  };
+}
+
+export interface ItemStats {
+  id: string;
+  kind: string;
+  correct: "yes" | "no";
+  plain: { n: number; right: number };
+  lens: { n: number; right: number };
+}
+
+export function itemStats(rows: StudyResponse[]): ItemStats[] {
+  return STUDY_ITEMS.map((item) => {
+    const answers = rows.flatMap((r) => r.items).filter((i) => i.id === item.id);
+    const count = (c: Condition) => {
+      const xs = answers.filter((a) => a.condition === c);
+      return { n: xs.length, right: xs.filter(isCorrect).length };
+    };
+    return { id: item.id, kind: item.kind, correct: item.correct, plain: count("plain"), lens: count("lens") };
+  });
+}
+
+export function trustShift(rows: StudyResponse[]): { before: number | null; after: number | null } {
+  return { before: mean(rows.map((r) => r.about.trustBefore)), after: mean(rows.map((r) => r.after.trustAfter)) };
+}
+
+export function featureCounts(rows: StudyResponse[]): { feature: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const r of rows) for (const f of r.after.helped) counts.set(f, (counts.get(f) ?? 0) + 1);
+  return [...counts].map(([feature, count]) => ({ feature, count })).sort((a, b) => b.count - a.count);
+}
+
+function cell(v: string | number): string {
+  const s = String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+const COLUMNS = [
+  "response_id", "version", "group", "source", "started_at", "finished_at",
+  "role", "field", "lean_familiarity", "trust_before",
+  "position", "item", "condition", "truth", "answer", "is_correct", "confidence", "seconds", "reason",
+  "trust_after", "easier_with_lean_lens", "would_use", "helped", "missing",
+];
+
+/** One row per judged proof; the participant's other answers repeat on each of their rows. */
+export function toCsv(rows: StudyResponse[]): string {
+  const truth = new Map(STUDY_ITEMS.map((i) => [i.id, i.correct]));
+  const lines = [COLUMNS.join(",")];
+  for (const r of rows) {
+    for (const i of r.items) {
+      lines.push(
+        [
+          r.id, r.version, r.group, r.source, r.startedAt, r.finishedAt,
+          r.about.role, r.about.field, r.about.lean, r.about.trustBefore,
+          i.position, i.id, i.condition, truth.get(i.id) ?? "", i.answer, isCorrect(i) ? 1 : 0, i.confidence, (i.ms / 1000).toFixed(1), i.reason,
+          r.after.trustAfter, r.after.easier, r.after.wouldUse, r.after.helped.join("; "), r.after.missing,
+        ]
+          .map(cell)
+          .join(","),
+      );
+    }
+  }
+  return lines.join("\n") + "\n";
+}
