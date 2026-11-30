@@ -1,4 +1,4 @@
-import { STUDY_ITEMS, isCorrect, type Condition, type StudyResponse } from "./items";
+import { STUDY_ITEMS, isCorrect, type Answer, type Condition, type ItemResponse, type StudyResponse } from "./items";
 
 /**
  * Summary numbers for /study/results, and the CSV export (one row per judged proof, so it opens
@@ -108,4 +108,33 @@ export function toCsv(rows: StudyResponse[]): string {
     }
   }
   return lines.join("\n") + "\n";
+}
+
+/** One judged proof, with nothing that ties it to a participant: what any signed-in visitor gets. */
+export interface AnonymousAnswer {
+  id: string;
+  condition: Condition;
+  answer: Answer;
+  confidence: number;
+  ms: number;
+}
+
+/** The results page's numbers without individual responses, background or free text. */
+export interface StudySummary {
+  participants: number;
+  trust: { before: number | null; after: number | null };
+  plain: ConditionStats;
+  lens: ConditionStats;
+  items: ItemStats[];
+}
+
+export function summarize(participants: number, trust: StudySummary["trust"], answers: AnonymousAnswer[]): StudySummary {
+  // The statistics only read the judged proofs, so one synthetic response can hold them all.
+  const items: ItemResponse[] = answers.map((a, k) => ({ ...a, position: k + 1, reason: "" }));
+  const rows = [{ items } as unknown as StudyResponse];
+  return { participants, trust, plain: conditionStats(rows, "plain"), lens: conditionStats(rows, "lens"), items: itemStats(rows) };
+}
+
+export function summaryOf(rows: StudyResponse[]): StudySummary {
+  return { participants: rows.length, trust: trustShift(rows), plain: conditionStats(rows, "plain"), lens: conditionStats(rows, "lens"), items: itemStats(rows) };
 }

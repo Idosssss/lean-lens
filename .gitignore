@@ -47,3 +47,7 @@ next-env.d.ts
 
 # Benchmark exports (large; regenerate with bench/benchmark.mjs)
 bench/out/
+
+# Lean build of lean/ (CI)
+lean/.lake/
+lean/report.json

@@ -1,8 +1,11 @@
 -- The faculty study at /study. Run in the Supabase SQL editor; safe to run again.
 --
 -- Anyone may add a response through lean_lens_study_submit. Only signed-in accounts listed in
--- lean_lens_study_researchers may read them, through lean_lens_study_export. Both tables are
--- closed to the public key, so responses cannot be listed, changed or deleted from a browser.
+-- lean_lens_study_researchers may read them in full, through lean_lens_study_export. Any signed-in
+-- account may read the summary, through lean_lens_study_summary: single answers in random order,
+-- with nothing that ties two answers to the same participant, and no background or free text.
+-- Both tables are closed to the public key, so responses cannot be listed, changed or deleted
+-- from a browser.
 --
 -- Add a researcher (they must have signed in to the site once, so that the account exists).
 -- Run this in the SQL editor with the real address; do not commit addresses to this public file:
@@ -68,7 +71,40 @@ begin
 end;
 $$;
 
+-- The summary for any signed-in (not anonymous) account: the number of participants, mean trust
+-- before and after, and every judged proof as (proof, condition, answer, confidence, time), shuffled
+-- so that answers cannot be grouped back into participants.
+create or replace function lean_lens_study_summary()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'sign in to see the summary' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'participants', (select count(*) from lean_lens_study_responses),
+    'trustBefore', (select avg((payload -> 'about' ->> 'trustBefore')::numeric) from lean_lens_study_responses),
+    'trustAfter', (select avg((payload -> 'after' ->> 'trustAfter')::numeric) from lean_lens_study_responses),
+    'answers', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', i ->> 'id',
+        'condition', i ->> 'condition',
+        'answer', i ->> 'answer',
+        'confidence', (i ->> 'confidence')::int,
+        'ms', (i ->> 'ms')::bigint
+      ) order by random())
+      from lean_lens_study_responses r, jsonb_array_elements(r.payload -> 'items') i
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
 revoke all on function lean_lens_study_submit(uuid, text, jsonb) from public;
 revoke all on function lean_lens_study_export() from public;
+revoke all on function lean_lens_study_summary() from public;
 grant execute on function lean_lens_study_submit(uuid, text, jsonb) to anon, authenticated;
 grant execute on function lean_lens_study_export() to authenticated;
+grant execute on function lean_lens_study_summary() to authenticated;

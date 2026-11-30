@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
+import { summarize, type AnonymousAnswer, type StudySummary } from "./analysis";
 import type { StudyResponse } from "./items";
 
 /**
@@ -40,4 +41,19 @@ export async function exportResponses(): Promise<ExportResult> {
       : { ok: false, status: 500, error: "Could not read the responses." };
   }
   return { ok: true, rows: ((data ?? []) as { payload: StudyResponse }[]).map((d) => d.payload) };
+}
+
+export type SummaryResult = { ok: true; summary: StudySummary } | { ok: false; status: number; error: string };
+
+/** The summary any signed-in visitor may see: answers without participants, background or free text. */
+export async function readSummary(): Promise<SummaryResult> {
+  if (!authConfigured()) return { ok: false, status: 503, error: "No database is set up on this server." };
+  const user = await currentUser();
+  if (!user) return { ok: false, status: 401, error: "Sign in to see the results." };
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("lean_lens_study_summary");
+  if (error || !data) return { ok: false, status: 500, error: "Could not read the results." };
+  const d = data as { participants: number; trustBefore: number | null; trustAfter: number | null; answers: AnonymousAnswer[] };
+  const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));
+  return { ok: true, summary: summarize(Number(d.participants) || 0, { before: num(d.trustBefore), after: num(d.trustAfter) }, d.answers ?? []) };
 }

@@ -658,7 +658,7 @@ export async function DeclView({
 
   const native = decl.flags.find((f) => f.kind === "native_decide");
   if (native)
-    checks.push({ tone: "warning", title: `native_decide at line ${native.line}`, detail: "Trusts the compiler: adds the axiom Lean.ofReduceBool." });
+    checks.push({ tone: "warning", title: `native_decide at line ${native.line}`, detail: "Trusts the compiler: Lean records it as an extra axiom." });
   if (decl.kind === "axiom") checks.push({ tone: "warning", title: "This is an axiom", detail: "It is assumed, not proved. Everything that uses it inherits the assumption." });
   if (vars.length)
     checks.push({

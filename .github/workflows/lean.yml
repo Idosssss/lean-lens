@@ -1,0 +1,81 @@
+# Compiles every Lean file the site serves and checks Lean's own verdict on each example:
+# the case studies and the study's proofs (public/*.lean, through the symlinks in lean/), the
+# export and audit tools, and a replay of the proofs through Lean's kernel with leanchecker.
+name: Lean
+
+on:
+  push:
+    branches: [main]
+    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+  pull_request:
+    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tools the site serves are the same as their sources
+        run: |
+          cmp export/LeanLensExport.lean public/LeanLensExport.lean
+          cmp export/LeanLensAudit.lean public/LeanLensAudit.lean
+
+      # Installs the toolchain in lean/lean-toolchain, fetches the Mathlib cache, runs lake build.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+
+      - name: Write Lean's report with the export tool
+        working-directory: lean
+        run: lake env lean --run ../export/LeanLensExport.lean LeanLensChecks > report.json
+
+      - name: Compare Lean's verdicts with expected.json
+        working-directory: lean
+        run: node check-report.mjs report.json expected.json
+
+      # Replays the proofs through the kernel once more, one module at a time. The modules with the
+      # site's proofs must pass. leanchecker 4.36 crashes (exit 139) when given the root module, which
+      # also imports the audit tool's metaprograms; those two modules are checked but not required.
+      - name: Re-check the proofs with leanchecker
+        id: leanchecker
+        working-directory: lean
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          failed=0
+          echo "### leanchecker" >> "$GITHUB_STEP_SUMMARY"
+          for m in CaseStudies Study Misformalizations LeanLensAudit AuditTest; do
+            set +e; lake env leanchecker "LeanLensChecks.$m"; code=$?; set -e
+            echo "leanchecker LeanLensChecks.$m: exit $code"
+            echo "- \`LeanLensChecks.$m\`: exit $code" >> "$GITHUB_STEP_SUMMARY"
+            case "$m" in LeanLensAudit|AuditTest) ;; *) [ "$code" = 0 ] || failed=1 ;; esac
+          done
+          [ "$failed" = 0 ]
+
+      - name: Record the Lean and Mathlib versions
+        if: always()
+        working-directory: lean
+        run: |
+          {
+            echo "### Versions"
+            echo
+            echo "- Lean: \`$(lake env lean --version)\`"
+            echo "- Mathlib: \`$(jq -r '.packages[] | select(.name == "mathlib") | .inputRev + " (" + .rev + ")"' lake-manifest.json)\`"
+            echo "- leanchecker step: ${{ steps.leanchecker.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-lens-report
+          path: lean/report.json
+          if-no-files-found: ignore

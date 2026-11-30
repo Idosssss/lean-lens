@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SignInButton } from "@/components/SignIn";
-import { conditionStats, featureCounts, itemStats, toCsv, trustShift, type ConditionStats } from "@/lib/study/analysis";
+import { featureCounts, summaryOf, toCsv, type ConditionStats, type StudySummary } from "@/lib/study/analysis";
 import { LOCAL_RESPONSES, type StudyResponse } from "@/lib/study/items";
 
 type Access =
@@ -10,6 +10,7 @@ type Access =
   | { state: "signed-out" }
   | { state: "no-database" }
   | { state: "denied"; message: string }
+  | { state: "summary"; summary: StudySummary }
   | { state: "ok"; rows: StudyResponse[] };
 
 const noSubscribe = () => () => {};
@@ -78,6 +79,78 @@ function Comparison({ plain, lens }: { plain: ConditionStats; lens: ConditionSta
   );
 }
 
+/** The numbers every signed-in visitor may see: no individual response is needed to draw them. */
+function SummaryView({ summary }: { summary: StudySummary }) {
+  return (
+    <>
+      <div className="card kpis">
+        <div className="kpi">
+          <div className="kpi-label">Participants</div>
+          <div className="kpi-value num">{summary.participants}</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Correct, plain code</div>
+          <div className="kpi-value num">{pct(summary.plain.correct, summary.plain.judged)}</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Correct, Lean Lens</div>
+          <div className="kpi-value num">{pct(summary.lens.correct, summary.lens.judged)}</div>
+        </div>
+        <div className="kpi">
+          <div className="kpi-label">Trust in Lean, before → after</div>
+          <div className="kpi-value num">
+            {fmt(summary.trust.before)} → {fmt(summary.trust.after)}
+          </div>
+          <div className="kpi-sub">Mean on a 1–5 scale</div>
+        </div>
+      </div>
+
+      {summary.participants < 10 && <p className="note study-small">With fewer than ten participants, read these numbers as a description of who took part, not as evidence.</p>}
+
+      <section className="card" aria-labelledby="cmp-h">
+        <div className="card-head">
+          <h2 id="cmp-h">Plain code versus Lean Lens</h2>
+          <span className="note">Every participant saw both, on different proofs</span>
+        </div>
+        <Comparison plain={summary.plain} lens={summary.lens} />
+      </section>
+
+      <section className="card" aria-labelledby="items-h">
+        <div className="card-head">
+          <h2 id="items-h">By proof</h2>
+        </div>
+        <div className="study-table-scroll">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Proof</th>
+              <th>Proves the claim?</th>
+              <th className="right">Right, plain</th>
+              <th className="right">Right, Lean Lens</th>
+            </tr>
+          </thead>
+          <tbody>
+            {summary.items.map((i) => (
+              <tr key={i.id}>
+                <td>
+                  <code>{i.id}</code>
+                  <div className="note">{i.kind}</div>
+                </td>
+                <td>
+                  <span className={`pill ${i.correct === "yes" ? "pill-positive" : "pill-negative"}`}>{i.correct === "yes" ? "Yes" : "No"}</span>
+                </td>
+                <td className="right num">{i.plain.n ? `${i.plain.right}/${i.plain.n}` : "–"}</td>
+                <td className="right num">{i.lens.n ? `${i.lens.right}/${i.lens.n}` : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export function StudyResults() {
   const localRaw = useSyncExternalStore(noSubscribe, readLocal, () => "[]");
   const localRows = useMemo(() => {
@@ -89,7 +162,8 @@ export function StudyResults() {
     }
   }, [localRaw]);
 
-  // Results are shown only to signed-in researchers; the server checks the account in the database.
+  // Researchers (checked by the server in the database) see every response; any other signed-in
+  // visitor sees the summary, which holds no individual response.
   const [access, setAccess] = useState<Access>({ state: "loading" });
   useEffect(() => {
     let live = true;
@@ -101,7 +175,11 @@ export function StudyResults() {
         if (res.ok) next = { state: "ok", rows: body.rows ?? [] };
         else if (res.status === 401) next = { state: "signed-out" };
         else if (res.status === 503) next = { state: "no-database" };
-        else next = { state: "denied", message: body.error ?? "Could not load the responses." };
+        else if (res.status === 403) {
+          const s = await fetch("/api/study/summary", { cache: "no-store" });
+          const sb = (await s.json().catch(() => ({}))) as { summary?: StudySummary; error?: string };
+          next = s.ok && sb.summary ? { state: "summary", summary: sb.summary } : { state: "denied", message: sb.error ?? "Could not load the results." };
+        } else next = { state: "denied", message: body.error ?? "Could not load the responses." };
       } catch {
         next = { state: "denied", message: "Could not reach the server." };
       }
@@ -125,10 +203,6 @@ export function StudyResults() {
     return [...byId.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   }, [remote, visibleLocal]);
 
-  const plain = conditionStats(rows, "plain");
-  const lens = conditionStats(rows, "lens");
-  const items = itemStats(rows);
-  const trust = trustShift(rows);
   const features = featureCounts(rows);
   const missing = rows.filter((r) => r.after.missing).map((r) => ({ id: r.id, role: r.about.role, text: r.after.missing }));
 
@@ -139,7 +213,7 @@ export function StudyResults() {
           {access.state === "loading" && <p className="note">Checking access…</p>}
           {access.state === "signed-out" && (
             <>
-              <p className="note">The results are visible only to the study&apos;s researchers. Sign in with your Google account.</p>
+              <p className="note">Sign in with your Google account to see a summary of the results. Individual responses are visible only to the study&apos;s researchers.</p>
               <SignInButton className="btn btn-primary">Sign in with Google</SignInButton>
             </>
           )}
@@ -154,75 +228,20 @@ export function StudyResults() {
               {access.rows.length} from the server, {localRows.length} saved on this device.
             </p>
           )}
+          {access.state === "summary" && (
+            <p className="note">You see the summary. Individual responses, background answers and comments are visible only to the study&apos;s researchers.</p>
+          )}
         </div>
       </div>
+
+      {access.state === "summary" &&
+        (access.summary.participants === 0 ? <p className="muted study-empty">No responses yet.</p> : <SummaryView summary={access.summary} />)}
 
       {!showLocal ? null : rows.length === 0 ? (
         <p className="muted study-empty">No responses yet.</p>
       ) : (
         <>
-          <div className="card kpis">
-            <div className="kpi">
-              <div className="kpi-label">Participants</div>
-              <div className="kpi-value num">{rows.length}</div>
-            </div>
-            <div className="kpi">
-              <div className="kpi-label">Correct, plain code</div>
-              <div className="kpi-value num">{pct(plain.correct, plain.judged)}</div>
-            </div>
-            <div className="kpi">
-              <div className="kpi-label">Correct, Lean Lens</div>
-              <div className="kpi-value num">{pct(lens.correct, lens.judged)}</div>
-            </div>
-            <div className="kpi">
-              <div className="kpi-label">Trust in Lean, before → after</div>
-              <div className="kpi-value num">
-                {fmt(trust.before)} → {fmt(trust.after)}
-              </div>
-              <div className="kpi-sub">Mean on a 1–5 scale</div>
-            </div>
-          </div>
-
-          {rows.length < 10 && <p className="note study-small">With fewer than ten participants, read these numbers as a description of who took part, not as evidence.</p>}
-
-          <section className="card" aria-labelledby="cmp-h">
-            <div className="card-head">
-              <h2 id="cmp-h">Plain code versus Lean Lens</h2>
-              <span className="note">Every participant saw both, on different proofs</span>
-            </div>
-            <Comparison plain={plain} lens={lens} />
-          </section>
-
-          <section className="card" aria-labelledby="items-h">
-            <div className="card-head">
-              <h2 id="items-h">By proof</h2>
-            </div>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Proof</th>
-                  <th>Proves the claim?</th>
-                  <th className="right">Right, plain</th>
-                  <th className="right">Right, Lean Lens</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.id}>
-                    <td>
-                      <code>{i.id}</code>
-                      <div className="note">{i.kind}</div>
-                    </td>
-                    <td>
-                      <span className={`pill ${i.correct === "yes" ? "pill-positive" : "pill-negative"}`}>{i.correct === "yes" ? "Yes" : "No"}</span>
-                    </td>
-                    <td className="right num">{i.plain.n ? `${i.plain.right}/${i.plain.n}` : "–"}</td>
-                    <td className="right num">{i.lens.n ? `${i.lens.right}/${i.lens.n}` : "–"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          <SummaryView summary={summaryOf(rows)} />
 
           <div className="study-results-grid">
             <section className="card" aria-labelledby="feat-h">

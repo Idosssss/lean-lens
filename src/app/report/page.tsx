@@ -24,12 +24,12 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/LeanLensExport.lean" https://lean-lens.vercel.app/LeanLensExport.lean
           mkdir -p .lean-lens
           lake env lean --run "$RUNNER_TEMP/LeanLensExport.lean" MyProject > .lean-lens/report.json
-      # Optional: replay every proof through Lean's kernel once more with lean4checker.
-      # - name: Re-check with lean4checker
-      #   run: |
-      #     git clone --depth 1 --branch "$(cut -d: -f2 lean-toolchain)" https://github.com/leanprover/lean4checker "$RUNNER_TEMP/lean4checker"
-      #     (cd "$RUNNER_TEMP/lean4checker" && lake build)
-      #     lake env "$RUNNER_TEMP/lean4checker/.lake/build/bin/lean4checker" MyProject
+      # Optional: replay every proof through Lean's kernel once more with leanchecker, which
+      # ships with Lean from v4.28. With Mathlib, keep LEAN_NUM_THREADS low so it fits in memory.
+      # - name: Re-check with leanchecker
+      #   env:
+      #     LEAN_NUM_THREADS: "1"
+      #   run: lake env leanchecker MyProject
       - name: Commit it
         run: |
           git config user.name "github-actions[bot]"
@@ -100,7 +100,7 @@ export default function ReportPage() {
           <div className="card-body prose">
             <p>
               Save this file in your repository and the report is rebuilt and committed on every push to <code>main</code>. Replace{" "}
-              <code>MyProject</code> with your library&apos;s root module. The commented step adds <code>lean4checker</code>, which replays
+              <code>MyProject</code> with your library&apos;s root module. The commented step adds <code>leanchecker</code>, which replays
               each proof through Lean&apos;s kernel again.
             </p>
             <CopyCode code={WORKFLOW} label="GitHub workflow" />

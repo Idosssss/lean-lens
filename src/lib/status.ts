@@ -1,5 +1,5 @@
 import type { Decl } from "./lean/parse";
-import { nonStandardAxioms, type VerifiedDecl } from "./verified";
+import { isCompilerAxiom, nonStandardAxioms, type VerifiedDecl } from "./verified";
 
 /**
  * One status per declaration, and where it came from. Only Lean may say "proved";
@@ -29,6 +29,13 @@ export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = fals
     if (v.sorry)
       return { label: "Uses sorry", tone: "negative", source: "Lean", detail: "Lean reports that this depends on sorryAx: something in it, or under it, is not proved." };
     const extra = nonStandardAxioms(v.axioms);
+    if (extra.length && extra.every(isCompilerAxiom))
+      return {
+        label: "native_decide",
+        tone: "warning",
+        source: "Lean",
+        detail: "Lean reports that a step was evaluated by compiled code (native_decide), not checked by the kernel: the proof trusts the compiler.",
+      };
     if (extra.length)
       return { label: `Uses ${extra.length === 1 ? "an axiom" : `${extra.length} axioms`}`, tone: "warning", source: "Lean", detail: `Depends on ${extra.join(", ")}, beyond Lean's three standard axioms.` };
     if (isProp)
@@ -42,7 +49,7 @@ export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = fals
   if (d.kind === "axiom") return { label: "Axiom", tone: "warning", source: "text", detail: "Declared as an axiom: assumed without proof." };
   const native = d.flags.find((f) => f.kind === "native_decide");
   if (native)
-    return { label: "native_decide", tone: "warning", source: "text", detail: `Line ${native.line} trusts compiled code, which adds the axiom Lean.ofReduceBool.` };
+    return { label: "native_decide", tone: "warning", source: "text", detail: `Line ${native.line} trusts compiled code, which Lean records as an extra axiom.` };
   if (isProp)
     return { label: "No sorry in text", tone: "neutral", source: "text", detail: "No sorry, admit or axiom is written here. Lean has not confirmed this: lemmas from other libraries, and any hidden in tactics or notation, were not checked." };
   return { label: d.kind === "instance" ? "Instance" : "Definition", tone: "neutral", source: "text", detail: "No sorry written in this definition." };

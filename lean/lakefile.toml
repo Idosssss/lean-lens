@@ -1,0 +1,13 @@
+# Compiles the Lean files the site serves (public/*.lean) and checks Lean's verdicts on them.
+# See .github/workflows/lean.yml. The modules under LeanLensChecks/ are symlinks into public/,
+# so the files visitors download are exactly the files compiled here.
+name = "lean_lens_checks"
+defaultTargets = ["LeanLensChecks"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "LeanLensChecks"
