@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { LegendList } from "@/components/Legend";
+import { CodeBlock } from "@/components/CodeBlock";
 
 export const metadata: Metadata = { title: "How trust is checked" };
 
@@ -94,11 +95,14 @@ export default function About() {
                 </li>
                 <li>
                   Build, then export, replacing <code>MyProject</code> with your library&apos;s root module:
-                  <pre>
-                    <code>{`lake build
+                  <CodeBlock
+                    lang="shell"
+                    title="Terminal"
+                    highlight="MyProject"
+                    code={`lake build
 mkdir -p .lean-lens
-lake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json`}</code>
-                  </pre>
+lake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json`}
+                  />
                 </li>
                 <li>
                   Commit <code>.lean-lens/report.json</code>. Lean Lens finds it on its own; files you change later fall back to reading

@@ -8,6 +8,8 @@ import { Doc } from "./Doc";
 import { MathText } from "./MathText";
 import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
+import { track } from "@/lib/track";
+import { LeanSnippet } from "./LeanSnippet";
 
 export interface DeclAddress {
   owner: string;
@@ -20,6 +22,8 @@ export interface DeclAddress {
 type Failure = { message: string; needsKey?: boolean; signedIn?: boolean };
 
 async function post<T>(url: string, body: object): Promise<{ result: T; by: string } | { failure: Failure }> {
+  if (url.includes("/api/ask")) track("ask", url);
+  else if (url.includes("/api/check")) track("check", url);
   try {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -141,9 +145,7 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
                 <div className="field-label" style={{ marginTop: 12 }}>
                   A Lean statement closer to yours (not checked by Lean)
                 </div>
-                <pre className="code" style={{ padding: "10px 14px", whiteSpace: "pre-wrap" }}>
-                  {out.result.suggestion}
-                </pre>
+                <LeanSnippet block code={out.result.suggestion} />
               </>
             )}
             <p className="ai-note">Written by {out.by}. A careful second reading, not a proof; Lean is the final word.</p>

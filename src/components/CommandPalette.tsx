@@ -123,8 +123,13 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
       if (!repo)
         for (const e of EXAMPLES) if (!term || score(term, e.title)) top.push({ id: `e:${e.file}`, title: e.title, sub: `${e.owner}/${e.repo}`, kind: "example", href: exampleHref(e) });
     }
-    if (!term || score(term, "paste lean code"))
-      top.push({ id: "paste", title: "Paste Lean code", sub: "audit a proof without a repository", kind: "page", href: "/paste" });
+    const PAGES = [
+      { id: "paste", title: "Paste Lean code", sub: "audit a proof without a repository", href: "/paste", words: "paste lean code snippet" },
+      { id: "study", title: "The audit challenge", sub: "judge four proofs, with and without Lean Lens", href: "/study", words: "audit challenge study test" },
+      { id: "report", title: "Get Lean's report", sub: "make every label come from Lean", href: "/report", words: "get lean report github workflow export" },
+      { id: "about", title: "How trust works", sub: "where each label comes from", href: "/about", words: "how trust works about axioms" },
+    ];
+    for (const pg of PAGES) if (!term || score(term, pg.words)) top.push({ id: pg.id, title: pg.title, sub: pg.sub, kind: "page", href: pg.href });
     if (term) top.push({ id: "search", title: `Search Mathlib for “${term}”`, sub: "find a lemma by meaning or by name", kind: "search", href: `/search?q=${encodeURIComponent(term)}` });
     return top;
   }, [q, index, key, repo]);

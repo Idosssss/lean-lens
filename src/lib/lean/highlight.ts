@@ -3,7 +3,11 @@ import { GLOSSARY_SYMBOLS } from "./glossary";
 
 /** A light tokenizer for display. Lean has no official grammar for the web; this one is honest about being cosmetic. */
 
-export type TokenClass = "kw" | "comment" | "string" | "sorry" | "ident" | "sym" | "plain";
+/** `ident` and `type` are both names (a `type` starts with a capital: `Nat.Prime`, `Finset`); links and hovers treat them alike. */
+export type TokenClass = "kw" | "tactic" | "type" | "num" | "comment" | "string" | "sorry" | "ident" | "sym" | "plain";
+
+/** Names a reader can follow: identifiers, whether or not they look like types. */
+export const isName = (cls: string): boolean => cls === "ident" || cls === "type";
 
 export interface Token {
   start: number;
@@ -14,13 +18,23 @@ export interface Token {
 const KEYWORDS = new Set([
   "theorem", "lemma", "def", "abbrev", "instance", "structure", "class", "inductive", "coinductive", "axiom", "opaque", "example",
   "where", "by", "fun", "λ", "let", "have", "show", "from", "match", "with", "if", "then", "else", "do", "return", "at",
-  "intro", "intros", "exact", "apply", "refine", "rw", "simp", "simp_all", "omega", "linarith", "nlinarith", "induction",
-  "cases", "rcases", "obtain", "use", "constructor", "calc", "unfold", "norm_num", "ring", "decide", "aesop", "grind",
-  "suffices", "by_cases", "by_contra", "contradiction", "exfalso", "specialize", "generalizing", "termination_by",
-  "decreasing_by", "deriving", "namespace", "section", "end", "open", "variable", "universe", "private", "protected",
-  "noncomputable", "partial", "mutual", "import", "rfl", "trivial", "assumption", "exists", "left", "right", "ext", "funext",
-  "positivity", "gcongr", "field_simp", "push_neg", "tauto", "infer_instance", "native_decide",
+  "calc", "suffices", "generalizing", "termination_by", "decreasing_by", "deriving", "namespace", "section", "end", "open",
+  "variable", "universe", "private", "protected", "noncomputable", "partial", "mutual", "import", "public", "module", "local",
+  "notation", "infix", "infixl", "infixr", "prefix", "macro", "syntax", "set_option", "attribute", "in", "Type", "Prop", "Sort",
 ]);
+
+/** Tactics, coloured apart from the declaration keywords so a proof's steps stand out. */
+const TACTICS = new Set([
+  "intro", "intros", "exact", "apply", "refine", "rw", "rwa", "simp", "simp_all", "simpa", "omega", "linarith", "nlinarith",
+  "induction", "cases", "rcases", "obtain", "use", "constructor", "unfold", "norm_num", "ring", "ring_nf", "decide", "aesop",
+  "grind", "by_cases", "by_contra", "contradiction", "exfalso", "specialize", "rfl", "trivial", "assumption", "exists", "left",
+  "right", "ext", "funext", "positivity", "gcongr", "field_simp", "push_neg", "tauto", "infer_instance", "native_decide",
+  "exact_mod_cast", "push_cast", "norm_cast", "subst", "rintro", "refine'", "congr", "convert", "calc", "change", "set",
+  "filter_upwards", "nth_rewrite", "conv", "first", "repeat", "try", "all_goals", "any_goals", "split", "absurd", "symm",
+  "trans", "exists_prop", "polyrith", "bound", "fin_cases", "interval_cases", "choose", "lift", "zify", "qify", "norm_num1",
+]);
+
+const NUMBER = /(?<![\p{L}\p{N}_'.₀-₉])\d+(?:\.\d+)?(?![\p{L}\p{N}_])/gu;
 
 const WORD = /[\p{L}_][\p{L}\p{N}_'!?₀-₉ₐ-ₜᵢ-ᵪ.]*/gu;
 
@@ -46,9 +60,16 @@ export function tokenize(src: string): Token[] {
   for (const m of code.matchAll(WORD)) {
     const w = m[0];
     const start = m.index ?? 0;
-    if (w === "sorry" || w === "admit") tokens.push({ start, end: start + w.length, cls: "sorry" });
-    else if (KEYWORDS.has(w)) tokens.push({ start, end: start + w.length, cls: "kw" });
-    else tokens.push({ start, end: start + w.length, cls: "ident" });
+    const end = start + w.length;
+    if (w === "sorry" || w === "admit") tokens.push({ start, end, cls: "sorry" });
+    else if (KEYWORDS.has(w)) tokens.push({ start, end, cls: "kw" });
+    else if (TACTICS.has(w)) tokens.push({ start, end, cls: "tactic" });
+    else tokens.push({ start, end, cls: /^\p{Lu}/u.test(w) ? "type" : "ident" });
+  }
+  // Numbers standing on their own (`2 ^ 31`, `0.5`); digits inside a name belong to the name.
+  for (const m of code.matchAll(NUMBER)) {
+    const start = m.index ?? 0;
+    tokens.push({ start, end: start + m[0].length, cls: "num" });
   }
   for (const m of code.matchAll(SYMBOLS)) {
     const start = m.index ?? 0;

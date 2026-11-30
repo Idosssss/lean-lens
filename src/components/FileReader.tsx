@@ -13,6 +13,7 @@ import { Inline } from "./Doc";
 import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
 import { AiPolish } from "./AiTools";
+import { track } from "@/lib/track";
 
 export interface ReaderCard {
   fullName: string;
@@ -133,6 +134,7 @@ export function FileReader({
     const done = (value: AiState) => setAi({ key, value });
     // First look only for an explanation already saved or shared (free); write a new one only when asked.
     const qs = new URLSearchParams({ owner, repo, sha, path, ...(attempt === 0 ? { cached: "1" } : {}) });
+    if (attempt > 0) track("explain", `/${owner}/${repo}?path=${encodeURIComponent(path)}`);
     fetch(`/api/explain-file?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));

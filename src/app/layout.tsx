@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Caveat } from "next/font/google";
 import { NavProgress } from "@/components/NavProgress";
+import { Analytics } from "@/components/Analytics";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -22,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Reads the address, so it streams in on its own and never holds up a page. */}
         <Suspense fallback={null}>
           <NavProgress />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Analytics />
         </Suspense>
         {children}
       </body>

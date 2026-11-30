@@ -5,6 +5,7 @@ import { OpenTabs } from "@/components/OpenTabs";
 import { HeroSketch } from "@/components/HeroSketch";
 import { ArrowIcon, ChatIcon, CheckIcon, FileIcon } from "@/components/icons";
 import { EXAMPLES, FLAWS, TOUR_HREF, exampleHref } from "@/lib/examples";
+import { leanSpans } from "@/components/LeanSnippet";
 
 const SOURCES = [
   {
@@ -131,9 +132,9 @@ export default function Home() {
                   </span>
                 </span>
                 <code className="flaw-line">
-                  {f.code.before}
-                  <mark>{f.code.flaw}</mark>
-                  {f.code.after}
+                  {leanSpans(f.code.before, "b")}
+                  <mark>{leanSpans(f.code.flaw, "f")}</mark>
+                  {leanSpans(f.code.after, "a")}
                 </code>
                 <span className="home-card-foot">
                   <span />
@@ -145,6 +146,15 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <Link href="/study" className="home-challenge">
+          <span className="home-challenge-text">
+            <strong>Could you have caught them?</strong> The audit challenge gives you four short proofs to judge, with and without Lean Lens.
+            About 12 minutes, anonymous.
+          </span>
+          <span className="btn btn-primary home-challenge-go">
+            Take the challenge <ArrowIcon size={15} />
+          </span>
+        </Link>
       </section>
 
       <section className="home-section" aria-labelledby="trust-h">

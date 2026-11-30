@@ -14,6 +14,7 @@ import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
 import { AiWait } from "./Progress";
 import { SignInButton } from "./SignIn";
+import { track } from "@/lib/track";
 
 export interface ReaderDecl {
   fullName: string;
@@ -100,6 +101,7 @@ export function DeclReader({
     const ctrl = new AbortController();
     const done = (value: Ai) => setAi({ key, value });
     const qs = new URLSearchParams({ owner, repo, sha, path, decl: decl.fullName, ...(attempt === 0 ? { cached: "1" } : {}) });
+    if (attempt > 0) track("explain", `/${owner}/${repo}?decl=${encodeURIComponent(decl.fullName)}`);
     fetch(`/api/explain?${qs}`, { signal: ctrl.signal })
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));

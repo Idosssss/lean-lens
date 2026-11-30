@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
-import { segmentLines } from "@/lib/lean/highlight";
+import { isName, segmentLines } from "@/lib/lean/highlight";
 import { GLOSSARY, GLOSSARY_NAMES } from "@/lib/lean/glossary";
 import type { CodeLink } from "@/lib/links";
 import { CodeTip } from "./CodeTip";
@@ -84,7 +84,7 @@ export function renderSegment(
   const cls = [s.cls !== "plain" && s.cls !== "ident" ? `tk-${s.cls}` : "", s.marks.length ? "lnk" : "", hl ? "hl" : ""].filter(Boolean).join(" ");
   const enter = s.marks.length && onHover ? () => onHover(s.marks[s.marks.length - 1]) : undefined;
   const word = s.text.replace(/\.+$/, "");
-  const link = s.cls === "ident" ? links?.[word] : undefined;
+  const link = isName(s.cls) ? links?.[word] : undefined;
   if (link) {
     return (
       <Link key={k} href={link.href} className={`${cls} tk-link tk-link-${link.kind}`.trim()} data-tip={link.tip} onMouseEnter={enter}>
@@ -92,7 +92,7 @@ export function renderSegment(
       </Link>
     );
   }
-  const gloss = s.cls === "kw" || s.cls === "sym" || s.cls === "sorry" || (s.cls === "ident" && GLOSSARY_NAMES.has(s.text)) ? GLOSSARY[s.text] : undefined;
+  const gloss = s.cls === "kw" || s.cls === "sym" || s.cls === "sorry" || (isName(s.cls) && GLOSSARY_NAMES.has(s.text)) || s.cls === "tactic" ? GLOSSARY[s.text] : undefined;
   return (
     <span key={k} className={[cls, gloss ? "tk-gloss" : ""].filter(Boolean).join(" ") || undefined} data-tip={gloss} onMouseEnter={enter}>
       {s.text}

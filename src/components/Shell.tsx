@@ -6,6 +6,14 @@ import { AccountButton } from "./AccountButton";
 import { CommandPalette, type PaletteRepo } from "./CommandPalette";
 import { CloseIcon, Mark, MenuIcon } from "./icons";
 
+/** The pages a visitor looks for first; on narrow screens they move into the menu. */
+const LINKS = [
+  { href: "/search", label: "Find a lemma" },
+  { href: "/study", label: "Audit challenge" },
+  { href: "/report", label: "Get Lean's report" },
+  { href: "/about", label: "How trust works" },
+];
+
 export function Brand() {
   return (
     <Link href="/" className="brand">
@@ -48,13 +56,28 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
             <kbd className="hide-phone">⌘K</kbd>
           </button>
           <nav className="top-links" aria-label="Site">
-            <Link href="/search">Find a lemma</Link>
-            <Link href="/about" className="hide-phone">
-              How trust works
-            </Link>
+            {LINKS.map((l, i) => (
+              <Link key={l.href} href={l.href} className={i === LINKS.length - 1 ? "top-link-wide top-link-xl" : "top-link-wide"}>
+                {l.label}
+              </Link>
+            ))}
             <Link href="/" className="btn btn-primary btn-small hide-phone">
               Open a repository
             </Link>
+            <details className="top-more">
+              <summary aria-label="More pages">
+                <MenuIcon />
+              </summary>
+              <div className="top-more-menu" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}>
+                {LINKS.map((l) => (
+                  <Link key={l.href} href={l.href}>
+                    {l.label}
+                  </Link>
+                ))}
+                <Link href="/paste">Paste Lean code</Link>
+                <Link href="/">Open a repository</Link>
+              </div>
+            </details>
             <AccountButton />
           </nav>
         </div>

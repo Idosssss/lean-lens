@@ -6,6 +6,7 @@ import { Shell } from "@/components/Shell";
 import { MathText } from "@/components/MathText";
 import { ProgressBar } from "@/components/Progress";
 import { hitLinks, looksLikeLean, searchLemmas } from "@/lib/search";
+import { leanSpans } from "@/components/LeanSnippet";
 
 export const metadata: Metadata = { title: "Find a lemma" };
 
@@ -125,7 +126,7 @@ async function Results({ searchParams }: PageProps<"/search">) {
                 <pre className="code hit-type">
                   <div className="code-line" style={{ gridTemplateColumns: "0 minmax(0,1fr)" }}>
                     <span />
-                    <span className="lc">{h.type}</span>
+                    <span className="lc">{leanSpans(h.type)}</span>
                   </div>
                 </pre>
                 <div className="hit-actions">

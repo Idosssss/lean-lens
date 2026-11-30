@@ -7,6 +7,8 @@ import { auditPaste, type AuditedDecl, type Finding } from "@/lib/lean/paste-aud
 import { Inline } from "./Doc";
 import { StatusMark } from "./icons";
 import { MathText } from "./MathText";
+import { track } from "@/lib/track";
+import { LeanSnippet } from "./LeanSnippet";
 
 const DRAFT = "lean-lens:paste-draft";
 const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypothesis: "Assume", conclusion: "Then" };
@@ -86,7 +88,7 @@ export function DeclCard({ a }: { a: AuditedDecl }) {
               <li key={i}>
                 <span className="role">{ROLE[p.role] ?? p.role}</span>
                 <MathText text={p.math} />
-                <code className="paste-lean">{p.lean.replace(/\s+/g, " ")}</code>
+                <LeanSnippet className="paste-lean" code={p.lean.replace(/\s+/g, " ")} />
               </li>
             ))}
           </ul>
@@ -206,6 +208,7 @@ export function PasteAudit() {
 
   const run = (text: string) => {
     setShown(text);
+    track("paste", example ? `/paste?case=${example}` : "/paste");
     try {
       localStorage.setItem(DRAFT, text);
     } catch {

@@ -1,198 +1,111 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
-import { CopyCode } from "@/components/CopyCode";
+import { CodeBlock } from "@/components/CodeBlock";
+import { LeanSnippet } from "@/components/LeanSnippet";
+import { AUDIT_CODE, ReportGuide } from "@/components/ReportGuide";
 
-export const metadata: Metadata = { title: "Get Lean's report" };
+export const metadata: Metadata = {
+  title: "Get Lean's report",
+  description: "Add a Lean report to your repository so every label on Lean Lens comes from Lean itself.",
+};
 
-const WORKFLOW = `name: Lean Lens report
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: write
-jobs:
-  report:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # Installs Lean, fetches the Mathlib cache if the project uses Mathlib, runs lake build.
-      - uses: leanprover/lean-action@v1
-      - name: Write the report
-        run: |
-          curl -sSfL -o "$RUNNER_TEMP/LeanLensExport.lean" https://lean-lens.vercel.app/LeanLensExport.lean
-          mkdir -p .lean-lens
-          lake env lean --run "$RUNNER_TEMP/LeanLensExport.lean" MyProject > .lean-lens/report.json
-      # Optional: replay every proof through Lean's kernel once more with leanchecker, which
-      # ships with Lean from v4.28. With Mathlib, keep LEAN_NUM_THREADS low so it fits in memory.
-      # - name: Re-check with leanchecker
-      #   env:
-      #     LEAN_NUM_THREADS: "1"
-      #   run: lake env leanchecker MyProject
-      - name: Commit it
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .lean-lens/report.json
-          git diff --cached --quiet || git commit -m "Update Lean Lens report [skip ci]"
-          git push
-`;
-
-const AUDIT = `import MyProject.LeanLensAudit
-
-#audit MyProject.mainTheorem`;
-
-const STEPS: { title: string; text: string; code?: string }[] = [
+const CHANGES: { what: string; text: string; lean: React.ReactNode }[] = [
   {
-    title: "Build the project",
-    text: "From the root of your repository. If it uses Mathlib, fetch the prebuilt cache first so this takes minutes, not hours.",
-    code: "lake exe cache get   # only if the project uses Mathlib\nlake build",
+    what: "A theorem's status",
+    text: "“No sorry in text”, in grey",
+    lean: (
+      <>
+        <span className="pill pill-positive">Proved</span> or <span className="pill pill-negative">Uses sorry</span>, checked by Lean
+      </>
+    ),
   },
-  {
-    title: "Download the export script",
-    text: "One Lean file. It reads the built project and writes a report; it changes nothing in your code. Keep it outside the repository, so the report does not count it as an uncommitted change.",
-    code: "curl -sSfL -o /tmp/LeanLensExport.lean https://lean-lens.vercel.app/LeanLensExport.lean",
-  },
-  {
-    title: "Run it",
-    text: "Replace MyProject with your library's root module (the name in lakefile, e.g. LeanProject).",
-    code: "mkdir -p .lean-lens\nlake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json",
-  },
-  {
-    title: "Commit the report",
-    text: "Lean Lens finds it on its own the next time anyone opens the repository.",
-    code: 'git add .lean-lens/report.json\ngit commit -m "Add Lean Lens report"\ngit push',
-  },
+  { what: "Where a sorry comes from", text: "names followed through the text", lean: "the exact path through Lean's dependency graph" },
+  { what: "Axioms", text: "only those written as axiom", lean: "every axiom the proof rests on, as #print axioms lists them" },
+  { what: "Hidden assumptions", text: "read from the brackets in the text", lean: "the instance arguments Lean actually filled in" },
+  { what: "Files that do not build", text: "a guess from stray text", lean: "only files that built have a report" },
 ];
 
 export default function ReportPage() {
   return (
     <Shell>
-      <div className="page-head plain-page report-page">
-        <span className="eyebrow">For project owners</span>
-        <h1 className="title">Get Lean&apos;s report</h1>
-        <p className="finding">
-          Without a report, Lean Lens reads your files as text: grey labels that say what is written, not what Lean accepted. With one, every
-          label comes from Lean itself.
-        </p>
-
-        <ol className="report-steps">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="card">
-              <span className="report-num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <div className="report-body">
-                <h2>{s.title}</h2>
-                <p>{s.text}</p>
-                {s.code && <CopyCode code={s.code} label={s.title} />}
+      <div className="rp">
+        <header className="rp-hero">
+          <div className="rp-hero-text">
+            <h1 className="rp-title">Get Lean&apos;s report</h1>
+            <p className="rp-sub">
+              Without one, Lean Lens reads your files as text and its labels stay grey. With one, every label comes from Lean itself, and
+              only for the exact code it checked.
+            </p>
+          </div>
+          <figure className="rp-demo" aria-label="The same theorem before and after a report">
+            <div className="rp-demo-card">
+              <LeanSnippet code="theorem infinite_primes (n : ℕ) : ∃ p, n ≤ p ∧ p.Prime" className="rp-demo-code" />
+              <div className="rp-demo-row">
+                <span className="rp-demo-when">Text only</span>
+                <span className="pill pill-neutral">No sorry in text</span>
               </div>
-            </li>
-          ))}
-        </ol>
+              <div className="rp-demo-row rp-demo-after">
+                <span className="rp-demo-when">With a report</span>
+                <span className="pill pill-positive">Proved</span>
+                <span className="source-tag">from Lean</span>
+              </div>
+            </div>
+            <figcaption>Same theorem, same page. The green label is only ever given by Lean.</figcaption>
+          </figure>
+        </header>
 
-        <section className="card report-alt" aria-labelledby="ci-h">
-          <div className="card-head">
-            <h2 id="ci-h">Or let GitHub keep it up to date</h2>
-            <span className="note">.github/workflows/lean-lens.yml</span>
-          </div>
-          <div className="card-body prose">
-            <p>
-              Save this file in your repository and the report is rebuilt and committed on every push to <code>main</code>. Replace{" "}
-              <code>MyProject</code> with your library&apos;s root module. The commented step adds <code>leanchecker</code>, which replays
-              each proof through Lean&apos;s kernel again.
-            </p>
-            <CopyCode code={WORKFLOW} label="GitHub workflow" />
-          </div>
-        </section>
+        <ReportGuide />
 
-        <section className="card report-alt" aria-labelledby="audit-h">
-          <div className="card-head">
-            <h2 id="audit-h">The same checks inside Lean: #audit</h2>
-          </div>
-          <div className="card-body prose">
-            <p>
-              Copy <Link href="/LeanLensAudit.lean">LeanLensAudit.lean</Link> into your project (for example as{" "}
-              <code>MyProject/LeanLensAudit.lean</code>) and write <code>#audit</code> before any theorem. The infoview shows its instance
-              arguments and hypotheses, its axioms, the shortest path to any <code>sorry</code> or project axiom under it, and the
-              project&apos;s definitions it relies on with their bodies, so a vacuous definition is visible at once.
-            </p>
-            <CopyCode code={AUDIT} label="Use #audit" />
-          </div>
-        </section>
-
-        <section className="card report-gain" aria-labelledby="gain-h">
-          <div className="card-head">
-            <h2 id="gain-h">What changes on your pages</h2>
-          </div>
-          <div className="card-body">
-            <table className="table report-table">
+        <section className="rp-section" aria-labelledby="changes-h">
+          <h2 id="changes-h" className="rp-h2">What changes on your pages</h2>
+          <div className="card rp-table-card">
+            <table className="table rp-table">
               <thead>
                 <tr>
-                  <th>On the page</th>
-                  <th>From the text</th>
-                  <th>With Lean&apos;s report</th>
+                  <th scope="col">On the page</th>
+                  <th scope="col">From the text</th>
+                  <th scope="col">With Lean&apos;s report</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td>Status of a theorem</td>
-                  <td>“No sorry in text”</td>
-                  <td>
-                    <span className="pill pill-positive">Proved</span> or <span className="pill pill-negative">Uses sorry</span>, checked by Lean
-                  </td>
-                </tr>
-                <tr>
-                  <td>Where a sorry comes from</td>
-                  <td>names followed through the text</td>
-                  <td>the exact path through Lean&apos;s dependency graph</td>
-                </tr>
-                <tr>
-                  <td>Axioms</td>
-                  <td>only those written as <code>axiom</code></td>
-                  <td>every axiom the proof rests on, as <code>#print axioms</code> gives them</td>
-                </tr>
-                <tr>
-                  <td>An axiom the project declares</td>
-                  <td>named, if written in the same file</td>
-                  <td>the exact path from the theorem down to it</td>
-                </tr>
-                <tr>
-                  <td>Hidden assumptions</td>
-                  <td>read from the brackets in the text</td>
-                  <td>the instance arguments Lean actually elaborated</td>
-                </tr>
-                <tr>
-                  <td>Files that do not build</td>
-                  <td>a guess from stray text</td>
-                  <td>only built files have a report</td>
-                </tr>
+                {CHANGES.map((c) => (
+                  <tr key={c.what}>
+                    <th scope="row">{c.what}</th>
+                    <td className="rp-text" data-label="From the text">{c.text}</td>
+                    <td data-label="With Lean's report">{c.lean}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </section>
 
-        <section className="card" aria-labelledby="trust-h" style={{ marginTop: 16 }}>
-          <div className="card-head">
-            <h2 id="trust-h">How a report is trusted</h2>
-          </div>
-          <div className="card-body prose">
+        <div className="rp-pair">
+          <section className="card rp-note" aria-labelledby="trust-h">
+            <h2 id="trust-h" className="rp-h3">How a report is trusted</h2>
             <p>
-              The report records the git hash of every file it checked. Lean Lens uses it for a file only when that hash matches the file being
-              shown, so after you change a file its labels go back to “from the text” until you run the export again. An old report can never
-              vouch for new code.
+              The report records the git hash of every file it checked. Lean Lens uses it for a file only when that hash matches the file on
+              screen, so an old report can never vouch for new code.
             </p>
             <p>
               The script is short and readable: <Link href="/LeanLensExport.lean">LeanLensExport.lean</Link>. It uses Lean&apos;s own{" "}
-              <code>collectAxioms</code> and the compiled environment, nothing else.
+              <code>collectAxioms</code> on the compiled project, nothing else. Each repository page also shows who committed the report.
             </p>
             <p>
-              How much does the text alone miss? It was measured on ten targets, from this course project to all of CSLib:{" "}
-              <Link href="/accuracy">text versus Lean</Link>.
+              <Link href="/accuracy">How much the text alone misses</Link>, measured on ten projects.
             </p>
-          </div>
-        </section>
+          </section>
+
+          <section className="card rp-note" aria-labelledby="audit-h">
+            <h2 id="audit-h" className="rp-h3">For Lean users: the same checks in your editor</h2>
+            <p>
+              Copy <Link href="/LeanLensAudit.lean">LeanLensAudit.lean</Link> into your project and write <code>#audit</code> before a theorem.
+              The infoview lists its hidden assumptions, its axioms, the shortest path to any sorry, and the definitions it relies on.
+            </p>
+            <CodeBlock lang="lean" title="Lean" code={AUDIT_CODE} highlight="MyProject" />
+          </section>
+        </div>
       </div>
     </Shell>
   );

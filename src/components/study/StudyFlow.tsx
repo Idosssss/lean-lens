@@ -23,6 +23,7 @@ import { DeclCard } from "../PasteAudit";
 import { LeanCode } from "../LeanCode";
 import { MathText } from "../MathText";
 import { StatusMark } from "../icons";
+import { track } from "@/lib/track";
 
 /**
  * The participant's side of the study: consent, four questions about them, four proofs to judge
@@ -646,6 +647,7 @@ export function StudyFlow() {
     let stored = false;
     try {
       const res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
+      track("study", "/study");
       stored = res.ok && ((await res.json().catch(() => null)) as { stored?: boolean } | null)?.stored === true;
     } catch {
       stored = false;

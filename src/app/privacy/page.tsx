@@ -12,9 +12,17 @@ export default function Privacy() {
         <div className="card" style={{ marginTop: 24 }}>
           <div className="card-body prose" style={{ paddingTop: 18 }}>
             <h2 style={{ marginTop: 0 }}>Without an account</h2>
-            <p>Nothing about you is stored. Repositories you opened are remembered only in your own browser.</p>
+            <p>
+              Nothing that identifies you is stored. Repositories you opened are remembered only in your own browser. To count visits, the site
+              records which page was opened and when, with a random id your browser keeps for itself (in local storage, not a cookie). No IP
+              address and no details of your browser or device are recorded.
+            </p>
             <h2>When you sign in with Google</h2>
-            <p>Your name, email address and picture from Google, so the site can show who is signed in.</p>
+            <p>
+              Your name, email address and picture from Google, so the site can show who is signed in. The two people who run Lean Lens can see
+              which accounts signed in, when they first and last visited, and how many pages they opened, so they can tell whether the site is
+              useful. They never see your AI keys.
+            </p>
             <h2>Your AI keys</h2>
             <p>
               Encrypted with AES-256-GCM before they reach the database, with a secret that only the server holds; each key is also bound to

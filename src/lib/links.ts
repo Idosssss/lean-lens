@@ -1,5 +1,5 @@
 import { firstSentence } from "./status";
-import { tokenize } from "./lean/highlight";
+import { isName, tokenize } from "./lean/highlight";
 import { resolveToken, type FileContext, type RepoSnapshot } from "./repo";
 
 export interface CodeLink {
@@ -25,7 +25,7 @@ export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string
   const out: Record<string, CodeLink> = {};
   const seen = new Set<string>();
   for (const t of tokenize(text)) {
-    if (t.cls !== "ident") continue;
+    if (!isName(t.cls)) continue;
     const word = text.slice(t.start, t.end).replace(/\.+$/, "");
     if (seen.has(word) || word.length < 2) continue;
     seen.add(word);
