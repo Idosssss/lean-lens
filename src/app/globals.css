@@ -2107,3 +2107,30 @@ body {
   .rp-table td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--dim); margin-bottom: 2px; }
   .codeblock-body { font-size: 12px; }
 }
+
+/* Admins: one joined glass control in the top bar, the panel on the left and the account on the right. */
+.account-split {
+  display: inline-flex; align-items: stretch; height: 38px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(240, 247, 255, 0.92) 0%, rgba(220, 235, 255, 0.78) 100%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+  border: 1px solid rgba(0, 122, 255, 0.24); border-bottom-color: rgba(0, 90, 214, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 60, 160, 0.08), 0 6px 14px -8px rgba(0, 90, 214, 0.35);
+}
+.account-split-admin {
+  display: inline-flex; align-items: center; gap: 7px; padding: 0 12px 0 13px; color: #0a5ad6; font-size: 14px; font-weight: 600;
+  transition: background 140ms ease;
+}
+.account-split-admin:hover { text-decoration: none; background: rgba(255, 255, 255, 0.55); }
+.account-split-admin:active { background: rgba(206, 226, 252, 0.95); }
+.account-split-avatar {
+  display: inline-flex; align-items: center; padding: 0 4px 0 4px; border-left: 1px solid rgba(0, 90, 214, 0.18); transition: background 140ms ease;
+}
+.account-split-avatar:hover { text-decoration: none; background: rgba(255, 255, 255, 0.55); }
+.account-split-avatar img, .account-split-avatar > span {
+  width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--blue-soft); color: var(--blue); font-weight: 600; font-size: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
+}
+@media (max-width: 760px) {
+  .account-split-label { display: none; }
+  .account-split-admin { padding: 0 10px; }
+}

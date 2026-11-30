@@ -49,20 +49,32 @@ export function AccountButton() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  return (
-    <span className="account-group">
-      {who.admin && (
-        <Link href="/admin" className="admin-chip" title="You are an admin: open the admin panel">
-          Admin
-        </Link>
-      )}
+  const avatar = who.avatar ? (
+    // eslint-disable-next-line @next/next/no-img-element -- Google avatar, external and tiny
+    <img src={who.avatar} alt="" width={32} height={32} referrerPolicy="no-referrer" />
+  ) : (
+    <span>{initials}</span>
+  );
+  if (!who.admin)
+    return (
       <Link href="/account" className="avatar-btn" aria-label={`Your account (${who.name})`} title={who.name}>
-        {who.avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Google avatar, external and tiny
-          <img src={who.avatar} alt="" width={32} height={32} referrerPolicy="no-referrer" />
-        ) : (
-          <span>{initials}</span>
-        )}
+        {avatar}
+      </Link>
+    );
+  // Admins get one joined control: the panel on the left, their account on the right.
+  return (
+    <span className="account-split">
+      <Link href="/admin" className="account-split-admin" title="Open the admin panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="1.75" y="1.75" width="5.5" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="8.75" y="1.75" width="5.5" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="8.75" y="7.25" width="5.5" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <rect x="1.75" y="10.25" width="5.5" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        <span className="account-split-label">Admin</span>
+      </Link>
+      <Link href="/account" className="account-split-avatar" aria-label={`Your account (${who.name})`} title={who.name}>
+        {avatar}
       </Link>
     </span>
   );
