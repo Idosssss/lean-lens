@@ -42,11 +42,10 @@ jobs:
         working-directory: lean
         run: node check-report.mjs report.json expected.json
 
-      # Replays every proof of LeanLensChecks through the kernel once more. Reported, not blocking,
-      # while it crashes on the hosted runner (exit 139); its outcome is in the run summary.
+      # Replays every proof of LeanLensChecks through the kernel once more. It needs a large stack
+      # (it crashed with exit 139 under the default limit) and one thread, to fit Mathlib in memory.
       - name: Re-check the proofs with leanchecker
         id: leanchecker
-        continue-on-error: true
         working-directory: lean
         env:
           LEAN_NUM_THREADS: "1"
