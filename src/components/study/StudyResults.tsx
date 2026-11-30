@@ -114,7 +114,6 @@ export function StudyResults() {
   const trust = trustShift(rows);
   const features = featureCounts(rows);
   const missing = rows.filter((r) => r.after.missing).map((r) => ({ id: r.id, role: r.about.role, text: r.after.missing }));
-  const stamp = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="study-results">
@@ -270,13 +269,13 @@ export function StudyResults() {
           </div>
 
           <div className="study-actions">
-            <button type="button" className="btn btn-primary" onClick={() => download(`lean-lens-study-${stamp}.csv`, toCsv(rows), "text/csv;charset=utf-8")}>
+            <button type="button" className="btn btn-primary" onClick={() => download(`lean-lens-study-${today()}.csv`, toCsv(rows), "text/csv;charset=utf-8")}>
               Download CSV
             </button>
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => download(`lean-lens-study-${stamp}.json`, JSON.stringify(rows, null, 2), "application/json")}
+              onClick={() => download(`lean-lens-study-${today()}.json`, JSON.stringify(rows, null, 2), "application/json")}
             >
               Download JSON
             </button>
@@ -286,4 +285,9 @@ export function StudyResults() {
       )}
     </div>
   );
+}
+
+/** Date for export file names; read on click, never during render (prerender-safe). */
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
 }
