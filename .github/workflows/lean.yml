@@ -57,6 +57,7 @@ jobs:
             echo "::group::leanchecker $*"
             set +e; lake env leanchecker "$@" 2>&1 | tail -n 40; code=${PIPESTATUS[0]}; set -e
             echo "::endgroup::"
+            echo "leanchecker $*: exit $code"
             echo "- \`leanchecker $*\`: exit $code" >> "$GITHUB_STEP_SUMMARY"
             [ "$code" = 0 ] && ok=1
             return 0
