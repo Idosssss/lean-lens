@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { AiError, type Prompt } from "./ai/providers";
-import { analyzeDecl, loadFileContext, loadRepo, variablesInScope, type FileContext } from "./repo";
+import { analyzeDecl, loadFileContext, loadRepo, notationsInScope, variablesInScope, type FileContext } from "./repo";
 import type { Decl } from "./lean/parse";
 
 /**
@@ -16,6 +16,9 @@ const READER_RULES = `Rules:
 - Write math in LaTeX between $...$ (inline) or $$...$$ (display). Standard notation: $\\mathbb{N}$, $\\forall$, $\\to$, set-builder notation. No Markdown headings.
 - Inside math, escape LaTeX's special characters when you mean them literally: \\# for #, \\% for %, \\& for &, \\_ for _ outside subscripts. Write Lean operators in words or standard notation (e.g. the Rusza distance $d[X ; Y]$), not raw Lean syntax like #.
 - Know the usual traps: truncated subtraction on ℕ (a - b = 0 when a < b), division by zero being 0, coercions (↑) between ℕ, ℤ, ℝ, hypotheses that can never hold or make a statement trivial, missing hypotheses a paper would state, definitions that differ from textbook ones, variables that become implicit arguments through \`variable\`, uses of sorry or axioms.
+- A statement must account for every hypothesis, wherever it comes from: explicit binders, \`variable\` lines, and instance arguments in square brackets. Instances are hypotheses too: [Finite G], [Fintype α], [IsProbabilityMeasure ℙ], [Module (ZMod 2) G], [Fact p.Prime] all restrict the statement and must appear in it.
+- Say which structure a notation depends on. In particular ℙ (\`volume\`) is the measure given by the \`MeasureSpace\` instance on the sample space; it is a probability measure only if an instance such as [IsProbabilityMeasure ℙ] says so. Notions such as uniformity, independence, entropy, expectation and almost-sure are relative to a measure, often an implicit one; name it. State measurability hypotheses.
+- Local notation or macros (e.g. a \`macro_rules\` that turns \`^\` into real powers) change what the symbols mean; account for them.
 - If a definition you need was not given to you, say what you assume it means and lower your confidence.
 - Be concise.`;
 
@@ -54,9 +57,11 @@ function contextFor(ctx: FileContext, decl: Decl): string {
     context += block;
   }
   const vars = variablesInScope(ctx.parsed, decl);
+  const notations = notationsInScope(ctx.parsed, decl);
   return [
     ctx.parsed.moduleDoc ? `Module documentation:\n${ctx.parsed.moduleDoc.slice(0, 2000)}` : "",
     vars.length ? `Variables in scope (they become arguments of the declaration):\n${vars.join("\n")}` : "Variables in scope: none.",
+    notations.length ? `Notation and macros declared earlier in this file (they change what symbols in the declaration mean):\n${notations.join("\n")}` : "",
     ctx.parsed.opens.length ? `Open namespaces: ${ctx.parsed.opens.join(", ")}` : "",
     context ? `Definitions from this repository that it uses:\n${context}` : "It uses no definitions from this repository.",
     analysis.outside.length ? `Names from dependencies (not shown): ${analysis.outside.join(", ")}` : "",

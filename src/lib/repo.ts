@@ -244,8 +244,14 @@ export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
 }
 
 /** Variables in scope at a declaration: these silently become arguments of the statement. */
+const inScope = (decl: Decl) => (v: { line: number; namespace: string }) =>
+  v.line < decl.startLine && (decl.namespace === v.namespace || decl.namespace.startsWith(v.namespace));
+
 export function variablesInScope(parsed: ParsedFile, decl: Decl): string[] {
-  return parsed.variables
-    .filter((v) => v.line < decl.startLine && (decl.namespace === v.namespace || decl.namespace.startsWith(v.namespace)))
-    .map((v) => v.text);
+  return parsed.variables.filter(inScope(decl)).map((v) => v.text);
+}
+
+/** Notation and macros declared earlier in the file, which can change what the statement's symbols mean. */
+export function notationsInScope(parsed: ParsedFile, decl: Decl): string[] {
+  return parsed.notations.filter(inScope(decl)).map((v) => v.text);
 }
