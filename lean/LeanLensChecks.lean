@@ -1,0 +1,3 @@
+import LeanLensChecks.CaseStudies
+import LeanLensChecks.Study
+import LeanLensChecks.AuditTest

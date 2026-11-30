@@ -1,0 +1,67 @@
+# Compiles every Lean file the site serves and checks Lean's own verdict on each example:
+# the case studies and the study's proofs (public/*.lean, through the symlinks in lean/), the
+# export and audit tools, and a replay of the proofs through Lean's kernel with leanchecker.
+name: Lean
+
+on:
+  push:
+    branches: [main]
+    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+  pull_request:
+    paths: ["lean/**", "public/*.lean", "export/**", ".github/workflows/lean.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The tools the site serves are the same as their sources
+        run: |
+          cmp export/LeanLensExport.lean public/LeanLensExport.lean
+          cmp export/LeanLensAudit.lean public/LeanLensAudit.lean
+
+      # Installs the toolchain in lean/lean-toolchain, fetches the Mathlib cache, runs lake build,
+      # then replays every proof of LeanLensChecks through the kernel with leanchecker.
+      - uses: leanprover/lean-action@v1
+        env:
+          # leanchecker loads Mathlib once per parallel check; more than one can exhaust the runner.
+          LEAN_NUM_THREADS: "1"
+        with:
+          lake-package-directory: lean
+          build: true
+          test: false
+          lint: false
+          leanchecker: true
+          leanchecker-args: LeanLensChecks
+
+      - name: Write Lean's report with the export tool
+        working-directory: lean
+        run: lake env lean --run ../export/LeanLensExport.lean LeanLensChecks > report.json
+
+      - name: Compare Lean's verdicts with expected.json
+        working-directory: lean
+        run: node check-report.mjs report.json expected.json
+
+      - name: Record the Lean and Mathlib versions
+        if: always()
+        working-directory: lean
+        run: |
+          {
+            echo "### Versions"
+            echo
+            echo "- Lean: \`$(lake env lean --version)\`"
+            echo "- Mathlib: \`$(jq -r '.packages[] | select(.name == "mathlib") | .rev' lake-manifest.json)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-lens-report
+          path: lean/report.json
+          if-no-files-found: ignore
