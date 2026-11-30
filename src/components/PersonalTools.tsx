@@ -1,6 +1,5 @@
 "use client";
 
-import { SignInButton } from "./SignIn";
 import { useState, useTransition } from "react";
 import { createShare, setSaved, watchRepo, type ItemAddress } from "@/app/actions";
 

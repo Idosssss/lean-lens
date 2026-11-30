@@ -1,8 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { SignInButton } from "@/components/SignIn";
 import { conditionStats, featureCounts, itemStats, toCsv, trustShift, type ConditionStats } from "@/lib/study/analysis";
 import { LOCAL_RESPONSES, type StudyResponse } from "@/lib/study/items";
+
+type Access =
+  | { state: "loading" }
+  | { state: "signed-out" }
+  | { state: "no-database" }
+  | { state: "denied"; message: string }
+  | { state: "ok"; rows: StudyResponse[] };
 
 const noSubscribe = () => () => {};
 const readLocal = () => {
@@ -81,32 +89,41 @@ export function StudyResults() {
     }
   }, [localRaw]);
 
-  const [token, setToken] = useState("");
-  const [remote, setRemote] = useState<StudyResponse[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  // Results are shown only to signed-in researchers; the server checks the account in the database.
+  const [access, setAccess] = useState<Access>({ state: "loading" });
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      let next: Access;
+      try {
+        const res = await fetch("/api/study/results", { cache: "no-store" });
+        const body = (await res.json().catch(() => ({}))) as { rows?: StudyResponse[]; error?: string };
+        if (res.ok) next = { state: "ok", rows: body.rows ?? [] };
+        else if (res.status === 401) next = { state: "signed-out" };
+        else if (res.status === 503) next = { state: "no-database" };
+        else next = { state: "denied", message: body.error ?? "Could not load the responses." };
+      } catch {
+        next = { state: "denied", message: "Could not reach the server." };
+      }
+      if (live) setAccess(next);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/study/results", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
-      const body = (await res.json().catch(() => ({}))) as { rows?: StudyResponse[]; error?: string };
-      if (!res.ok) setError(body.error ?? "Could not load the responses.");
-      else setRemote(body.rows ?? []);
-    } catch {
-      setError("Could not reach the server.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Answers kept on this device are shown only once access is settled: to researchers, or on a
+  // development server with no database.
+  const remote = access.state === "ok" ? access.rows : null;
+  const showLocal = access.state === "ok" || access.state === "no-database";
+  const visibleLocal = useMemo(() => (showLocal ? localRows : []), [showLocal, localRows]);
 
   // Server rows and rows kept on this device, each response once.
   const rows = useMemo(() => {
     const byId = new Map<string, StudyResponse>();
-    for (const r of [...(remote ?? []), ...localRows]) if (!byId.has(r.id)) byId.set(r.id, r);
+    for (const r of [...(remote ?? []), ...visibleLocal]) if (!byId.has(r.id)) byId.set(r.id, r);
     return [...byId.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-  }, [remote, localRows]);
+  }, [remote, visibleLocal]);
 
   const plain = conditionStats(rows, "plain");
   const lens = conditionStats(rows, "lens");
@@ -117,47 +134,30 @@ export function StudyResults() {
 
   return (
     <div className="study-results">
-      <form
-        className="card study-token"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (token.trim().length >= 8) load();
-        }}
-      >
+      <div className="card study-token">
         <div className="card-body">
-          <label className="field-label" htmlFor="study-token">
-            Study token
-          </label>
-          <div className="study-token-row">
-            <input
-              id="study-token"
-              className="input"
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="The token set in the database"
-            />
-            <button type="submit" className="btn btn-primary" disabled={loading || token.trim().length < 8}>
-              {loading ? "Loading…" : "Load responses"}
-            </button>
-          </div>
-          <p className="note">
-            {remote
-              ? `${remote.length} from the server, ${localRows.length} saved on this device.`
-              : localRows.length
-                ? `${localRows.length} response${localRows.length > 1 ? "s" : ""} saved on this device are shown below. Load the server's responses with the token.`
-                : "Responses from the server need the token; answers given on this device appear here without it."}
-          </p>
-          {error && (
+          {access.state === "loading" && <p className="note">Checking access…</p>}
+          {access.state === "signed-out" && (
+            <>
+              <p className="note">The results are visible only to the study&apos;s researchers. Sign in with your Google account.</p>
+              <SignInButton className="btn btn-primary">Sign in with Google</SignInButton>
+            </>
+          )}
+          {access.state === "denied" && (
             <p className="notice" role="alert">
-              {error}
+              {access.message}
+            </p>
+          )}
+          {access.state === "no-database" && <p className="note">No database is set up on this server; only answers saved on this device are shown.</p>}
+          {access.state === "ok" && (
+            <p className="note">
+              {access.rows.length} from the server, {localRows.length} saved on this device.
             </p>
           )}
         </div>
-      </form>
+      </div>
 
-      {rows.length === 0 ? (
+      {!showLocal ? null : rows.length === 0 ? (
         <p className="muted study-empty">No responses yet.</p>
       ) : (
         <>

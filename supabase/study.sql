@@ -1,13 +1,17 @@
--- The faculty study at /study. Run once in the Supabase SQL editor.
+-- The faculty study at /study. Run in the Supabase SQL editor; safe to run again.
 --
--- Anyone may add a response through lean_lens_study_submit; only a caller holding the study token
--- may read them through lean_lens_study_export. The table is closed to the public key, so
--- responses cannot be listed, changed or deleted from a browser.
+-- Anyone may add a response through lean_lens_study_submit. Only signed-in accounts listed in
+-- lean_lens_study_researchers may read them, through lean_lens_study_export. Both tables are
+-- closed to the public key, so responses cannot be listed, changed or deleted from a browser.
 --
--- Set the token (choose a long random string, e.g. `openssl rand -base64 24`), keeping only its hash:
---   insert into lean_lens_study_settings (id, token_sha256)
---   values (1, encode(sha256(convert_to('<your token>', 'UTF8')), 'hex'))
---   on conflict (id) do update set token_sha256 = excluded.token_sha256;
+-- Add a researcher (they must have signed in to the site once, so that the account exists).
+-- Run this in the SQL editor with the real address; do not commit addresses to this public file:
+--   insert into lean_lens_study_researchers (user_id)
+--   select id from auth.users where email = '<google address>'
+--   on conflict do nothing;
+-- Remove one:
+--   delete from lean_lens_study_researchers
+--   where user_id = (select id from auth.users where email = '<google address>');
 
 create table if not exists lean_lens_study_responses (
   id uuid primary key,
@@ -18,11 +22,16 @@ create table if not exists lean_lens_study_responses (
 alter table lean_lens_study_responses enable row level security;
 -- No policies: the public key can neither read nor write the table directly.
 
-create table if not exists lean_lens_study_settings (
-  id int primary key check (id = 1),
-  token_sha256 text not null
+create table if not exists lean_lens_study_researchers (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  added_at timestamptz not null default now()
 );
-alter table lean_lens_study_settings enable row level security;
+alter table lean_lens_study_researchers enable row level security;
+-- No policies: the list is managed only from the SQL editor.
+
+-- The earlier version used a shared token; it is replaced by the account list above.
+drop function if exists lean_lens_study_export(text);
+drop table if exists lean_lens_study_settings;
 
 create or replace function lean_lens_study_submit(response_id uuid, version text, payload jsonb)
 returns void
@@ -41,18 +50,18 @@ begin
 end;
 $$;
 
-create or replace function lean_lens_study_export(token text)
+-- Every response, for a caller whose signed-in account is on the researcher list.
+create or replace function lean_lens_study_export()
 returns table (id uuid, created_at timestamptz, payload jsonb)
 language plpgsql
 security definer
 set search_path = public
 as $$
 begin
-  if not exists (
-    select 1 from lean_lens_study_settings s
-    where s.id = 1 and s.token_sha256 = encode(sha256(convert_to(token, 'UTF8')), 'hex')
+  if auth.uid() is null or not exists (
+    select 1 from lean_lens_study_researchers r where r.user_id = auth.uid()
   ) then
-    raise exception 'invalid study token';
+    raise exception 'not a study researcher' using errcode = '42501';
   end if;
   return query
     select r.id, r.created_at, r.payload from lean_lens_study_responses r order by r.created_at;
@@ -60,6 +69,6 @@ end;
 $$;
 
 revoke all on function lean_lens_study_submit(uuid, text, jsonb) from public;
-revoke all on function lean_lens_study_export(text) from public;
+revoke all on function lean_lens_study_export() from public;
 grant execute on function lean_lens_study_submit(uuid, text, jsonb) to anon, authenticated;
-grant execute on function lean_lens_study_export(text) to anon, authenticated;
+grant execute on function lean_lens_study_export() to authenticated;

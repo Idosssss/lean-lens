@@ -1868,9 +1868,9 @@ body {
 .study-results { display: grid; gap: 16px; margin-top: 22px; }
 .study-token { max-width: 720px; }
 .study-token .card-body { padding-top: 16px; }
-.study-token-row { display: flex; gap: 8px; }
 .study-token .note { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
 .study-token .notice { margin: 10px 0 0; }
+.study-token .btn { margin-top: 12px; }
 .study-small { margin: -6px 0 0; font-size: 13px; color: var(--dim); }
 .study-empty { margin: 8px 2px; }
 .study-results .table td .note { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
@@ -1895,7 +1895,6 @@ body {
   .study-stepper li.on .study-stepper-name { display: block; position: absolute; }
   .study-stepper li { position: relative; padding-bottom: 18px; }
   .study-results-grid { grid-template-columns: 1fr; }
-  .study-token-row { flex-direction: column; }
   .study-condition { flex-direction: column; align-items: flex-start; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
