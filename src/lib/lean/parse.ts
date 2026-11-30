@@ -37,6 +37,8 @@ export interface Decl {
   modifiers: string[];
   attributes: string[];
   namespace: string;
+  /** Ids of the namespace/section blocks open at the declaration, outermost first. */
+  scope: number[];
   doc: string | null;
   startLine: number;
   endLine: number;
@@ -59,14 +61,23 @@ export interface Decl {
   bodyTokens: string[];
 }
 
+/** A command whose effect lasts until the end of the namespace or section it is written in. */
+export interface ScopedCommand {
+  line: number;
+  text: string;
+  namespace: string;
+  /** Ids of the blocks open where it was written; it applies while all of them are still open. */
+  scope: number[];
+}
+
 export interface ParsedFile {
   imports: string[];
   moduleDoc: string | null;
   decls: Decl[];
   /** `variable` commands with their line, which change what a statement means. */
-  variables: { line: number; text: string; namespace: string }[];
+  variables: ScopedCommand[];
   /** `notation`, `infix`, `macro_rules` and similar commands, which change what symbols mean. */
-  notations: { line: number; text: string; namespace: string }[];
+  notations: ScopedCommand[];
   opens: string[];
   lineCount: number;
   /**
@@ -208,7 +219,9 @@ export function parseLean(src: string): ParsedFile {
   const notations: ParsedFile["notations"] = [];
   const opens = new Set<string>();
   const stray: ParsedFile["stray"] = [];
-  const nsStack: { kind: "namespace" | "section"; parts: string[] }[] = [];
+  const nsStack: { kind: "namespace" | "section"; parts: string[]; id: number }[] = [];
+  let nextScopeId = 1;
+  const currentScope = () => nsStack.map((e) => e.id);
   const currentNs = () => nsStack.filter((e) => e.kind === "namespace").flatMap((e) => e.parts).join(".");
 
   const commands = splitCommands(code);
@@ -237,15 +250,15 @@ export function parseLean(src: string): ParsedFile {
       continue;
     }
     if (word === "namespace" && head?.[2]) {
-      nsStack.push({ kind: "namespace", parts: head[2].split(".") });
+      nsStack.push({ kind: "namespace", parts: head[2].split("."), id: nextScopeId++ });
       continue;
     }
     if (word === "section" || (word === "noncomputable" && head?.[2] === "section")) {
-      nsStack.push({ kind: "section", parts: [] });
+      nsStack.push({ kind: "section", parts: [], id: nextScopeId++ });
       continue;
     }
     if (word === "mutual") {
-      nsStack.push({ kind: "section", parts: [] });
+      nsStack.push({ kind: "section", parts: [], id: nextScopeId++ });
       continue;
     }
     if (word === "end") {
@@ -257,12 +270,12 @@ export function parseLean(src: string): ParsedFile {
       continue;
     }
     if (word === "variable") {
-      variables.push({ line: lineOf(starts, start), text: src.slice(start, end).trim(), namespace: currentNs() });
+      variables.push({ line: lineOf(starts, start), text: src.slice(start, end).trim(), namespace: currentNs(), scope: currentScope() });
       continue;
     }
     if (NOTATION_WORDS.has(word)) {
       const full = src.slice(start, end).trim();
-      notations.push({ line: lineOf(starts, start), text: full.length > 400 ? full.slice(0, 399) + "…" : full, namespace: currentNs() });
+      notations.push({ line: lineOf(starts, start), text: full.length > 400 ? full.slice(0, 399) + "…" : full, namespace: currentNs(), scope: currentScope() });
       continue;
     }
 
@@ -335,6 +348,7 @@ export function parseLean(src: string): ParsedFile {
       modifiers: pre.modifiers,
       attributes: pre.attributes,
       namespace: ns,
+      scope: currentScope(),
       doc,
       startLine,
       endLine: lineOf(starts, Math.max(start, end - 1)),

@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { AiError, type Prompt } from "./ai/providers";
+import { PROMPT_REVISION } from "./ai/revision";
 import { analyzeDecl, loadFileContext, loadRepo, notationsInScope, variablesInScope, type FileContext } from "./repo";
 import type { Decl } from "./lean/parse";
 
@@ -82,10 +83,18 @@ async function loadDecl(owner: string, repo: string, sha: string, path: string, 
   return { snapshot, ctx, decl };
 }
 
-/** The prompt depends only on GitHub content at a pinned commit, so it is cached for good. */
-export async function declPrompt(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Prompt> {
+/**
+ * The prompt depends only on GitHub content at a pinned commit and on the prompt revision (part of
+ * the cache key), so it is cached for good.
+ */
+export function declPrompt(owner: string, repo: string, sha: string, path: string, declName: string): Promise<Prompt> {
+  return declPromptAt(owner, repo, sha, path, declName, PROMPT_REVISION);
+}
+
+async function declPromptAt(owner: string, repo: string, sha: string, path: string, declName: string, revision: string): Promise<Prompt> {
   "use cache: remote";
   cacheLife("max");
+  void revision; // only part of the cache key
   const { snapshot, ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
   return {
     system: EXPLAIN_SYSTEM,
@@ -97,9 +106,14 @@ export async function declPrompt(owner: string, repo: string, sha: string, path:
 const FILE_MAX_DECLS = 60;
 const FILE_MAX_CHARS = 32_000;
 
-export async function filePrompt(owner: string, repo: string, sha: string, path: string): Promise<Prompt> {
+export function filePrompt(owner: string, repo: string, sha: string, path: string): Promise<Prompt> {
+  return filePromptAt(owner, repo, sha, path, PROMPT_REVISION);
+}
+
+async function filePromptAt(owner: string, repo: string, sha: string, path: string, revision: string): Promise<Prompt> {
   "use cache: remote";
   cacheLife("max");
+  void revision; // only part of the cache key
   const snapshot = await loadRepo(owner, repo, sha);
   const ctx = await loadFileContext(snapshot, path);
   if (!ctx) throw new AiError("That file is not in the repository at this commit.", 404);

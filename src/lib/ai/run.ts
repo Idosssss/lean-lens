@@ -7,6 +7,7 @@ import { resolveCredential } from "./credentials";
 import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
 import { publishShared, readShared } from "./library";
 import { PREPARED_BY, readPrepared } from "./prepared";
+import { PROMPT_REVISION } from "./revision";
 
 /**
  * The common path for every AI route: the reader's own key, a saved answer when there is one,
@@ -62,13 +63,6 @@ async function generateWithFallback<T>(
   }
 }
 
-/**
- * Saved and shared answers are stored under the cache key plus this revision. Bump it when the
- * prompts change in a way that makes earlier answers wrong, so they are written again rather than
- * served forever. r2: instance hypotheses, the measure behind ℙ and local notation (2026-11-30).
- */
-const PROMPT_REVISION = "r2";
-
 export async function runAi<T>(opts: {
   request: Request;
   schema: z.ZodType<T>;
@@ -84,6 +78,7 @@ export async function runAi<T>(opts: {
     const ready = opts.schema.safeParse(readPrepared(opts.cache.kind, opts.cache.key));
     if (ready.success) return Response.json({ result: ready.data, meta: PREPARED_BY, saved: true });
   }
+  // Saved and shared answers are keyed by the prompt revision, so answers to an older prompt are written again.
   const stored = opts.cache ? { kind: opts.cache.kind, key: `${opts.cache.key}|${PROMPT_REVISION}` } : null;
   const p = sp.get("provider");
   // ?cached=1: answer only from saved or shared explanations, never spend a request.
