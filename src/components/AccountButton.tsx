@@ -66,10 +66,8 @@ export function AccountButton() {
     <span className="account-split">
       <Link href="/admin" className="account-split-admin" title="Open the admin panel">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <rect x="1.75" y="1.75" width="5.5" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="8.75" y="1.75" width="5.5" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="8.75" y="7.25" width="5.5" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
-          <rect x="1.75" y="10.25" width="5.5" height="4" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M8 1.6 2.9 3.5v3.9c0 3.1 2.1 5.5 5.1 6.9 3-1.4 5.1-3.8 5.1-6.9V3.5L8 1.6Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="m5.8 8 1.6 1.6 2.9-3.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className="account-split-label">Admin</span>
       </Link>
