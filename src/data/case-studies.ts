@@ -34,7 +34,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     "id": "contradictory-hypotheses",
     "title": "Hypotheses that cannot all hold",
     "mode": "contradictory hypotheses",
-    "lean": "Proved, with the standard three axioms only.",
+    "lean": "Proved. Lean reports only propext and Quot.sound, two of the standard axioms.",
     "catch": "It assumes both 2 < n and n < 2. No number satisfies both, so the “proof” of Goldbach's conjecture is one line of arithmetic about an impossible case.",
     "code": "import Mathlib\n\n/-- Goldbach's conjecture for every even number greater than 2. -/\ntheorem goldbach (n : ℕ) (h2 : 2 < n) (heven : Even n) (hsmall : n < 2) :\n    ∃ p q, p.Prime ∧ q.Prime ∧ p + q = n := by\n  exact absurd hsmall (by omega)\n"
   },

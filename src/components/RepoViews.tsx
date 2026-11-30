@@ -5,14 +5,15 @@ import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
 import { codeLinksWithInformal } from "@/lib/links-informal";
 import { hasInformal, informalFor } from "@/lib/informal";
-import { definitionText, describeInstance, ruleStatement } from "@/lib/lean/latex";
+import { definitionText, ruleStatement } from "@/lib/lean/latex";
+import { hiddenAssumptions } from "@/lib/lean/hidden";
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
-import { analyzeDecl, getParsedFile, moduleFile, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
+import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
-import { axiomPath, nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
+import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { FileFinder } from "./FileFinder";
@@ -520,7 +521,9 @@ export async function DeclView({
       v.sorry
         ? { tone: "negative", title: "Lean: depends on sorry", detail: "sorryAx is among its axioms, so something in it or under it is unproved." }
         : extra.length
-          ? { tone: "warning", title: `Lean: uses ${extra.join(", ")}`, detail: "An axiom beyond Lean's standard three. Read what it assumes." }
+          ? extra.every(isCompilerAxiom)
+            ? { tone: "warning", title: "Lean: uses native_decide", detail: "A step was evaluated by compiled code, not checked by Lean's kernel, so the proof trusts the compiler." }
+            : { tone: "warning", title: `Lean: uses ${extra.filter((a) => !isCompilerAxiom(a)).join(", ")}`, detail: "An axiom beyond Lean's standard three. Read what it assumes." }
           : {
               tone: ["theorem", "lemma", "example"].includes(decl.kind) ? "positive" : "neutral",
               title: "Lean: no sorry, standard axioms only",
@@ -691,13 +694,15 @@ export async function DeclView({
       checks.findIndex((c) => c.title.startsWith("Lean: uses")),
       checks.findIndex((c) => c.tone === "warning"),
     ].find((i) => i >= 0) ?? -1;
-  const instanceTexts = v?.instances ?? [...decl.binders.matchAll(/\[([^\[\]]+)\]/g)].map((m) => `[${m[1]}]`);
   const universes = v?.universes ?? (/\bType\*|\bSort\*|\bType\s+[uvw]\b/.test(decl.binders) ? ["u"] : []);
-  const hidden = [
-    ...instanceTexts.map((t) => ({ code: t, note: describeInstance(t).note, kind: "Instance" })),
-    ...vars.map((t) => ({ code: t.replace(/\s+/g, " "), note: "Added by a `variable` line above the declaration: these arguments are part of the statement although it does not show them.", kind: "Variable" })),
-    ...(universes.length ? [{ code: universes.map((u) => `universe ${u}`).join(", "), note: "Works for types of any size. Safe to ignore when reading the mathematics.", kind: "Universe" }] : []),
-  ];
+  const hidden = hiddenAssumptions({
+    binders: decl.binders,
+    type: decl.type,
+    variables: vars,
+    notations: notationsInScope(parsed, decl),
+    leanInstances: v?.instances,
+    universes,
+  });
   // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
   const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
