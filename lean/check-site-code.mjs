@@ -1,12 +1,14 @@
 // Checks that every piece of Lean code the site shows as compiled is the code Lean compiles here:
-// the case studies (src/data/case-studies.ts) must appear in public/CaseStudies.lean, and the
-// study's proofs (src/lib/study/items.ts) in public/Study.lean or public/CaseStudies.lean.
+// the case studies (src/data/case-studies.ts) must appear in public/CaseStudies.lean or
+// public/Misformalizations.lean, and the study's proofs (src/lib/study/items.ts) in
+// public/Study.lean or public/CaseStudies.lean.
 // Usage, from the repository root: node lean/check-site-code.mjs
 import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const cases = read("public/CaseStudies.lean");
 const study = read("public/Study.lean");
+const mis = read("public/Misformalizations.lean");
 
 /** The code without its `import` line, which the Lean files have once at the top. */
 const body = (code) => code.replace(/^import Mathlib\s*/, "").trim();
@@ -18,7 +20,8 @@ let checked = 0;
 const caseSrc = read("src/data/case-studies.ts");
 for (const m of caseSrc.matchAll(/"id": "([^"]+)"[\s\S]*?"code": ("(?:[^"\\]|\\.)*")/g)) {
   checked++;
-  if (!cases.includes(body(JSON.parse(m[2])))) problems.push(`case study ${m[1]}: its code is not in public/CaseStudies.lean`);
+  const code = body(JSON.parse(m[2]));
+  if (!cases.includes(code) && !mis.includes(code)) problems.push(`case study ${m[1]}: its code is not in public/CaseStudies.lean or Misformalizations.lean`);
 }
 
 // items.ts: inline code is a template literal; the other items take a case study's code.
@@ -31,6 +34,6 @@ for (const m of itemSrc.matchAll(/id: "([^"]+)",[\s\S]*?code: (`[\s\S]*?`|caseCo
 }
 
 console.log(`${checked} code samples checked`);
-if (checked < 9) problems.push(`expected at least 9 code samples, found ${checked}: has the format of the source files changed?`);
+if (checked < 16) problems.push(`expected at least 16 code samples, found ${checked}: has the format of the source files changed?`);
 for (const p of problems) console.error(p);
 process.exit(problems.length ? 1 : 0);

@@ -1,0 +1,5 @@
+[
+  { "key": "leanprover__cslib", "repo": "leanprover/cslib", "ref": "c97167423a85693ad30805ca57699cad4a7762e9", "roots": ["Cslib.Foundations.Semantics.LTS.Basic"] },
+  { "key": "leanprover-community__mathlib4", "repo": "leanprover-community/mathlib4", "ref": "aad247f928b1eb7c58478742119fdd15a37f0ffd", "roots": ["Mathlib.Data.Nat.Prime.Infinite", "Mathlib.NumberTheory.SumFourSquares"] },
+  { "key": "teorth__pfr", "repo": "teorth/pfr", "ref": "1899ce8ed95fc310cce53d4c7ecfa2beb20ebec4", "roots": ["PFR.Main"] }
+]

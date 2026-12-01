@@ -1664,7 +1664,8 @@ body {
   .page { padding: 0 16px 80px; }
   .home-hero { padding: 64px 0 32px; }
   .home-title { font-size: 38px; }
-  .hand { font-size: 36px; }
+  /* Scales with the window and may wrap between pieces, so no formula runs off the paper. */
+  .hand { font-size: clamp(24px, calc(12.9vw - 13px), 36px); white-space: normal; }
 }
 .home-open .open-tabs { align-items: stretch; }
 .home-open .open-switch { align-self: center; }

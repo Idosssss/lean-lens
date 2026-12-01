@@ -251,8 +251,9 @@ export function PasteAudit() {
       <section className="paste-cases" aria-labelledby="cases-h">
         <h2 id="cases-h">{CASE_STUDIES.length} proofs that compile and still mislead</h2>
         <p className="muted">
-          Each was checked with Lean and Mathlib (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>). Pick one to see what Lean Lens
-          finds.
+          Each is compiled with Lean and Mathlib on every change (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>,{" "}
+          <Link href="/Misformalizations.lean">Misformalizations.lean</Link>, which also proves each flaw in Lean). Pick one to see what Lean
+          Lens finds.
         </p>
         <div className="case-row">
           {CASE_STUDIES.map((c, i) => (

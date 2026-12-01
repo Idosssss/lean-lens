@@ -1,0 +1,98 @@
+# Lean's reports for the home page's examples, bundled with the site (src/data/verified/).
+# For each entry of lean/bundled-reports.json it checks out the repository at the commit the site
+# pins, builds the listed modules, and runs export/LeanLensExport.lean on each; a last job commits
+# the reports to the branch. The site uses a report for a file only when the file's git blob SHA
+# matches, so a report can never vouch for code other than what it checked.
+name: Bundled Lean reports
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["lean/bundled-reports.json", ".github/workflows/lean-reports.yml", "export/LeanLensExport.lean"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.read.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "targets=$(jq -c . lean/bundled-reports.json)" >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.target.repo }}
+          ref: ${{ matrix.target.ref }}
+          path: target
+
+      - name: Install elan (the toolchain comes from the target's lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the Mathlib cache and build the modules
+        working-directory: target
+        run: |
+          lake exe cache get || echo "No Mathlib cache for this project; building from source."
+          lake build ${{ join(matrix.target.roots, ' ') }}
+
+      - name: Write the report
+        working-directory: target
+        run: |
+          mkdir -p "$RUNNER_TEMP/parts"
+          i=0
+          for root in ${{ join(matrix.target.roots, ' ') }}; do
+            lake env lean --run ../site/export/LeanLensExport.lean "$root" > "$RUNNER_TEMP/parts/$i.json"
+            i=$((i + 1))
+          done
+          # One report per repository: the files of every root, under the same commit.
+          jq -s '.[0] + {root: (map(.root) | join(" ")), files: (map(.files) | add)}' "$RUNNER_TEMP"/parts/*.json \
+            > "$RUNNER_TEMP/${{ matrix.target.key }}.json"
+          jq -r '"\(.commit[0:7]) Lean \(.leanVersion): \(.files | length) files, \([.files[].decls | length] | add) declarations"' \
+            "$RUNNER_TEMP/${{ matrix.target.key }}.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.target.key }}
+          path: ${{ runner.temp }}/${{ matrix.target.key }}.json
+
+  commit:
+    needs: report
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: reports
+          merge-multiple: true
+      - name: Commit the reports that were written
+        run: |
+          shopt -s nullglob
+          files=(reports/*.json)
+          [ ${#files[@]} -gt 0 ] || { echo "No report was written."; exit 1; }
+          cp "${files[@]}" src/data/verified/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/verified
+          git diff --cached --quiet && { echo "Reports unchanged."; exit 0; }
+          git commit -m "Update bundled Lean reports"
+          git push

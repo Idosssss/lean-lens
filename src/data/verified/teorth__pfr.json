@@ -1,0 +1,232 @@
+{
+  "version": 2,
+  "tool": "lean-lens-export",
+  "root": "PFR.Main",
+  "leanVersion": "4.37.0-rc1",
+  "generatedAt": "2026-11-23T09:10:14+01:00",
+  "files": [
+    {
+      "path": "PFR/Main.lean",
+      "module": "PFR.Main",
+      "decls": [
+        {
+          "uses": [],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure inst_4.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (Finset.instSetLike.coe A) U inst_4.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (Finset.instSetLike.coe B) V inst_4.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V inst_4.volume →\n            Eq (inst_4.volume.real (Set.preimage (instHSub.hSub U V) (Set.instSingletonSet.singleton 0)))\n              (instHDiv.hDiv (Finset.instMin.min A B).card.cast (instHMul.hMul A.card.cast B.card.cast))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero",
+          "line": 35,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Finite G]",
+            "[MeasurableSpace G]",
+            "[MeasurableSingletonClass G]",
+            "[MeasureTheory.MeasureSpace Ω]",
+            "[MeasureTheory.IsProbabilityMeasure inst✝².volume]",
+            "[DecidableEq G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "PFR_conjecture_pos_aux",
+            "ProbabilityTheory.IsUniform.measureReal_preimage_sub",
+            "rdist_le_of_isUniform_of_card_sub_le"
+          ],
+          "universes": [
+            "u_1"
+          ],
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [inst_2 : Module (ZMod 2) G] [Finite G],\n  A.Nonempty →\n    Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      Exists fun H =>\n        Exists fun c =>\n          And\n            (Real.instLE.le (Nat.card c.Elem).cast\n              (instHMul.hMul (instHMul.hMul (instHPow.hPow K (13 / 2)) (instHPow.hPow A.ncard.cast (1 / 2)))\n                (instHPow.hPow (Submodule.setLike.coe H).ncard.cast (-1 / 2))))\n            (And (Real.instLE.le (Submodule.setLike.coe H).ncard.cast (instHMul.hMul (instHPow.hPow K 11) A.ncard.cast))\n              (And\n                (Real.instLE.le A.ncard.cast (instHMul.hMul (instHPow.hPow K 11) (Submodule.setLike.coe H).ncard.cast))\n                (Set.instLE.le A (instHAdd.hAdd c (Submodule.setLike.coe H)))))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "PFR_conjecture_aux",
+          "line": 153,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Countable G]",
+            "[Module (ZMod 2) G]",
+            "[Finite G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "PFR_conjecture_pos_aux'",
+            "PFR_conjecture_aux"
+          ],
+          "universes": [
+            "u_2"
+          ],
+          "type": "∀ {G : Type u_2} [inst : AddCommGroup G] [inst_1 : Module (ZMod 2) G] {A : Set G} {K : Real},\n  A.Nonempty →\n    A.Finite →\n      Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n        Exists fun H =>\n          Exists fun c =>\n            And c.Finite\n              (And (Submodule.setLike.coe H).Finite\n                (And (Real.instLT.lt (Nat.card c.Elem).cast (instHMul.hMul 2 (instHPow.hPow K 12)))\n                  (And (instLENat.le (Submodule.setLike.coe H).ncard A.ncard)\n                    (Set.instLE.le A (instHAdd.hAdd c (Submodule.setLike.coe H))))))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "PFR_conjecture",
+          "line": 261,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Module (ZMod 2) G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [
+            "u_1"
+          ],
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite →\n    ∀ {K : Real},\n      A.Nonempty →\n        Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n          And (Real.instLT.lt 0 A.ncard.cast)\n            (And (Real.instLT.lt 0 (instHAdd.hAdd A A).ncard.cast) (Real.instLT.lt 0 K))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "PFR_conjecture_pos_aux'",
+          "line": 102,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "rdist_le_of_isUniform_of_card_sub_le"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [Module (ZMod 2) G]\n  [A_fin : Finite A.Elem] [inst_3 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      ∀ {Ω : Type u_2} [inst_5 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure inst_5.volume]\n        {U₀ : Ω → G},\n        ProbabilityTheory.IsUniform A U₀ inst_5.volume →\n          Measurable U₀ → Real.instLE.le (rdist U₀ U₀ inst_5.volume inst_5.volume) (Real.log K)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "rdist_le_of_isUniform_of_doubling",
+          "line": 140,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Countable G]",
+            "[Module (ZMod 2) G]",
+            "[Finite A.Elem]",
+            "[MeasurableSpace G]",
+            "[MeasurableSingletonClass G]",
+            "[MeasureTheory.MeasureSpace Ω]",
+            "[MeasureTheory.IsProbabilityMeasure inst✝¹.volume]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "PFR_conjecture_pos_aux"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [A_fin : Finite A.Elem]\n  [inst_2 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    Real.instLE.le (instHSub.hSub A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      ∀ {Ω : Type u_2} [inst_4 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure inst_4.volume]\n        {U₀ : Ω → G},\n        ProbabilityTheory.IsUniform A U₀ inst_4.volume →\n          Measurable U₀ → Real.instLE.le (rdist U₀ U₀ inst_4.volume inst_4.volume) (Real.log K)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "rdist_le_of_isUniform_of_card_sub_le",
+          "line": 115,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Countable G]",
+            "[Finite A.Elem]",
+            "[MeasurableSpace G]",
+            "[MeasurableSingletonClass G]",
+            "[MeasureTheory.MeasureSpace Ω]",
+            "[MeasureTheory.IsProbabilityMeasure inst✝¹.volume]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [
+            "u_1"
+          ],
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite →\n    ∀ {K : Real},\n      A.Nonempty →\n        Real.instLE.le (instHSub.hSub A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n          And (Real.instLT.lt 0 A.ncard.cast)\n            (And (Real.instLT.lt 0 (instHSub.hSub A A).ncard.cast) (Real.instLT.lt 0 K))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "PFR_conjecture_pos_aux",
+          "line": 93,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure inst_4.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (Finset.instSetLike.coe A) U inst_4.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (Finset.instSetLike.coe B) V inst_4.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V inst_4.volume →\n            ∀ (x : G),\n              Eq (inst_4.volume.real (Set.preimage (instHSub.hSub U V) (Set.instSingletonSet.singleton x)))\n                (instHDiv.hDiv (Finset.instMin.min A (instHAdd.hAdd B (Finset.instSingleton.singleton x))).card.cast\n                  (instHMul.hMul A.card.cast B.card.cast))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "ProbabilityTheory.IsUniform.measureReal_preimage_sub",
+          "line": 69,
+          "kind": "theorem",
+          "instances": [
+            "[AddCommGroup G]",
+            "[Finite G]",
+            "[MeasurableSpace G]",
+            "[MeasurableSingletonClass G]",
+            "[MeasureTheory.MeasureSpace Ω]",
+            "[MeasureTheory.IsProbabilityMeasure inst✝².volume]",
+            "[DecidableEq G]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      ],
+      "blobSha": "bc7bc5422ae5ecc97933516e65daa05e13cc22dc"
+    }
+  ],
+  "dirty": false,
+  "commit": "1899ce8ed95fc310cce53d4c7ecfa2beb20ebec4"
+}
