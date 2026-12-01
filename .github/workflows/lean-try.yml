@@ -36,5 +36,6 @@ jobs:
           jq -r '.files[].decls[] | select(.contradiction != null or .triviality != null) | "FLAG \(.name): contradiction=\(.contradiction) triviality=\(.triviality)"' report.json
           jq -r '.files[].decls[] | select((.statementUses // []) | length > 0) | "USES \(.name): \(.statementUses | join(", "))"' report.json
           jq -r '[.files[].decls[]] | "decls: \(length), with contradiction field: \([.[] | select(has("contradiction"))] | length)"' report.json
-          node check-report.mjs report.json expected.json | tail -n 5
+          jq -r '[.files[].decls[].name] | sort | join(" ")' report.json
+          node check-report.mjs report.json expected.json 2>&1 | grep -E "❌|do not match" || echo "check-report: all match"
           true

@@ -23,9 +23,25 @@ for (const [name, want] of Object.entries(expected)) {
     if (want.includeMatching && !d.axioms.some((a) => new RegExp(want.includeMatching).test(a))) problems.push(`expected an axiom matching /${want.includeMatching}/`);
     if ("sorry" in want && d.sorry !== want.sorry) problems.push(`expected sorry = ${want.sorry}`);
     if ("sorryHere" in want && d.sorryHere !== want.sorryHere) problems.push(`expected sorryHere = ${want.sorryHere}`);
+    if (!("contradiction" in d)) problems.push("the report has no vacuity fields: is the export tool current?");
+    if (want.vacuous && !d.contradiction) problems.push("expected Lean to find the hypotheses contradictory");
+    if ("trivial" in want && (d.triviality?.verdict ?? null) !== want.trivial) problems.push(`expected triviality ${want.trivial}, got ${d.triviality?.verdict ?? null}`);
   }
   if (problems.length) failed++;
   rows.push(`| ${problems.length ? "❌" : "✅"} | \`${name}\` | ${d ? d.axioms.map((a) => `\`${a}\``).join(", ") || "none" : "–"} | ${problems.join("; ")} |`);
+}
+
+// No false alarms: a vacuity flag on any declaration expected.json does not mark is a failure.
+for (const d of decls.values()) {
+  const want = expected[d.name] ?? {};
+  if (d.contradiction && !want.vacuous) {
+    failed++;
+    rows.push(`| ❌ | \`${d.name}\` | | unexpected: hypotheses found contradictory (${d.contradiction}) |`);
+  }
+  if (d.triviality && want.trivial !== d.triviality.verdict) {
+    failed++;
+    rows.push(`| ❌ | \`${d.name}\` | | unexpected: predicate holds ${d.triviality.verdict === "always" ? "for every input" : "for no input"} (${d.triviality.tactic}) |`);
+  }
 }
 
 const summary = [
