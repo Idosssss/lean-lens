@@ -1,73 +1,234 @@
 {
- "version": 2,
- "tool": "lean-lens-export",
- "root": "Mathlib.Data.Nat.Prime.Infinite",
- "leanVersion": "4.37.0-rc1",
- "generatedAt": "2026-11-22T13:49:36+02:00",
- "files": [
-  {
-   "path": "Mathlib/Data/Nat/Prime/Infinite.lean",
-   "module": "Mathlib.Data.Nat.Prime.Infinite",
-   "decls": [
+  "version": 2,
+  "tool": "lean-lens-export",
+  "root": "Mathlib.Data.Nat.Prime.Infinite Mathlib.NumberTheory.SumFourSquares",
+  "leanVersion": "4.37.0-rc1",
+  "generatedAt": "2026-11-24T19:35:56Z",
+  "files": [
     {
-     "uses": [
-      "Nat.exists_infinite_primes"
-     ],
-     "universes": [],
-     "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
-     "sorryHere": false,
-     "sorry": false,
-     "private": false,
-     "name": "Nat.not_bddAbove_setOfPred_prime",
-     "line": 47,
-     "kind": "theorem",
-     "instances": [],
-     "axioms": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-     ]
+      "path": "Mathlib/Data/Nat/Prime/Infinite.lean",
+      "module": "Mathlib.Data.Nat.Prime.Infinite",
+      "decls": [
+        {
+          "uses": [
+            "Nat.exists_infinite_primes"
+          ],
+          "universes": [],
+          "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.not_bddAbove_setOfPred_prime",
+          "line": 47,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Nat.not_bddAbove_setOfPred_prime"
+          ],
+          "universes": [],
+          "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.not_bddAbove_setOf_prime",
+          "line": 53,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [],
+          "type": "∀ (n : Nat), Exists fun p => And (instLENat.le n p) (Nat.Prime p)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.exists_infinite_primes",
+          "line": 35,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      ],
+      "blobSha": "79528b1b74ea3e9a92a5e9df93afb7bdd78e85c8"
     },
     {
-     "uses": [
-      "Nat.not_bddAbove_setOfPred_prime"
-     ],
-     "universes": [],
-     "type": "Not (BddAbove { Mem := fun p => Nat.Prime p })",
-     "sorryHere": false,
-     "sorry": false,
-     "private": false,
-     "name": "Nat.not_bddAbove_setOf_prime",
-     "line": 53,
-     "kind": "theorem",
-     "instances": [],
-     "axioms": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-     ]
-    },
-    {
-     "uses": [],
-     "universes": [],
-     "type": "∀ (n : Nat), Exists fun p => And (instLENat.le n p) (Nat.Prime p)",
-     "sorryHere": false,
-     "sorry": false,
-     "private": false,
-     "name": "Nat.exists_infinite_primes",
-     "line": 35,
-     "kind": "theorem",
-     "instances": [],
-     "axioms": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-     ]
+      "path": "Mathlib/NumberTheory/SumFourSquares.lean",
+      "module": "Mathlib.NumberTheory.SumFourSquares",
+      "decls": [
+        {
+          "uses": [
+            "euler_four_squares",
+            "Int.exists_sq_add_sq_add_one_eq_mul",
+            "Int.lt_of_sum_four_squares_eq_mul",
+            "Nat.sum_four_squares_of_two_mul_sum_four_squares"
+          ],
+          "universes": [],
+          "type": "∀ {p : Nat},\n  Nat.Prime p →\n    Exists fun a =>\n      Exists fun b =>\n        Exists fun c =>\n          Exists fun d =>\n            Eq\n              (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n                (instHPow.hPow d 2))\n              p",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.Prime.sum_four_squares",
+          "line": 116,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [],
+          "type": "∀ {a b c d k m : Nat},\n  Eq\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n        (instHPow.hPow d 2))\n      (instHMul.hMul k m) →\n    instLTNat.lt (instHMul.hMul 2 a) m →\n      instLTNat.lt (instHMul.hMul 2 b) m →\n        instLTNat.lt (instHMul.hMul 2 c) m → instLTNat.lt (instHMul.hMul 2 d) m → instLTNat.lt k m",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Int.lt_of_sum_four_squares_eq_mul",
+          "line": 59,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Int.sq_add_sq_of_two_mul_sq_add_sq"
+          ],
+          "universes": [],
+          "type": "∀ {m a b c d : Int},\n  Eq\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n        (instHPow.hPow d 2))\n      (instHMul.hMul 2 m) →\n    Exists fun w =>\n      Exists fun x =>\n        Exists fun y =>\n          Exists fun z =>\n            Eq\n              (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow w 2) (instHPow.hPow x 2)) (instHPow.hPow y 2))\n                (instHPow.hPow z 2))\n              m",
+          "sorryHere": false,
+          "sorry": false,
+          "private": true,
+          "name": "Nat.sum_four_squares_of_two_mul_sum_four_squares",
+          "line": 90,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [],
+          "type": "∀ {m x y : Int},\n  Eq (instHMul.hMul 2 m) (instHAdd.hAdd (instHPow.hPow x 2) (instHPow.hPow y 2)) →\n    Eq m\n      (instHAdd.hAdd (instHPow.hPow (instHDiv.hDiv (instHSub.hSub x y) 2) 2)\n        (instHPow.hPow (instHDiv.hDiv (instHAdd.hAdd x y) 2) 2))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Int.sq_add_sq_of_two_mul_sq_add_sq",
+          "line": 48,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [
+            "u_1"
+          ],
+          "type": "∀ {R : Type u_1} [inst : CommRing R] (a b c d x y z w : R),\n  Eq\n    (instHAdd.hAdd\n      (instHAdd.hAdd\n        (instHAdd.hAdd\n          (instHPow.hPow\n            (instHSub.hSub (instHSub.hSub (instHSub.hSub (instHMul.hMul a x) (instHMul.hMul b y)) (instHMul.hMul c z))\n              (instHMul.hMul d w))\n            2)\n          (instHPow.hPow\n            (instHSub.hSub (instHAdd.hAdd (instHAdd.hAdd (instHMul.hMul a y) (instHMul.hMul b x)) (instHMul.hMul c w))\n              (instHMul.hMul d z))\n            2))\n        (instHPow.hPow\n          (instHAdd.hAdd (instHAdd.hAdd (instHSub.hSub (instHMul.hMul a z) (instHMul.hMul b w)) (instHMul.hMul c x))\n            (instHMul.hMul d y))\n          2))\n      (instHPow.hPow\n        (instHAdd.hAdd (instHSub.hSub (instHAdd.hAdd (instHMul.hMul a w) (instHMul.hMul b z)) (instHMul.hMul c y))\n          (instHMul.hMul d x))\n        2))\n    (instHMul.hMul\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n        (instHPow.hPow d 2))\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow x 2) (instHPow.hPow y 2)) (instHPow.hPow z 2))\n        (instHPow.hPow w 2)))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "euler_four_squares",
+          "line": 30,
+          "kind": "theorem",
+          "instances": [
+            "[CommRing R]"
+          ],
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "euler_four_squares"
+          ],
+          "universes": [],
+          "type": "∀ (a b c d x y z w : Nat),\n  Eq\n    (instHAdd.hAdd\n      (instHAdd.hAdd\n        (instHAdd.hAdd\n          (instHPow.hPow\n            (instHSub.hSub\n                (instHSub.hSub (instHSub.hSub (instHMul.hMul a.cast x.cast) (instHMul.hMul b.cast y.cast))\n                  (instHMul.hMul c.cast z.cast))\n                (instHMul.hMul d.cast w.cast)).natAbs\n            2)\n          (instHPow.hPow\n            (instHSub.hSub\n                (instHAdd.hAdd (instHAdd.hAdd (instHMul.hMul a.cast y.cast) (instHMul.hMul b.cast x.cast))\n                  (instHMul.hMul c.cast w.cast))\n                (instHMul.hMul d.cast z.cast)).natAbs\n            2))\n        (instHPow.hPow\n          (instHAdd.hAdd\n              (instHAdd.hAdd (instHSub.hSub (instHMul.hMul a.cast z.cast) (instHMul.hMul b.cast w.cast))\n                (instHMul.hMul c.cast x.cast))\n              (instHMul.hMul d.cast y.cast)).natAbs\n          2))\n      (instHPow.hPow\n        (instHAdd.hAdd\n            (instHSub.hSub (instHAdd.hAdd (instHMul.hMul a.cast w.cast) (instHMul.hMul b.cast z.cast))\n              (instHMul.hMul c.cast y.cast))\n            (instHMul.hMul d.cast x.cast)).natAbs\n        2))\n    (instHMul.hMul\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n        (instHPow.hPow d 2))\n      (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow x 2) (instHPow.hPow y 2)) (instHPow.hPow z 2))\n        (instHPow.hPow w 2)))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.euler_four_squares",
+          "line": 36,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Int.lt_of_sum_four_squares_eq_mul"
+          ],
+          "universes": [],
+          "type": "∀ (p : Nat) [hp : Fact (Nat.Prime p)],\n  Exists fun a =>\n    Exists fun b =>\n      Exists fun k =>\n        And (instLTNat.lt 0 k)\n          (And (instLTNat.lt k p)\n            (Eq (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) 1) (instHMul.hMul k p)))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Int.exists_sq_add_sq_add_one_eq_mul",
+          "line": 64,
+          "kind": "theorem",
+          "instances": [
+            "[Fact (Nat.Prime p)]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Nat.euler_four_squares",
+            "Nat.Prime.sum_four_squares"
+          ],
+          "universes": [],
+          "type": "∀ (n : Nat),\n  Exists fun a =>\n    Exists fun b =>\n      Exists fun c =>\n        Exists fun d =>\n          Eq\n            (instHAdd.hAdd (instHAdd.hAdd (instHAdd.hAdd (instHPow.hPow a 2) (instHPow.hPow b 2)) (instHPow.hPow c 2))\n              (instHPow.hPow d 2))\n            n",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Nat.sum_four_squares",
+          "line": 202,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        }
+      ],
+      "blobSha": "4a549d98d2bd8d17a45585b2d3e3fc35dfa876a0"
     }
-   ],
-   "blobSha": "79528b1b74ea3e9a92a5e9df93afb7bdd78e85c8"
-  }
- ],
- "dirty": false,
- "commit": "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+  ],
+  "dirty": false,
+  "commit": "aad247f928b1eb7c58478742119fdd15a37f0ffd"
 }

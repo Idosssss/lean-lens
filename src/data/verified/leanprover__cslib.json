@@ -1,0 +1,1458 @@
+{
+  "version": 2,
+  "tool": "lean-lens-export",
+  "root": "Cslib.Foundations.Semantics.LTS.Basic",
+  "leanVersion": "4.37.0-rc1",
+  "generatedAt": "2026-11-24T20:48:19Z",
+  "files": [
+    {
+      "path": "Cslib/Foundations/Semantics/LTS/Basic.lean",
+      "module": "Cslib.Foundations.Semantics.LTS.Basic",
+      "decls": [
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 s2 : State}, lts.MTr s1 List.nil s2 → Eq s1 s2",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.nil_eq",
+          "line": 103,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.MTr.cons_iff.match_1_1",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {μs : List Label} {s2 : State}\n  {lts : Cslib.LTS State Label},\n  Iff (lts.MTr s1 (List.cons μ μs) s2) (Exists fun s => And (lts.Tr s1 μ s) (lts.MTr s μs s2))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.cons_iff",
+          "line": 121,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → (State → Prop) → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.TrInv",
+          "line": 188,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.ImageFinite",
+            "Cslib.LTS",
+            "Cslib.LTS.FinitelyBranching"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.FinitelyBranching], lts.ImageFinite",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.FinitelyBranching.image_finite",
+          "line": 375,
+          "kind": "theorem",
+          "instances": [
+            "[lts.FinitelyBranching]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Set State",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.image",
+          "line": 263,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.UnlabelledTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Acyclic"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Acyclic],\n  Relation.Acyclic lts.UnlabelledTr",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Acyclic.acyclic",
+          "line": 399,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Acyclic]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.mem_traces_iff",
+            "Cslib.LTS.MTr.singleton_iff",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ List.nil)) (Exists fun s' => lts.Tr s μ s')",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.mem_traces_singleton_iff",
+          "line": 238,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.ImageFinite",
+            "Cslib.LTS",
+            "Cslib.LTS.instFiniteElemImageOfDeterministic"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [lts.Deterministic], lts.ImageFinite",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.deterministic_imageFinite",
+          "line": 359,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.MTrInv",
+            "Cslib.LTS.TrInv",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.TrInv.eq_1"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} {p : State → Prop}, lts.TrInv p → lts.MTrInv p",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.mtrInv_of_trInv",
+          "line": 197,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.deterministicStateLabel_iff_subsingleton_image",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {lts : Cslib.LTS State Label},\n  lts.DeterministicStateLabel s μ → (lts.image s μ).Subsingleton",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel.subsingleton_image",
+          "line": 275,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.MTr.single",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs : List Label} {s2 : State}\n  {μ : Label} {s3 : State},\n  lts.MTr s1 μs s2 → lts.Tr s2 μ s3 → lts.MTr s1 (instHAppendOfAppend.hAppend μs (List.cons μ List.nil)) s3",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.stepR",
+          "line": 130,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.CanReach",
+          "line": 205,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.deterministic_iff_subsingleton_image",
+            "Cslib.LTS",
+            "Cslib.LTS.image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label},\n  lts.Deterministic → ∀ (s : State) (μ : Label), (lts.image s μ).Subsingleton",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.subsingleton_image",
+          "line": 303,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Acyclic",
+          "line": 398,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr.single_invert",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.MTr.single",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  Iff (lts.MTr s1 (List.cons μ List.nil) s2) (lts.Tr s1 μ s2)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.singleton_iff",
+          "line": 164,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {State : Type u_2} {Label : Type u_1} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label},\n  lts.MTr s μs s' → Set.instMembership.mem (Cslib.LTS.traces s) μs",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.traces_in",
+          "line": 250,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Deterministic.eq_of_tr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs : List Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic], lts.MTr s1 μs s2 → lts.MTr s1 μs s2' → Eq s2 s2'",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.eq_of_mTr",
+          "line": 311,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  lts.MTr s1 (List.cons μ List.nil) s2 → lts.Tr s1 μ s2",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.single_invert",
+          "line": 155,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.ImageFinite",
+          "line": 327,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.ext.match_1",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, Eq x.Tr y.Tr → Eq x y",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.ext",
+          "line": 63,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic.traces_of_mTr",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.MTr.single",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic],\n  lts.Tr s μ s' →\n    Eq (Cslib.LTS.traces s') { Mem := fun μs => Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ μs) }",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.traces_of_tr",
+          "line": 417,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μs : List Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) μs) (Exists fun s' => lts.MTr s μs s')",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.mem_traces_iff",
+          "line": 234,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.image.eq_1",
+            "Cslib.LTS.DeterministicStateLabel.image_singleton_iff_tr",
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ →\n    Or (Exists fun s' => Eq (lts.image s μ) (Set.instSingletonSet.singleton s'))\n      (Eq (lts.image s μ) Set.instEmptyCollection.emptyCollection)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel.image_char",
+          "line": 345,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.CanReach"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s : State), lts.CanReach s s",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.CanReach.refl",
+          "line": 210,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "{State : Type u_1} → {Label : Type u_2} → Cslib.LTS State Label → State → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.UnlabelledTr",
+          "line": 71,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "{State : Type u_1} → {Label : Type u_2} → Cslib.LTS State Label → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.IsTerminal",
+          "line": 75,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs1 : List Label} {s2 : State}\n  {μs2 : List Label} {s3 : State},\n  lts.MTr s1 μs1 s2 → lts.MTr s2 μs2 s3 → lts.MTr s1 (instHAppendOfAppend.hAppend μs1 μs2) s3",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.comp",
+          "line": 142,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "{State : Type u_1} → {Label : Type u_2} → {lts : Cslib.LTS State Label} → State → Set (List Label)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.traces",
+          "line": 227,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.FinitelyBranching",
+          "line": 374,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic",
+          "line": 292,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.MTr.nil_eq"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 s2 : State),\n  Iff (lts.MTr s1 List.nil s2) (Eq s1 s2)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.nil_iff",
+          "line": 107,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.HasOutLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Set Label",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.outgoingLabels",
+          "line": 370,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Tr",
+          "line": 66,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.ext",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, Iff (Eq x y) (Eq x.Tr y.Tr)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.ext_iff",
+          "line": 63,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Bounded",
+            "Cslib.LTS.BoundedUpTo"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Bounded],\n  Exists fun n => lts.BoundedUpTo n",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Bounded.bounded",
+          "line": 389,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Bounded]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → List Label → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr",
+          "line": 95,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS.deterministicState_iff_subsingleton_image",
+            "Cslib.LTS",
+            "Cslib.LTS.image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {lts : Cslib.LTS State Label},\n  lts.DeterministicState s → ∀ (μ : Label), (lts.image s μ).Subsingleton",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicState.subsingleton_image",
+          "line": 287,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.ImageFinite",
+            "Cslib.LTS",
+            "Cslib.LTS.image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [Finite State], lts.ImageFinite",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.finiteState_imageFinite",
+          "line": 363,
+          "kind": "theorem",
+          "instances": [
+            "[Finite State]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.HasOutLabel",
+          "line": 366,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicState",
+          "line": 280,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS.deterministicState_iff_subsingleton_image",
+            "Cslib.LTS.Deterministic.deterministic",
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.DeterministicState.subsingleton_image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label},\n  Iff lts.Deterministic (∀ (s : State) (μ : Label), (lts.image s μ).Subsingleton)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.deterministic_iff_subsingleton_image",
+          "line": 298,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic.eq_of_mTr",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.MTr.comp",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Deterministic.traces_of_mTr.match_1_3",
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic.traces_of_mTr.match_1_1",
+            "Cslib.LTS.MTr.split",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic],\n  lts.MTr s μs s' →\n    Eq (Cslib.LTS.traces s')\n      { Mem := fun μs' => Set.instMembership.mem (Cslib.LTS.traces s) (instHAppendOfAppend.hAppend μs μs') }",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.traces_of_mTr",
+          "line": 405,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "Type u → Type v → Type (max u v)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS",
+          "line": 64,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.Deterministic.deterministic",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [h : lts.Deterministic], lts.Tr s1 μ s2 → lts.Tr s1 μ s2' → Eq s2 s2'",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.eq_of_tr",
+          "line": 305,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Terminating",
+          "line": 393,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.UnlabelledTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Terminating"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Terminating],\n  Relation.Terminating lts.UnlabelledTr",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Terminating.terminating",
+          "line": 394,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Terminating]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr.comp",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.MTr.append_iff.match_1_1",
+            "Cslib.LTS.MTr.split"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs μs' : List Label} {s2 : State},\n  Iff (lts.MTr s1 (instHAppendOfAppend.hAppend μs μs') s2) (Exists fun s => And (lts.MTr s1 μs s) (lts.MTr s μs' s2))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.append_iff",
+          "line": 181,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → List Label → Set State",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.imageMultistep",
+          "line": 323,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (a : State) (a_1 : List Label) (a_2 : State),\n  Iff (lts.MTr a a_1 a_2)\n    (Or (And (Eq a_1 List.nil) (Eq a_2 a))\n      (Exists fun μ =>\n        Exists fun s2 => Exists fun μs => And (lts.Tr a μ s2) (And (lts.MTr s2 μs a_2) (Eq a_1 (List.cons μ μs)))))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.mTr_iff",
+          "line": 94,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.mem_traces_iff",
+            "Cslib.LTS.MTr.cons_iff",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.traces"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label) (μs : List Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ μs))\n    (Exists fun s' => And (lts.Tr s μ s') (Set.instMembership.mem (Cslib.LTS.traces s') μs))",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.mem_traces_cons_iff",
+          "line": 243,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs μs' : List Label} {s2 : State} {lts : Cslib.LTS State Label},\n  lts.MTr s1 (instHAppendOfAppend.hAppend μs μs') s2 → Exists fun s => And (lts.MTr s1 μs s) (lts.MTr s μs' s2)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.split",
+          "line": 168,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Bounded",
+          "line": 388,
+          "kind": "inductive",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel",
+          "line": 267,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.outgoingLabels",
+            "Cslib.LTS.FinitelyBranching"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.FinitelyBranching] (s : State),\n  Finite (lts.outgoingLabels s).Elem",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.FinitelyBranching.finite_state",
+          "line": 376,
+          "kind": "theorem",
+          "instances": [
+            "[lts.FinitelyBranching]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.CanReach",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} →\n  {Label : Type v} → (lts : Cslib.LTS State Label) → (s : State) → Cslib.LTS (Subtype fun s' => lts.CanReach s s') Label",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.generatedBy",
+          "line": 216,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.image.eq_1",
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.DeterministicStateLabel.not_tr_of_ne",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s' : State},\n  lts.DeterministicStateLabel s μ → Iff (Eq (lts.image s μ) (Set.instSingletonSet.singleton s')) (lts.Tr s μ s')",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel.image_singleton_iff_tr",
+          "line": 337,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.Deterministic.subsingleton_image",
+            "Cslib.LTS",
+            "Cslib.LTS.image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [h : lts.Deterministic] (s : State) (μ : Label),\n  Finite (lts.image s μ).Elem",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.instFiniteElemImageOfDeterministic",
+          "line": 355,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.DeterministicStateLabel.subsingleton_image"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ → Finite (lts.image s μ).Elem",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel.finite_image",
+          "line": 351,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.finiteState_imageFinite",
+            "Cslib.LTS",
+            "Cslib.LTS.outgoingLabels",
+            "Cslib.LTS.FinitelyBranching"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [Finite State] [Finite Label], lts.FinitelyBranching",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.FinitelyBranching.of_finite",
+          "line": 381,
+          "kind": "theorem",
+          "instances": [
+            "[Finite State]",
+            "[Finite Label]"
+          ],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μ : Label} {s2 : State},\n  lts.Tr s1 μ s2 → lts.MTr s1 (List.cons μ List.nil) s2",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTr.single",
+          "line": 112,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Deterministic] (s : State),\n  lts.DeterministicState s",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.Deterministic.deterministic",
+          "line": 295,
+          "kind": "theorem",
+          "instances": [
+            "[lts.Deterministic]"
+          ],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {lts : Cslib.LTS State Label},\n  Iff (lts.DeterministicStateLabel s μ) (lts.image s μ).Subsingleton",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.deterministicStateLabel_iff_subsingleton_image",
+          "line": 271,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS",
+            "Cslib.LTS.image",
+            "Cslib.LTS.deterministicStateLabel_iff_subsingleton_image",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {lts : Cslib.LTS State Label},\n  Iff (lts.DeterministicState s) (∀ (μ : Label), (lts.image s μ).Subsingleton)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.deterministicState_iff_subsingleton_image",
+          "line": 283,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel.eq_1",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.DeterministicStateLabel"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s₁ s₂ : State},\n  lts.DeterministicStateLabel s μ → Ne s₁ s₂ → lts.Tr s μ s₁ → Not (lts.Tr s μ s₂)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.DeterministicStateLabel.not_tr_of_ne",
+          "line": 332,
+          "kind": "theorem",
+          "instances": [],
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ]
+        },
+        {
+          "uses": [
+            "Cslib.LTS.IsTerminal",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u_1",
+            "u_2"
+          ],
+          "type": "{State : Type u_1} → {Label : Type u_2} → {lts : Cslib.LTS State Label} → State → Set (List Label)",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.completeTraces",
+          "line": 231,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → (State → Prop) → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.MTrInv",
+          "line": 193,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        },
+        {
+          "uses": [
+            "Cslib.LTS.MTr",
+            "Cslib.LTS"
+          ],
+          "universes": [
+            "u",
+            "v"
+          ],
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Nat → Prop",
+          "sorryHere": false,
+          "sorry": false,
+          "private": false,
+          "name": "Cslib.LTS.BoundedUpTo",
+          "line": 384,
+          "kind": "def",
+          "instances": [],
+          "axioms": []
+        }
+      ],
+      "blobSha": "2075dee9b713d18788c1e0d5c97209b144382408"
+    }
+  ],
+  "dirty": false,
+  "commit": "c97167423a85693ad30805ca57699cad4a7762e9"
+}
