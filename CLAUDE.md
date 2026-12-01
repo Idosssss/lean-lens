@@ -38,13 +38,24 @@ ourselves.
   `src/lib/status.ts` and `src/components/Legend.tsx`; keep them consistent.
 - Known gaps: a report could be hand-edited (the committer is shown on the repository page); the SHA covers
   the file, not Lean/Mathlib versions; the workflow offered to other repositories on `/report` has not yet
-  run on any user's repository. Right now only `idosssss/lean_project` and Mathlib's Euclid file have Lean
-  reports. (The site's *own* Lean files are compiled and re-checked in CI; see below.)
+  run on any user's repository. Bundled reports cover the home page's examples at their pinned commits:
+  CSLib's LTS file, Mathlib's Euclid and four-squares files, and PFR's Main, written by the "Bundled Lean
+  reports" workflow (`.github/workflows/lean-reports.yml`, targets in `lean/bundled-reports.json`; it
+  commits them to the branch). `idosssss/lean_project`'s report is older than its pinned commit, and that
+  repository pins no toolchain or dependency versions, so it is not in the workflow. (The site's *own*
+  Lean files are compiled and re-checked in CI; see below.)
+- **Vacuity, from Lean.** The export and `#audit` try a few bounded tactics (`contradiction`, `omega`,
+  `simp_all`, `linarith`, `norm_num`) to derive `False` from a theorem's hypotheses, and to prove a
+  predicate true for every input or for none. A result is kept only if the kernel accepts the proof, so a
+  "Vacuous" / "Always true" label is itself a theorem; no label means only that these tactics found
+  nothing. The report fields are `contradiction`, `triviality` and `statementUses`.
 
 ## The Lean side
 
 - `export/LeanLensExport.lean`: compiles a project's environment and prints the report the site reads.
   This is the Lean piece the site depends on. Run: `lake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json`.
+  Its `main` is `unsafe` because it loads the project's extensions (`loadExts := true`) so the vacuity
+  checks can parse and run tactics; `LEAN_LENS_DEBUG=1` prints why each tactic failed.
 - `export/LeanLensAudit.lean`: an `#audit Name` command with the same analysis for one theorem, shown in
   the editor's infoview. The site never runs it; `/report` and `/paste` only link to it. It shares the
   constant walk (`usedThroughAux`) with the export, so the two must stay in agreement.
@@ -98,6 +109,11 @@ ourselves.
 - `src/data/prepared/*.json`: AI explanations prepared in advance for the built-in examples, keyed by
   `owner/repo@sha:path#decl`. They are tied to each example's pinned commit (`ref` in `examples.ts`);
   moving a pin means regenerating them.
+- `src/lib/lean/traps.ts` and `src/components/GuidedCheck.tsx`: "Compare with what you expected" on the
+  theorem page, without AI: the statement's parts (rules), what it does not show, the usual traps
+  (truncated subtraction, division by zero, `range`, casts, `<` vs `≤`, quantifier order, junk values), and
+  Lean's vacuity findings; the reader marks each point and gets a summary. The AI meaning check remains
+  below it for readers with a key.
 - `src/lib/lean/hidden.ts`: hidden assumptions (`variable` blocks, instance arguments, local notation)
   found by Lean's own scoping rules. Explanations must account for all of them (the PFR measure ℙ was the
   example Ashvni caught). `src/lib/ai/revision.ts` versions saved explanations by prompt revision.

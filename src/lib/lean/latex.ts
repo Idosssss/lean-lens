@@ -786,10 +786,10 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
         parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(m[2].trim())}$` });
         continue;
       }
-      const args = m ? m[2].trim().split(/\s+/) : [];
+      const args = m ? topLevelArgs(m[2]) : [];
       let math: string;
       if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && args.length === 2) {
-        const [r, x] = args.map((a) => leanToLatex(a).latex);
+        const [r, x] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
         const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
         math = cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}` : `$${x}$ is ${article(kind)} ${kind} over $${r}$`;
         extraStructs.push(math);

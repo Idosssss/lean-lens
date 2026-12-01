@@ -7,13 +7,15 @@ import { codeLinksWithInformal } from "@/lib/links-informal";
 import { hasInformal, informalFor } from "@/lib/informal";
 import { definitionText, ruleStatement } from "@/lib/lean/latex";
 import { hiddenAssumptions } from "@/lib/lean/hidden";
+import { statementTraps } from "@/lib/lean/traps";
+import type { GuideFinding, GuidePoint } from "./GuidedCheck";
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
-import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedFileFor } from "@/lib/verified";
+import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { FileFinder } from "./FileFinder";
@@ -569,6 +571,35 @@ export async function DeclView({
       detail: `Line ${(parsed.stray ?? [])[0].line} is not Lean code (“${(parsed.stray ?? [])[0].text.slice(0, 40)}…”). Until it builds, nothing in this file is proved.`,
     });
 
+  // 1b. Vacuity, decided by Lean: contradictory hypotheses, or definitions in the statement that
+  // hold for every input or for none. Each was proved by a tactic and checked by the kernel.
+  const leanReport = snapshot.report?.report;
+  if (v?.contradiction)
+    checks.push({
+      tone: "warning",
+      title: "Lean: the hypotheses contradict each other",
+      detail: `Lean derived False from them with ${v.contradiction}, and the kernel checked the proof. No values satisfy all of them, so the theorem, though proved, says nothing.`,
+    });
+  for (const name of v?.statementUses ?? []) {
+    const t = verifiedDeclByName(leanReport, snapshot.tree, name)?.decl.triviality;
+    if (t)
+      checks.push({
+        tone: "warning",
+        title: `Lean: ${name.split(".").pop()} ${t.verdict === "always" ? "holds for every input" : "holds for no input"}`,
+        detail:
+          t.verdict === "always"
+            ? `The statement uses ${name}, and Lean proved (with ${t.tactic}, checked by the kernel) that it is true for every input. Whatever the statement says through it is weaker than its name suggests.`
+            : `The statement uses ${name}, and Lean proved (with ${t.tactic}, checked by the kernel) that it is false for every input.`,
+      });
+  }
+  // Definitions Lean finds in the statement that reading the text missed.
+  const leanOnly = (v?.statementUses ?? [])
+    .filter((name) => !analysis.readFirst.some((r) => r.decl.fullName === name))
+    .flatMap((name) => {
+      const hit = verifiedDeclByName(leanReport, snapshot.tree, name);
+      return hit && hit.decl.kind !== "theorem" ? [{ name, path: hit.path, line: hit.decl.line, kind: hit.decl.kind }] : [];
+    });
+
   // 2. What is written here.
   const written = decl.flags.filter((f) => f.kind === "sorry" || f.kind === "admit");
   checks.push(
@@ -705,6 +736,36 @@ export async function DeclView({
   });
   // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
   const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
+  // The comparison without AI: the statement's parts, what it does not show, the usual traps, and
+  // what Lean itself found.
+  const PART_CHECK: Record<string, string> = {
+    variable: "Check the kind of object: $\\mathbb{N}$, $\\mathbb{Z}$ and $\\mathbb{R}$ behave differently (subtraction, division), and a set is not a finite set.",
+    structure: "Check the structure is the one you mean: it is an assumption on the objects, even though it is filled in silently.",
+    hypothesis: "An extra hypothesis makes the theorem weaker, or covers fewer cases; a missing one can make it about other objects than you think.",
+    conclusion: "Compare the conclusion with yours symbol by symbol: the order of quantifiers, $<$ versus $\\le$, and every bound.",
+  };
+  const guide: { points: GuidePoint[]; findings: GuideFinding[] } = {
+    points: [
+      ...rules.parts.map((p) => ({
+        kind: (p.role.charAt(0).toUpperCase() + p.role.slice(1)) as GuidePoint["kind"],
+        text: p.math,
+        check: PART_CHECK[p.role] ?? "",
+      })),
+      // Only what the statement does not show: its own instance arguments are already parts above.
+      ...hidden
+        .filter((h) => h.kind !== "Universe" && !(h.kind === "Instance" && decl.binders.replace(/\s+/g, " ").includes(h.code)))
+        .map((h) => ({
+          kind: "Hidden" as const,
+          text: h.kind === "Notation" || h.code.includes("`") ? `${h.kind === "Notation" ? "Local notation" : h.kind}: ${h.note}` : `\`${h.code}\`: ${h.note}`,
+          check: `Not shown in the statement. ${h.note}`,
+        })),
+      ...statementTraps(decl.binders, decl.type).map((t) => ({ kind: "Trap" as const, text: t.title, check: t.explain })),
+    ],
+    findings: checks.filter((c) => c.title.startsWith("Lean: the hypotheses") || / holds for (every|no) input$/.test(c.title)).map((c) => ({
+      title: c.title.replace(/^Lean: /, ""),
+      detail: typeof c.detail === "string" ? c.detail : "",
+    })),
+  };
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName)) : [];
@@ -745,6 +806,7 @@ export async function DeclView({
         )}
         <DeclReader
           rules={rules}
+          guide={guide}
           outline={outline}
           informal={informal}
           doc={decl.doc}
@@ -845,10 +907,13 @@ export async function DeclView({
           <section className="card" aria-labelledby="read-h">
             <div className="card-head">
               <h2 id="read-h">Definitions to audit</h2>
-              <span className="note num">{analysis.readFirst.length}</span>
+              <span className="note num">
+                {analysis.readFirst.length + leanOnly.length}
+                {v?.statementUses ? " · checked against Lean" : ""}
+              </span>
             </div>
             <div className="card-body" style={{ paddingTop: 4 }}>
-              {analysis.readFirst.length === 0 ? (
+              {analysis.readFirst.length + leanOnly.length === 0 ? (
                 <p className="muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
                   The statement uses no definition from this repository.
                 </p>
@@ -870,6 +935,15 @@ export async function DeclView({
                         {r.via ? ` · used by ${r.via.split(".").pop()}` : " · in the statement"}
                       </div>
                       {(() => {
+                        const t = verifiedDeclByName(leanReport, snapshot.tree, r.decl.fullName)?.decl.triviality;
+                        return t ? (
+                          <div className="dep-lean">
+                            <span className="pill pill-warning">{t.verdict === "always" ? "Always true" : "Never true"}</span>{" "}
+                            Lean proved it {t.verdict === "always" ? "holds for every input" : "holds for no input"} ({t.tactic}, checked by the kernel).
+                          </div>
+                        ) : null;
+                      })()}
+                      {(() => {
                         const src = sourceDecls.get(r.decl.fullName);
                         const text = src ? definitionText(src.kind, src.fullName, src.binders, src.source.slice(src.bodyOffset)) : "";
                         return text ? (
@@ -878,6 +952,17 @@ export async function DeclView({
                           </div>
                         ) : null;
                       })()}
+                    </li>
+                  ))}
+                {leanOnly.map((d) => (
+                    <li key={d.name}>
+                      <Link href={fileHref(snapshot, d.path, d.name)} className="decl-name">
+                        {d.name.split(".").pop()}
+                      </Link>
+                      <span className="decl-kind"> · {d.kind}</span>
+                      <div className="dep-via">
+                        {d.path === file.path ? `line ${d.line}` : `${d.path}, line ${d.line}`} · in the statement, found by Lean
+                      </div>
                     </li>
                   ))}
                 </ul>

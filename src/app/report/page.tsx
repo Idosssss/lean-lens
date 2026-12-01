@@ -23,6 +23,12 @@ const CHANGES: { what: string; text: string; lean: React.ReactNode }[] = [
   { what: "Where a sorry comes from", text: "names followed through the text", lean: "the exact path through Lean's dependency graph" },
   { what: "Axioms", text: "only those written as axiom", lean: "every axiom the proof rests on, as #print axioms lists them" },
   { what: "Hidden assumptions", text: "read from the brackets in the text", lean: "the instance arguments Lean actually filled in" },
+  { what: "Definitions the statement uses", text: "names matched in the text", lean: "the exact list, from the statement Lean elaborated" },
+  {
+    what: "Vacuous statements",
+    text: "not detected",
+    lean: "hypotheses Lean proves contradictory, and definitions it proves true for every input or for none (a few bounded tactics; every result kernel-checked)",
+  },
   { what: "Files that do not build", text: "a guess from stray text", lean: "only files that built have a report" },
 ];
 
@@ -101,7 +107,8 @@ export default function ReportPage() {
             <h2 id="audit-h" className="rp-h3">For Lean users: the same checks in your editor</h2>
             <p>
               Copy <Link href="/LeanLensAudit.lean">LeanLensAudit.lean</Link> into your project and write <code>#audit</code> before a theorem.
-              The infoview lists its hidden assumptions, its axioms, the shortest path to any sorry, and the definitions it relies on.
+              The infoview lists its hidden assumptions, its axioms, the shortest path to any sorry, and the definitions it relies on, and says
+              when Lean can prove its hypotheses contradictory or a definition it uses true for every input.
             </p>
             <CodeBlock lang="lean" title="Lean" code={AUDIT_CODE} highlight="MyProject" />
           </section>
