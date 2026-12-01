@@ -152,37 +152,36 @@ def trivialityTactics : List String :=
 /-- Thousands of heartbeats one tactic may use (Lean allows 200000 for a whole declaration). -/
 def vacuityBudget : Nat := 20000
 
-/-- Runs the tactic `tac` on the goal `goal` with a bounded budget; the proof, if it closes it. -/
-def runBounded (goal : Expr) (tac : String) : MetaM (Option Expr) := do
+/--
+Does the tactic `tac`, run on `goalType` in the current local context with a bounded budget, prove
+it, with a proof the kernel accepts as `stmt` once the variables `xs` are abstracted? The proof is
+checked in the same state the tactic ran in, so auxiliary lemmas it created (as `omega` does) are
+there; then everything, the environment included, is put back as it was.
+-/
+def provesBy (xs : Array Expr) (goalType stmt : Expr) (lvls : List Name) (tac : String) : MetaM Bool := do
   let debug := (← IO.getEnv "LEAN_LENS_DEBUG").isSome
   let stx ← match Parser.runParserCategory (← getEnv) `tactic tac with
     | .ok stx => pure stx
-    | .error e => do if debug then IO.eprintln s!"[vacuity] cannot parse {tac}: {e}"
-                     return none
+    | .error e => do
+      if debug then IO.eprintln s!"[vacuity] cannot parse {tac}: {e}"
+      return false
   let s ← saveState
-  let attempt : MetaM (Option Expr) := do
+  let attempt : MetaM Bool := do
+    let goal ← mkFreshExprMVar goalType
     let rest ← Elab.Term.TermElabM.run' (Elab.Tactic.run goal.mvarId! (Elab.Tactic.evalTactic stx))
-    unless rest.isEmpty do return none
+    unless rest.isEmpty do return false
     let pf ← instantiateMVars goal
-    return if pf.hasMVar || pf.hasSorry then none else some pf
-  let r ← tryCatchRuntimeEx
+    if pf.hasMVar || pf.hasSorry then return false
+    let decl := Declaration.thmDecl
+      { name := `_leanLens.vacuityCheck, levelParams := lvls, type := ← mkForallFVars xs stmt,
+        value := ← mkLambdaFVars xs pf }
+    withOptions (fun o => o.setBool `Elab.async false) (addDecl decl)
+    return true
+  let ok ← tryCatchRuntimeEx
     (withTheReader Core.Context (fun c => { c with maxHeartbeats := vacuityBudget * 1000 }) <|
       withCurrHeartbeats attempt)
     (fun e => do
       if debug then IO.eprintln s!"[vacuity] {tac} failed: {(← e.toMessageData.toString).take 300}"
-      pure none)
-  s.restore
-  return r
-
-/-- Does the kernel accept `value` as a proof of `type`? The environment is left as it was. -/
-def kernelAccepts (type value : Expr) (lvls : List Name) : MetaM Bool := do
-  let s ← saveState
-  let decl := Declaration.thmDecl { name := `_leanLens.vacuityCheck, levelParams := lvls, type, value }
-  let ok ← tryCatchRuntimeEx
-    (withOptions (fun o => o.setBool `Elab.async false) do addDecl decl; pure true)
-    (fun e => do
-      if (← IO.getEnv "LEAN_LENS_DEBUG").isSome then
-        IO.eprintln s!"[vacuity] kernel rejected: {(← e.toMessageData.toString).take 300}"
       pure false)
   s.restore
   return ok
@@ -196,11 +195,9 @@ def contradictionBy (ci : ConstantInfo) : MetaM (Option String) := do
     for x in xs do
       if ← isProp (← inferType x) then hasHyp := true
     unless hasHyp do return none
+    let f := mkConst ``False
     for tac in contradictionTactics do
-      let goal ← mkFreshExprMVar (mkConst ``False)
-      if let some pf ← runBounded goal tac then
-        let type ← mkForallFVars xs (mkConst ``False)
-        if ← kernelAccepts type (← mkLambdaFVars xs pf) ci.levelParams then return some tac
+      if ← provesBy xs f f ci.levelParams tac then return some tac
     return none
 
 /-- For a definition of a predicate `D : … → Prop`: `("always", tac)` when a tactic proves that
@@ -213,10 +210,7 @@ def trivialityOf (ci : ConstantInfo) : MetaM (Option (String × String)) := do
     let unfolded := d.value.beta xs
     for (verdict, stmt, goalType) in [("always", app, unfolded), ("never", mkNot app, mkNot unfolded)] do
       for tac in trivialityTactics do
-        let goal ← mkFreshExprMVar goalType
-        if let some pf ← runBounded goal tac then
-          if ← kernelAccepts (← mkForallFVars xs stmt) (← mkLambdaFVars xs pf) d.levelParams then
-            return some (verdict, tac)
+        if ← provesBy xs goalType stmt d.levelParams tac then return some (verdict, tac)
     return none
 
 /-- Instance arguments and hypotheses of a statement, printed as Lean prints them. -/
