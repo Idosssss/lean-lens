@@ -250,7 +250,10 @@ def main (args : List String) : IO UInt32 := do
     | IO.eprintln "usage: lake env lean --run LeanLensExport.lean <RootModule>"; return 1
   let root := rootStr.toName
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := root }] {} (trustLevel := 1024)
+  -- Load the environment's extensions (parsers, tactics, simp sets), so the vacuity checks can
+  -- parse and run tactics the way they would inside the project.
+  enableInitializersExecution
+  let env ← importModules #[{ module := root }] {} (trustLevel := 1024) (loadExts := true)
   let shas ← blobShas
   let commit := (← git #["rev-parse", "HEAD"])[0]?.getD ""
   let dirty := !(← git #["status", "--porcelain", "--", "*.lean"]).isEmpty
