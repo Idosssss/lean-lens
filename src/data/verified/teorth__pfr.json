@@ -15,7 +15,9 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure inst_4.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (Finset.instSetLike.coe A) U inst_4.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (Finset.instSetLike.coe B) V inst_4.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V inst_4.volume →\n            Eq (inst_4.volume.real (Set.preimage (instHSub.hSub U V) (Set.instSingletonSet.singleton 0)))\n              (instHDiv.hDiv (Finset.instMin.min A B).card.cast (instHMul.hMul A.card.cast B.card.cast))",
+          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure MeasureTheory.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (↑A) U MeasureTheory.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (↑B) V MeasureTheory.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V MeasureTheory.volume →\n            MeasureTheory.volume.real ((U - V) ⁻¹' {0}) = ↑(A ∩ B).card / (↑A.card * ↑B.card)",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -28,9 +30,10 @@
             "[MeasurableSpace G]",
             "[MeasurableSingletonClass G]",
             "[MeasureTheory.MeasureSpace Ω]",
-            "[MeasureTheory.IsProbabilityMeasure inst✝².volume]",
+            "[MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]",
             "[DecidableEq G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -46,7 +49,9 @@
           "universes": [
             "u_1"
           ],
-          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [inst_2 : Module (ZMod 2) G] [Finite G],\n  A.Nonempty →\n    Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      Exists fun H =>\n        Exists fun c =>\n          And\n            (Real.instLE.le (Nat.card c.Elem).cast\n              (instHMul.hMul (instHMul.hMul (instHPow.hPow K (13 / 2)) (instHPow.hPow A.ncard.cast (1 / 2)))\n                (instHPow.hPow (Submodule.setLike.coe H).ncard.cast (-1 / 2))))\n            (And (Real.instLE.le (Submodule.setLike.coe H).ncard.cast (instHMul.hMul (instHPow.hPow K 11) A.ncard.cast))\n              (And\n                (Real.instLE.le A.ncard.cast (instHMul.hMul (instHPow.hPow K 11) (Submodule.setLike.coe H).ncard.cast))\n                (Set.instLE.le A (instHAdd.hAdd c (Submodule.setLike.coe H)))))",
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : ℝ} [Countable G] [inst_2 : Module (ZMod 2) G] [Finite G],\n  A.Nonempty →\n    ↑(A + A).ncard ≤ K * ↑A.ncard →\n      ∃ H c,\n        ↑(Nat.card ↑c) ≤ K ^ (13 / 2) * ↑A.ncard ^ (1 / 2) * ↑(↑H).ncard ^ (-1 / 2) ∧\n          ↑(↑H).ncard ≤ K ^ 11 * ↑A.ncard ∧ ↑A.ncard ≤ K ^ 11 * ↑(↑H).ncard ∧ A ⊆ c + ↑H",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -59,6 +64,7 @@
             "[Module (ZMod 2) G]",
             "[Finite G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -73,7 +79,9 @@
           "universes": [
             "u_2"
           ],
-          "type": "∀ {G : Type u_2} [inst : AddCommGroup G] [inst_1 : Module (ZMod 2) G] {A : Set G} {K : Real},\n  A.Nonempty →\n    A.Finite →\n      Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n        Exists fun H =>\n          Exists fun c =>\n            And c.Finite\n              (And (Submodule.setLike.coe H).Finite\n                (And (Real.instLT.lt (Nat.card c.Elem).cast (instHMul.hMul 2 (instHPow.hPow K 12)))\n                  (And (instLENat.le (Submodule.setLike.coe H).ncard A.ncard)\n                    (Set.instLE.le A (instHAdd.hAdd c (Submodule.setLike.coe H))))))",
+          "type": "∀ {G : Type u_2} [inst : AddCommGroup G] [inst_1 : Module (ZMod 2) G] {A : Set G} {K : ℝ},\n  A.Nonempty →\n    A.Finite →\n      ↑(A + A).ncard ≤ K * ↑A.ncard →\n        ∃ H c, c.Finite ∧ (↑H).Finite ∧ ↑(Nat.card ↑c) < 2 * K ^ 12 ∧ (↑H).ncard ≤ A.ncard ∧ A ⊆ c + ↑H",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -84,6 +92,7 @@
             "[AddCommGroup G]",
             "[Module (ZMod 2) G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -95,7 +104,9 @@
           "universes": [
             "u_1"
           ],
-          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite →\n    ∀ {K : Real},\n      A.Nonempty →\n        Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n          And (Real.instLT.lt 0 A.ncard.cast)\n            (And (Real.instLT.lt 0 (instHAdd.hAdd A A).ncard.cast) (Real.instLT.lt 0 K))",
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite → ∀ {K : ℝ}, A.Nonempty → ↑(A + A).ncard ≤ K * ↑A.ncard → 0 < ↑A.ncard ∧ 0 < ↑(A + A).ncard ∧ 0 < K",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -105,6 +116,7 @@
           "instances": [
             "[AddCommGroup G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -119,7 +131,9 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [Module (ZMod 2) G]\n  [A_fin : Finite A.Elem] [inst_3 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    Real.instLE.le (instHAdd.hAdd A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      ∀ {Ω : Type u_2} [inst_5 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure inst_5.volume]\n        {U₀ : Ω → G},\n        ProbabilityTheory.IsUniform A U₀ inst_5.volume →\n          Measurable U₀ → Real.instLE.le (rdist U₀ U₀ inst_5.volume inst_5.volume) (Real.log K)",
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : ℝ} [Countable G] [Module (ZMod 2) G] [A_fin : Finite ↑A]\n  [inst_3 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    ↑(A + A).ncard ≤ K * ↑A.ncard →\n      ∀ {Ω : Type u_2} [inst_5 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]\n        {U₀ : Ω → G}, ProbabilityTheory.IsUniform A U₀ MeasureTheory.volume → Measurable U₀ → d[U₀ # U₀] ≤ Real.log K",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -130,12 +144,13 @@
             "[AddCommGroup G]",
             "[Countable G]",
             "[Module (ZMod 2) G]",
-            "[Finite A.Elem]",
+            "[Finite ↑A]",
             "[MeasurableSpace G]",
             "[MeasurableSingletonClass G]",
             "[MeasureTheory.MeasureSpace Ω]",
-            "[MeasureTheory.IsProbabilityMeasure inst✝¹.volume]"
+            "[MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -150,7 +165,9 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : Real} [Countable G] [A_fin : Finite A.Elem]\n  [inst_2 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    Real.instLE.le (instHSub.hSub A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n      ∀ {Ω : Type u_2} [inst_4 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure inst_4.volume]\n        {U₀ : Ω → G},\n        ProbabilityTheory.IsUniform A U₀ inst_4.volume →\n          Measurable U₀ → Real.instLE.le (rdist U₀ U₀ inst_4.volume inst_4.volume) (Real.log K)",
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G} {K : ℝ} [Countable G] [A_fin : Finite ↑A]\n  [inst_2 : MeasurableSpace G] [MeasurableSingletonClass G],\n  A.Nonempty →\n    ↑(A - A).ncard ≤ K * ↑A.ncard →\n      ∀ {Ω : Type u_2} [inst_4 : MeasureTheory.MeasureSpace Ω] [MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]\n        {U₀ : Ω → G}, ProbabilityTheory.IsUniform A U₀ MeasureTheory.volume → Measurable U₀ → d[U₀ # U₀] ≤ Real.log K",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -160,12 +177,13 @@
           "instances": [
             "[AddCommGroup G]",
             "[Countable G]",
-            "[Finite A.Elem]",
+            "[Finite ↑A]",
             "[MeasurableSpace G]",
             "[MeasurableSingletonClass G]",
             "[MeasureTheory.MeasureSpace Ω]",
-            "[MeasureTheory.IsProbabilityMeasure inst✝¹.volume]"
+            "[MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -177,7 +195,9 @@
           "universes": [
             "u_1"
           ],
-          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite →\n    ∀ {K : Real},\n      A.Nonempty →\n        Real.instLE.le (instHSub.hSub A A).ncard.cast (instHMul.hMul K A.ncard.cast) →\n          And (Real.instLT.lt 0 A.ncard.cast)\n            (And (Real.instLT.lt 0 (instHSub.hSub A A).ncard.cast) (Real.instLT.lt 0 K))",
+          "type": "∀ {G : Type u_1} [inst : AddCommGroup G] {A : Set G},\n  A.Finite → ∀ {K : ℝ}, A.Nonempty → ↑(A - A).ncard ≤ K * ↑A.ncard → 0 < ↑A.ncard ∧ 0 < ↑(A - A).ncard ∧ 0 < K",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -187,6 +207,7 @@
           "instances": [
             "[AddCommGroup G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -201,7 +222,9 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure inst_4.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (Finset.instSetLike.coe A) U inst_4.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (Finset.instSetLike.coe B) V inst_4.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V inst_4.volume →\n            ∀ (x : G),\n              Eq (inst_4.volume.real (Set.preimage (instHSub.hSub U V) (Set.instSingletonSet.singleton x)))\n                (instHDiv.hDiv (Finset.instMin.min A (instHAdd.hAdd B (Finset.instSingleton.singleton x))).card.cast\n                  (instHMul.hMul A.card.cast B.card.cast))",
+          "type": "∀ {G : Type u_1} {Ω : Type u_2} [inst : AddCommGroup G] [Finite G] [inst_2 : MeasurableSpace G]\n  [MeasurableSingletonClass G] {A B : Finset G} [inst_4 : MeasureTheory.MeasureSpace Ω]\n  [MeasureTheory.IsProbabilityMeasure MeasureTheory.volume] {U V : Ω → G} [inst_6 : DecidableEq G],\n  ProbabilityTheory.IsUniform (↑A) U MeasureTheory.volume →\n    Measurable U →\n      ProbabilityTheory.IsUniform (↑B) V MeasureTheory.volume →\n        Measurable V →\n          ProbabilityTheory.IndepFun U V MeasureTheory.volume →\n            ∀ (x : G), MeasureTheory.volume.real ((U - V) ⁻¹' {x}) = ↑(A ∩ (B + {x})).card / (↑A.card * ↑B.card)",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -214,9 +237,10 @@
             "[MeasurableSpace G]",
             "[MeasurableSingletonClass G]",
             "[MeasureTheory.MeasureSpace Ω]",
-            "[MeasureTheory.IsProbabilityMeasure inst✝².volume]",
+            "[MeasureTheory.IsProbabilityMeasure MeasureTheory.volume]",
             "[DecidableEq G]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
