@@ -142,7 +142,11 @@ def vacuityBudget : Nat := 20000
 
 /-- Runs the tactic `tac` on the goal `goal` with a bounded budget; the proof, if it closes it. -/
 def runBounded (goal : Expr) (tac : String) : MetaM (Option Expr) := do
-  let .ok stx := Parser.runParserCategory (← getEnv) `tactic tac | return none
+  let debug := (← IO.getEnv "LEAN_LENS_DEBUG").isSome
+  let stx ← match Parser.runParserCategory (← getEnv) `tactic tac with
+    | .ok stx => pure stx
+    | .error e => do if debug then IO.eprintln s!"[vacuity] cannot parse {tac}: {e}"
+                     return none
   let s ← saveState
   let attempt : MetaM (Option Expr) := do
     let rest ← Elab.Term.TermElabM.run' (Elab.Tactic.run goal.mvarId! (Elab.Tactic.evalTactic stx))
@@ -152,7 +156,9 @@ def runBounded (goal : Expr) (tac : String) : MetaM (Option Expr) := do
   let r ← tryCatchRuntimeEx
     (withTheReader Core.Context (fun c => { c with maxHeartbeats := vacuityBudget * 1000 }) <|
       withCurrHeartbeats attempt)
-    (fun _ => pure none)
+    (fun e => do
+      if debug then IO.eprintln s!"[vacuity] {tac} failed: {(← e.toMessageData.toString).take 300}"
+      pure none)
   s.restore
   return r
 
@@ -162,7 +168,10 @@ def kernelAccepts (type value : Expr) (lvls : List Name) : MetaM Bool := do
   let decl := Declaration.thmDecl { name := `_leanLens.vacuityCheck, levelParams := lvls, type, value }
   let ok ← tryCatchRuntimeEx
     (withOptions (fun o => o.setBool `Elab.async false) do addDecl decl; pure true)
-    (fun _ => pure false)
+    (fun e => do
+      if (← IO.getEnv "LEAN_LENS_DEBUG").isSome then
+        IO.eprintln s!"[vacuity] kernel rejected: {(← e.toMessageData.toString).take 300}"
+      pure false)
   s.restore
   return ok
 
