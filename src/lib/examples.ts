@@ -51,7 +51,7 @@ export const EXAMPLES = [
     file: "LeanProject/Liveness.lean",
     title: "Liveness of transition systems",
     preview: "V(s′) < V(s)  ⇒  ◇ Q",
-    what: "A project in progress, with a report from Lean: see which results are really proved.",
+    what: "A course project in progress: how a small development of our own reads, theorem by theorem.",
   },
 ] as const;
 

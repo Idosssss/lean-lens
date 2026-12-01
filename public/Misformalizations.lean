@@ -15,7 +15,6 @@ The file is compiled, and the axioms of every theorem checked, by the Lean workf
 https://github.com/Idosssss/lean-lens (see lean/expected.json).
 -/
 
-open Finset
 
 /-! ## Truncated subtraction -/
 namespace Mis.TruncatedSubtraction
@@ -84,11 +83,11 @@ end Mis.VacuousDefinition
 namespace Mis.OffByOne
 
 /-- Gauss: $1 + 2 + \dots + n = n(n+1)/2$. -/
-theorem claim (n : ℕ) : ∑ i ∈ range n, i = n * (n - 1) / 2 := sum_range_id n
+theorem claim (n : ℕ) : ∑ i ∈ Finset.range n, i = n * (n - 1) / 2 := Finset.sum_range_id n
 
-/-- `range n` is `{0, 1, …, n - 1}`, not `{1, …, n}`: the theorem sums up to `n - 1`. The
+/-- `Finset.range n` is `{0, 1, …, n - 1}`, not `{1, …, n}`: the theorem sums up to `n - 1`. The
 docstring's formula over `range n` is false already for `n = 1`. -/
-theorem flaw : ¬ ∀ n : ℕ, ∑ i ∈ range n, i = n * (n + 1) / 2 := fun h => absurd (h 1) (by simp)
+theorem flaw : ¬ ∀ n : ℕ, ∑ i ∈ Finset.range n, i = n * (n + 1) / 2 := fun h => absurd (h 1) (by simp)
 
 end Mis.OffByOne
 

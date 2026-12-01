@@ -2,6 +2,8 @@ import { cacheLife } from "next/cache";
 import { getRawFile, type RepoTree } from "./github";
 import leanProjectReport from "@/data/verified/idosssss__lean_project.json";
 import mathlibReport from "@/data/verified/leanprover-community__mathlib4.json";
+import cslibReport from "@/data/verified/leanprover__cslib.json";
+import pfrReport from "@/data/verified/teorth__pfr.json";
 
 /**
  * Verified mode: facts that come from Lean itself, not from reading text.
@@ -59,12 +61,16 @@ export function isCompilerAxiom(name: string): boolean {
   return name === "Lean.ofReduceBool" || name === "Lean.trustCompiler" || /\._native\.native_decide\./.test(name);
 }
 
-/** Reports bundled with the site for the demo repositories, keyed by lower-case `owner/repo`. */
+/**
+ * Reports bundled with the site for the demo repositories, keyed by lower-case `owner/repo`. All but
+ * lean_project's are written by the "Bundled Lean reports" workflow (lean/bundled-reports.json) at
+ * the commits the home page pins; the per-file hash check keeps each off every other file.
+ */
 const BUNDLED: Record<string, VerifiedReport> = {
   "idosssss/lean_project": leanProjectReport as VerifiedReport,
-  // Built from Mathlib 31ce06e, whose Nat/Prime/Infinite.lean has the same bytes as the home page's
-  // pinned commit; the per-file hash check keeps it off every other file.
   "leanprover-community/mathlib4": mathlibReport as VerifiedReport,
+  "leanprover/cslib": cslibReport as VerifiedReport,
+  "teorth/pfr": pfrReport as VerifiedReport,
 };
 
 export type ReportSource = "repository" | "bundled";
