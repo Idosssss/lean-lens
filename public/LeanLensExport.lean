@@ -244,8 +244,9 @@ def declJson (env : Environment) (root : Name) (n : Name) (ci : ConstantInfo) : 
 
 end LeanLensExport
 
+-- `unsafe` only because loading a project's extensions runs their initialization code.
 open LeanLensExport in
-def main (args : List String) : IO UInt32 := do
+unsafe def main (args : List String) : IO UInt32 := do
   let some rootStr := args.head?
     | IO.eprintln "usage: lake env lean --run LeanLensExport.lean <RootModule>"; return 1
   let root := rootStr.toName
