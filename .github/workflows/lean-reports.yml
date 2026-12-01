@@ -8,7 +8,7 @@ name: Bundled Lean reports
 on:
   push:
     branches: ["claude/**"]
-    paths: ["lean/bundled-reports.json", ".github/workflows/lean-reports.yml", "export/LeanLensExport.lean"]
+    paths: ["lean/bundled-reports.json", ".github/workflows/lean-reports.yml"]
   workflow_dispatch:
 
 permissions:

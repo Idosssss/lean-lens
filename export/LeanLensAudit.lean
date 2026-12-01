@@ -15,7 +15,10 @@ The infoview then shows, straight from the compiled environment:
 * for `sorry` and for each non-standard axiom, the shortest chain of declarations from the
   theorem down to the one that uses it (`main → lemma₃ → helper`);
 * the definitions, structures and classes of the project the theorem relies on, nearest first,
-  with their bodies or fields, so a reader can check that nothing is defined vacuously.
+  with their bodies or fields, so a reader can check that nothing is defined vacuously;
+* whether Lean can show the hypotheses contradict each other (the theorem is then vacuous), and
+  whether a definition it relies on holds for every input or for none: a few bounded tactics try,
+  and a result is shown only when the kernel accepts the proof they built.
 
 "The project" is every module with the same root as the theorem's module (`MyProject.*`),
 together with the file the command is written in.
@@ -128,6 +131,85 @@ def localDefinitions (env : Environment) (root start : Name) : Array Name := Id.
     else break
   return out
 
+/-! ### Vacuity, decided by Lean
+
+A few bounded tactics try to show that a theorem's hypotheses contradict each other, or that a
+predicate holds for every input or for none. A result is kept only when the kernel accepts the
+proof the tactic built, so every flag is itself a theorem. No flag means only that these tactics
+found nothing, not that the statement is meaningful. The same code is in LeanLensExport.lean and
+LeanLensAudit.lean, so the report and `#audit` agree. -/
+
+/-- Tactics that try to derive `False` from a theorem's hypotheses, in order. Those from Mathlib
+(`linarith`, `norm_num`) are skipped when Mathlib is not loaded. -/
+def contradictionTactics : List String :=
+  ["contradiction", "omega", "simp_all", "linarith", "norm_num at *"]
+
+/-- Tactics that try to prove a predicate true for every input (or false for every input). -/
+def trivialityTactics : List String :=
+  ["trivial", "simp", "(intros; simp_all)", "(intros; exfalso; omega)", "(intros; exfalso; linarith)",
+   "(intros; omega)", "(intros; linarith)"]
+
+/-- Thousands of heartbeats one tactic may use (Lean allows 200000 for a whole declaration). -/
+def vacuityBudget : Nat := 20000
+
+/-- Runs the tactic `tac` on the goal `goal` with a bounded budget; the proof, if it closes it. -/
+def runBounded (goal : Expr) (tac : String) : MetaM (Option Expr) := do
+  let .ok stx := Parser.runParserCategory (← getEnv) `tactic tac | return none
+  let s ← saveState
+  let attempt : MetaM (Option Expr) := do
+    let rest ← Elab.Term.TermElabM.run' (Elab.Tactic.run goal.mvarId! (Elab.Tactic.evalTactic stx))
+    unless rest.isEmpty do return none
+    let pf ← instantiateMVars goal
+    return if pf.hasMVar || pf.hasSorry then none else some pf
+  let r ← tryCatchRuntimeEx
+    (withTheReader Core.Context (fun c => { c with maxHeartbeats := vacuityBudget * 1000 }) <|
+      withCurrHeartbeats attempt)
+    (fun _ => pure none)
+  s.restore
+  return r
+
+/-- Does the kernel accept `value` as a proof of `type`? The environment is left as it was. -/
+def kernelAccepts (type value : Expr) (lvls : List Name) : MetaM Bool := do
+  let s ← saveState
+  let decl := Declaration.thmDecl { name := `_leanLens.vacuityCheck, levelParams := lvls, type, value }
+  let ok ← tryCatchRuntimeEx
+    (withOptions (fun o => o.setBool `Elab.async false) do addDecl decl; pure true)
+    (fun _ => pure false)
+  s.restore
+  return ok
+
+/-- For a theorem: the first tactic that derives `False` from its hypotheses, with a proof the
+kernel accepts. Then no values satisfy them, and the theorem says nothing. -/
+def contradictionBy (ci : ConstantInfo) : MetaM (Option String) := do
+  unless ci matches .thmInfo _ do return none
+  forallTelescope ci.type fun xs _ => do
+    let mut hasHyp := false
+    for x in xs do
+      if ← isProp (← inferType x) then hasHyp := true
+    unless hasHyp do return none
+    for tac in contradictionTactics do
+      let goal ← mkFreshExprMVar (mkConst ``False)
+      if let some pf ← runBounded goal tac then
+        let type ← mkForallFVars xs (mkConst ``False)
+        if ← kernelAccepts type (← mkLambdaFVars xs pf) ci.levelParams then return some tac
+    return none
+
+/-- For a definition of a predicate `D : … → Prop`: `("always", tac)` when a tactic proves that
+it holds for every input, `("never", tac)` when it holds for none, each checked by the kernel. -/
+def trivialityOf (ci : ConstantInfo) : MetaM (Option (String × String)) := do
+  let .defnInfo d := ci | return none
+  forallTelescope d.type fun xs body => do
+    unless body.isProp do return none
+    let app := mkAppN (mkConst ci.name (d.levelParams.map mkLevelParam)) xs
+    let unfolded := d.value.beta xs
+    for (verdict, stmt, goalType) in [("always", app, unfolded), ("never", mkNot app, mkNot unfolded)] do
+      for tac in trivialityTactics do
+        let goal ← mkFreshExprMVar goalType
+        if let some pf ← runBounded goal tac then
+          if ← kernelAccepts (← mkForallFVars xs stmt) (← mkLambdaFVars xs pf) d.levelParams then
+            return some (verdict, tac)
+    return none
+
 /-- Instance arguments and hypotheses of a statement, printed as Lean prints them. -/
 def assumptions (type : Expr) : MetaM (Array Format × Array Format) :=
   forallTelescope type fun xs _ => do
@@ -201,6 +283,8 @@ elab "#audit " id:ident : command => do
     else m!"\nAssumptions filled in silently (instance arguments):\n  {MessageData.joinSep (insts.toList.map toMessageData) ", "}"
   unless hyps.isEmpty do
     out := out.push m!"\nHypotheses:\n  {MessageData.joinSep (hyps.toList.map toMessageData) "\n  "}"
+  if let some tac ← liftTermElabM (contradictionBy ci) then
+    out := out.push m!"\n✗ The hypotheses contradict each other: Lean derived False from them with `{tac}`, and the kernel checked the proof. No values satisfy them, so the theorem says nothing."
   -- Axioms, with the path to each one that is not standard.
   let std := axioms.filter standardAxioms.contains
   out := out.push <|
@@ -230,7 +314,13 @@ elab "#audit " id:ident : command => do
   if defs.isEmpty then
     out := out.push m!"\nDefinitions of this project it relies on: none"
   else
-    let shown ← liftTermElabM <| (defs.extract 0 12).mapM fun d => (describe env d : MetaM _)
+    let shown ← liftTermElabM <| (defs.extract 0 12).mapM fun d => do
+      let text ← (describe env d : MetaM _)
+      let some dci := env.find? d | return text
+      match ← trivialityOf dci with
+      | some ("always", tac) => return m!"{text}\n    ⚠ Holds for every input: Lean proved it with `{tac}`, so it constrains nothing."
+      | some (_, tac) => return m!"{text}\n    ⚠ Holds for no input: Lean proved its negation with `{tac}`."
+      | none => return text
     out := out.push m!"\nDefinitions of this project it relies on, nearest first (check none is vacuous):\n  {MessageData.joinSep (shown.toList.map (m!"• " ++ ·)) "\n  "}"
     if defs.size > 12 then
       out := out.push m!"  … and {defs.size - 12} more"
