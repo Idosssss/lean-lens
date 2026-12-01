@@ -24,7 +24,8 @@ jobs:
       - name: Build output (errors and #audit)
         if: always()
         working-directory: lean
-        run: lake build 2>&1 | grep -vE "^(✔|⣿|info: \[)" | tail -n 250 || true
+        run: |
+          lake build 2>&1 | grep -vE '^(✔|⣿)' | tail -n 250 || true
       - name: Report
         if: always()
         working-directory: lean
