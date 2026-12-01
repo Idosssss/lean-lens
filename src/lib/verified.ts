@@ -30,6 +30,15 @@ export interface VerifiedDecl {
   instances?: string[];
   /** Version 2: universe parameters. */
   universes?: string[];
+  /** Declarations of the project its statement (not its proof) refers to. */
+  statementUses?: string[];
+  /**
+   * For a theorem: the tactic with which Lean derived `False` from its hypotheses (the kernel
+   * checked the proof), so the theorem is vacuous; null when the bounded tactics found nothing.
+   */
+  contradiction?: string | null;
+  /** For a predicate: Lean proved it holds for every input, or for none (kernel-checked). */
+  triviality?: { verdict: "always" | "never"; tactic: string } | null;
 }
 
 export interface VerifiedFile {
@@ -100,6 +109,33 @@ async function readRepoReport(owner: string, repo: string, sha: string): Promise
   } catch {
     return null;
   }
+}
+
+/**
+ * Lean's entry for a declaration in another file of the repository, only if that file is exactly
+ * the one Lean checked (same blob SHA in the tree being shown).
+ */
+export function verifiedDeclAt(
+  report: VerifiedReport | null | undefined,
+  tree: RepoTree,
+  path: string,
+  name: string,
+): VerifiedDecl | null {
+  const blob = tree.leanFiles.find((f) => f.path === path)?.sha;
+  if (!blob) return null;
+  return verifiedFileFor(report, path, blob)?.decls.find((d) => d.name === name) ?? null;
+}
+
+/** Lean's entry for a declaration of the repository, found by name, under the same rule. */
+export function verifiedDeclByName(
+  report: VerifiedReport | null | undefined,
+  tree: RepoTree,
+  name: string,
+): { decl: VerifiedDecl; path: string } | null {
+  const file = report?.files.find((f) => f.decls.some((d) => d.name === name));
+  if (!file) return null;
+  const decl = verifiedDeclAt(report, tree, file.path, name);
+  return decl ? { decl, path: file.path } : null;
 }
 
 /** The report's entry for a file, only if it was built from exactly these bytes. */

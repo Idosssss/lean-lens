@@ -9,6 +9,7 @@ import type { RuleStatement } from "@/lib/lean/latex";
 import type { OutlineStep } from "@/lib/lean/outline";
 import type { CodeLink } from "@/lib/links";
 import { AiPolish, AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
+import { GuidedCheck, type GuideFinding, type GuidePoint } from "./GuidedCheck";
 import { Inline } from "./Doc";
 import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
@@ -67,6 +68,7 @@ export function DeclReader({
   outline,
   informal,
   doc,
+  guide,
 }: {
   owner: string;
   repo: string;
@@ -85,6 +87,8 @@ export function DeclReader({
   informal: { title: string; text: string } | null;
   /** The author's docstring. */
   doc: string | null;
+  /** The statement point by point, for the comparison without AI. */
+  guide?: { points: GuidePoint[]; findings: GuideFinding[] };
 }) {
   const askRef = useRef<AskHandle>(null);
   const quote = (line: number, text: string) => askRef.current?.quote(line, text);
@@ -348,6 +352,7 @@ export function DeclReader({
               </div>
             </section>
           )}
+          {isProp && guide && <GuidedCheck points={guide.points} findings={guide.findings} />}
           {isProp && <MeaningCheck address={address} />}
           <AskPanel ref={askRef} address={address} />
           {below}

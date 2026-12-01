@@ -28,6 +28,23 @@ export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = fals
   if (v) {
     if (v.sorry)
       return { label: "Uses sorry", tone: "negative", source: "Lean", detail: "Lean reports that this depends on sorryAx: something in it, or under it, is not proved." };
+    if (v.contradiction)
+      return {
+        label: "Vacuous",
+        tone: "warning",
+        source: "Lean",
+        detail: `Lean derived False from the hypotheses (with ${v.contradiction}, checked by the kernel): no values satisfy them, so the theorem says nothing.`,
+      };
+    if (v.triviality)
+      return {
+        label: v.triviality.verdict === "always" ? "Always true" : "Never true",
+        tone: "warning",
+        source: "Lean",
+        detail:
+          v.triviality.verdict === "always"
+            ? `Lean proved this holds for every input (with ${v.triviality.tactic}, checked by the kernel), so it constrains nothing.`
+            : `Lean proved this holds for no input (with ${v.triviality.tactic}, checked by the kernel).`,
+      };
     const extra = nonStandardAxioms(v.axioms);
     if (extra.length && extra.every(isCompilerAxiom))
       return {

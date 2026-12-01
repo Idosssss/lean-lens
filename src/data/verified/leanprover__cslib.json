@@ -19,7 +19,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 s2 : State}, lts.MTr s1 List.nil s2 → Eq s1 s2",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 s2 : State}, lts.MTr s1 [] s2 → s1 = s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -27,6 +32,7 @@
           "line": 103,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -40,7 +46,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {μs : List Label} {s2 : State}\n  {lts : Cslib.LTS State Label},\n  Iff (lts.MTr s1 (List.cons μ μs) s2) (Exists fun s => And (lts.Tr s1 μ s) (lts.MTr s μs s2))",
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {μs : List Label} {s2 : State}\n  {lts : Cslib.LTS State Label}, lts.MTr s1 (μ :: μs) s2 ↔ ∃ s, lts.Tr s1 μ s ∧ lts.MTr s μs s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -48,6 +60,7 @@
           "line": 121,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -60,6 +73,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → (State → Prop) → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -67,6 +84,7 @@
           "line": 188,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -80,6 +98,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.FinitelyBranching], lts.ImageFinite",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.FinitelyBranching",
+            "Cslib.LTS.ImageFinite"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -89,6 +113,7 @@
           "instances": [
             "[lts.FinitelyBranching]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -101,6 +126,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Set State",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -108,6 +137,7 @@
           "line": 263,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -121,6 +151,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Acyclic],\n  Relation.Acyclic lts.UnlabelledTr",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Acyclic",
+            "Cslib.LTS.UnlabelledTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -130,6 +166,7 @@
           "instances": [
             "[lts.Acyclic]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -145,7 +182,13 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ List.nil)) (Exists fun s' => lts.Tr s μ s')",
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label),\n  [μ] ∈ Cslib.LTS.traces s ↔ ∃ s', lts.Tr s μ s'",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.traces",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -153,6 +196,7 @@
           "line": 238,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Quot.sound"
@@ -170,6 +214,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [lts.Deterministic], lts.ImageFinite",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.ImageFinite"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -179,6 +229,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -199,6 +250,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} {p : State → Prop}, lts.TrInv p → lts.MTrInv p",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.TrInv",
+            "Cslib.LTS.MTrInv"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -206,6 +263,7 @@
           "line": 197,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -224,6 +282,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {lts : Cslib.LTS State Label},\n  lts.DeterministicStateLabel s μ → (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -231,6 +295,7 @@
           "line": 275,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -244,7 +309,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs : List Label} {s2 : State}\n  {μ : Label} {s3 : State},\n  lts.MTr s1 μs s2 → lts.Tr s2 μ s3 → lts.MTr s1 (instHAppendOfAppend.hAppend μs (List.cons μ List.nil)) s3",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs : List Label} {s2 : State}\n  {μ : Label} {s3 : State}, lts.MTr s1 μs s2 → lts.Tr s2 μ s3 → lts.MTr s1 (μs ++ [μ]) s3",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -252,6 +323,7 @@
           "line": 130,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -264,6 +336,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -271,6 +347,7 @@
           "line": 205,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -285,6 +362,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label},\n  lts.Deterministic → ∀ (s : State) (μ : Label), (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -292,6 +375,7 @@
           "line": 303,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -303,6 +387,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -310,6 +398,7 @@
           "line": 398,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -324,7 +413,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  Iff (lts.MTr s1 (List.cons μ List.nil) s2) (lts.Tr s1 μ s2)",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  lts.MTr s1 [μ] s2 ↔ lts.Tr s1 μ s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -332,6 +427,7 @@
           "line": 164,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -344,7 +440,13 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {State : Type u_2} {Label : Type u_1} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label},\n  lts.MTr s μs s' → Set.instMembership.mem (Cslib.LTS.traces s) μs",
+          "type": "∀ {State : Type u_2} {Label : Type u_1} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label},\n  lts.MTr s μs s' → μs ∈ Cslib.LTS.traces s",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.traces"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -352,6 +454,7 @@
           "line": 250,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -366,7 +469,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs : List Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic], lts.MTr s1 μs s2 → lts.MTr s1 μs s2' → Eq s2 s2'",
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs : List Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic], lts.MTr s1 μs s2 → lts.MTr s1 μs s2' → s2 = s2'",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -376,6 +485,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -392,7 +502,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  lts.MTr s1 (List.cons μ List.nil) s2 → lts.Tr s1 μ s2",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 : State) (μ : Label) (s2 : State),\n  lts.MTr s1 [μ] s2 → lts.Tr s1 μ s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -400,6 +516,7 @@
           "line": 155,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -412,6 +529,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -419,6 +540,7 @@
           "line": 327,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -431,7 +553,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, Eq x.Tr y.Tr → Eq x y",
+          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, x.Tr = y.Tr → x = y",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -439,6 +566,7 @@
           "line": 63,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -454,7 +582,14 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic],\n  lts.Tr s μ s' →\n    Eq (Cslib.LTS.traces s') { Mem := fun μs => Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ μs) }",
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic], lts.Tr s μ s' → Cslib.LTS.traces s' = {μs | μ :: μs ∈ Cslib.LTS.traces s}",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.traces"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -464,6 +599,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -480,7 +616,13 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μs : List Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) μs) (Exists fun s' => lts.MTr s μs s')",
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μs : List Label),\n  μs ∈ Cslib.LTS.traces s ↔ ∃ s', lts.MTr s μs s'",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.traces",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -488,6 +630,7 @@
           "line": 234,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -503,7 +646,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ →\n    Or (Exists fun s' => Eq (lts.image s μ) (Set.instSingletonSet.singleton s'))\n      (Eq (lts.image s μ) Set.instEmptyCollection.emptyCollection)",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ → (∃ s', lts.image s μ = {s'}) ∨ lts.image s μ = ∅",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -511,6 +660,7 @@
           "line": 345,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -528,6 +678,11 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s : State), lts.CanReach s s",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.CanReach"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -535,6 +690,7 @@
           "line": 210,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -547,6 +703,10 @@
             "u_2"
           ],
           "type": "{State : Type u_1} → {Label : Type u_2} → Cslib.LTS State Label → State → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -554,6 +714,7 @@
           "line": 71,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -566,6 +727,10 @@
             "u_2"
           ],
           "type": "{State : Type u_1} → {Label : Type u_2} → Cslib.LTS State Label → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -573,6 +738,7 @@
           "line": 75,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -585,7 +751,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs1 : List Label} {s2 : State}\n  {μs2 : List Label} {s3 : State},\n  lts.MTr s1 μs1 s2 → lts.MTr s2 μs2 s3 → lts.MTr s1 (instHAppendOfAppend.hAppend μs1 μs2) s3",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs1 : List Label} {s2 : State}\n  {μs2 : List Label} {s3 : State}, lts.MTr s1 μs1 s2 → lts.MTr s2 μs2 s3 → lts.MTr s1 (μs1 ++ μs2) s3",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -593,6 +764,7 @@
           "line": 142,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -605,6 +777,10 @@
             "u_2"
           ],
           "type": "{State : Type u_1} → {Label : Type u_2} → {lts : Cslib.LTS State Label} → State → Set (List Label)",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -612,6 +788,7 @@
           "line": 227,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -623,6 +800,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -630,6 +811,7 @@
           "line": 374,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -641,6 +823,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -648,6 +834,7 @@
           "line": 292,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -660,7 +847,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 s2 : State),\n  Iff (lts.MTr s1 List.nil s2) (Eq s1 s2)",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (s1 s2 : State), lts.MTr s1 [] s2 ↔ s1 = s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -668,6 +860,7 @@
           "line": 107,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -680,6 +873,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Set Label",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -687,6 +884,7 @@
           "line": 370,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -698,6 +896,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -705,6 +907,7 @@
           "line": 66,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -717,7 +920,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, Iff (Eq x y) (Eq x.Tr y.Tr)",
+          "type": "∀ {State : Type u} {Label : Type v} {x y : Cslib.LTS State Label}, x = y ↔ x.Tr = y.Tr",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -725,6 +933,7 @@
           "line": 63,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -737,7 +946,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Bounded],\n  Exists fun n => lts.BoundedUpTo n",
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Bounded], ∃ n, lts.BoundedUpTo n",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Bounded",
+            "Cslib.LTS.BoundedUpTo"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -747,6 +962,7 @@
           "instances": [
             "[lts.Bounded]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -758,6 +974,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → List Label → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -765,6 +985,7 @@
           "line": 95,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -779,6 +1000,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {s : State} {lts : Cslib.LTS State Label},\n  lts.DeterministicState s → ∀ (μ : Label), (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -786,6 +1013,7 @@
           "line": 287,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -799,6 +1027,11 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [Finite State], lts.ImageFinite",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.ImageFinite"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -808,6 +1041,7 @@
           "instances": [
             "[Finite State]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -824,6 +1058,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -831,6 +1069,7 @@
           "line": 366,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -843,6 +1082,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -850,6 +1093,7 @@
           "line": 280,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -866,7 +1110,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label},\n  Iff lts.Deterministic (∀ (s : State) (μ : Label), (lts.image s μ).Subsingleton)",
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label},\n  lts.Deterministic ↔ ∀ (s : State) (μ : Label), (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -874,6 +1124,7 @@
           "line": 298,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -892,7 +1143,14 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic],\n  lts.MTr s μs s' →\n    Eq (Cslib.LTS.traces s')\n      { Mem := fun μs' => Set.instMembership.mem (Cslib.LTS.traces s) (instHAppendOfAppend.hAppend μs μs') }",
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μs : List Label} {s' : State} {lts : Cslib.LTS State Label}\n  [lts.Deterministic], lts.MTr s μs s' → Cslib.LTS.traces s' = {μs' | μs ++ μs' ∈ Cslib.LTS.traces s}",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.traces"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -902,6 +1160,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -915,6 +1174,8 @@
             "v"
           ],
           "type": "Type u → Type v → Type (max u v)",
+          "triviality": null,
+          "statementUses": [],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -922,6 +1183,7 @@
           "line": 64,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -935,7 +1197,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [h : lts.Deterministic], lts.Tr s1 μ s2 → lts.Tr s1 μ s2' → Eq s2 s2'",
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μ : Label} {s2 s2' : State} {lts : Cslib.LTS State Label}\n  [h : lts.Deterministic], lts.Tr s1 μ s2 → lts.Tr s1 μ s2' → s2 = s2'",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -945,6 +1213,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -956,6 +1225,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -963,6 +1236,7 @@
           "line": 393,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -976,6 +1250,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Terminating],\n  Relation.Terminating lts.UnlabelledTr",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Terminating",
+            "Cslib.LTS.UnlabelledTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -985,6 +1265,7 @@
           "instances": [
             "[lts.Terminating]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -999,7 +1280,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs μs' : List Label} {s2 : State},\n  Iff (lts.MTr s1 (instHAppendOfAppend.hAppend μs μs') s2) (Exists fun s => And (lts.MTr s1 μs s) (lts.MTr s μs' s2))",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μs μs' : List Label} {s2 : State},\n  lts.MTr s1 (μs ++ μs') s2 ↔ ∃ s, lts.MTr s1 μs s ∧ lts.MTr s μs' s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1007,6 +1293,7 @@
           "line": 181,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1019,6 +1306,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → List Label → Set State",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1026,6 +1317,7 @@
           "line": 323,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1038,7 +1330,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (a : State) (a_1 : List Label) (a_2 : State),\n  Iff (lts.MTr a a_1 a_2)\n    (Or (And (Eq a_1 List.nil) (Eq a_2 a))\n      (Exists fun μ =>\n        Exists fun s2 => Exists fun μs => And (lts.Tr a μ s2) (And (lts.MTr s2 μs a_2) (Eq a_1 (List.cons μ μs)))))",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) (a : State) (a_1 : List Label) (a_2 : State),\n  lts.MTr a a_1 a_2 ↔ a_1 = [] ∧ a_2 = a ∨ ∃ μ s2 μs, lts.Tr a μ s2 ∧ lts.MTr s2 μs a_2 ∧ a_1 = μ :: μs",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1046,6 +1344,7 @@
           "line": 94,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1061,7 +1360,13 @@
             "u_1",
             "u_2"
           ],
-          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label) (μs : List Label),\n  Iff (Set.instMembership.mem (Cslib.LTS.traces s) (List.cons μ μs))\n    (Exists fun s' => And (lts.Tr s μ s') (Set.instMembership.mem (Cslib.LTS.traces s') μs))",
+          "type": "∀ {State : Type u_1} {Label : Type u_2} {s : State} {lts : Cslib.LTS State Label} (μ : Label) (μs : List Label),\n  μ :: μs ∈ Cslib.LTS.traces s ↔ ∃ s', lts.Tr s μ s' ∧ μs ∈ Cslib.LTS.traces s'",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.traces",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1069,6 +1374,7 @@
           "line": 243,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1085,7 +1391,12 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs μs' : List Label} {s2 : State} {lts : Cslib.LTS State Label},\n  lts.MTr s1 (instHAppendOfAppend.hAppend μs μs') s2 → Exists fun s => And (lts.MTr s1 μs s) (lts.MTr s μs' s2)",
+          "type": "∀ {State : Type u} {Label : Type v} {s1 : State} {μs μs' : List Label} {s2 : State} {lts : Cslib.LTS State Label},\n  lts.MTr s1 (μs ++ μs') s2 → ∃ s, lts.MTr s1 μs s ∧ lts.MTr s μs' s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1093,6 +1404,7 @@
           "line": 168,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1104,6 +1416,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1111,6 +1427,7 @@
           "line": 388,
           "kind": "inductive",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1123,6 +1440,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → State → Label → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1130,6 +1451,7 @@
           "line": 267,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1142,7 +1464,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.FinitelyBranching] (s : State),\n  Finite (lts.outgoingLabels s).Elem",
+          "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.FinitelyBranching] (s : State),\n  Finite ↑(lts.outgoingLabels s)",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.FinitelyBranching",
+            "Cslib.LTS.outgoingLabels"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1152,6 +1480,7 @@
           "instances": [
             "[lts.FinitelyBranching]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1164,7 +1493,12 @@
             "u",
             "v"
           ],
-          "type": "{State : Type u} →\n  {Label : Type v} → (lts : Cslib.LTS State Label) → (s : State) → Cslib.LTS (Subtype fun s' => lts.CanReach s s') Label",
+          "type": "{State : Type u} →\n  {Label : Type v} → (lts : Cslib.LTS State Label) → (s : State) → Cslib.LTS { s' // lts.CanReach s s' } Label",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.CanReach"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1172,6 +1506,7 @@
           "line": 216,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1187,7 +1522,14 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s' : State},\n  lts.DeterministicStateLabel s μ → Iff (Eq (lts.image s μ) (Set.instSingletonSet.singleton s')) (lts.Tr s μ s')",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s' : State},\n  lts.DeterministicStateLabel s μ → (lts.image s μ = {s'} ↔ lts.Tr s μ s')",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.image",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1195,6 +1537,7 @@
           "line": 337,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1212,7 +1555,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [h : lts.Deterministic] (s : State) (μ : Label),\n  Finite (lts.image s μ).Elem",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [h : lts.Deterministic] (s : State) (μ : Label),\n  Finite ↑(lts.image s μ)",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1222,6 +1571,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1239,7 +1589,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ → Finite (lts.image s μ).Elem",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label},\n  lts.DeterministicStateLabel s μ → Finite ↑(lts.image s μ)",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1247,6 +1603,7 @@
           "line": 351,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1265,6 +1622,11 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) [Finite State] [Finite Label], lts.FinitelyBranching",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.FinitelyBranching"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1275,6 +1637,7 @@
             "[Finite State]",
             "[Finite Label]"
           ],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1291,7 +1654,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μ : Label} {s2 : State},\n  lts.Tr s1 μ s2 → lts.MTr s1 (List.cons μ List.nil) s2",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s1 : State} {μ : Label} {s2 : State},\n  lts.Tr s1 μ s2 → lts.MTr s1 [μ] s2",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Tr",
+            "Cslib.LTS.MTr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1299,6 +1668,7 @@
           "line": 112,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1312,6 +1682,12 @@
             "v"
           ],
           "type": "∀ {State : Type u} {Label : Type v} {lts : Cslib.LTS State Label} [self : lts.Deterministic] (s : State),\n  lts.DeterministicState s",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.Deterministic",
+            "Cslib.LTS.DeterministicState"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1321,6 +1697,7 @@
           "instances": [
             "[lts.Deterministic]"
           ],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1334,7 +1711,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {lts : Cslib.LTS State Label},\n  Iff (lts.DeterministicStateLabel s μ) (lts.image s μ).Subsingleton",
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {μ : Label} {lts : Cslib.LTS State Label},\n  lts.DeterministicStateLabel s μ ↔ (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1342,6 +1725,7 @@
           "line": 271,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1356,7 +1740,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} {s : State} {lts : Cslib.LTS State Label},\n  Iff (lts.DeterministicState s) (∀ (μ : Label), (lts.image s μ).Subsingleton)",
+          "type": "∀ {State : Type u} {Label : Type v} {s : State} {lts : Cslib.LTS State Label},\n  lts.DeterministicState s ↔ ∀ (μ : Label), (lts.image s μ).Subsingleton",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicState",
+            "Cslib.LTS.image"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1364,6 +1754,7 @@
           "line": 283,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1377,7 +1768,13 @@
             "u",
             "v"
           ],
-          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s₁ s₂ : State},\n  lts.DeterministicStateLabel s μ → Ne s₁ s₂ → lts.Tr s μ s₁ → Not (lts.Tr s μ s₂)",
+          "type": "∀ {State : Type u} {Label : Type v} (lts : Cslib.LTS State Label) {s : State} {μ : Label} {s₁ s₂ : State},\n  lts.DeterministicStateLabel s μ → s₁ ≠ s₂ → lts.Tr s μ s₁ → ¬lts.Tr s μ s₂",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS",
+            "Cslib.LTS.DeterministicStateLabel",
+            "Cslib.LTS.Tr"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1385,6 +1782,7 @@
           "line": 332,
           "kind": "theorem",
           "instances": [],
+          "contradiction": null,
           "axioms": [
             "propext",
             "Classical.choice",
@@ -1402,6 +1800,10 @@
             "u_2"
           ],
           "type": "{State : Type u_1} → {Label : Type u_2} → {lts : Cslib.LTS State Label} → State → Set (List Label)",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1409,6 +1811,7 @@
           "line": 231,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1421,6 +1824,10 @@
             "v"
           ],
           "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → (State → Prop) → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1428,6 +1835,7 @@
           "line": 193,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         },
         {
@@ -1439,7 +1847,11 @@
             "u",
             "v"
           ],
-          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → Nat → Prop",
+          "type": "{State : Type u} → {Label : Type v} → Cslib.LTS State Label → ℕ → Prop",
+          "triviality": null,
+          "statementUses": [
+            "Cslib.LTS"
+          ],
           "sorryHere": false,
           "sorry": false,
           "private": false,
@@ -1447,6 +1859,7 @@
           "line": 384,
           "kind": "def",
           "instances": [],
+          "contradiction": null,
           "axioms": []
         }
       ],

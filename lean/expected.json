@@ -1,9 +1,9 @@
 {
-  "_comment": "Lean's verdict on every theorem the site shows from public/*.lean. \"standard\": only propext, Classical.choice and Quot.sound. \"include\": these axioms must be among the ones the proof depends on; \"includeMatching\": one of them must match this regular expression (from Lean 4.2x native_decide adds one axiom per use, named <theorem>._native.native_decide.ax_…). Checked by check-report.mjs against the export report.",
+  "_comment": "Lean's verdict on every theorem the site shows from public/*.lean. \"standard\": only propext, Classical.choice and Quot.sound. \"include\": these axioms must be among the ones the proof depends on; \"includeMatching\": one of them must match this regular expression (from Lean 4.2x native_decide adds one axiom per use, named <theorem>._native.native_decide.ax_…). Checked by check-report.mjs against the export report. \"vacuous\": Lean must find the hypotheses contradictory; \"trivial\": \"always\" or \"never\" for a predicate. Every declaration of the report not marked so must have no vacuity flag.",
   "Case1.exists_prime_factor": { "sorryHere": true },
   "Case1.infinitely_many_primes": { "sorry": true, "sorryHere": false },
   "Case2.cycle_three_colorable": { "axioms": "standard" },
-  "Case3.goldbach": { "axioms": "standard" },
+  "Case3.goldbach": { "axioms": "standard", "vacuous": true },
   "Case4.prime_sum_two_squares": { "axioms": "standard" },
   "Case5.pow_le_sq": { "sorry": false, "include": ["Case5.key_estimate"] },
   "Case6.dropping_queue_safe": { "axioms": "standard" },
@@ -26,5 +26,9 @@
   "Mis.QuantifierOrder.claim": { "axioms": "standard" },
   "Mis.QuantifierOrder.flaw": { "axioms": "standard" },
   "Mis.Coercion.claim": { "axioms": "standard" },
-  "Mis.Coercion.flaw": { "axioms": "standard" }
+  "Mis.Coercion.flaw": { "axioms": "standard" },
+  "Case2.IsProperColoring": { "trivial": "always" },
+  "Mis.VacuousDefinition.IsDense": { "trivial": "always" },
+  "Case6.NeverOverflows": { "trivial": null },
+  "Mis.QuantifierOrder.UniformlyContinuous'": { "trivial": null }
 }
