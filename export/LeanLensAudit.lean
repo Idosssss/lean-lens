@@ -233,8 +233,9 @@ def unusedHypotheses (ci : ConstantInfo) (axioms : Array Name) : MetaM (Array St
         if (← inferType xs[j]!).containsFVar x.fvarId! then later := true
       if later then continue
       let n := d.userName
+      let shown ← ppExpr d.type
       out := out.push <|
-        if n.hasMacroScopes || n.isInaccessibleUserName || n.isAnonymous then s!"[{← ppExpr d.type}]"
+        if n.hasMacroScopes || n.isInaccessibleUserName || n.isAnonymous then s!"[{shown}]"
         else n.eraseMacroScopes.toString
     return out
 
