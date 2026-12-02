@@ -33,6 +33,16 @@ for (const m of itemSrc.matchAll(/id: "([^"]+)",[\s\S]*?code: (`[\s\S]*?`|caseCo
   if (!study.includes(code) && !cases.includes(code)) problems.push(`study item ${m[1]}: its code is not in public/Study.lean`);
 }
 
+// worked.ts: every theorem a worked example cites must exist in public/Worked.lean.
+const worked = read("public/Worked.lean");
+const workedSrc = read("src/data/worked.ts");
+for (const m of workedSrc.matchAll(/"(Worked\w+)\.(\w+)"/g)) {
+  checked++;
+  const ns = worked.indexOf(`namespace ${m[1]}`);
+  const end = worked.indexOf(`end ${m[1]}`, ns);
+  if (ns < 0 || end < 0 || !new RegExp(`theorem ${m[2]}\\b`).test(worked.slice(ns, end))) problems.push(`worked example cites ${m[1]}.${m[2]}, which is not in public/Worked.lean`);
+}
+
 console.log(`${checked} code samples checked`);
 if (checked < 16) problems.push(`expected at least 16 code samples, found ${checked}: has the format of the source files changed?`);
 for (const p of problems) console.error(p);

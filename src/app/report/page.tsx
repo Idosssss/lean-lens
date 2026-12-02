@@ -32,6 +32,19 @@ const CHANGES: { what: string; text: string; lean: React.ReactNode }[] = [
   { what: "Files that do not build", text: "a guess from stray text", lean: "only files that built have a report" },
 ];
 
+const NOTES_CODE = `{
+  "version": 1,
+  "notes": {
+    "MyProject.main_theorem": {
+      "author": "Your Name",
+      "idea": "Build a number that no prime up to $n$ divides: $n! + 1$.",
+      "role": "The step where the bound turns into a contradiction.",
+      "example": "For $n = 6$: $6! + 1 = 721 = 7 \\cdot 103$, and $7 > 6$.",
+      "hypotheses": { "hn": "Without it, $n = 1$ has no prime factor." }
+    }
+  }
+}`;
+
 export default function ReportPage() {
   return (
     <Shell>
@@ -101,6 +114,16 @@ export default function ReportPage() {
             <p>
               <Link href="/accuracy">How much the text alone misses</Link>, measured on ten projects.
             </p>
+          </section>
+
+          <section className="card rp-note" aria-labelledby="notes-h">
+            <h2 id="notes-h" className="rp-h3">Explain your proofs, in your own words</h2>
+            <p>
+              Lean checks a proof; it cannot say why it works. Add <code>.lean-lens/notes.json</code> to your repository and Lean Lens shows your
+              notes beside each theorem, with your name: the idea of the proof, why a lemma is there, why a hypothesis is needed, a small example.
+              They are read at the commit being shown, so a note travels with its code, and they never change a label.
+            </p>
+            <CodeBlock lang="yaml" title=".lean-lens/notes.json" code={NOTES_CODE} />
           </section>
 
           <section className="card rp-note" aria-labelledby="audit-h">

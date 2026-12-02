@@ -49,6 +49,10 @@ ourselves.
   predicate true for every input or for none. A result is kept only if the kernel accepts the proof, so a
   "Vacuous" / "Always true" label is itself a theorem; no label means only that these tactics found
   nothing. The report fields are `contradiction`, `triviality` and `statementUses`.
+- **Unused hypotheses, from Lean.** For a theorem with a complete proof, the export and `#audit` list the
+  hypotheses its (beta-reduced) proof term never mentions (`unusedHypotheses`). A flag is certain; no flag
+  is not: a tactic like `subst` can carry a hypothesis through the term without any step using it (Case 4,
+  the pinned variable, is such a miss).
 
 ## The Lean side
 
@@ -109,6 +113,15 @@ ourselves.
 - `src/data/prepared/*.json`: AI explanations prepared in advance for the built-in examples, keyed by
   `owner/repo@sha:path#decl`. They are tied to each example's pinned commit (`ref` in `examples.ts`);
   moving a pin means regenerating them.
+- **Why, not only what** (theorem page): the proof outline classifies each tactic (`stepKind` in
+  `src/lib/lean/outline.ts`) as a mathematical step, plumbing (folded as "technical steps, checked by
+  Lean"), automation (tagged), or missing; a zoom shows the idea, the steps, or every step. The idea is an
+  author's note if there is one, else the AI sketch, bylined. Authors' notes live in the repository at
+  `.lean-lens/notes.json` (`src/lib/notes.ts`; format on `/report#notes-h`) and are always shown with their
+  author: never write notes in a person's name. "Follow a small example" (`src/data/worked.ts`) walks one
+  case through a proof; its words are bylined Claude and every number is a theorem in `public/Worked.lean`
+  (CI checks the names). The file map tab opens with "The shape of this file": main results, key lemmas
+  and supporting lemmas, sorted by rules (uses and amount of argument), not by meaning.
 - `src/lib/lean/traps.ts` and `src/components/GuidedCheck.tsx`: "Compare with what you expected" on the
   theorem page, without AI: the statement's parts (rules), what it does not show, the usual traps
   (truncated subtraction, division by zero, `range`, casts, `<` vs `≤`, quantifier order, junk values), and

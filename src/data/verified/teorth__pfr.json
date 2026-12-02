@@ -11,6 +11,7 @@
       "decls": [
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [
             "u_1",
             "u_2"
@@ -46,6 +47,7 @@
             "ProbabilityTheory.IsUniform.measureReal_preimage_sub",
             "rdist_le_of_isUniform_of_card_sub_le"
           ],
+          "unusedHypotheses": [],
           "universes": [
             "u_1"
           ],
@@ -76,6 +78,7 @@
             "PFR_conjecture_pos_aux'",
             "PFR_conjecture_aux"
           ],
+          "unusedHypotheses": [],
           "universes": [
             "u_2"
           ],
@@ -101,6 +104,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [
             "u_1"
           ],
@@ -127,6 +131,7 @@
           "uses": [
             "rdist_le_of_isUniform_of_card_sub_le"
           ],
+          "unusedHypotheses": [],
           "universes": [
             "u_1",
             "u_2"
@@ -161,6 +166,7 @@
           "uses": [
             "PFR_conjecture_pos_aux"
           ],
+          "unusedHypotheses": [],
           "universes": [
             "u_1",
             "u_2"
@@ -192,6 +198,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [
             "u_1"
           ],
@@ -218,6 +225,7 @@
           "uses": [
             "ProbabilityTheory.IsUniform.measureReal_preimage_sub_zero"
           ],
+          "unusedHypotheses": [],
           "universes": [
             "u_1",
             "u_2"

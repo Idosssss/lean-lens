@@ -6,9 +6,9 @@ name: Lean
 on:
   push:
     branches: [main]
-    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/data/worked.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   pull_request:
-    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/data/worked.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   workflow_dispatch:
 
 permissions:
@@ -55,7 +55,7 @@ jobs:
         run: |
           failed=0
           echo "### leanchecker" >> "$GITHUB_STEP_SUMMARY"
-          for m in CaseStudies Study Misformalizations LeanLensAudit AuditTest; do
+          for m in CaseStudies Study Misformalizations Worked LeanLensAudit AuditTest; do
             set +e; lake env leanchecker "LeanLensChecks.$m"; code=$?; set -e
             echo "leanchecker LeanLensChecks.$m: exit $code"
             echo "- \`LeanLensChecks.$m\`: exit $code" >> "$GITHUB_STEP_SUMMARY"

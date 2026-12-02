@@ -1,9 +1,9 @@
 {
-  "_comment": "Lean's verdict on every theorem the site shows from public/*.lean. \"standard\": only propext, Classical.choice and Quot.sound. \"include\": these axioms must be among the ones the proof depends on; \"includeMatching\": one of them must match this regular expression (from Lean 4.2x native_decide adds one axiom per use, named <theorem>._native.native_decide.ax_…). Checked by check-report.mjs against the export report. \"vacuous\": Lean must find the hypotheses contradictory; \"trivial\": \"always\" or \"never\" for a predicate. Every declaration of the report not marked so must have no vacuity flag.",
+  "_comment": "Lean's verdict on every theorem the site shows from public/*.lean. \"standard\": only propext, Classical.choice and Quot.sound. \"include\": these axioms must be among the ones the proof depends on; \"includeMatching\": one of them must match this regular expression (from Lean 4.2x native_decide adds one axiom per use, named <theorem>._native.native_decide.ax_…). Checked by check-report.mjs against the export report. \"vacuous\": Lean must find the hypotheses contradictory; \"trivial\": \"always\" or \"never\" for a predicate. Every declaration of the report not marked so must have no vacuity flag. \"unusedIncludes\" / \"unusedExcludes\": hypotheses the proof must / must not leave unused.",
   "Case1.exists_prime_factor": { "sorryHere": true },
   "Case1.infinitely_many_primes": { "sorry": true, "sorryHere": false },
   "Case2.cycle_three_colorable": { "axioms": "standard" },
-  "Case3.goldbach": { "axioms": "standard", "vacuous": true },
+  "Case3.goldbach": { "axioms": "standard", "vacuous": true, "unusedIncludes": ["heven"], "unusedExcludes": ["h2", "hsmall"] },
   "Case4.prime_sum_two_squares": { "axioms": "standard" },
   "Case5.pow_le_sq": { "sorry": false, "include": ["Case5.key_estimate"] },
   "Case6.dropping_queue_safe": { "axioms": "standard" },
@@ -17,7 +17,7 @@
   "Mis.TruncatedSubtraction.flaw": { "axioms": "standard" },
   "Mis.DivisionByZero.claim": { "axioms": "standard" },
   "Mis.DivisionByZero.flaw": { "axioms": "standard" },
-  "Mis.ContradictoryHypotheses.claim": { "axioms": "standard" },
+  "Mis.ContradictoryHypotheses.claim": { "axioms": "standard", "unusedExcludes": ["hinc", "hbdd"] },
   "Mis.ContradictoryHypotheses.flaw": { "axioms": "standard" },
   "Mis.VacuousDefinition.claim": { "axioms": "standard" },
   "Mis.VacuousDefinition.flaw": { "axioms": "standard" },
@@ -30,5 +30,15 @@
   "Case2.IsProperColoring": { "trivial": "always" },
   "Mis.VacuousDefinition.IsDense": { "trivial": "always" },
   "Case6.NeverOverflows": { "trivial": null },
-  "Mis.QuantifierOrder.UniformlyContinuous'": { "trivial": null }
+  "Mis.QuantifierOrder.UniformlyContinuous'": { "trivial": null },
+  "WorkedEuclid.factorial_six": { "axioms": "standard" },
+  "WorkedEuclid.factorial_six_add_one": { "axioms": "standard" },
+  "WorkedEuclid.minFac_eq": { "axioms": "standard" },
+  "WorkedEuclid.seven_prime": { "axioms": "standard" },
+  "WorkedEuclid.seven_not_dvd": { "axioms": "standard" },
+  "WorkedEuclid.six_le_seven": { "axioms": "standard" },
+  "WorkedFourSquares.three": { "axioms": "standard" },
+  "WorkedFourSquares.five": { "axioms": "standard" },
+  "WorkedFourSquares.combinations": { "axioms": "standard" },
+  "WorkedFourSquares.fifteen": { "axioms": "standard" }
 }
