@@ -209,6 +209,10 @@ def unusedHypotheses (ci : ConstantInfo) (axioms : Array Name) : MetaM (Array St
   let .thmInfo t := ci | return #[]
   if axioms.contains ``sorryAx then return #[]
   lambdaTelescope t.value fun xs body => do
+    -- Tactics such as `subst` revert and re-introduce hypotheses, leaving `(fun h => …) h`; beta
+    -- reduction removes those that the inner proof ignores. A hypothesis only passed along can
+    -- still count as used, so no flag does not mean every hypothesis matters.
+    let body ← Core.betaReduce body
     let mut out := #[]
     for h : i in [0:xs.size] do
       let x := xs[i]

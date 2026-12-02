@@ -7,6 +7,8 @@ import { byline } from "@/lib/ai/byline";
 import { locate } from "@/lib/lean/highlight";
 import type { RuleStatement } from "@/lib/lean/latex";
 import type { OutlineStep } from "@/lib/lean/outline";
+import type { DeclNotes } from "@/lib/notes";
+import { WORKED_BY, type WorkedExample } from "@/data/worked";
 import type { CodeLink } from "@/lib/links";
 import { AiPolish, AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
 import { GuidedCheck, type GuideFinding, type GuidePoint } from "./GuidedCheck";
@@ -54,6 +56,126 @@ const TOPIC_LABEL: Record<string, string> = {
  * (the author's docstring, LeanSearch's statements for Mathlib) and appears at once; AI only adds
  * finishing touches, on request.
  */
+type Zoom = "idea" | "steps" | "all";
+const ZOOMS: { id: Zoom; label: string }[] = [
+  { id: "idea", label: "Idea" },
+  { id: "steps", label: "Steps" },
+  { id: "all", label: "Every step" },
+];
+
+/**
+ * The top of the zoom: why the proof works, in a sentence or two. A note an author wrote in the
+ * repository comes first, with their name; otherwise the AI's sketch, bylined; otherwise nothing.
+ */
+function IdeaLayer({
+  notes,
+  sketch,
+  by,
+  isProp,
+}: {
+  notes?: DeclNotes | null;
+  sketch: { step: string }[];
+  by: string | null;
+  isProp: boolean;
+}) {
+  if (notes?.idea)
+    return (
+      <div className="idea-block">
+        <div className="idea-label">The idea · note by {notes.author}, in the repository</div>
+        <MathText text={notes.idea} />
+      </div>
+    );
+  if (sketch.length)
+    return (
+      <div className="ai-block fade-in">
+        <div className="ai-block-label">The idea, as {by ?? "an AI"} explains it. It explains; it does not check.</div>
+        <ol className="steps">
+          {sketch.map((s, j) => (
+            <li key={j}>
+              <MathText text={s.step} />
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  return (
+    <p className="muted" style={{ margin: 0 }}>
+      No one has written down the idea of this {isProp ? "proof" : "definition"} yet. The repository&apos;s authors can, in{" "}
+      <code>.lean-lens/notes.json</code> (<Link href="/report#notes-h">how</Link>); an AI sketch appears here once one is written.
+    </p>
+  );
+}
+
+/** Notes the repository's authors wrote about this declaration: its role, a hypothesis, an example. */
+function AuthorNotes({ notes }: { notes: DeclNotes }) {
+  const hyps = Object.entries(notes.hypotheses ?? {});
+  if (!notes.role && !notes.example && hyps.length === 0) return null;
+  return (
+    <section className="card" aria-labelledby="notes-h">
+      <div className="card-head">
+        <h2 id="notes-h">From the authors</h2>
+        <span className="note">Note by {notes.author}, in the repository · people explain, Lean checks</span>
+      </div>
+      <div className="card-body notes-body">
+        {notes.role && (
+          <div>
+            <div className="field-label">Why it is here</div>
+            <MathText text={notes.role} />
+          </div>
+        )}
+        {hyps.map(([h, t]) => (
+          <div key={h}>
+            <div className="field-label">
+              Why <code>{h}</code> is needed
+            </div>
+            <MathText text={t} />
+          </div>
+        ))}
+        {notes.example && (
+          <div>
+            <div className="field-label">An example</div>
+            <MathText text={notes.example} />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** One concrete case followed through the proof; the numbers are checked by Lean. */
+function WorkedCard({ worked }: { worked: WorkedExample }) {
+  return (
+    <section className="card" aria-labelledby="worked-h">
+      <div className="card-head">
+        <h2 id="worked-h">Follow a small example</h2>
+        <span className="note">{worked.title}</span>
+      </div>
+      <div className="card-body">
+        <ol className="worked-steps">
+          {worked.steps.map((st, i) => (
+            <li key={i}>
+              <MathText text={st.text} />
+              <div className="worked-check">
+                Checked by Lean:{" "}
+                {st.lean.map((n, k) => (
+                  <span key={n}>
+                    {k > 0 && ", "}
+                    <code>{n.split(".").pop()}</code>
+                  </span>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="source-note">
+          {WORKED_BY.replace("Worked.lean", "")}
+          <Link href="/Worked.lean">Worked.lean</Link>.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function DeclReader({
   owner,
   repo,
@@ -69,6 +191,8 @@ export function DeclReader({
   informal,
   doc,
   guide,
+  notes,
+  worked,
 }: {
   owner: string;
   repo: string;
@@ -89,11 +213,37 @@ export function DeclReader({
   doc: string | null;
   /** The statement point by point, for the comparison without AI. */
   guide?: { points: GuidePoint[]; findings: GuideFinding[] };
+  /** Notes people wrote in the repository's .lean-lens/notes.json, with their author. */
+  notes?: DeclNotes | null;
+  /** A concrete case walked through the proof, numbers checked by Lean. */
+  worked?: WorkedExample | null;
 }) {
   const askRef = useRef<AskHandle>(null);
   const quote = (line: number, text: string) => askRef.current?.quote(line, text);
   const address = { owner, repo, sha, path, decl: decl.fullName };
   const isProp = ["theorem", "lemma", "example"].includes(decl.kind);
+
+  // Proof zoom: the idea, the mathematical steps (technical ones folded), or every step.
+  const [zoom, setZoom] = useState<Zoom>("steps");
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  const counts = {
+    step: outline.filter((s) => s.kind === "step").length,
+    plumbing: outline.filter((s) => s.kind === "plumbing").length,
+    auto: outline.filter((s) => s.auto).length,
+    missing: outline.filter((s) => s.kind === "missing").length,
+  };
+  const visible: ({ type: "step"; s: OutlineStep } | { type: "fold"; start: number; count: number; depth: number })[] = [];
+  for (let i = 0; i < outline.length; i++) {
+    if (zoom === "all" || outline[i].kind !== "plumbing" || open.has(i)) {
+      visible.push({ type: "step", s: outline[i] });
+      continue;
+    }
+    let j = i;
+    while (j < outline.length && outline[j].kind === "plumbing" && !open.has(j)) j++;
+    if (open.has(i)) continue;
+    visible.push({ type: "fold", start: i, count: j - i, depth: outline[i].depth });
+    i = j - 1;
+  }
 
   // AI: first only look for a saved or shared answer (free); write a new one only when asked.
   const [attempt, setAttempt] = useState(0);
@@ -267,42 +417,69 @@ export function DeclReader({
               </div>
               <div className="reader proof">
                 <section aria-label="Outline">
-                  <h3>{isProp ? "Outline" : "In words"}</h3>
-                  {ex && ex.proofSketch.length > 0 && (
-                    <div className="ai-block fade-in" style={{ marginBottom: 14 }}>
-                      <div className="ai-block-label">The idea (AI)</div>
-                      <ol className="steps">
-                        {ex.proofSketch.map((s, j) => (
-                          <li key={j}>
-                            <MathText text={s.step} />
-                          </li>
+                  <div className="outline-head">
+                    <h3>{isProp ? "Outline" : "In words"}</h3>
+                    {isProp && (
+                      <div className="zoom" role="radiogroup" aria-label="How much of the proof to show">
+                        {ZOOMS.map((z) => (
+                          <button key={z.id} type="button" role="radio" aria-checked={zoom === z.id} className={`zoom-btn${zoom === z.id ? " on" : ""}`} onClick={() => setZoom(z.id)}>
+                            {z.label}
+                          </button>
                         ))}
-                      </ol>
-                    </div>
+                      </div>
+                    )}
+                  </div>
+                  {isProp && outline.length > 0 && (
+                    <p className="outline-sum">
+                      {counts.step} mathematical step{counts.step === 1 ? "" : "s"}
+                      {counts.auto ? ` · ${counts.auto} closed by automation` : ""}
+                      {counts.plumbing ? ` · ${counts.plumbing} technical step${counts.plumbing === 1 ? "" : "s"} ${zoom === "all" ? "shown" : "folded"}` : ""}
+                      {counts.missing ? ` · ${counts.missing} missing` : ""}
+                    </p>
                   )}
-                  {outline.length ? (
+                  {zoom === "idea" || !isProp ? (
+                    <IdeaLayer notes={notes} sketch={ex?.proofSketch ?? []} by={state.phase === "ready" ? state.by : null} isProp={isProp} />
+                  ) : outline.length ? (
                     <ol className="outline">
-                      {outline.map((s, i) => (
-                        <li
-                          key={i}
-                          style={{ paddingLeft: s.depth * 16 }}
-                          className={stepLine === s.line ? "active" : undefined}
-                          onMouseEnter={() => setStepLine(s.line)}
-                          onMouseLeave={() => setStepLine(null)}
-                        >
-                          <span className="outline-line num">{s.line}</span>
-                          <span>
-                            <Inline text={s.text} />
-                          </span>
-                        </li>
-                      ))}
+                      {visible.map((row, i) =>
+                        row.type === "fold" ? (
+                          <li key={`f${i}`} className="outline-fold" style={{ paddingLeft: row.depth * 16 }}>
+                            <button type="button" className="fold-btn" onClick={() => setOpen((o) => new Set(o).add(row.start))}>
+                              {row.count} technical step{row.count === 1 ? "" : "s"}, checked by Lean
+                            </button>
+                          </li>
+                        ) : (
+                          <li
+                            key={i}
+                            style={{ paddingLeft: row.s.depth * 16 }}
+                            className={`outline-${row.s.kind}${stepLine === row.s.line ? " active" : ""}`}
+                            onMouseEnter={() => setStepLine(row.s.line)}
+                            onMouseLeave={() => setStepLine(null)}
+                          >
+                            <span className="outline-line num">{row.s.line}</span>
+                            <span>
+                              <Inline text={row.s.text} />
+                              {row.s.auto && (
+                                <span className="auto-tag" title="Closed by an automatic tactic: Lean checked it, but there is no argument to read here.">
+                                  automation · {row.s.auto}
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        ),
+                      )}
                     </ol>
                   ) : (
                     <p className="muted" style={{ margin: 0 }}>
                       Nothing to outline.
                     </p>
                   )}
-                  <p className="source-note">Read from the tactics by rules. Point at a step to see its line.</p>
+                  {zoom !== "idea" && (
+                    <p className="source-note">
+                      Read from the tactics by rules. Mathematical steps are shown; rewriting, simplifying and casts are folded. Point at a
+                      step to see its line.
+                    </p>
+                  )}
                 </section>
                 <section aria-label="Lean proof">
                   <h3>In Lean</h3>
@@ -311,6 +488,9 @@ export function DeclReader({
               </div>
             </section>
           )}
+
+          {worked && <WorkedCard worked={worked} />}
+          {notes && <AuthorNotes notes={notes} />}
 
           {ex && (ex.warnings.length > 0 || ex.notation.length > 0) && (
             <section className="card fade-in" aria-labelledby="misread-h">

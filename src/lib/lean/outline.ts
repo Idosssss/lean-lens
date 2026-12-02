@@ -6,6 +6,13 @@ import { leanToLatex } from "./latex";
  * "Take p = …", "Rewrite with …", "Close by linear arithmetic".
  */
 
+/**
+ * What a step is for a reader: a mathematical move (a claim, a witness, a case split, a key lemma),
+ * plumbing Lean needs but a paper would not write (rewriting, simplifying, casts, introducing
+ * names), a goal closed by automation, or a gap.
+ */
+export type StepKind = "step" | "plumbing" | "automation" | "missing";
+
 export interface OutlineStep {
   /** Source line number. */
   line: number;
@@ -13,6 +20,46 @@ export interface OutlineStep {
   depth: number;
   /** The step in words, with $…$ math. */
   text: string;
+  kind: StepKind;
+  /** The tactic that closed this step or claim by automation, if one did (e.g. "nlinarith"). */
+  auto?: string;
+}
+
+/** Tactics that close a goal by search or decision procedure: correct, but no idea to read. */
+const AUTOMATION = new Set([
+  "omega", "linarith", "nlinarith", "polyrith", "positivity", "ring", "ring_nf", "decide", "native_decide", "simp_all",
+  "aesop", "grind", "tauto", "gcongr", "fun_prop", "continuity", "measurability", "bound", "norm_num", "field_simp", "nlinarith!",
+]);
+
+/** Moves a paper would write down too. Everything else that is not automation or sorry is plumbing. */
+const MATH_MOVES = new Set([
+  "obtain", "rcases", "use", "exists", "existsi", "constructor", "left", "right", "exact", "exacts", "apply", "have", "haveI",
+  "replace", "suffices", "calc", "induction", "induction'", "cases", "cases'", "rcases'", "match", "by_contra", "by_contra!",
+  "by_cases", "exfalso", "set", "let", "ext", "funext", "contrapose", "contrapose!", "filter_upwards", "refine", "refine'",
+]);
+
+/** The kind of a single tactic, and the automation that closed it if any. */
+export function stepKind(raw: string): { kind: StepKind; auto?: string } {
+  const s = raw.replace(/\s*<;>.*$/, "").replace(/\s*--.*$/, "").trim();
+  const word = /^[\w!?']+/.exec(s)?.[0] ?? "";
+  const rest = s.slice(word.length).trim();
+  if (word === "sorry" || word === "admit") return { kind: "missing" };
+  if (AUTOMATION.has(word)) {
+    // `simp`-like closers with explicit lemmas are rewriting, not search.
+    if ((word === "norm_num" || word === "field_simp") && /\bat\b/.test(rest)) return { kind: "plumbing" };
+    return { kind: "automation", auto: word };
+  }
+  if (MATH_MOVES.has(word)) {
+    if ((word === "refine" || word === "refine'") && rest.startsWith("⟨")) return { kind: "plumbing" };
+    if ((word === "exact" || word === "apply") && /^[a-z]\w*$/.test(rest)) return { kind: "plumbing" }; // `exact h`
+    const auto = /:=\s*by\s+([\w!]+)/.exec(rest)?.[1];
+    return auto && AUTOMATION.has(auto) ? { kind: "step", auto } : { kind: "step" };
+  }
+  if (/^_\s*[=≤<≥]/.test(s)) {
+    const auto = /:=\s*by\s+([\w!]+)/.exec(s)?.[1];
+    return auto && AUTOMATION.has(auto) ? { kind: "step", auto } : { kind: "step" };
+  }
+  return { kind: "plumbing" };
 }
 
 const CLOSERS: Record<string, string> = {
@@ -192,14 +239,14 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
       const word = /^[\w!?']+/.exec(t)?.[0] ?? "";
       if (["let", "have", "show", "suffices", "obtain", "calc"].includes(word)) {
         const st = stepFor(t);
-        if (st) steps.push({ line: firstLine + i, depth: Math.min(4, Math.round(((/^\s*/.exec(raw)?.[0].length ?? 0) - 2) / 4)), text: st });
+        if (st) steps.push({ line: firstLine + i, depth: Math.min(4, Math.round(((/^\s*/.exec(raw)?.[0].length ?? 0) - 2) / 4)), text: st, ...stepKind(t) });
       } else if (/^⟨.*⟩$/.test(t) && steps.length) {
-        steps.push({ line: firstLine + i, depth: 0, text: "Conclude by giving the witness and its proof." });
+        steps.push({ line: firstLine + i, depth: 0, text: "Conclude by giving the witness and its proof.", kind: "step" });
       }
     });
     if (steps.length) return steps.map((s) => ({ ...s, depth: Math.max(0, s.depth) })).slice(0, 60);
     const names = uses.slice(0, 5).map((u) => `\`${u.replace(/^.*\./, "")}\``);
-    return [{ line: firstLine, depth: 0, text: names.length ? `Built directly (a term proof) from ${names.join(", ")}.` : "Built directly as a term, without tactics." }];
+    return [{ line: firstLine, depth: 0, text: names.length ? `Built directly (a term proof) from ${names.join(", ")}.` : "Built directly as a term, without tactics.", kind: "step" }];
   }
   const lines = body.split("\n");
   const steps: OutlineStep[] = [];
@@ -219,7 +266,7 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
     // Several tactics on one line: `constructor <;> simp`, `intro x; simp`
     for (const piece of t.split(/\s*;\s*/)) {
       const s = stepFor(piece);
-      if (s) steps.push({ line: firstLine + i, depth: Math.min(depth, 4), text: s });
+      if (s) steps.push({ line: firstLine + i, depth: Math.min(depth, 4), text: s, ...stepKind(piece) });
     }
   });
   return steps.slice(0, 60);

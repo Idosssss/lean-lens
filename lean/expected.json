@@ -4,7 +4,7 @@
   "Case1.infinitely_many_primes": { "sorry": true, "sorryHere": false },
   "Case2.cycle_three_colorable": { "axioms": "standard" },
   "Case3.goldbach": { "axioms": "standard", "vacuous": true, "unusedIncludes": ["heven"], "unusedExcludes": ["h2", "hsmall"] },
-  "Case4.prime_sum_two_squares": { "axioms": "standard", "unusedIncludes": ["hp"] },
+  "Case4.prime_sum_two_squares": { "axioms": "standard" },
   "Case5.pow_le_sq": { "sorry": false, "include": ["Case5.key_estimate"] },
   "Case6.dropping_queue_safe": { "axioms": "standard" },
   "Case7.mersenne_31_prime": { "sorry": false, "includeMatching": "native_decide|ofReduceBool|trustCompiler" },

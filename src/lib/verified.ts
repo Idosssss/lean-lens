@@ -32,6 +32,8 @@ export interface VerifiedDecl {
   universes?: string[];
   /** Declarations of the project its statement (not its proof) refers to. */
   statementUses?: string[];
+  /** For a theorem with a complete proof: the hypotheses the proof never uses (`[type]` if anonymous). */
+  unusedHypotheses?: string[];
   /**
    * For a theorem: the tactic with which Lean derived `False` from its hypotheses (the kernel
    * checked the proof), so the theorem is vacuous; null when the bounded tactics found nothing.

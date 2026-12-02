@@ -9,6 +9,8 @@ import { definitionText, ruleStatement } from "@/lib/lean/latex";
 import { hiddenAssumptions } from "@/lib/lean/hidden";
 import { statementTraps } from "@/lib/lean/traps";
 import type { GuideFinding, GuidePoint } from "./GuidedCheck";
+import { repoNotes } from "@/lib/notes";
+import { WORKED } from "@/data/worked";
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
 import { recordTranslations } from "@/lib/gaps";
@@ -592,6 +594,16 @@ export async function DeclView({
             : `The statement uses ${name}, and Lean proved (with ${t.tactic}, checked by the kernel) that it is false for every input.`,
       });
   }
+  // Hypotheses the proof never uses, from Lean: the theorem holds without them, or they narrow it
+  // on purpose. Either way, a reader should know.
+  const unused = v?.unusedHypotheses ?? [];
+  if (unused.length)
+    checks.push({
+      tone: "warning",
+      title: `Lean: the proof never uses ${unused.map((h) => (h.startsWith("[") ? h : `${h}`)).join(", ")}`,
+      detail: `Lean's proof term does not mention ${unused.length === 1 ? "this hypothesis" : "these hypotheses"}. So either the theorem holds without ${unused.length === 1 ? "it" : "them"} (a stronger result than stated), or ${unused.length === 1 ? "it narrows" : "they narrow"} the statement on purpose. Check what ${unused.length === 1 ? "it excludes" : "they exclude"}: a hypothesis that pins a variable can turn a general theorem into one example.`,
+    });
+
   // Definitions Lean finds in the statement that reading the text missed.
   const leanOnly = (v?.statementUses ?? [])
     .filter((name) => !analysis.readFirst.some((r) => r.decl.fullName === name))
@@ -746,11 +758,18 @@ export async function DeclView({
   };
   const guide: { points: GuidePoint[]; findings: GuideFinding[] } = {
     points: [
-      ...rules.parts.map((p) => ({
-        kind: (p.role.charAt(0).toUpperCase() + p.role.slice(1)) as GuidePoint["kind"],
-        text: p.math,
-        check: PART_CHECK[p.role] ?? "",
-      })),
+      ...rules.parts.map((p) => {
+        // A hypothesis Lean says the proof never uses is worth a second look.
+        const name = /^\(\s*([^\s:()]+)/.exec(p.lean)?.[1];
+        const notUsed = p.role === "hypothesis" && !!name && unused.includes(name);
+        return {
+          kind: (p.role.charAt(0).toUpperCase() + p.role.slice(1)) as GuidePoint["kind"],
+          text: notUsed ? `${p.math} (Lean: the proof never uses this)` : p.math,
+          check: notUsed
+            ? "Lean proved the theorem without this hypothesis, so it is either unnecessary or narrows the statement to fewer cases than you may think."
+            : (PART_CHECK[p.role] ?? ""),
+        };
+      }),
       // Only what the statement does not show: its own instance arguments are already parts above.
       ...hidden
         .filter((h) => h.kind !== "Universe" && !(h.kind === "Instance" && decl.binders.replace(/\s+/g, " ").includes(h.code)))
@@ -761,7 +780,7 @@ export async function DeclView({
         })),
       ...statementTraps(decl.binders, decl.type).map((t) => ({ kind: "Trap" as const, text: t.title, check: t.explain })),
     ],
-    findings: checks.filter((c) => c.title.startsWith("Lean: the hypotheses") || / holds for (every|no) input$/.test(c.title)).map((c) => ({
+    findings: checks.filter((c) => c.title.startsWith("Lean: the hypotheses") || c.title.startsWith("Lean: the proof never uses") || / holds for (every|no) input$/.test(c.title)).map((c) => ({
       title: c.title.replace(/^Lean: /, ""),
       detail: typeof c.detail === "string" ? c.detail : "",
     })),
@@ -807,6 +826,8 @@ export async function DeclView({
         <DeclReader
           rules={rules}
           guide={guide}
+          notes={(await repoNotes(info.owner, info.repo, sha))[decl.fullName] ?? null}
+          worked={WORKED[`${info.owner}/${info.repo}#${decl.fullName}`] ?? null}
           outline={outline}
           informal={informal}
           doc={decl.doc}
