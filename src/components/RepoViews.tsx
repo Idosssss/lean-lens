@@ -794,7 +794,10 @@ export async function DeclView({
   informalP.catch(() => {});
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
-  const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName)) : [];
+  // The proof in words can say what a lemma of this file (or one it imports) gives: `obtain ⟨p, hp⟩ := lemma x`.
+  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
+  const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
+  const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName), { decl, lookup }) : [];
   const informal = (await informalP)?.[decl.fullName] ?? null;
 
   return (

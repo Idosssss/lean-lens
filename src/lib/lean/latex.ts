@@ -408,7 +408,7 @@ const GREEK: Record<string, string> = {
   Γ: "\\Gamma", Δ: "\\Delta", Θ: "\\Theta", Λ: "\\Lambda", Ξ: "\\Xi", Π: "\\Pi", Σ: "\\Sigma", Φ: "\\Phi", Ψ: "\\Psi", Ω: "\\Omega", ℙ: "\\mathbb{P}", "𝓝": "\\mathcal{N}",
 };
 
-const SUB: Record<string, string> = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m" };
+const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m" };
 
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
@@ -428,6 +428,11 @@ const PRED: Record<string, string> = {
   IsCoprime: "coprime", "Nat.Coprime": "coprime", Coprime: "coprime", Periodic: "periodic", "Function.Periodic": "periodic",
   BddAbove: "bounded above", BddBelow: "bounded below", Subsingleton: "a set with at most one element",
   "Set.Subsingleton": "a set with at most one element", AEMeasurable: "almost everywhere measurable", Bornology: "bounded",
+  IsDense: "dense", Dense: "dense", IsGreatest: "the greatest element of", IsLeast: "the least element of", IsMax: "maximal", IsMin: "minimal",
+  Convex: "convex", ConvexOn: "convex", ConcaveOn: "concave", UniformContinuous: "uniformly continuous", Pairwise: "pairwise",
+  IsCauSeq: "a Cauchy sequence", CauchySeq: "a Cauchy sequence", IsPrimePow: "a prime power", "Nat.Perfect": "perfect", IsCyclic: "cyclic",
+  IsSimpleGroup: "simple", "Function.Involutive": "an involution", Involutive: "an involution", StrictMonoOn: "strictly increasing",
+  MonotoneOn: "monotone", AntitoneOn: "antitone", ContinuousOn: "continuous on", DifferentiableOn: "differentiable on", IsField: "a field",
 };
 
 /** Functions with standard notation. */
@@ -459,6 +464,23 @@ const FN: Record<string, (a: string[]) => string> = {
   "Nat.minFac": (a) => `\\operatorname{minFac}(${a[0]})`, minFac: (a) => `\\operatorname{minFac}(${a[0]})`,
   IsUniform: (a) => (a.length > 1 ? `${a[1]} \\text{ is uniform on } ${a[0]}` : `\\text{uniform on } ${a[0]}`),
   IndepFun: (a) => (a.length > 1 ? `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}` : `${a[0]} \\text{ independent}`),
+  // Structures over a type, read as their elements: `Subgroup G` → "subgroups of G".
+  Option: (a) => `${p(a[0])} \\cup \\{\\text{none}\\}`, Multiset: (a) => `\\text{finite multisets of } ${a[0]}`,
+  Subgroup: (a) => `\\text{subgroups of } ${a[0]}`, AddSubgroup: (a) => `\\text{additive subgroups of } ${a[0]}`,
+  Ideal: (a) => `\\text{ideals of } ${a[0]}`, Subring: (a) => `\\text{subrings of } ${a[0]}`, Subfield: (a) => `\\text{subfields of } ${a[0]}`,
+  Matrix: (a) => (a.length === 3 ? `${a[2]}^{${a[0]} \\times ${a[1]}}` : `\\text{matrices}`), Equiv: (a) => `${a[0]} \\simeq ${a[1]}`,
+  "Function.update": (a) => `${p(a[0])}[${a[1]} \\mapsto ${a[2]}]`, "Function.const": (a) => `\\text{the constant } ${a[a.length - 1]}`,
+  "Sum.elim": (a) => `[${a[0]}, ${a[1]}]`, "Sum.inl": (a) => `\\iota_1(${a[0]})`, "Sum.inr": (a) => `\\iota_2(${a[0]})`,
+  "Prod.fst": (a) => `${p(a[0])}_1`, "Prod.snd": (a) => `${p(a[0])}_2`, fst: (a) => `${p(a[0])}_1`, snd: (a) => `${p(a[0])}_2`,
+  "Finset.filter": (a) => `\\{x \\in ${a[1]} \\mid ${a[0]}(x)\\}`, "Finset.image": (a) => `${p(a[0])}(${a[1]})`, "Set.image": (a) => `${p(a[0])}(${a[1]})`,
+  "Finset.Ioc": (a) => `\\{${a[0]} + 1, \\dots, ${a[1]}\\}`, "Finset.Ioo": (a) => `\\{${a[0]} + 1, \\dots, ${a[1]} - 1\\}`,
+  "Int.floor": (a) => `\\lfloor ${a[0]} \\rfloor`, "Int.ceil": (a) => `\\lceil ${a[0]} \\rceil`, "Int.fract": (a) => `\\{${a[0]}\\}`,
+  "Nat.sqrt": (a) => `\\lfloor \\sqrt{${a[0]}} \\rfloor`, "Real.logb": (a) => `\\log_{${a[0]}} ${p(a[1])}`, exp: (a) => `e^{${a[0]}}`,
+  "Complex.abs": (a) => `|${a[0]}|`, "Complex.re": (a) => `\\operatorname{Re} ${p(a[0])}`, "Complex.im": (a) => `\\operatorname{Im} ${p(a[0])}`,
+  "Polynomial.roots": (a) => `\\text{roots of } ${a[0]}`, "Polynomial.X": () => `X`, "Polynomial.C": (a) => a[0],
+  "Nat.digits": (a) => `\\text{digits of } ${a[1]} \\text{ in base } ${a[0]}`, "List.sum": (a) => `\\sum ${a[0]}`, "List.length": (a) => `|${a[0]}|`,
+  "Nat.primeFactors": (a) => `\\text{prime factors of } ${a[0]}`, "Nat.factorization": (a) => `\\text{factorization of } ${a[0]}`,
+  "padicValNat": (a) => `v_{${a[0]}}(${a[1]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
 };
 
 /** Parenthesize a printed expression if it is not a single symbol. */
@@ -672,6 +694,179 @@ export function leanToLatex(src: string): Translated {
   }
 }
 
+/* ---------------- Sentences: the top of a formula in words ---------------- */
+
+/** Number systems and the words for their elements: `∃ n : ℕ` → "a natural number n". */
+const TYPE_WORDS: Record<string, [string, string]> = {
+  ℕ: ["natural number", "natural numbers"], Nat: ["natural number", "natural numbers"],
+  ℤ: ["integer", "integers"], Int: ["integer", "integers"],
+  ℚ: ["rational number", "rational numbers"], Rat: ["rational number", "rational numbers"],
+  ℝ: ["real number", "real numbers"], Real: ["real number", "real numbers"],
+  ℂ: ["complex number", "complex numbers"], Complex: ["complex number", "complex numbers"],
+  Prop: ["statement", "statements"], Bool: ["boolean", "booleans"],
+};
+
+/** Words for the elements of a type: "natural numbers", "subsets of X", or null to keep `x ∈ T`. */
+function typeWords(ty: Node | undefined, plural: boolean, c: Ctx): string | null {
+  if (!ty) return null;
+  if (ty.k === "id" && TYPE_WORDS[ty.v]) return TYPE_WORDS[ty.v][plural ? 1 : 0];
+  if (ty.k === "app" && ty.f.k === "id" && ty.args.length === 1) {
+    const head = ty.f.v.replace(/^.*\./, "");
+    const of = `$${print(ty.args[0], c)}$`;
+    if (head === "Set") return `${plural ? "subsets" : "subset"} of ${of}`;
+    if (head === "Finset") return `${plural ? "finite subsets" : "finite subset"} of ${of}`;
+    if (head === "List") return `${plural ? "lists" : "list"} of elements of ${of}`;
+    if (head === "Polynomial") return `${plural ? "polynomials" : "polynomial"} over ${of}`;
+  }
+  return null;
+}
+
+/** The conjuncts of `A ∧ B ∧ C`, in order. */
+function conjuncts(n: Node): Node[] {
+  return n.k === "bin" && n.op === "∧" ? [...conjuncts(n.l), ...conjuncts(n.r)] : [n];
+}
+
+function listWords(xs: string[], last = "and"): string {
+  if (xs.length <= 1) return xs.join("");
+  return `${xs.slice(0, -1).join(", ")} ${last} ${xs[xs.length - 1]}`;
+}
+
+/** `p.Prime` / `Nat.Prime p` as its predicate words and subjects, when n is one. */
+function asPredicate(n: Node): { words: string; subject: Node[] } | null {
+  if (n.k === "id") {
+    const r = splitReceiver(n.v);
+    const pred = r && (PRED[r.field] ?? PRED[r.field.replace(/^.*\./, "")]);
+    return r && pred ? { words: pred, subject: [{ k: "id", v: r.recv }] } : null;
+  }
+  if (n.k !== "app" || n.f.k !== "id") return null;
+  let name = n.f.v;
+  let args = n.args;
+  if (name.startsWith(".")) name = name.slice(1);
+  else if (!PRED[name]) {
+    const r = splitReceiver(name);
+    if (r) {
+      name = r.field;
+      args = [{ k: "id", v: r.recv }, ...args];
+    }
+  }
+  const pred = PRED[name] ?? PRED[name.replace(/^.*\./, "")];
+  return pred && args.length >= 1 ? { words: pred, subject: args } : null;
+}
+
+const NEGATED: Record<string, string> = { "=": "\\neq", "≠": "=", "<": "\\ge", ">": "\\le", "≤": ">", "≥": "<", "∈": "\\notin", "∉": "\\in", "∣": "\\nmid" };
+
+/** A proposition in words, with the terms in $…$: what a paper would write. */
+function prose(n: Node, c: Ctx): string {
+  const m = (x: Node, prec = 0) => `$${print(x, c, prec)}$`;
+  switch (n.k) {
+    case "id": {
+      if (n.v === "True") return "true";
+      if (n.v === "False") return "a contradiction";
+      const pred = asPredicate(n);
+      if (pred) return `${m(pred.subject[0], 96)} is ${pred.words}`;
+      break;
+    }
+    case "un":
+      if (n.op === "¬") {
+        const e = n.e;
+        const pred = asPredicate(e);
+        if (pred) return `${listWords(pred.subject.map((s) => m(s, 96)))} ${pred.subject.length > 1 ? "are" : "is"} not ${pred.words}`;
+        if (e.k === "bin" && NEGATED[e.op]) return `$${print(e.l, c, 51)} ${NEGATED[e.op]} ${print(e.r, c, 51)}$`;
+        if (e.k === "bind" && e.q === "∃") return `there is no ${prose(e, c).replace(/^there (is|are) (an? )?/, "")}`;
+        return `it is not the case that ${prose(e, c)}`;
+      }
+      break;
+    case "bin": {
+      if (n.op === "∧") return listWords(conjuncts(n).map((x) => prose(x, c)));
+      if (n.op === "∨") return listWords([n.l, n.r].map((x) => prose(x, c)), "or");
+      if (n.op === "↔") return `${prose(n.l, c)} if and only if ${prose(n.r, c)}`;
+      if (n.op === "→") return `if ${prose(n.l, c)}, then ${prose(n.r, c)}`;
+      break;
+    }
+    case "bind": {
+      if (n.q === "λ") break;
+      // Nested binders of one kind read as one: ∃ a, ∃ b, P → "there are a and b such that P".
+      let body = n.body;
+      const groups: { vars: string[]; ty?: Node; bound?: { op: string; e: Node } }[] = [{ vars: n.vars.filter((v) => v !== "_"), ty: n.ty, bound: n.bound }];
+      while (body.k === "bind" && body.q === n.q) {
+        groups.push({ vars: body.vars.filter((v) => v !== "_"), ty: body.ty, bound: body.bound });
+        body = body.body;
+      }
+      const all = groups.flatMap((g) => g.vars);
+      const plural = all.length > 1;
+      const describe = (g: (typeof groups)[number]) => {
+        const vs = g.vars.map(ident).join(", ");
+        if (g.bound) return `$${vs} ${REL[g.bound.op] ?? g.bound.op} ${print(g.bound.e, c)}$`;
+        const words = typeWords(g.ty, g.vars.length > 1, c);
+        if (words) return `${words} $${vs}$`;
+        if (g.ty) return `$${vs} ${g.ty.k === "bin" && g.ty.op === "→" ? ":" : "\\in"} ${print(g.ty, c).replace(/\\implies/g, "\\to")}$`;
+        return `$${vs}$`;
+      };
+      if (n.q === "∃" || n.q === "∃!") {
+        // "there is a prime p such that n ≤ p": a one-word predicate on the only variable moves in front.
+        let parts = conjuncts(body);
+        let noun = "";
+        if (all.length === 1 && groups.length === 1 && !groups[0].bound && !typeWords(groups[0].ty, false, c)) {
+          const i = parts.findIndex((x) => {
+            const pr = asPredicate(x);
+            return !!pr && pr.subject.length === 1 && pr.subject[0].k === "id" && pr.subject[0].v === all[0] && !/ /.test(pr.words);
+          });
+          if (i >= 0) {
+            noun = asPredicate(parts[i])!.words;
+            parts = parts.filter((_, j) => j !== i);
+          }
+        }
+        const single = !plural ? typeWords(groups[0].ty, false, c) : null;
+        const who = noun ? `${noun} $${ident(all[0])}$` : groups.map(describe).join(" and ");
+        const lead = n.q === "∃!" ? "there is exactly one" : plural ? "there are" : "there is";
+        const art = n.q === "∃!" ? "" : noun ? `${article(noun)} ` : single ? `${article(single)} ` : "";
+        const rest = parts.length ? ` such that ${listWords(parts.map((x) => prose(x, c)))}` : "";
+        return `${lead} ${art}${who}${rest}`;
+      }
+      // ∀: "for every natural number n, …" / "for all x, y ∈ S, if …, then …"
+      return `for ${plural ? "all" : "every"} ${groups.map(describe).join(" and ")}, ${prose(body, c)}`;
+    }
+    case "app": {
+      const pred = asPredicate(n);
+      if (pred) return `${listWords(pred.subject.map((s) => m(s, 96)))} ${pred.subject.length > 1 ? "are" : "is"} ${pred.words}`;
+      break;
+    }
+  }
+  return m(n);
+}
+
+/** A Lean proposition as a sentence: words for the logic, LaTeX for the terms (in `latex`, with $…$). */
+export function leanProse(src: string): Translated {
+  const toks = tokenize(src.replace(/\s+/g, " ").trim());
+  if (!toks.length) return { latex: "", confidence: 0, misses: [] };
+  try {
+    const parser = new Parser(toks);
+    const tree = parser.expr(0);
+    const c: Ctx = { unknown: parser.unknown, misses: new Set() };
+    let text = prose(tree, c);
+    if (!parser.done()) {
+      c.unknown += toks.length - parser.i;
+      text += " $\\texttt{…}$";
+    }
+    const confidence = Math.max(0, 1 - c.unknown / Math.max(4, toks.length / 2));
+    return { latex: text, confidence, misses: [...c.misses] };
+  } catch {
+    return { latex: `$\\texttt{${src.slice(0, 80).replace(/[\\{}$&#%_^~]/g, " ")}}$`, confidence: 0, misses: ["(could not parse)"] };
+  }
+}
+
+/** The negation of a proposition, pushed through one relation: ¬(n ≤ p) is n > p. */
+export function negateLean(src: string): string {
+  const s = src.trim();
+  if (s.startsWith("¬")) return s.slice(1).trim().replace(/^\((.*)\)$/, "$1");
+  const m = /^([^<>≤≥=≠∣∧∨→↔∀∃,]+?)\s*(≤|<|≥|>|=|≠)\s*([^<>≤≥=≠∧∨→↔∀∃,]+)$/.exec(s);
+  if (m) {
+    const flip: Record<string, string> = { "≤": ">", "<": "≥", "≥": "<", ">": "≤", "=": "≠", "≠": "=" };
+    return `${m[1].trim()} ${flip[m[2]]} ${m[3].trim()}`;
+  }
+  return `¬(${s})`;
+}
+
 /* ---------------- Statements: Let / Assume / Then ---------------- */
 
 export interface StatementPart {
@@ -789,6 +984,14 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
     for (const m of t.misses) misses.add(m);
     return t.latex;
   };
+  // A proposition as a sentence (words with $…$), counted the same way.
+  const trProse = (s: string) => {
+    const t = leanProse(s);
+    total++;
+    unknown += 1 - t.confidence;
+    for (const m of t.misses) misses.add(m);
+    return t.latex;
+  };
 
   const types: string[] = [];
   // What each type is: "G" → ["finite", "an abelian group"], to say "Let G be a finite abelian group".
@@ -827,22 +1030,26 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
     const named = b.names.every((n) => /^h|^H|^_/.test(n));
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
     const isProp = named || (!arrowsOnly && looksLikeProp(b.type));
-    if (isProp) parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(b.type)}$` });
+    if (isProp) parts.push({ role: "hypothesis", lean: b.text, math: trProse(b.type) });
     else {
       const vs = b.names.map((n) => leanToLatex(n).latex).join(", ");
+      const many = b.names.length > 1;
       const t = b.type.trim();
+      const words = TYPE_WORDS[t];
       const setOf = /^(Set|Finset)\s+(.+)$/.exec(t);
-      const math = setOf
-        ? `$${vs} \\subseteq ${tr(setOf[2])}$${setOf[1] === "Finset" ? " (finite)" : ""}`
-        : /→/.test(t) && arrowsOnly
-          ? `$${vs} : ${tr(t).replace(/\\implies/g, "\\to")}$`
-          : `$${vs} \\in ${tr(t)}$`;
+      const math = words
+        ? `$${vs}$ be ${many ? words[1] : `${article(words[0])} ${words[0]}`}`
+        : setOf
+          ? `$${vs}$ be ${many ? "" : "a "}${setOf[1] === "Finset" ? "finite " : ""}${many ? "subsets" : "subset"} of $${tr(setOf[2])}$`
+          : /→/.test(t) && arrowsOnly
+            ? `$${vs} : ${tr(t).replace(/\\implies/g, "\\to")}$ be ${many ? "functions" : "a function"}`
+            : `$${vs} \\in ${tr(t)}$`;
       parts.push({ role: "variable", lean: b.text, math });
     }
   }
 
   const isTheorem = ["theorem", "lemma", "example"].includes(kind);
-  if (type && isTheorem) parts.push({ role: "conclusion", lean: type, math: `$${tr(type)}$` });
+  if (type && isTheorem) parts.push({ role: "conclusion", lean: type, math: trProse(type) });
 
   const vars = parts.filter((x) => x.role === "variable").map((x) => x.math);
   const hyps = parts.filter((x) => x.role === "hypothesis").map((x) => x.math);
@@ -863,7 +1070,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   if (extraStructs.length) sentences.push(`Assume ${joinWords(extraStructs)}.`);
   if (vars.length) sentences.push(`Let ${joinWords(vars)}.`);
   if (hyps.length) sentences.push(`Assume ${joinWords(hyps)}.`);
-  if (concl) sentences.push(`${sentences.length ? "Then" : ""} ${concl}.`.trim());
+  if (concl) sentences.push(sentences.length ? `Then ${concl}.` : `${concl.charAt(0).toUpperCase()}${concl.slice(1)}.`);
   if (!isTheorem && type) sentences.push(`Defines $\\mathrm{${name.replace(/^.*\./, "").replace(/_/g, "\\_")}}$ of type $${tr(type)}$.`);
 
   return {

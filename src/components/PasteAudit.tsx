@@ -9,6 +9,8 @@ import { StatusMark } from "./icons";
 import { MathText } from "./MathText";
 import { track } from "@/lib/track";
 import { LeanSnippet } from "./LeanSnippet";
+import { LeanEditor } from "./LeanEditor";
+import { PasteReader } from "./PasteReader";
 
 const DRAFT = "lean-lens:paste-draft";
 const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypothesis: "Assume", conclusion: "Then" };
@@ -221,70 +223,63 @@ export function PasteAudit() {
 
   return (
     <div className="paste">
-      <div className="card paste-input">
-        <label htmlFor="paste-code" className="sr-only">
-          Lean code
-        </label>
-        <textarea
-          id="paste-code"
-          className="input textarea paste-area"
-          spellCheck={false}
-          value={code}
-          placeholder={"theorem my_theorem (n : ℕ) (h : 0 < n) : …\n\nPaste a whole file or a single theorem."}
-          onChange={(e) => {
-            setCode(e.target.value);
-            setExample(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) run(code);
-          }}
-          rows={12}
-        />
-        <div className="paste-bar">
-          <span className="note">Read in your browser; nothing is sent anywhere.</span>
-          <button type="button" className="btn btn-primary" onClick={() => run(code)} disabled={!code.trim()}>
-            Audit <kbd>⌘↵</kbd>
-          </button>
-        </div>
-      </div>
-
       <section className="paste-cases" aria-labelledby="cases-h">
-        <h2 id="cases-h">{CASE_STUDIES.length} proofs that compile and still mislead</h2>
+        <h2 id="cases-h">Try a proof that compiles and still misleads</h2>
         <p className="muted">
-          Each is compiled with Lean and Mathlib on every change (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>,{" "}
-          <Link href="/Misformalizations.lean">Misformalizations.lean</Link>, which also proves each flaw in Lean). Pick one to see what Lean
-          Lens finds.
+          {CASE_STUDIES.length} examples, each compiled with Lean and Mathlib (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>,{" "}
+          <Link href="/Misformalizations.lean">Misformalizations.lean</Link>, which proves each flaw in Lean). Or paste your own below.
         </p>
-        <div className="case-row">
-          {CASE_STUDIES.map((c, i) => (
+        <div className="case-pills" role="group" aria-label="Examples">
+          {CASE_STUDIES.map((c) => (
             <button
               key={c.id}
               type="button"
-              className={`case-chip${example === c.id ? " on" : ""}`}
+              aria-pressed={example === c.id}
+              className={`case-pill${example === c.id ? " on" : ""}`}
+              title={c.mode}
               onClick={() => {
                 setExample(c.id);
                 setCode(c.code);
                 run(c.code);
               }}
             >
-              <span className="case-num num">{i + 1}</span>
-              <span>
-                <span className="case-title">{c.title}</span>
-                <span className="case-mode">{c.mode}</span>
-              </span>
+              {c.title}
             </button>
           ))}
         </div>
       </section>
 
+      <div className="card paste-input">
+        <div className="paste-input-head">
+          <label htmlFor="paste-code">Lean code</label>
+          <span className="note">Read in your browser; nothing is sent anywhere.</span>
+        </div>
+        <LeanEditor
+          id="paste-code"
+          value={code}
+          placeholder={"theorem my_theorem (n : ℕ) (h : 0 < n) : …\n\nPaste a whole file or a single theorem."}
+          onChange={(v) => {
+            setCode(v);
+            setExample(null);
+          }}
+          onSubmit={() => run(code)}
+        />
+        <div className="paste-bar">
+          <span className="note">{code.trim() && code !== shown ? "Changed since the last check." : ""}</span>
+          <button type="button" className="btn btn-primary" onClick={() => run(code)} disabled={!code.trim()}>
+            Check it <kbd>⌘↵</kbd>
+          </button>
+        </div>
+      </div>
+
       {study && (
-        <div className="case-verdicts">
-          <div className="case-verdict">
+        <div className="case-catch">
+          <div className="case-catch-lean">
             <span className="case-label">What Lean says</span>
             <p>{study.lean}</p>
           </div>
-          <div className="case-verdict case-verdict-catch">
-            <span className="case-label">What a reader needs to see</span>
+          <div className="case-catch-flaw">
+            <span className="case-label">The catch</span>
             <p>{study.catch}</p>
           </div>
         </div>
@@ -295,7 +290,7 @@ export function PasteAudit() {
           <p className="finding">
             {decls.length === 0
               ? "No Lean declarations found. Paste a theorem, lemma or def."
-              : `${decls.length} declaration${decls.length > 1 ? "s" : ""} read${problems ? `; ${problems} theorem${problems > 1 ? "s" : ""} need${problems > 1 ? "" : "s"} a closer look` : ""}. Read as text, not compiled: for Lean's own verdict, run `}
+              : `${decls.length} declaration${decls.length > 1 ? "s" : ""} read${problems ? `; ${problems} need${problems > 1 ? "" : "s"} a closer look` : ""}. This is a reading of the text; for Lean's own verdict, run `}
             {decls.length > 0 && (
               <>
                 <Link href="/report#audit-h">
@@ -311,7 +306,7 @@ export function PasteAudit() {
             </p>
           )}
           {decls.map((a) => (
-            <DeclCard key={`${a.decl.fullName}:${a.decl.startLine}`} a={a} />
+            <PasteReader key={`${a.decl.fullName}:${a.decl.startLine}`} a={a} all={decls} />
           ))}
         </div>
       )}
