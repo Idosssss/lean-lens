@@ -227,6 +227,12 @@ function stepFor(raw: string): string | null {
  * The outline of a proof. `body` is the text after `:=`; `firstLine` is its line number in the file.
  * Term-mode proofs get a single step naming what they are built from.
  */
+/** Steps the rules could only describe generically say nothing to a reader: fold them with the plumbing. */
+const GENERIC = new Set(["Introduce a local definition.", "State an intermediate fact.", "Introduce the hypotheses.", "Apply a lemma.", "Conclude."]);
+function withGeneric(text: string, k: { kind: StepKind; auto?: string }): { kind: StepKind; auto?: string } {
+  return k.kind === "step" && GENERIC.has(text) ? { kind: "plumbing" } : k;
+}
+
 export function proofOutline(body: string, firstLine: number, uses: string[] = []): OutlineStep[] {
   const trimmed = body.replace(/^\s*:=\s*/, "");
   const byMatch = /^\s*by\b/.exec(trimmed);
@@ -266,7 +272,7 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
     // Several tactics on one line: `constructor <;> simp`, `intro x; simp`
     for (const piece of t.split(/\s*;\s*/)) {
       const s = stepFor(piece);
-      if (s) steps.push({ line: firstLine + i, depth: Math.min(depth, 4), text: s, ...stepKind(piece) });
+      if (s) steps.push({ line: firstLine + i, depth: Math.min(depth, 4), text: s, ...withGeneric(s, stepKind(piece)) });
     }
   });
   return steps.slice(0, 60);

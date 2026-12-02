@@ -6,9 +6,9 @@ name: Lean
 on:
   push:
     branches: [main]
-    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/data/worked.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   pull_request:
-    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
+    paths: ["lean/**", "public/*.lean", "export/**", "src/data/case-studies.ts", "src/data/worked.ts", "src/lib/study/items.ts", ".github/workflows/lean.yml"]
   workflow_dispatch:
 
 permissions:

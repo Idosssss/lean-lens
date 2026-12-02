@@ -2161,3 +2161,42 @@ body {
 .guide-flag-text { overflow-x: auto; overflow-y: hidden; }
 .guide-flag-text { font-weight: 500; overflow-wrap: anywhere; }
 .guide-flag-check { color: var(--dim); font-size: 13.5px; line-height: 1.55; margin-top: 2px; }
+
+/* Proof zoom: the idea, the mathematical steps (technical ones folded), or every step. */
+.outline-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.outline-head h3 { margin: 0; }
+.zoom { display: inline-flex; border: 1px solid var(--stroke-strong); border-radius: var(--r-md); overflow: hidden; background: var(--surface); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04); }
+.zoom-btn { border: 0; background: transparent; padding: 5px 12px; font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.zoom-btn + .zoom-btn { border-left: 1px solid var(--stroke-strong); }
+.zoom-btn:hover { background: rgba(0, 122, 255, 0.06); }
+.zoom-btn.on { background: rgba(0, 122, 255, 0.12); color: var(--blue); font-weight: 600; }
+.outline-sum { margin: 0 0 10px; font-size: 12.5px; color: var(--dim); }
+.outline .outline-plumbing { color: var(--dim); }
+.outline .outline-missing { color: var(--pill-negative-ink, #d70015); }
+.outline-fold { list-style: none; }
+.fold-btn {
+  border: 1px dashed var(--stroke-strong); border-radius: var(--r-md); background: transparent; color: var(--dim);
+  padding: 3px 10px; font: inherit; font-size: 12.5px; cursor: pointer; margin: 2px 0;
+}
+.fold-btn:hover { border-color: var(--blue); color: var(--blue); }
+.auto-tag {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 500;
+  color: #6e4a00; background: rgba(255, 179, 0, 0.14); box-shadow: inset 0 0 0 1px rgba(161, 74, 0, 0.18); vertical-align: 1px;
+}
+.idea-block { border-left: 3px solid var(--blue); padding: 6px 0 6px 14px; line-height: 1.6; }
+.idea-label { font-size: 12px; font-weight: 600; color: var(--dim); margin-bottom: 4px; }
+.notes-body { display: grid; gap: 14px; line-height: 1.6; }
+.worked-steps { margin: 0; padding-left: 20px; display: grid; gap: 12px; line-height: 1.6; }
+.worked-check { margin-top: 3px; font-size: 12.5px; color: var(--dim); }
+.worked-check code { font-size: 12px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .auto-tag { color: #ffd479; background: rgba(255, 179, 0, 0.14); }
+}
+:root[data-theme="dark"] .auto-tag { color: #ffd479; background: rgba(255, 179, 0, 0.14); }
+.outline li.outline-fold { display: block; padding-top: 2px; padding-bottom: 2px; }
+.outline li.outline-fold:hover { background: transparent; }
+/* The shape of a file: main results, key lemmas, supporting lemmas (by rules). */
+.story { display: grid; gap: 18px; }
+.story-group h3 { margin: 0 0 2px; font-size: 15px; }
+.story-group > .note { margin: 0 0 8px; }
+.story-role { margin-top: 3px; font-size: 13px; line-height: 1.5; }

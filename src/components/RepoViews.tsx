@@ -9,7 +9,7 @@ import { definitionText, ruleStatement } from "@/lib/lean/latex";
 import { hiddenAssumptions } from "@/lib/lean/hidden";
 import { statementTraps } from "@/lib/lean/traps";
 import type { GuideFinding, GuidePoint } from "./GuidedCheck";
-import { repoNotes } from "@/lib/notes";
+import { repoNotes, type DeclNotes } from "@/lib/notes";
 import { WORKED } from "@/data/worked";
 import { proofOutline } from "@/lib/lean/outline";
 import { PaperView, type PaperEntry } from "./PaperView";
@@ -1113,7 +1113,55 @@ function ShareBanner({ share }: { share: SharedNote }) {
 }
 
 /** The file's declarations as a graph of who uses whom, built from the same name-following as the trust checks. */
-function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
+/** One group of "The shape of this file". */
+function StoryGroup({
+  title,
+  hint,
+  items,
+  usedBy,
+  notes,
+  snapshot,
+  path,
+}: {
+  title: string;
+  hint: string;
+  items: { d: Decl; s: Status }[];
+  usedBy: Map<string, string[]>;
+  notes: Record<string, DeclNotes>;
+  snapshot: RepoSnapshot;
+  path: string;
+}) {
+  return items.length ? (
+      <div className="story-group">
+        <h3>
+          {title} <span className="note num">{items.length}</span>
+        </h3>
+        <p className="note">{hint}</p>
+        <ul className="list-plain">
+          {items.slice(0, 20).map(({ d }) => {
+            const users = (usedBy.get(d.fullName) ?? []).map((u) => u.split(".").pop()!);
+            const role = notes[d.fullName]?.role;
+            return (
+              <li key={d.fullName}>
+                <Link href={fileHref(snapshot, path, d.fullName)} className="decl-name">
+                  {d.name}
+                </Link>
+                {users.length > 0 && <div className="dep-via">used by {users.slice(0, 4).join(", ")}{users.length > 4 ? ` and ${users.length - 4} more` : ""}</div>}
+                {role && (
+                  <div className="story-role">
+                    <Inline text={role} /> <span className="note">· note by {notes[d.fullName]!.author}</span>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {items.length > 20 && <p className="note">… and {items.length - 20} more</p>}
+      </div>
+    ) : null;
+}
+
+async function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
   const shown = rows.filter((r) => r.d.kind !== "example").slice(0, 150);
   const inFile = new Set(shown.map((r) => r.d.fullName));
   const edges: [string, string][] = [];
@@ -1131,7 +1179,47 @@ function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileCon
     tone: s.tone,
     label: s.label,
   }));
+
+  // The story of the file, by rules: results nothing else uses, the lemmas they rest on directly
+  // that have a real argument (or serve several results), and the rest.
+  const notes = await repoNotes(snapshot.info.owner, snapshot.info.repo, snapshot.sha);
+  const usedBy = new Map<string, string[]>();
+  for (const [a, b] of edges) usedBy.set(a, [...(usedBy.get(a) ?? []), b]);
+  const theorems = shown.filter((r) => ["theorem", "lemma"].includes(r.d.kind));
+  const steps = (d: Decl) => {
+    const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
+    return proofOutline(d.source.slice(d.bodyOffset), bodyLine).filter((x) => x.kind === "step").length;
+  };
+  const main = theorems.filter((r) => !(usedBy.get(r.d.fullName) ?? []).length);
+  const mainNames = new Set(main.map((r) => r.d.fullName));
+  const key = theorems.filter((r) => {
+    const users = usedBy.get(r.d.fullName) ?? [];
+    return !mainNames.has(r.d.fullName) && (users.some((u) => mainNames.has(u)) && steps(r.d) >= 2 || users.length >= 2);
+  });
+  const keyNames = new Set(key.map((r) => r.d.fullName));
+  const supporting = theorems.filter((r) => !mainNames.has(r.d.fullName) && !keyNames.has(r.d.fullName));
+  const story =
+    theorems.length >= 3 ? (
+      <section className="card" aria-labelledby="story-h">
+        <div className="card-head">
+          <h2 id="story-h">The shape of this file</h2>
+          <span className="note">Sorted by rules: who uses what, and how much argument each proof has. Not by meaning.</span>
+        </div>
+        <div className="card-body story">
+          <StoryGroup usedBy={usedBy} notes={notes} snapshot={snapshot} path={ctx.file.path} title="Main results" hint="Theorems nothing else in the file uses: what the file is for." items={main} />
+          <StoryGroup usedBy={usedBy} notes={notes} snapshot={snapshot} path={ctx.file.path} title="Key lemmas" hint="Used directly by a main result with an argument of their own, or by several results." items={key} />
+          <StoryGroup usedBy={usedBy} notes={notes} snapshot={snapshot} path={ctx.file.path} title="Supporting lemmas" hint="Technical steps the others rest on." items={supporting} />
+          <p className="note" style={{ margin: 0 }}>
+            Why a lemma is there, in words, comes only from the authors: they can add it in <code>.lean-lens/notes.json</code> (
+            <Link href="/report#notes-h">how</Link>).
+          </p>
+        </div>
+      </section>
+    ) : null;
+
   return (
+    <>
+    {story}
     <section className="card" aria-labelledby="map-h">
       <div className="card-head">
         <h2 id="map-h">What uses what</h2>
@@ -1147,6 +1235,7 @@ function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileCon
         </p>
       </div>
     </section>
+    </>
   );
 }
 
