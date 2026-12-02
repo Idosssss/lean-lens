@@ -16,6 +16,7 @@ The infoview then shows, straight from the compiled environment:
   theorem down to the one that uses it (`main → lemma₃ → helper`);
 * the definitions, structures and classes of the project the theorem relies on, nearest first,
   with their bodies or fields, so a reader can check that nothing is defined vacuously;
+* the hypotheses the proof never uses;
 * whether Lean can show the hypotheses contradict each other (the theorem is then vacuous), and
   whether a definition it relies on holds for every input or for none: a few bounded tactics try,
   and a result is shown only when the kernel accepts the proof they built.
@@ -213,6 +214,30 @@ def trivialityOf (ci : ConstantInfo) : MetaM (Option (String × String)) := do
         if ← provesBy xs goalType stmt d.levelParams tac then return some (verdict, tac)
     return none
 
+/-- The hypotheses (binders of the statement whose type is a proposition) that a complete proof
+never uses: the theorem holds without them, or they narrow it on purpose. Named as written, or as
+`[type]` when anonymous. Empty for a proof that depends on `sorry`, where it would mean nothing. -/
+def unusedHypotheses (ci : ConstantInfo) (axioms : Array Name) : MetaM (Array String) := do
+  let .thmInfo t := ci | return #[]
+  if axioms.contains ``sorryAx then return #[]
+  lambdaTelescope t.value fun xs body => do
+    let mut out := #[]
+    for h : i in [0:xs.size] do
+      let x := xs[i]
+      let d ← x.fvarId!.getDecl
+      unless ← isProp d.type do continue
+      if body.containsFVar x.fvarId! then continue
+      -- Used in the type of a later binder counts as used.
+      let mut later := false
+      for j in [i+1:xs.size] do
+        if (← inferType xs[j]!).containsFVar x.fvarId! then later := true
+      if later then continue
+      let n := d.userName
+      out := out.push <|
+        if n.hasMacroScopes || n.isInaccessibleUserName || n.isAnonymous then s!"[{← ppExpr d.type}]"
+        else n.eraseMacroScopes.toString
+    return out
+
 /-- Instance arguments and hypotheses of a statement, printed as Lean prints them. -/
 def assumptions (type : Expr) : MetaM (Array Format × Array Format) :=
   forallTelescope type fun xs _ => do
@@ -286,6 +311,9 @@ elab "#audit " id:ident : command => do
     else m!"\nAssumptions filled in silently (instance arguments):\n  {MessageData.joinSep (insts.toList.map toMessageData) ", "}"
   unless hyps.isEmpty do
     out := out.push m!"\nHypotheses:\n  {MessageData.joinSep (hyps.toList.map toMessageData) "\n  "}"
+  let unused ← liftTermElabM (try unusedHypotheses ci axioms catch _ => pure #[])
+  unless unused.isEmpty do
+    out := out.push m!"\n⚠ The proof never uses {", ".intercalate unused.toList}: the theorem holds without {if unused.size == 1 then "it" else "them"}, or {if unused.size == 1 then "it narrows" else "they narrow"} the statement on purpose. Check what {if unused.size == 1 then "it excludes" else "they exclude"}."
   if let some tac ← liftTermElabM (contradictionBy ci) then
     out := out.push m!"\n✗ The hypotheses contradict each other: Lean derived False from them with `{tac}`, and the kernel checked the proof. No values satisfy them, so the theorem says nothing."
   -- Axioms, with the path to each one that is not standard.

@@ -1,4 +1,5 @@
 import LeanLensChecks.CaseStudies
 import LeanLensChecks.Study
 import LeanLensChecks.Misformalizations
+import LeanLensChecks.Worked
 import LeanLensChecks.AuditTest

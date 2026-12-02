@@ -24,6 +24,8 @@ for (const [name, want] of Object.entries(expected)) {
     if ("sorry" in want && d.sorry !== want.sorry) problems.push(`expected sorry = ${want.sorry}`);
     if ("sorryHere" in want && d.sorryHere !== want.sorryHere) problems.push(`expected sorryHere = ${want.sorryHere}`);
     if (!("contradiction" in d)) problems.push("the report has no vacuity fields: is the export tool current?");
+    for (const h of want.unusedIncludes ?? []) if (!(d.unusedHypotheses ?? []).includes(h)) problems.push(`expected ${h} to be reported unused`);
+    for (const h of want.unusedExcludes ?? []) if ((d.unusedHypotheses ?? []).includes(h)) problems.push(`${h} is used, but reported unused`);
     if (want.vacuous && !d.contradiction) problems.push("expected Lean to find the hypotheses contradictory");
     if ("trivial" in want && (d.triviality?.verdict ?? null) !== want.trivial) problems.push(`expected triviality ${want.trivial}, got ${d.triviality?.verdict ?? null}`);
   }
