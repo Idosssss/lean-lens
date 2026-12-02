@@ -785,10 +785,17 @@ export async function DeclView({
       detail: typeof c.detail === "string" ? c.detail : "",
     })),
   };
+  // Independent lookups, started together rather than one after another.
+  const notesP = repoNotes(info.owner, info.repo, sha);
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source);
+  const informalP = hasInformal(info.owner, info.repo) ? informalFor([decl.fullName]) : Promise.resolve(null);
+  // Awaited below; these only keep an early failure from being reported as unhandled.
+  linksP.catch(() => {});
+  informalP.catch(() => {});
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName)) : [];
-  const informal = hasInformal(info.owner, info.repo) ? ((await informalFor([decl.fullName]))[decl.fullName] ?? null) : null;
+  const informal = (await informalP)?.[decl.fullName] ?? null;
 
   return (
     <>
@@ -826,12 +833,12 @@ export async function DeclView({
         <DeclReader
           rules={rules}
           guide={guide}
-          notes={(await repoNotes(info.owner, info.repo, sha))[decl.fullName] ?? null}
+          notes={(await notesP)[decl.fullName] ?? null}
           worked={WORKED[`${info.owner}/${info.repo}#${decl.fullName}`] ?? null}
           outline={outline}
           informal={informal}
           doc={decl.doc}
-          links={await codeLinksWithInformal(snapshot, ctx, decl.source)}
+          links={await linksP}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}
           repo={info.repo}

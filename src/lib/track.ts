@@ -1,6 +1,6 @@
 "use client";
 
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 
 /**
  * Anonymous usage counts for the admin panel (supabase/admin.sql). What is sent: the kind of event,
@@ -29,11 +29,32 @@ function visitorId(): string | null {
 export function track(kind: TrackKind, target: string): void {
   // Local development shares the production database; its visits are not real usage.
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  const sb = supabaseBrowser();
-  if (!sb) return;
-  // Best effort: counting a visit is never worth an error on the page.
-  void sb.rpc("lean_lens_track", { p_kind: kind, p_target: target.slice(0, 300), p_visitor: visitorId() }).then(
-    () => undefined,
-    () => undefined,
-  );
+  // Best effort and never in the way: the Supabase library is loaded only when the browser is idle,
+  // after the page has rendered, and counting a visit is never worth an error on the page.
+  const args = { p_kind: kind, p_target: target.slice(0, 300), p_visitor: visitorId() };
+  const quiet = () => undefined;
+  const send = () => {
+    if (!authConfigured()) return;
+    const viaClient = () =>
+      import("@/lib/supabase/browser").then(({ supabaseBrowser }) => supabaseBrowser()?.rpc("lean_lens_track", args)).then(quiet, quiet);
+    if (/(^|;\s*)sb-/.test(document.cookie)) {
+      // Signed in: go through the Supabase client, so the database can attach the account.
+      void viaClient();
+    } else {
+      // Not signed in: one plain request to the same database function, without loading the library;
+      // if it is refused for any reason, fall back to the client.
+      void fetch(`${SUPABASE_URL}/rest/v1/rpc/lean_lens_track`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY },
+        body: JSON.stringify(args),
+        keepalive: true,
+      })
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+        })
+        .catch(viaClient);
+    }
+  };
+  if ("requestIdleCallback" in window) window.requestIdleCallback(send, { timeout: 4000 });
+  else setTimeout(send, 1500);
 }

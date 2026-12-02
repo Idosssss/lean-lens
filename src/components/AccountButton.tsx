@@ -2,8 +2,7 @@
 
 import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { authConfigured } from "@/lib/supabase/config";
 
 type Who = { name: string; avatar: string | null; admin: boolean } | null;
@@ -13,34 +12,47 @@ type Who = { name: string; avatar: string | null; admin: boolean } | null;
  * The server re-checks the session on every action, and /admin re-checks the admin list itself;
  * this is display only.
  */
+const noSubscribe = () => () => {};
+/** Supabase keeps its session in cookies named `sb-…`; without one there is nobody signed in. */
+const hasSessionCookie = () => /(^|;\s*)sb-/.test(document.cookie);
+
 export function AccountButton() {
   const [who, setWho] = useState<Who | "unknown">(() => (authConfigured() ? "unknown" : null));
+  // Visitors who are not signed in (most of them) never load the Supabase library at all.
+  const signedInMaybe = useSyncExternalStore(noSubscribe, hasSessionCookie, () => true);
 
   useEffect(() => {
-    const sb = supabaseBrowser();
-    if (!sb) return;
+    if (!signedInMaybe || !authConfigured()) return;
     let alive = true;
-    const read = async (u: { user_metadata?: Record<string, unknown>; email?: string; is_anonymous?: boolean } | null | undefined) => {
-      if (!u || u.is_anonymous) {
-        if (alive) setWho(null);
-        return;
-      }
-      const base = {
-        name: String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.email ?? "Account"),
-        avatar: typeof u.user_metadata?.avatar_url === "string" ? (u.user_metadata.avatar_url as string) : null,
+    let unsubscribe = () => {};
+    // Loaded after the page, so its ~250 KB never delay the first paint.
+    void import("@/lib/supabase/browser").then(({ supabaseBrowser }) => {
+      const sb = supabaseBrowser();
+      if (!sb || !alive) return;
+      const read = async (u: { user_metadata?: Record<string, unknown>; email?: string; is_anonymous?: boolean } | null | undefined) => {
+        if (!u || u.is_anonymous) {
+          if (alive) setWho(null);
+          return;
+        }
+        const base = {
+          name: String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.email ?? "Account"),
+          avatar: typeof u.user_metadata?.avatar_url === "string" ? (u.user_metadata.avatar_url as string) : null,
+        };
+        if (alive) setWho({ ...base, admin: false });
+        const { data } = await sb.rpc("lean_lens_is_admin");
+        if (alive && data === true) setWho({ ...base, admin: true });
       };
-      if (alive) setWho({ ...base, admin: false });
-      const { data } = await sb.rpc("lean_lens_is_admin");
-      if (alive && data === true) setWho({ ...base, admin: true });
-    };
-    sb.auth.getSession().then(({ data }) => read(data.session?.user));
-    const { data } = sb.auth.onAuthStateChange((_e, session) => void read(session?.user));
+      sb.auth.getSession().then(({ data }) => read(data.session?.user));
+      const { data } = sb.auth.onAuthStateChange((_e, session) => void read(session?.user));
+      unsubscribe = () => data.subscription.unsubscribe();
+    });
     return () => {
       alive = false;
-      data.subscription.unsubscribe();
+      unsubscribe();
     };
-  }, []);
+  }, [signedInMaybe]);
 
+  if (who === "unknown" && !signedInMaybe) return <SignInButton className="btn btn-secondary btn-small">Sign in</SignInButton>;
   if (who === "unknown") return <span className="account-slot" aria-hidden="true" />;
   if (!who) return <SignInButton className="btn btn-secondary btn-small">Sign in</SignInButton>;
   const initials = who.name
