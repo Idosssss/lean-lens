@@ -138,3 +138,49 @@ export function summarize(participants: number, trust: StudySummary["trust"], an
 export function summaryOf(rows: StudyResponse[]): StudySummary {
   return { participants: rows.length, trust: trustShift(rows), plain: conditionStats(rows, "plain"), lens: conditionStats(rows, "lens"), items: itemStats(rows) };
 }
+
+/** 95% Wilson interval for k successes out of n, as proportions; null when n = 0. */
+export function wilson(k: number, n: number): { lo: number; hi: number } | null {
+  if (!n) return null;
+  const z = 1.96;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / d;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return { lo: Math.max(0, centre - half), hi: Math.min(1, centre + half) };
+}
+
+/**
+ * The paired comparison: every participant judged proofs in both conditions, so compare each one's
+ * share of right answers with Lean Lens and with plain code. A two-sided sign test on those who did
+ * better in one condition (ties left out) says whether the difference could be chance.
+ */
+export function pairedComparison(rows: StudyResponse[]): { better: number; worse: number; same: number; p: number | null } {
+  let better = 0;
+  let worse = 0;
+  let same = 0;
+  for (const r of rows) {
+    const share = (c: Condition) => {
+      const xs = r.items.filter((i) => i.condition === c);
+      return xs.length ? xs.filter(isCorrect).length / xs.length : null;
+    };
+    const lens = share("lens");
+    const plain = share("plain");
+    if (lens === null || plain === null) continue;
+    if (lens > plain) better++;
+    else if (lens < plain) worse++;
+    else same++;
+  }
+  const n = better + worse;
+  if (!n) return { better, worse, same, p: null };
+  // Two-sided exact binomial test with p = 1/2.
+  const choose = (a: number, b: number) => {
+    let c = 1;
+    for (let i = 1; i <= b; i++) c = (c * (a - b + i)) / i;
+    return c;
+  };
+  const k = Math.min(better, worse);
+  let tail = 0;
+  for (let i = 0; i <= k; i++) tail += choose(n, i);
+  return { better, worse, same, p: Math.min(1, (2 * tail) / 2 ** n) };
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SignInButton } from "@/components/SignIn";
-import { featureCounts, summaryOf, toCsv, type ConditionStats, type StudySummary } from "@/lib/study/analysis";
+import { featureCounts, pairedComparison, summaryOf, toCsv, wilson, type ConditionStats, type StudySummary } from "@/lib/study/analysis";
 import { LOCAL_RESPONSES, type StudyResponse } from "@/lib/study/items";
 
 type Access =
@@ -79,8 +79,73 @@ function Comparison({ plain, lens }: { plain: ConditionStats; lens: ConditionSta
   );
 }
 
+/** One measure for both conditions: a bar each, its 95% interval, and its value written beside it. */
+function ChartRow({ label, hint, lens, plain }: { label: string; hint: string; lens: [number, number]; plain: [number, number] }) {
+  const bar = (name: string, cls: string, [k, n]: [number, number]) => {
+    const ci = wilson(k, n);
+    const p = n ? k / n : 0;
+    const text = n ? `${Math.round(100 * p)}% (${k}/${n})` : "–";
+    return (
+      <div className="cc-bar-row" key={cls}>
+        <span className="cc-series">{name}</span>
+        <div className="cc-track" tabIndex={0} aria-label={`${label}, ${name}: ${text}${ci ? `, 95% interval ${Math.round(100 * ci.lo)}–${Math.round(100 * ci.hi)}%` : ""}`}>
+          {n > 0 && <span className={`cc-bar ${cls}`} style={{ width: `${Math.max(1, 100 * p)}%` }} />}
+          {ci && <span className="cc-ci" style={{ left: `${100 * ci.lo}%`, width: `${100 * (ci.hi - ci.lo)}%` }} />}
+          <span className="cc-tip" role="tooltip">
+            {name}: {text}
+            {ci ? ` · 95% interval ${Math.round(100 * ci.lo)}–${Math.round(100 * ci.hi)}%` : ""}
+          </span>
+        </div>
+        <span className="cc-value num">{text}</span>
+      </div>
+    );
+  };
+  return (
+    <div className="cc-group">
+      <div className="cc-label">
+        {label}
+        <span className="note">{hint}</span>
+      </div>
+      {bar("Lean Lens", "cc-lens", lens)}
+      {bar("Plain code", "cc-plain", plain)}
+    </div>
+  );
+}
+
+/** Plain code versus Lean Lens on the three measures, with 95% Wilson intervals. */
+function ConditionChart({ plain, lens }: { plain: ConditionStats; lens: ConditionStats }) {
+  return (
+    <figure className="cc" aria-label="Share judged correctly, with Lean Lens and with plain code">
+      <div className="cc-legend" aria-hidden="true">
+        <span><i className="cc-swatch cc-lens" /> Lean Lens</span>
+        <span><i className="cc-swatch cc-plain" /> Plain code</span>
+        <span className="note">Thin line: 95% interval</span>
+      </div>
+      <ChartRow label="Judged correctly" hint="All proofs" lens={[lens.correct, lens.judged]} plain={[plain.correct, plain.judged]} />
+      <ChartRow label="Flawed proofs caught" hint="Answered “No” to a flawed proof" lens={[lens.flawedCaught, lens.flawed]} plain={[plain.flawedCaught, plain.flawed]} />
+      <ChartRow label="Sound proofs trusted" hint="Answered “Yes” to a sound proof" lens={[lens.soundTrusted, lens.sound]} plain={[plain.soundTrusted, plain.sound]} />
+    </figure>
+  );
+}
+
+/** For researchers: did the same people do better with Lean Lens? A sign test over participants. */
+function Paired({ rows }: { rows: StudyResponse[] }) {
+  const { better, worse, same, p } = pairedComparison(rows);
+  if (better + worse + same === 0) return null;
+  return (
+    <p className="cc-paired">
+      Of {better + worse + same} participants, <strong>{better}</strong> did better with Lean Lens, <strong>{worse}</strong> with plain code, and{" "}
+      {same} the same.{" "}
+      {p === null
+        ? "No one did better in either condition yet."
+        : `Two-sided sign test: p = ${p < 0.001 ? "< 0.001" : p.toFixed(3)}${p < 0.05 ? ", unlikely to be chance alone." : ", which could still be chance."}`}{" "}
+      <span className="note">Each person judges only two proofs per condition, so with fewer than about 20 participants read any difference, or its absence, with care.</span>
+    </p>
+  );
+}
+
 /** The numbers every signed-in visitor may see: no individual response is needed to draw them. */
-function SummaryView({ summary }: { summary: StudySummary }) {
+function SummaryView({ summary, rows }: { summary: StudySummary; rows?: StudyResponse[] }) {
   return (
     <>
       <div className="card kpis">
@@ -111,6 +176,10 @@ function SummaryView({ summary }: { summary: StudySummary }) {
         <div className="card-head">
           <h2 id="cmp-h">Plain code versus Lean Lens</h2>
           <span className="note">Every participant saw both, on different proofs</span>
+        </div>
+        <div className="card-body">
+          <ConditionChart plain={summary.plain} lens={summary.lens} />
+          {rows && <Paired rows={rows} />}
         </div>
         <Comparison plain={summary.plain} lens={summary.lens} />
       </section>
@@ -241,7 +310,7 @@ export function StudyResults() {
         <p className="muted study-empty">No responses yet.</p>
       ) : (
         <>
-          <SummaryView summary={summaryOf(rows)} />
+          <SummaryView summary={summaryOf(rows)} rows={rows} />
 
           <div className="study-results-grid">
             <section className="card" aria-labelledby="feat-h">

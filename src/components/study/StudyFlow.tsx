@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { segmentLines } from "@/lib/lean/highlight";
 import { auditPaste } from "@/lib/lean/paste-audit";
+import { statementTraps } from "@/lib/lean/traps";
+import { CASE_STUDIES } from "@/data/case-studies";
 import {
   FEATURES,
   LEAN_FAMILIARITY,
@@ -219,13 +221,13 @@ function Question({ n, title, hint, children }: { n?: number; title: string; hin
 /* ---------------- Code, plain and with Lean Lens ---------------- */
 
 /** Lean as a code host shows it: highlighted, numbered, nothing explained. */
-function PlainCode({ source }: { source: string }) {
+function PlainCode({ source, mark }: { source: string; mark?: number | null }) {
   const trimmed = source.replace(/\s+$/, "");
   const lines = useMemo(() => segmentLines(trimmed, []), [trimmed]);
   return (
     <pre className="code" aria-label="Lean code">
       {lines.map((segs, i) => (
-        <div className="code-line" key={i}>
+        <div className={`code-line${mark === i + 1 ? " marked" : ""}`} key={i}>
           <span className="ln">{i + 1}</span>
           <span className="lc">
             {segs.length === 0 ? " " : null}
@@ -243,16 +245,45 @@ function PlainCode({ source }: { source: string }) {
 
 function LensAnalysis({ code }: { code: string }) {
   const decls = useMemo(() => auditPaste(code).decls.filter((a) => a.decl.kind !== "example" || a.decl.flags.length), [code]);
+  // The usual traps in the statements, by rules (the same as on a theorem's page).
+  const traps = useMemo(() => {
+    const seen = new Map<string, { title: string; explain: string }>();
+    for (const a of decls) for (const t of statementTraps(a.decl.binders, a.decl.type)) if (!seen.has(t.id)) seen.set(t.id, t);
+    return [...seen.values()];
+  }, [decls]);
   return (
     <div className="study-lens">
       {decls.map((a) => (
         <DeclCard key={`${a.decl.fullName}:${a.decl.startLine}`} a={a} />
       ))}
+      {traps.length > 0 && (
+        <section className="card study-traps" aria-label="Places to check">
+          <div className="card-head">
+            <h3>Places to check</h3>
+            <span className="note">Where a paper and Lean often mean different things</span>
+          </div>
+          <ul className="card-body list-plain">
+            {traps.map((t) => (
+              <li key={t.title}>
+                <strong>{t.title}.</strong> <MathText text={t.explain} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
 
-function ProofView({ item, condition }: { item: StudyItem; condition: Condition }) {
+/** The line of `code` where the flaw is, 1-based, if the item names one. */
+function culpritLine(item: StudyItem): number | null {
+  if (!item.culprit) return null;
+  const i = item.code.replace(/\s+$/, "").split("\n").findIndex((l) => l.includes(item.culprit!));
+  return i >= 0 ? i + 1 : null;
+}
+
+function ProofView({ item, condition, revealed }: { item: StudyItem; condition: Condition; revealed: boolean }) {
+  const mark = revealed ? culpritLine(item) : null;
   return (
     <div className="study-proof">
       <section className="card study-claim" aria-labelledby="claim-h">
@@ -271,7 +302,13 @@ function ProofView({ item, condition }: { item: StudyItem; condition: Condition 
           <h2 id="code-h">The Lean code</h2>
           <span className="note">{condition === "plain" ? "As a code host shows it" : "Point at a keyword or symbol for its meaning"}</span>
         </div>
-        <div className="card-body">{condition === "plain" ? <PlainCode source={item.code} /> : <LeanCode source={item.code} firstLine={1} label="Lean code" />}</div>
+        <div className="card-body">
+          {condition === "plain" ? (
+            <PlainCode source={item.code} mark={mark} />
+          ) : (
+            <LeanCode source={item.code} firstLine={1} label="Lean code" marked={mark ? { from: mark, to: mark } : null} />
+          )}
+        </div>
       </section>
       {condition === "lens" && (
         <>
@@ -421,7 +458,7 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
       </div>
 
       <div className="study-item-grid">
-        <ProofView item={item} condition={slot.condition} />
+        <ProofView item={item} condition={slot.condition} revealed={p.revealed && !!done} />
 
         <aside className="study-panel" aria-label="Your answer">
           {!p.revealed || !done ? (
@@ -484,8 +521,21 @@ function Reveal({ item, r, last, onNext }: { item: StudyItem; r: ItemResponse; l
           {item.correct === "yes" ? "It does prove the claim." : "It does not prove the claim."}{" "}
           <span className="muted">{item.kind}.</span>
         </p>
+        {item.culprit && (
+          <p className="study-culprit">
+            <span className="study-culprit-label">Where it goes wrong{culpritLine(item) ? `, line ${culpritLine(item)}` : ""}</span>
+            <code>{item.culprit}</code>
+          </p>
+        )}
         <p className="study-explain">
           <MathText text={item.explanation} />
+        </p>
+        <p className="study-key note">
+          Settled by Lean, not by us:{" "}
+          <Link href={`/${item.key.file}`} target="_blank">
+            <code>{item.key.theorem}</code> in {item.key.file}
+          </Link>
+          {item.correct === "yes" ? " (the proof itself, compiled)." : ", a theorem proving the flaw."}
         </p>
         <p className="note">
           You answered “{ANSWER_TEXT[r.answer]}” with confidence {r.confidence} of 5.
@@ -541,8 +591,18 @@ function After({ p, update, onSubmit }: { p: Progress; update: (f: (p: Progress)
   );
 }
 
+/** Three case studies this participant did not see, chosen from their response id (stable, no randomness in render). */
+function moreCases(p: Progress) {
+  const seen = new Set(p.plan.map((s) => itemById(s.id).caseId).filter(Boolean));
+  const rest = CASE_STUDIES.filter((c) => !seen.has(c.id));
+  const start = [...p.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % Math.max(1, rest.length);
+  return [0, 1, 2].map((k) => rest[(start + k * 3) % rest.length]).filter((c, i, a) => c && a.indexOf(c) === i);
+}
+
 function Done({ p, onRestart }: { p: Progress; onRestart: () => void }) {
   const right = p.items.filter(isCorrect).length;
+  const flawedCaught = p.items.filter((i) => itemById(i.id).correct === "no" && i.answer === "no").length;
+  const flawed = p.items.filter((i) => itemById(i.id).correct === "no").length;
   const by = (c: Condition) => {
     const xs = p.items.filter((i) => i.condition === c);
     return `${xs.filter(isCorrect).length} of ${xs.length}`;
@@ -568,6 +628,25 @@ function Done({ p, onRestart }: { p: Progress; onRestart: () => void }) {
           ? "Your answers are saved. They help us learn what mathematicians need before they can rely on a formal proof."
           : "Your answers are saved on this device; the researchers will collect them from here."}
       </p>
+      <p className="study-caught">
+        {flawedCaught === flawed
+          ? `You caught every flawed proof (${flawed} of ${flawed}).`
+          : `You caught ${flawedCaught} of ${flawed} flawed proofs.`}
+      </p>
+
+      <section className="study-more" aria-labelledby="more-h">
+        <h2 id="more-h">More proofs that compile and still mislead</h2>
+        <div className="study-more-grid">
+          {moreCases(p).map((c) => (
+            <Link key={c.id} href={`/paste?case=${c.id}`} className="card study-more-card">
+              <span className="study-more-title">{c.title}</span>
+              <span className="note">{c.mode}</span>
+              <span className="study-more-go">Try it →</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <div className="study-actions study-done-actions">
         <Link href="/" className="btn btn-primary">
           Explore Lean Lens
@@ -611,12 +690,25 @@ const STEP_NAMES = ["About you", "Proof 1", "Proof 2", "Proof 3", "Proof 4", "La
 
 function Stepper({ p }: { p: Progress }) {
   const at = p.step === "about" ? 0 : p.step === "item" ? 1 + p.index : p.step === "after" ? 5 : 6;
+  const judged = (i: number) => p.items.find((r) => r.position === i);
   return (
     <ol className="study-stepper" aria-label="Progress">
       {STEP_NAMES.map((name, i) => (
         <li key={name} className={i < at ? "done" : i === at ? "on" : undefined} aria-current={i === at ? "step" : undefined}>
           <span className="study-stepper-bar" />
-          <span className="study-stepper-name">{name}</span>
+          <span className="study-stepper-name">
+            {name}
+            {(() => {
+              const r = i >= 1 && i <= 4 ? judged(i) : undefined;
+              if (!r || (i === at && !p.revealed)) return null;
+              const right = isCorrect(r);
+              return (
+                <span className={`study-mark ${right ? "is-right" : "is-wrong"}`} aria-label={right ? "judged right" : "judged wrong"}>
+                  {right ? "✓" : "✗"}
+                </span>
+              );
+            })()}
+          </span>
         </li>
       ))}
     </ol>
