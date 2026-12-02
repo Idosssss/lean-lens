@@ -426,6 +426,8 @@ const PRED: Record<string, string> = {
   Measurable: "measurable", Integrable: "integrable", Summable: "summable", IsUnit: "a unit", IsSquare: "a square", Nonempty: "nonempty",
   Infinite: "infinite", Finite: "finite", Countable: "countable", Irrational: "irrational", Differentiable: "differentiable",
   IsCoprime: "coprime", "Nat.Coprime": "coprime", Coprime: "coprime", Periodic: "periodic", "Function.Periodic": "periodic",
+  BddAbove: "bounded above", BddBelow: "bounded below", Subsingleton: "a set with at most one element",
+  "Set.Subsingleton": "a set with at most one element", AEMeasurable: "almost everywhere measurable", Bornology: "bounded",
 };
 
 /** Functions with standard notation. */
@@ -451,6 +453,12 @@ const FN: Record<string, (a: string[]) => string> = {
   "Set.range": (a) => `\\operatorname{range} ${p(a[0])}`, "Finset.sum": (a) => `\\sum_{${a[0]}} ${a[1] ?? ""}`, "Real.cosh": (a) => `\\cosh ${p(a[0])}`,
   ZMod: (a) => `\\mathbb{Z}/${a[0]}\\mathbb{Z}`, Set: (a) => `\\text{subsets of } ${a[0]}`, Finset: (a) => `\\text{finite subsets of } ${a[0]}`,
   List: (a) => `\\text{lists in } ${a[0]}`, Polynomial: (a) => `${a[0]}[X]`,
+  Submodule: (a) => (a.length > 1 ? `\\text{submodules of } ${a[1]} \\text{ over } ${a[0]}` : `\\text{submodules over } ${a[0]}`),
+  // `(μ : Measure Ω).real s`: the measure of a set, as a real number.
+  real: (a) => (a.length === 2 ? `${a[0].replace(/^\\mathrm\{(.*)\}$/, "$1")}(${a[1]})` : `\\operatorname{real}(${a.join(", ")})`),
+  "Nat.minFac": (a) => `\\operatorname{minFac}(${a[0]})`, minFac: (a) => `\\operatorname{minFac}(${a[0]})`,
+  IsUniform: (a) => (a.length > 1 ? `${a[1]} \\text{ is uniform on } ${a[0]}` : `\\text{uniform on } ${a[0]}`),
+  IndepFun: (a) => (a.length > 1 ? `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}` : `${a[0]} \\text{ independent}`),
 };
 
 /** Parenthesize a printed expression if it is not a single symbol. */
@@ -745,6 +753,15 @@ function topLevelColon(s: string): number {
   return -1;
 }
 
+/** Heads of propositions that are not in PRED: two-argument predicates and measure-theoretic ones. */
+const PROP_HEADS = new Set(["IsUniform", "IndepFun", "Measurable", "AEMeasurable", "Integrable", "HasDerivAt", "ContinuousOn", "DifferentiableAt", "Tendsto", "Filter.Tendsto"]);
+
+/** Does a binder's type look like a proposition (so the binder is a hypothesis, not a variable)? */
+function looksLikeProp(type: string): boolean {
+  const head = /^\s*([\w.']+)/.exec(type)?.[1] ?? "";
+  return PROP_HINT.test(type) || head in PRED || PROP_HEADS.has(head) || PROP_HEADS.has(head.replace(/^.*\./, ""));
+}
+
 const PROP_HINT = /[=≠<>≤≥∣∈∉⊆↔→∧∨¬∀∃]|^(Nat\.)?Prime\b|\.(Prime|Infinite|Finite|Nonempty)\b|^(Even|Odd|Continuous|Injective|Surjective|Monotone|Tendsto|IsOpen|IsClosed|IsCompact|Irrational|Summable|Differentiable|Squarefree)\b/;
 
 function isTypeLike(type: string): boolean {
@@ -809,7 +826,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
     }
     const named = b.names.every((n) => /^h|^H|^_/.test(n));
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
-    const isProp = named || (!arrowsOnly && PROP_HINT.test(b.type));
+    const isProp = named || (!arrowsOnly && looksLikeProp(b.type));
     if (isProp) parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(b.type)}$` });
     else {
       const vs = b.names.map((n) => leanToLatex(n).latex).join(", ");
