@@ -12,7 +12,9 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 
 **Judge**
 - **Trust labels** from three sources, always marked: Lean itself (when the repository ships a report), the text (sorry, axioms, `native_decide`, also in the lemmas a proof uses), and AI (explanations only, never a label).
+- **Compare with what you expected** (no AI): go through the statement point by point (its parts, the assumptions it does not show, the usual traps such as truncated subtraction or `range`) and get a summary of what differs.
 - **Does it say what you mean?** Write the theorem as you would in a paper; the AI lists every difference from the Lean statement (types, quantifiers, missing hypotheses, junk values).
+- **Why, not only what.** A proof zooms from its idea to its mathematical steps (technical ones folded, automation tagged) to every line; authors can explain their proofs in `.lean-lens/notes.json`, shown with their name; some examples can be followed on a small case, every number checked by Lean.
 - **Ask about any line.** Click a line number to ask what it does.
 
 **Find**
@@ -28,7 +30,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 
 | Source | What it gives | Shown as |
 |---|---|---|
-| **Lean** (a report built by `export/LeanLensExport.lean`) | the axioms each proof depends on, exactly as `#print axioms` gives them | "Proved", "Uses sorry", "Uses an axiom", marked *Lean* |
+| **Lean** (a report built by `export/LeanLensExport.lean`) | the axioms each proof depends on, exactly as `#print axioms` gives them; hypotheses Lean proves contradictory and definitions it proves true for every input (kernel-checked); hypotheses a proof never uses | "Proved", "Uses sorry", "Uses an axiom", "Vacuous", "Always true", marked *Lean* |
 | **The text** (Lean Lens reads files, never runs them) | `sorry`/`admit`/`axiom`/`native_decide` with comments and strings ignored, names followed through imports | grey labels, marked *text* |
 | **AI** (Claude, ChatGPT or Gemini) | informal statements, proof sketches, meaning checks, answers | always labelled with the model that wrote it; never changes a status |
 
@@ -76,16 +78,20 @@ mkdir -p .lean-lens
 lake env lean --run LeanLensExport.lean MyProject > .lean-lens/report.json
 ```
 
-Commit `.lean-lens/report.json`. The script is in `export/` and is also served at `/LeanLensExport.lean`.
+Commit `.lean-lens/report.json`. The script is in `export/` and is also served at `/LeanLensExport.lean`; `/report` has a GitHub workflow that rebuilds it on every push.
+
+## Lean CI for the site's own Lean
+
+Every Lean file the site serves (`public/*.lean`: the case studies, the misformalizations with Lean proofs of their flaws, the study's answer key, the worked examples) is compiled against Mathlib by `.github/workflows/lean.yml` through the Lake project in `lean/`, re-checked with `leanchecker`, and its verdicts compared with `lean/expected.json`. CI also checks that the code the site shows is exactly the code it compiles. `.github/workflows/lean-reports.yml` builds the home page's examples at their pinned commits and commits their reports to `src/data/verified/`.
 
 ## The faculty study (`/study`)
 
 A 12-minute study for mathematicians: four short Lean proofs, two sound and two flawed, and for each the question "does this code prove the claim, exactly as stated?". Every participant reads two proofs as plain code and two with Lean Lens; which half gets which is assigned at random, so both conditions are compared on every proof. Before and after, a few questions on their role, their familiarity with Lean and how much they trust a Lean proof. Nothing identifying is asked, and nothing is kept unless they finish.
 
 - The proofs and the questions are in `src/lib/study/items.ts`. The flawed proofs are case studies from `public/CaseStudies.lean`; the sound ones are in `public/Study.lean` (check them with `lake env lean Study.lean`).
-- Answers are stored through two database functions; run `supabase/study.sql` once in the Supabase SQL editor and set the study token as its header explains. Each finished response is also kept in the browser it was given in, so an in-person session loses nothing if the server cannot store it.
+- Answers are stored through database functions; run `supabase/study.sql` in the Supabase SQL editor, then add the researchers' accounts to `lean_lens_study_researchers` as its header explains (never commit addresses here). Each finished response is also kept in the browser it was given in, so an in-person session loses nothing if the server cannot store it.
 - Add `?src=<tag>` to the link (for example `/study?src=faculty-dec`) to tag a session.
-- `/study/results` shows the comparison, the answers by proof, what helped and the open answers, and exports CSV (one row per judged proof) or JSON. It asks for the study token; answers given on the same device appear without it.
+- `/study/results` shows researchers the comparison, the answers by proof, what helped and the open answers, and exports CSV (one row per judged proof) or JSON. Any other signed-in visitor sees a summary with no individual response.
 
 ## Layout
 
@@ -103,7 +109,9 @@ src/lib/supabase/         clients for the browser and the server
 src/app/actions.ts        server actions: keys, saving, notes, watching, sharing
 src/components/           the screens (FileReader, DeclReader, DepMap, KeyManager…)
 src/lib/study/            the study at /study: proofs, questions, storage, summary numbers
-export/                   the Lean export script
+export/                   the Lean export script and the #audit command
+lean/                     Lake project and checks for the Lean CI
+public/*.lean             the Lean files the site serves, compiled by CI
 ```
 
 ## Known limits

@@ -40,7 +40,14 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getClaims();
+  try {
+    await supabase.auth.getClaims();
+  } catch {
+    // A stale or malformed session cookie must not break the request: carry on signed out, and
+    // clear the Supabase cookies so the browser stops sending them.
+    response = NextResponse.next({ request });
+    for (const c of request.cookies.getAll()) if (c.name.startsWith("sb-")) response.cookies.delete(c.name);
+  }
   return response;
 }
 

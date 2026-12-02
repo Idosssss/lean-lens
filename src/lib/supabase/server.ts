@@ -31,8 +31,8 @@ export interface SessionUser {
 export async function currentUser(): Promise<SessionUser | null> {
   if (!authConfigured()) return null;
   const sb = await supabaseServer();
-  const { data } = await sb.auth.getUser();
-  const u = data.user;
+  // A malformed or stale session cookie means signed out, never a failed page.
+  const u = await sb.auth.getUser().then((r) => r.data.user, () => null);
   if (!u || u.is_anonymous) return null;
   const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
   return {

@@ -135,7 +135,7 @@ ourselves.
   signed-in visitor. Researchers are added in the Supabase SQL editor by Google address; never commit
   email addresses to this public repository.
 - `bench/benchmark.mjs`: text reading vs compiled report, shown on `/accuracy`.
-- The README is mostly accurate but still mentions private notes, which were removed.
+- The README describes the features, the Lean CI and the study as of 2026-12-02 ("private notes" there are the notes on saved items in a reader's account, which exist).
 
 ## Design (the user cares a lot about this)
 
