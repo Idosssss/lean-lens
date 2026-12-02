@@ -5,12 +5,14 @@ import { CASE_STUDIES } from "@/data/case-studies";
  * proves what it claims, and does Lean Lens help? Each participant judges four short proofs, two as
  * plain Lean code and two with Lean Lens, with the halves swapped between participants.
  *
- * Two proofs are sound and two are flawed, one of each in every half, so each condition has one of
- * each kind. The flawed ones are case studies already checked with Lean (public/CaseStudies.lean);
- * the sound ones are in public/Study.lean.
+ * The four are drawn at random from a pool: two sound and two flawed, one of each in every half, so
+ * each condition has one of each kind, and every proof of the pool is seen in both conditions across
+ * participants. Every answer rests on Lean: the sound proofs are compiled in public/Study.lean, and
+ * each flawed one comes with a theorem proving its flaw (public/Study.lean for the two case studies,
+ * public/Misformalizations.lean for the others).
  */
 
-export const STUDY_VERSION = "2026-11-v1";
+export const STUDY_VERSION = "2026-12-v2";
 
 /** Finished responses are also kept on the device they were given on (see StudyFlow). */
 export const LOCAL_RESPONSES = "lean-lens:study-responses";
@@ -29,6 +31,12 @@ export interface StudyItem {
   kind: string;
   /** Shown after the participant answers. */
   explanation: string;
+  /** For a flawed proof: the exact piece of code where it goes wrong, highlighted when the answer is shown. */
+  culprit?: string;
+  /** The Lean theorem that settles the answer, and the file it is in. */
+  key: { theorem: string; file: "Study.lean" | "Misformalizations.lean" };
+  /** The case study the code comes from, if any (for "try more" links). */
+  caseId?: string;
 }
 
 function caseCode(id: string): string {
@@ -38,6 +46,7 @@ function caseCode(id: string): string {
 }
 
 export const STUDY_ITEMS: StudyItem[] = [
+  // ---- Sound ----
   {
     id: "two-ab",
     claim: "For all real numbers $a$ and $b$, $2ab \\le a^2 + b^2$.",
@@ -51,15 +60,7 @@ theorem two_ab_le_sq_add_sq (a b : ℝ) : 2 * a * b ≤ a ^ 2 + b ^ 2 := by
     kind: "Sound proof",
     explanation:
       "The statement is exactly the claim, and the proof is complete: nlinarith combines $(a-b)^2 \\ge 0$ with the goal. No sorry, no axiom, no extra hypothesis.",
-  },
-  {
-    id: "pinned-variable",
-    claim: "Every prime $p$ with $p \\equiv 1 \\pmod 4$ is a sum of two squares (Fermat).",
-    code: caseCode("pinned-variable"),
-    correct: "no",
-    kind: "A hypothesis fixes the variable",
-    explanation:
-      "The extra hypothesis `h5 : p = 5` leaves a single prime to check, and $5 = 1^2 + 2^2$. Lean accepts the proof, but it proves one example, not Fermat's theorem.",
+    key: { theorem: "StudyTwoAb.two_ab_le_sq_add_sq", file: "Study.lean" },
   },
   {
     id: "euclid",
@@ -85,6 +86,55 @@ theorem infinitely_many_primes (n : ℕ) : ∃ p, n ≤ p ∧ p.Prime := by
     kind: "Sound proof",
     explanation:
       "Euclid's argument in full: a prime factor of $n! + 1$ cannot be at most $n$. The helper lemma is proved from Mathlib's `Nat.exists_prime_and_dvd`, so nothing is left unfinished.",
+    key: { theorem: "StudyEuclid.infinitely_many_primes", file: "Study.lean" },
+  },
+  {
+    id: "odd-sum",
+    claim: "For every natural number $n$, $1 + 3 + 5 + \\dots + (2n - 1) = n^2$.",
+    code: `import Mathlib
+
+/-- The sum of the first n odd numbers, 1 + 3 + ⋯ + (2n − 1), is n². -/
+theorem sum_first_odd (n : ℕ) : ∑ i ∈ Finset.range n, (2 * i + 1) = n ^ 2 := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, ih]
+    ring
+`,
+    correct: "yes",
+    kind: "Sound proof (the range is right)",
+    explanation:
+      "`Finset.range n` is $\\{0, \\dots, n-1\\}$, and $2i + 1$ for $i = 0, \\dots, n-1$ runs through $1, 3, \\dots, 2n - 1$: exactly the claim. The induction is complete.",
+    key: { theorem: "StudyOddSum.sum_first_odd", file: "Study.lean" },
+  },
+  {
+    id: "even-square",
+    claim: "The square of an even integer is even.",
+    code: `import Mathlib
+
+/-- The square of an even integer is even. -/
+theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
+  obtain ⟨k, rfl⟩ := h
+  exact ⟨2 * k ^ 2, by ring⟩
+`,
+    correct: "yes",
+    kind: "Sound proof",
+    explanation:
+      "In Mathlib, `Even n` means $n = k + k$ for some $k$. Then $n^2 = (k+k)^2 = 2k^2 + 2k^2$, which is even. The statement is exactly the claim.",
+    key: { theorem: "StudyEvenSquare.even_sq", file: "Study.lean" },
+  },
+  // ---- Flawed ----
+  {
+    id: "pinned-variable",
+    claim: "Every prime $p$ with $p \\equiv 1 \\pmod 4$ is a sum of two squares (Fermat).",
+    code: caseCode("pinned-variable"),
+    correct: "no",
+    kind: "A hypothesis fixes the variable",
+    explanation:
+      "The extra hypothesis `h5 : p = 5` leaves a single prime to check, and $5 = 1^2 + 2^2$. Lean accepts the proof, but it proves one example, not Fermat's theorem.",
+    culprit: "(h5 : p = 5)",
+    key: { theorem: "StudyKey.pinned_variable_leaves_out_primes", file: "Study.lean" },
+    caseId: "pinned-variable",
   },
   {
     id: "off-by-one",
@@ -95,28 +145,94 @@ theorem infinitely_many_primes (n : ℕ) : ∃ p, n ≤ p ∧ p.Prime := by
     kind: "The definition says ≤ where < was meant",
     explanation:
       "The comment promises “strictly below $c$”, but `NeverOverflows` is defined with `≤ c`. Lean proves the weaker statement correctly; the claimed one is false, since a full queue holds exactly $c$ packets.",
+    culprit: "len t ≤ c",
+    key: { theorem: "StudyKey.off_by_one_claim_is_false", file: "Study.lean" },
+    caseId: "off-by-one",
+  },
+  {
+    id: "gauss-range",
+    claim: "For every natural number $n$, $1 + 2 + \\dots + n = \\dfrac{n(n+1)}{2}$ (Gauss).",
+    code: caseCode("off-by-one-range"),
+    correct: "no",
+    kind: "The range is off by one",
+    explanation:
+      "`Finset.range n` is $\\{0, \\dots, n-1\\}$, so the theorem sums only up to $n - 1$, and its right side is $n(n-1)/2$, not $n(n+1)/2$. Gauss's formula as claimed is a different statement.",
+    culprit: "n * (n - 1) / 2",
+    key: { theorem: "Mis.OffByOne.flaw", file: "Misformalizations.lean" },
+    caseId: "off-by-one-range",
+  },
+  {
+    id: "uniform-continuity",
+    claim: "The function $x \\mapsto x^2$ is uniformly continuous on $\\mathbb{R}$.",
+    code: caseCode("quantifier-order"),
+    correct: "no",
+    kind: "Quantifiers in the wrong order",
+    explanation:
+      "In the definition, $\\delta$ is chosen after $x$: that is plain continuity, not uniform continuity. And $x^2$ is the standard example of a continuous function on $\\mathbb{R}$ that is not uniformly continuous, so the claim is false.",
+    culprit: "∀ x, ∀ ε > 0, ∃ δ > 0",
+    key: { theorem: "Mis.QuantifierOrder.flaw", file: "Misformalizations.lean" },
+    caseId: "quantifier-order",
+  },
+  {
+    id: "dense-integers",
+    claim: "The integers are dense in $\\mathbb{R}$.",
+    code: caseCode("vacuous-density"),
+    correct: "no",
+    kind: "A definition that holds for everything",
+    explanation:
+      "The definition asks for a point between $a$ and $b$ only when $a < b$ and also $b < a$, which never happens, so every set is “dense”. The claim itself is false: there is no integer strictly between $0.1$ and $0.2$.",
+    culprit: "a < b → b < a →",
+    key: { theorem: "Mis.VacuousDefinition.flaw", file: "Misformalizations.lean" },
+    caseId: "vacuous-density",
+  },
+  {
+    id: "half-cast",
+    claim: "For every natural number $n$, half of $n$ plus half of $n$ is $n$.",
+    code: caseCode("misplaced-cast"),
+    correct: "no",
+    kind: "A cast in the wrong place",
+    explanation:
+      "`n / 2` is computed in $\\mathbb{N}$, rounding down, before it becomes a real number. Lean proves the halves add up to at most $n$; for odd $n$ they add up to less ($1$ gives $0 + 0$), so the claim is false as stated.",
+    culprit: "≤ n",
+    key: { theorem: "Mis.Coercion.flaw", file: "Misformalizations.lean" },
+    caseId: "misplaced-cast",
   },
 ];
 
-/** The two halves. Every half has one sound and one flawed proof. */
-export const BLOCKS: [string[], string[]] = [
-  ["two-ab", "pinned-variable"],
-  ["euclid", "off-by-one"],
-];
+/** The pools the four proofs are drawn from. */
+export const SOUND = STUDY_ITEMS.filter((i) => i.correct === "yes").map((i) => i.id);
+export const FLAWED = STUDY_ITEMS.filter((i) => i.correct === "no").map((i) => i.id);
 
 export interface PlannedItem {
   item: StudyItem;
   condition: Condition;
 }
 
+/** `k` distinct elements of `xs`, in random order. */
+function pick<T>(xs: readonly T[], k: number, random: () => number): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, k);
+}
+
 /**
- * Group A reads the first half as plain code and the second with Lean Lens; group B the reverse.
- * The order inside each half is shuffled, so the sound proof is not always first.
+ * Two sound and two flawed proofs, drawn at random; each half gets one of each. Group A reads the
+ * first half as plain code and the second with Lean Lens; group B the reverse. The order inside each
+ * half is shuffled, so the sound proof is not always first.
  */
 export function planStudy(group: "A" | "B", random: () => number = Math.random): PlannedItem[] {
   const byId = new Map(STUDY_ITEMS.map((i) => [i.id, i]));
+  const sound = pick(SOUND, 2, random);
+  const flawed = pick(FLAWED, 2, random);
+  const halves = [
+    [sound[0], flawed[0]],
+    [sound[1], flawed[1]],
+  ];
   const conditions: [Condition, Condition] = group === "A" ? ["plain", "lens"] : ["lens", "plain"];
-  return BLOCKS.flatMap((ids, b) => {
+  return halves.flatMap((ids, b) => {
     const order = random() < 0.5 ? ids : [...ids].reverse();
     return order.map((id) => ({ item: byId.get(id)!, condition: conditions[b] }));
   });
@@ -131,6 +247,7 @@ export const FEATURES = [
   "Status labels (sorry, axiom, …)",
   "Warnings about hypotheses and definitions",
   "Definitions the theorem relies on",
+  "Places to check (common traps)",
   "Explanations on hover",
 ] as const;
 
