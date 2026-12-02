@@ -13,6 +13,7 @@
           "uses": [
             "Nat.exists_infinite_primes"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "¬BddAbove {p | Nat.Prime p}",
           "triviality": null,
@@ -35,6 +36,7 @@
           "uses": [
             "Nat.not_bddAbove_setOfPred_prime"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "¬BddAbove {p | Nat.Prime p}",
           "triviality": null,
@@ -55,6 +57,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ (n : ℕ), ∃ p, n ≤ p ∧ Nat.Prime p",
           "triviality": null,
@@ -87,6 +90,7 @@
             "Int.lt_of_sum_four_squares_eq_mul",
             "Nat.sum_four_squares_of_two_mul_sum_four_squares"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ {p : ℕ}, Nat.Prime p → ∃ a b c d, a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = p",
           "triviality": null,
@@ -107,6 +111,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ {a b c d k m : ℕ}, a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = k * m → 2 * a < m → 2 * b < m → 2 * c < m → 2 * d < m → k < m",
           "triviality": null,
@@ -129,6 +134,7 @@
           "uses": [
             "Int.sq_add_sq_of_two_mul_sq_add_sq"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ {m a b c d : ℤ}, a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 2 * m → ∃ w x y z, w ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = m",
           "triviality": null,
@@ -149,6 +155,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ {m x y : ℤ}, 2 * m = x ^ 2 + y ^ 2 → m = ((x - y) / 2) ^ 2 + ((x + y) / 2) ^ 2",
           "triviality": null,
@@ -169,6 +176,7 @@
         },
         {
           "uses": [],
+          "unusedHypotheses": [],
           "universes": [
             "u_1"
           ],
@@ -194,6 +202,7 @@
           "uses": [
             "euler_four_squares"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ (a b c d x y z w : ℕ),\n  (↑a * ↑x - ↑b * ↑y - ↑c * ↑z - ↑d * ↑w).natAbs ^ 2 + (↑a * ↑y + ↑b * ↑x + ↑c * ↑w - ↑d * ↑z).natAbs ^ 2 +\n        (↑a * ↑z - ↑b * ↑w + ↑c * ↑x + ↑d * ↑y).natAbs ^ 2 +\n      (↑a * ↑w + ↑b * ↑z - ↑c * ↑y + ↑d * ↑x).natAbs ^ 2 =\n    (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) * (x ^ 2 + y ^ 2 + z ^ 2 + w ^ 2)",
           "triviality": null,
@@ -215,6 +224,7 @@
           "uses": [
             "Int.lt_of_sum_four_squares_eq_mul"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ (p : ℕ) [hp : Fact (Nat.Prime p)], ∃ a b k, 0 < k ∧ k < p ∧ a ^ 2 + b ^ 2 + 1 = k * p",
           "triviality": null,
@@ -240,6 +250,7 @@
             "Nat.euler_four_squares",
             "Nat.Prime.sum_four_squares"
           ],
+          "unusedHypotheses": [],
           "universes": [],
           "type": "∀ (n : ℕ), ∃ a b c d, a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = n",
           "triviality": null,
