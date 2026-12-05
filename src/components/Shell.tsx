@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountButton } from "./AccountButton";
 import { CommandPalette, type PaletteRepo } from "./CommandPalette";
 import { CloseIcon, Mark, MenuIcon, SidebarIcon } from "./icons";
@@ -14,6 +14,16 @@ const LINKS = [
   { href: "/report", label: "Get Lean's report" },
   { href: "/about", label: "How trust works" },
 ];
+
+/**
+ * Reports the current path to the header. It lives in its own Suspense boundary: the path is only
+ * known at request time, and reading it in Shell itself would stop pages from being prerendered.
+ */
+function PathSync({ onPath }: { onPath: (path: string) => void }) {
+  const path = usePathname();
+  useEffect(() => onPath(path), [path, onPath]);
+  return null;
+}
 
 export function Brand() {
   return (
@@ -32,7 +42,7 @@ export function Brand() {
  */
 export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; children: ReactNode; repo?: PaletteRepo }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const [pathname, setPathname] = useState<string | null>(null);
   const more = useRef<HTMLDetailsElement>(null);
   const here = (href: string) => (pathname === href ? ("page" as const) : undefined);
 
@@ -61,6 +71,9 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
 
   return (
     <>
+      <Suspense fallback={null}>
+        <PathSync onPath={setPathname} />
+      </Suspense>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
