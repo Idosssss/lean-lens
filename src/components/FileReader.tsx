@@ -9,7 +9,7 @@ import type { CodeLink } from "@/lib/links";
 import { CodeTip } from "./CodeTip";
 import { renderSegment } from "./LeanCode";
 import { MathText } from "./MathText";
-import { Inline } from "./Doc";
+import { Doc, Inline } from "./Doc";
 import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
 import { AiPolish } from "./AiTools";
@@ -90,6 +90,8 @@ export function FileReader({
   links,
   marked: sharedMark,
   informal,
+  moduleDoc,
+  tabs,
 }: {
   owner: string;
   repo: string;
@@ -101,6 +103,10 @@ export function FileReader({
   marked?: { from: number; to: number } | null;
   /** Mathlib's informal statements (LeanSearch), by full name. */
   informal: Record<string, { title: string; text: string }>;
+  /** The module's doc comment, shown as prose while the file header is folded. */
+  moduleDoc?: string | null;
+  /** The page's view tabs, set in one row with the layout switch. */
+  tabs?: React.ReactNode;
 }) {
   // A callback ref: switching layouts mounts a new section, and the observer must follow it.
   const [boxEl, setBoxEl] = useState<HTMLElement | null>(null);
@@ -158,6 +164,12 @@ export function FileReader({
 
   const trimmed = text.replace(/\s+$/, "");
   const lines = useMemo(() => segmentLines(trimmed, []), [trimmed]);
+  // The opening block (licence, imports, the module's comment) folds away, so the reader opens on mathematics.
+  const headEnd = useMemo(() => fileHeaderEnd(trimmed), [trimmed]);
+  const [showHead, setShowHead] = useState(false);
+  const headOpen = headEnd === 0 || showHead || (!!marked && marked.from <= headEnd);
+  /** Index of the first line shown. */
+  const from = headOpen ? 0 : headEnd;
   // Which declaration each line belongs to, for hover on the code side.
   const owners = useMemo(() => {
     const o = new Int32Array(lines.length + 2).fill(-1);
@@ -174,19 +186,45 @@ export function FileReader({
     return i >= 0 ? i : null;
   };
 
-  const header = (
-    <div className="fr-head">
-      <div className="fr-toolbar">
+  const viewBar = (
+    <div className="view-bar">
+      {tabs}
+      {canSide && (
         <div className="seg" role="group" aria-label="Layout">
-          <button type="button" aria-pressed={wide} disabled={!canSide} title={canSide ? undefined : "The screen is too narrow"} onClick={() => setLayoutChoice("side")}>
+          <button type="button" aria-pressed={wide} onClick={() => setLayoutChoice("side")}>
             Side by side
           </button>
           <button type="button" aria-pressed={!wide} onClick={() => setLayoutChoice("stacked")}>
             Stacked
           </button>
         </div>
-        {!roomy && wide && <span className="muted" style={{ fontSize: 12 }}>Narrow window: widen it, or use Stacked</span>}
-      </div>
+      )}
+    </div>
+  );
+
+  const header = (
+    <div className="fr-head">
+      {!roomy && wide && (
+        <div className="fr-toolbar">
+          <span className="muted" style={{ fontSize: 12 }}>Narrow window: widen it, or use Stacked</span>
+        </div>
+      )}
+      {headEnd > 0 && (
+        <div className="fr-filehead">
+          {moduleDoc && !headOpen && (
+            <div className="fr-about">
+              <Doc text={moduleDoc} max={480} />
+            </div>
+          )}
+          <button type="button" className="fr-filehead-btn" aria-expanded={headOpen} onClick={() => setShowHead((o) => !o)}>
+            {headOpen ? "Hide the file header" : "Show the file header"}
+            <span className="muted">
+              {" "}
+              · lines 1–{headEnd}: licence, imports{moduleDoc ? " and the author's summary" : ""}
+            </span>
+          </button>
+        </div>
+      )}
       {state.phase === "ready" && (
         <p className="fr-summary">
           <MathText text={state.data.summary} />
@@ -290,14 +328,17 @@ export function FileReader({
     // Phone and narrow screens: each card sits right above its code.
     let ci = 0;
     return (
+      <>
+      {viewBar}
       <section className="card fr" aria-label="File with explanations" ref={setBoxEl}>
         {header}
         <CodeTip>
           <div className="fr-inline">
-            {lines.map((segs, i) => {
+            {lines.slice(from).map((segs, j) => {
+              const i = from + j;
               const n = i + 1;
               const before: React.ReactNode[] = [];
-              while (ci < cards.length && cards[ci].startLine === n) {
+              while (ci < cards.length && cards[ci].startLine <= n) {
                 before.push(card(cards[ci], ci));
                 ci++;
               }
@@ -311,15 +352,19 @@ export function FileReader({
           </div>
         </CodeTip>
       </section>
+      </>
     );
   }
 
   return (
+    <>
+    {viewBar}
     <section className="card fr" aria-label="File with explanations" ref={setBoxEl}>
       {header}
       <SideBySide
         cards={cards}
         lines={lines}
+        from={from}
         links={links}
         active={active}
         setActive={setActive}
@@ -330,7 +375,41 @@ export function FileReader({
         measured={width !== null}
       />
     </section>
+    </>
   );
+}
+
+/**
+ * The last line (1-based) of a file's opening block: blank lines, comments (the licence, the
+ * module's doc comment), `import`, `module` and `prelude`. 0 when the block is too short to fold.
+ * A declaration's own doc comment (`/--`) ends the block, so it stays beside its declaration.
+ */
+function fileHeaderEnd(text: string): number {
+  const rows = text.split("\n");
+  let end = 0;
+  let depth = 0;
+  const count = (s: string, t: string) => s.split(t).length - 1;
+  for (let i = 0; i < rows.length; i++) {
+    const t = rows[i].trim();
+    if (depth > 0) {
+      depth += count(t, "/-") - count(t, "-/");
+      end = i + 1;
+      continue;
+    }
+    if (t === "") continue;
+    if (t.startsWith("/--")) break;
+    if (t.startsWith("/-")) {
+      depth = count(t, "/-") - count(t, "-/");
+      end = i + 1;
+      continue;
+    }
+    if (t.startsWith("--") || /^(public\s+)?(meta\s+)?import\s/.test(t) || t === "module" || t === "prelude") {
+      end = i + 1;
+      continue;
+    }
+    break;
+  }
+  return end >= 8 ? end : 0;
 }
 
 function isMarked(marked: { from: number; to: number } | null | undefined, n: number) {
@@ -382,9 +461,12 @@ function SideBySide({
   marked,
   activeCard,
   measured,
+  from,
 }: {
   cards: ReaderCard[];
   lines: ReturnType<typeof segmentLines>;
+  /** Index of the first line shown (the file header may be folded). */
+  from: number;
   links: Record<string, CodeLink>;
   active: number | null;
   setActive: (i: number | null) => void;
@@ -464,7 +546,8 @@ function SideBySide({
       </svg>
       <CodeTip>
         <div className="code fr-code" ref={codeRef} onMouseLeave={() => setActive(null)}>
-          {lines.map((segs, i) => {
+          {lines.slice(from).map((segs, j) => {
+            const i = from + j;
             const n = i + 1;
             const own = owners[n];
             const inActive = !!activeCard && n >= activeCard.startLine && n <= activeCard.endLine;

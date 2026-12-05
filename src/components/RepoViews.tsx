@@ -224,12 +224,16 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
           </section>
         ) : (
           <>
+            {/* Like a paper: the main results first, then the files, then how they fit together. */}
             <Suspense fallback={null}>
-              <RepoMap snapshot={snapshot} />
+              <MainResults snapshot={snapshot} />
             </Suspense>
             <section className="card" aria-labelledby="files-h">
               <FileFinder files={files} base={`/${info.owner}/${info.repo}`} sha={sha} />
             </section>
+            <Suspense fallback={null}>
+              <RepoMap snapshot={snapshot} />
+            </Suspense>
           </>
         )}
       </div>
@@ -274,6 +278,23 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
       : verified
         ? `Lean checked all ${rows.length} declarations in this file; none uses sorry.`
         : `No sorry is written in this file's ${rows.length} declarations. Lean has not been run on it here.`;
+
+  const tabsNav = (
+    <nav className="tabs" aria-label="File views">
+      {(
+        [
+          ["read", "Read"],
+          ["list", "Declarations"],
+          ["map", "Map"],
+          ["paper", "Paper"],
+        ] as const
+      ).map(([k, label]) => (
+        <Link key={k} href={`${fileHref(snapshot, file.path)}${k === "read" ? "" : `&view=${k}`}`} className="tab" aria-current={tab === k ? "page" : undefined}>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
 
   return (
     <>
@@ -330,23 +351,13 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
           </div>
         </section>
 
-        <nav className="tabs" aria-label="File views">
-          {(
-            [
-              ["read", "Read side by side"],
-              ["list", "Declarations"],
-              ["map", "Map"],
-              ["paper", "Paper"],
-            ] as const
-          ).map(([k, label]) => (
-            <Link key={k} href={`${fileHref(snapshot, file.path)}${k === "read" ? "" : `&view=${k}`}`} className="tab" aria-current={tab === k ? "page" : undefined}>
-              {label}
-            </Link>
-          ))}
-        </nav>
+        {/* On the Read view the reader sets these tabs in one row with its layout switch. */}
+        {tab !== "read" && tabsNav}
 
         {tab === "read" && (
           <FileReader
+            tabs={tabsNav}
+            moduleDoc={parsed.moduleDoc}
             informal={hasInformal(info.owner, info.repo) ? await informalFor(rows.map((r) => r.d.fullName)) : {}}
             owner={info.owner}
             repo={info.repo}
@@ -806,9 +817,19 @@ export async function DeclView({
       <Crumbs snapshot={snapshot} path={file.path} decl={decl.fullName} />
       <div className="title-row">
         <div style={{ minWidth: 0 }}>
-          <h1 className="title">
-            <code>{decl.name}</code>
-          </h1>
+          {/* Lead with the mathematical name when Mathlib has one; the Lean name sits under it. */}
+          {informal?.title ? (
+            <>
+              <h1 className="title">{informal.title}</h1>
+              <p className="title-lean">
+                <code>{decl.name}</code>
+              </p>
+            </>
+          ) : (
+            <h1 className="title">
+              <code>{decl.name}</code>
+            </h1>
+          )}
         </div>
         <div className="actions">
           <Suspense fallback={null}>
@@ -1274,6 +1295,78 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
 }
 
 const REPO_MAP_LIMIT = 150;
+const MAIN_SHOWN = 8;
+
+/**
+ * A repository's main results, as a paper lists its main theorems: the theorems in files that no
+ * other file of the repository imports, the end of the import chain. Only for repositories small
+ * enough to map (the files are parsed for the map anyway, from the same cache).
+ */
+async function MainResults({ snapshot }: { snapshot: RepoSnapshot }) {
+  const { info, sha, tree, report } = snapshot;
+  const files = tree.leanFiles;
+  if (files.length === 0 || files.length > REPO_MAP_LIMIT) return null;
+  const parsed = await Promise.all(files.map((f) => getParsedFile(info.owner, info.repo, sha, f.path).catch(() => null)));
+  // A file that only imports others (PFR.lean, Mathlib.lean) imports everything; it does not make them "used".
+  const imported = new Set<string>();
+  for (const p of parsed)
+    for (const m of p && p.parsed.decls.length > 0 ? p.parsed.imports : []) {
+      const dep = moduleFile(tree, m);
+      if (dep) imported.add(dep.path);
+    }
+  const found: { d: Decl; s: Status; path: string }[] = [];
+  files.forEach((f, i) => {
+    const pf = parsed[i]?.parsed;
+    if (!pf || (files.length > 1 && imported.has(f.path))) return;
+    const verified = verifiedFileFor(report?.report, f.path, f.sha);
+    const vmap = new Map(verified?.decls.map((d) => [d.name, d]) ?? []);
+    for (const d of pf.decls)
+      // Names ending in _aux are, by convention, steps towards another theorem.
+      if (d.kind === "theorem" && !/_aux\d*'*$/.test(d.name)) found.push({ d, s: statusOf(d, vmap.get(d.fullName) ?? null, (pf.stray ?? []).length > 0), path: f.path });
+  });
+  if (found.length === 0) return null;
+  // Proved results first; statements that still contain sorry (open challenges) after them.
+  const rank = (s: Status) => (s.tone === "positive" ? 0 : s.tone === "negative" ? 2 : 1);
+  found.sort((a, b) => rank(a.s) - rank(b.s));
+  const shown = found.slice(0, MAIN_SHOWN);
+  return (
+    <section className="card main-results" aria-labelledby="main-h">
+      <div className="card-head">
+        <h2 id="main-h">Main results</h2>
+        <span className="note">theorems in the files nothing else builds on</span>
+      </div>
+      <ul className="results-list">
+        {shown.map(({ d, s, path }) => {
+          const statement = ruleStatement(d.kind, d.name, d.binders, d.type).statement;
+          const href = fileHref(snapshot, path, d.fullName);
+          return (
+            <li key={`${path}:${d.fullName}`}>
+              <div className="result-top">
+                <Link href={href} className="decl-name">
+                  {d.name}
+                </Link>
+                <Pill s={s} href={href} />
+              </div>
+              {statement && (
+                <div className="result-math">
+                  <MathText text={statement} />
+                </div>
+              )}
+              <div className="dep-via">
+                {path}, line {d.startLine}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {found.length > shown.length && (
+        <p className="results-more muted">
+          {found.length - shown.length} more {found.length - shown.length === 1 ? "theorem" : "theorems"} in these files.
+        </p>
+      )}
+    </section>
+  );
+}
 
 /** The repository as a map: files, which file imports which, and where the sorries are. */
 async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
@@ -1307,7 +1400,7 @@ async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
   const bad = new Set(nodes.filter((n) => n.tone === "negative").map((n) => n.id));
   const hot = edges.filter(([a, b]) => bad.has(a) && bad.has(b)).map(([a, b]) => `${a}>${b}`);
   return (
-    <section className="card" aria-labelledby="repomap-h">
+    <section className="card repo-map" aria-labelledby="repomap-h">
       <div className="card-head">
         <h2 id="repomap-h">How the files fit together</h2>
         <span className="note">

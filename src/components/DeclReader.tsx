@@ -308,7 +308,6 @@ export function DeclReader({
         <div className="reader">
           <section aria-label="In mathematics">
             <h3>In mathematics</h3>
-            {informal?.title && <div className="informal-title">{informal.title}</div>}
             <p className="statement" style={{ margin: 0 }}>
               <MathText text={rules.statement || "This declaration has no statement to translate."} />
             </p>
@@ -536,15 +535,16 @@ export function DeclReader({
               </div>
             </section>
           )}
+          {/* What the statement depends on comes before the optional checks. */}
+          {below}
           <h2 className="check-yourself" id="check-h">
             Check it yourself <span className="section-note">optional</span>
           </h2>
           {isProp && guide && <GuidedCheck points={guide.points} findings={guide.findings} />}
           {isProp && <MeaningCheck address={address} />}
           <AskPanel ref={askRef} address={address} />
-          {below}
         </div>
-        <div className="stack">{rail}</div>
+        <div className="stack decl-rail">{rail}</div>
       </div>
     </div>
   );

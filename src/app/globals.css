@@ -2374,3 +2374,32 @@ html { scrollbar-gutter: stable; }
 .error-examples { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--glass-line); }
 .error-examples ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .error-examples a { color: var(--blue-ink); font-weight: 600; }
+/* File page: the view tabs and the layout switch share one row. */
+.view-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.view-bar .seg button { height: 28px; font-size: 12.5px; }
+/* The file's opening block folds away; the author's summary reads as prose in its place. */
+.fr-filehead { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.55); border: 1px solid var(--glass-line); }
+.fr-about { font-size: 15px; line-height: 1.55; max-width: 75ch; margin-bottom: 8px; }
+.fr-about p { margin: 0 0 6px; }
+.fr-filehead-btn { border: 0; background: none; padding: 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--blue-ink); cursor: pointer; text-align: left; }
+.fr-filehead-btn .muted { font-weight: 400; }
+.fr-filehead-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* Theorem page: the Lean name under a mathematical title. */
+.title-lean { margin: 6px 0 0; color: var(--dim); overflow-wrap: anywhere; }
+.title-lean code { font-size: 15px; }
+/* Theorem page: the Trust column stays in view while the reading column scrolls. */
+@media (min-width: 1101px) {
+  .decl-rail { position: sticky; top: calc(var(--topbar) + 16px); max-height: calc(100vh - var(--topbar) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+/* Room inside the sticky column's scroll box, so the cards' shadows are not cut off. */
+.decl-rail { padding: 2px 12px 24px; margin: -2px -12px 0; }
+@media (max-width: 1100px) { .decl-rail { padding: 0; margin: 0; } }
+/* Repository page: the main results, read like a paper's list of theorems. */
+.results-list { list-style: none; margin: 0; padding: 4px var(--pad) 8px; display: grid; gap: 0; }
+.results-list li { padding: 12px 0; border-top: 1px solid var(--glass-line); }
+.results-list li:first-child { border-top: 0; }
+.result-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.result-math { margin: 4px 0 2px; font-size: 15.5px; line-height: 1.5; max-width: 75ch; }
+.results-more { margin: 0; padding: 0 var(--pad) 16px; font-size: 13px; }
+/* The repository map grows to its full height, so the page's scroll never gets caught inside it. */
+.repo-map .map-scroll { max-height: none; }
