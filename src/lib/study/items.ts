@@ -12,7 +12,8 @@ import { CASE_STUDIES } from "@/data/case-studies";
  * public/Misformalizations.lean for the others).
  */
 
-export const STUDY_VERSION = "2026-12-v2";
+// v3: the role question splits "Graduate student" into Master's and PhD (the items are unchanged).
+export const STUDY_VERSION = "2026-12-v3";
 
 /** Finished responses are also kept on the device they were given on (see StudyFlow). */
 export const LOCAL_RESPONSES = "lean-lens:study-responses";
@@ -240,7 +241,7 @@ export function planStudy(group: "A" | "B", random: () => number = Math.random):
 
 /* ---------------- What is recorded ---------------- */
 
-export const ROLES = ["Undergraduate", "Graduate student", "Postdoc", "Faculty", "Other"] as const;
+export const ROLES = ["Undergraduate", "Master's student", "PhD student", "Postdoc", "Faculty", "Other"] as const;
 export const LEAN_FAMILIARITY = ["Never heard of it", "Heard of it", "Tried it", "Use it regularly"] as const;
 export const FEATURES = [
   "Mathematical statement beside the code",
