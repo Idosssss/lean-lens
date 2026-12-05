@@ -64,7 +64,8 @@ function Verdict({ status, definitions, hidden, sorryAt, axiomAt }: { status: St
       <StatusMark tone={status.tone} />
       <div className="verdict-text">
         <div className="verdict-head">
-          {headline} <span className="source-tag">from {status.source === "Lean" ? "Lean" : "the text"}</span>
+          {/* The headline already names Lean ("Proved by Lean"), so the tag says where that came from. */}
+          {headline} <span className="source-tag">from {status.source === "Lean" ? "Lean's report" : "the text"}</span>
         </div>
         <div className="verdict-detail">{status.detail}</div>
       </div>
@@ -181,7 +182,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
           </div>
           <div className="kpi">
             <div className="kpi-label">Report from Lean</div>
-            <div className="kpi-value small">{report ? `${covered} files` : "None"}</div>
+            <div className="kpi-value small">{report ? `${covered} ${covered === 1 ? "file" : "files"}` : "None"}</div>
             {!report && (
               <div className="kpi-sub">
                 <Link href="/report" style={{ color: "var(--blue)" }}>
@@ -1049,23 +1050,7 @@ export async function DeclView({
   );
 }
 
-export function ErrorPanel({ title, message, children }: { title: string; message: string; children?: React.ReactNode }) {
-  return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1 className="title">{title}</h1>
-        </div>
-      </div>
-      <section className="card">
-        <div className="error-box">
-          <p>{message}</p>
-          {children}
-        </div>
-      </section>
-    </>
-  );
-}
+export { ErrorPanel } from "./ErrorPanel";
 
 export { fmtDate };
 
@@ -1326,7 +1311,7 @@ async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
       <div className="card-head">
         <h2 id="repomap-h">How the files fit together</h2>
         <span className="note">
-          {nodes.length} files · {edges.length} imports · point at one to see its neighbours
+          {nodes.length} {nodes.length === 1 ? "file" : "files"} · {edges.length} {edges.length === 1 ? "import" : "imports"} · point at one to see its neighbours
         </span>
       </div>
       <div className="card-body">

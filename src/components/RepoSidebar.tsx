@@ -44,7 +44,7 @@ export function RepoSidebar({ snapshot, current }: { snapshot: RepoSnapshot; cur
         </a>
         <Link href="/about" className="nav-item">
           <BookIcon />
-          <span className="label">How trust is checked</span>
+          <span className="label">How trust works</span>
         </Link>
       </div>
     </>

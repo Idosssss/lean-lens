@@ -72,6 +72,13 @@ export const MenuIcon = ({ size = 20, className }: P) => (
     <path d="M2 4.5h12M2 8h12M2 11.5h12" />
   </svg>
 );
+/** A panel with a list on its left: opens the file sidebar (distinct from the page menu's three lines). */
+export const SidebarIcon = ({ size = 20, className }: P) => (
+  <svg {...base(size)} className={className}>
+    <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" />
+    <path d="M6 2.75v10.5M3.4 5.5h1M3.4 7.75h1M3.4 10h1" />
+  </svg>
+);
 export const CloseIcon = ({ size = 20, className }: P) => (
   <svg {...base(size)} className={className}>
     <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />

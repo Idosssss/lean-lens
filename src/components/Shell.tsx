@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountButton } from "./AccountButton";
 import { CommandPalette, type PaletteRepo } from "./CommandPalette";
-import { CloseIcon, Mark, MenuIcon } from "./icons";
+import { CloseIcon, Mark, MenuIcon, SidebarIcon } from "./icons";
 
 /** The pages a visitor looks for first; on narrow screens they move into the menu. */
 const LINKS = [
@@ -16,7 +17,7 @@ const LINKS = [
 
 export function Brand() {
   return (
-    <Link href="/" className="brand">
+    <Link href="/" className="brand" aria-label="Lean Lens, home">
       <Mark />
       <span className="wordmark">
         Lean<span>Lens</span>
@@ -31,9 +32,38 @@ export function Brand() {
  */
 export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; children: ReactNode; repo?: PaletteRepo }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const more = useRef<HTMLDetailsElement>(null);
+  const here = (href: string) => (pathname === href ? ("page" as const) : undefined);
+
+  // The page menu closes like a real menu: on Escape, on a click outside it, and when the page changes.
+  useEffect(() => {
+    const close = () => more.current?.removeAttribute("open");
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && more.current?.open) {
+        close();
+        more.current.querySelector("summary")?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (more.current?.open && !more.current.contains(e.target as Node)) close();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, []);
+  useEffect(() => {
+    more.current?.removeAttribute("open");
+  }, [pathname]);
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="topbar">
         <div className={`topbar-inner${sidebar ? " wide" : ""}`}>
           {sidebar && (
@@ -43,7 +73,7 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
             >
-              {open ? <CloseIcon /> : <MenuIcon />}
+              {open ? <CloseIcon /> : <SidebarIcon />}
             </button>
           )}
           <Brand />
@@ -57,24 +87,26 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
           </button>
           <nav className="top-links" aria-label="Site">
             {LINKS.map((l, i) => (
-              <Link key={l.href} href={l.href} className={i === LINKS.length - 1 ? "top-link-wide top-link-xl" : "top-link-wide"}>
+              <Link key={l.href} href={l.href} aria-current={here(l.href)} className={i === LINKS.length - 1 ? "top-link-wide top-link-xl" : "top-link-wide"}>
                 {l.label}
               </Link>
             ))}
             <Link href="/" className="btn btn-primary btn-small hide-phone">
               Open a repository
             </Link>
-            <details className="top-more">
+            <details className="top-more" ref={more}>
               <summary aria-label="More pages">
                 <MenuIcon />
               </summary>
               <div className="top-more-menu" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}>
                 {LINKS.map((l) => (
-                  <Link key={l.href} href={l.href}>
+                  <Link key={l.href} href={l.href} aria-current={here(l.href)}>
                     {l.label}
                   </Link>
                 ))}
-                <Link href="/paste">Paste Lean code</Link>
+                <Link href="/paste" aria-current={here("/paste")}>
+                  Paste Lean code
+                </Link>
                 <Link href="/">Open a repository</Link>
               </div>
             </details>
@@ -94,13 +126,13 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
           >
             {sidebar}
           </aside>
-          <main className="canvas">
+          <main className="canvas" id="main">
             <div className="content">{children}</div>
           </main>
         </div>
       ) : (
         <>
-          <main className="page">{children}</main>
+          <main className="page" id="main">{children}</main>
           <footer className="site-foot">
             <span className="foot-brand">
               <Mark size={20} />

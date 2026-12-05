@@ -4,14 +4,14 @@ import { Shell } from "@/components/Shell";
 import { LegendList } from "@/components/Legend";
 import { CodeBlock } from "@/components/CodeBlock";
 
-export const metadata: Metadata = { title: "How trust is checked" };
+export const metadata: Metadata = { title: "How trust works" };
 
 export default function About() {
   return (
     <Shell>
       <div className="title-row page-head">
         <div>
-          <h1 className="title">How trust is checked</h1>
+          <h1 className="title">How trust works</h1>
           <p className="finding">Every fact on a Lean Lens page comes from one of three sources, and the page always says which.</p>
         </div>
       </div>

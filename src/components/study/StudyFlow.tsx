@@ -343,7 +343,7 @@ function Intro({ onStart }: { onStart: () => void }) {
           <span className="study-step-num num">1</span>
           <div>
             <strong>Four questions about you</strong>
-            <span>Your role and how familiar Lean is. No name or email.</span>
+            <span>Your role and how familiar you are with Lean. No name or email.</span>
           </div>
         </li>
         <li>

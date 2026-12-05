@@ -163,7 +163,7 @@ export default function Home() {
             Every fact says <span className="squiggle">where it came from</span>
           </h2>
           <Link href="/about" className="btn-line">
-            How each check is made <ArrowIcon size={15} />
+            How trust works <ArrowIcon size={15} />
           </Link>
         </div>
         <ol className="trust-flow">

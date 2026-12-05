@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/pageTitle";
 import { Suspense } from "react";
 import { Shell } from "@/components/Shell";
 import { RepoSidebar } from "@/components/RepoSidebar";
@@ -12,6 +14,14 @@ import { loadFileContext, loadRepo, type RepoSnapshot } from "@/lib/repo";
 import type { Decl } from "@/lib/lean/parse";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+
+/** A tab title per page, from the address alone (no GitHub request), so tabs and bookmarks can be told apart. */
+export async function generateMetadata({ params, searchParams }: PageProps<"/[owner]/[repo]">): Promise<Metadata> {
+  const { owner, repo } = await params;
+  const sp = await searchParams;
+  if (!isValidName(owner) || !isValidName(repo)) return {};
+  return { title: pageTitle({ owner, repo, file: one(sp.file), decl: one(sp.decl) }) };
+}
 
 export default function Page(props: PageProps<"/[owner]/[repo]">) {
   return (
@@ -32,7 +42,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   const shareId = one(sp.share);
 
   if (!isValidName(owner) || !isValidName(repo)) {
-    return <Failure title="Not a repository" message="That address is not a GitHub repository name." />;
+    return <Failure title="Not a repository" message="That address is not a GitHub repository name." examples />;
   }
 
   let snapshot: RepoSnapshot;
@@ -42,7 +52,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     const gh = githubErrorOf(e);
     if (gh) {
       const title = gh.kind === "not_found" ? "Repository not found" : gh.kind === "rate_limited" ? "GitHub is busy" : "Could not open the repository";
-      return <Failure title={title} message={gh.message} />;
+      return <Failure title={title} message={gh.message} examples={gh.kind === "not_found"} />;
     }
     throw e;
   }
@@ -77,7 +87,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     return (
       <Shell sidebar={sidebar} repo={paletteRepo}>
         <ErrorPanel title="File not found" message={`${file} is not a Lean file in ${repoName} at commit ${snapshot.sha.slice(0, 7)}.`}>
-          <Link className="btn btn-secondary" href={`/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`}>
+          <Link className="btn btn-primary" href={`/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`}>
             See all files
           </Link>
         </ErrorPanel>
@@ -106,12 +116,12 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   );
 }
 
-function Failure({ title, message }: { title: string; message: string }) {
+function Failure({ title, message, examples = false }: { title: string; message: string; examples?: boolean }) {
   return (
     <Shell>
       <div className="page-head" />
-      <ErrorPanel title={title} message={message}>
-        <Link className="btn btn-secondary" href="/">
+      <ErrorPanel title={title} message={message} examples={examples}>
+        <Link className="btn btn-primary" href="/">
           Open another repository
         </Link>
       </ErrorPanel>

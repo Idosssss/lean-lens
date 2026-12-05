@@ -98,7 +98,8 @@ async function Results({ searchParams }: PageProps<"/search">) {
       <SearchForm q={q} />
       <p className="muted" style={{ fontSize: 13, margin: "12px 2px 16px" }}>
         {hits.length} results for “{q}” from LeanSearch{looksLikeLean(q) ? " and Loogle" : ""}.
-        {errors.length ? ` (${errors.join("; ")})` : ""}
+        {/* A backend message ("Loogle: unknown identifier …") means nothing to a reader, and when the other source answered it does not matter. */}
+        {errors.length && hits.length === 0 ? " A search service did not answer; try again in a moment, or describe the fact in words." : ""}
       </p>
       {hits.length === 0 ? (
         <p className="empty">Nothing found. Try describing the fact differently, or with fewer symbols.</p>
