@@ -66,7 +66,8 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement | null)?.closest("input, textarea, [contenteditable]");
+      // The target can be the document or window, which have no closest().
+      const typing = e.target instanceof Element ? e.target.closest("input, textarea, [contenteditable]") : null;
       if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         setOpen((o) => !o);
