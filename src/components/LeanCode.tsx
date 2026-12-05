@@ -87,7 +87,8 @@ export function renderSegment(
   const link = isName(s.cls) ? links?.[word] : undefined;
   if (link) {
     return (
-      <Link key={k} href={link.href} className={`${cls} tk-link tk-link-${link.kind}`.trim()} data-tip={link.tip} onMouseEnter={enter}>
+      // No prefetch: a file has hundreds of names, and each prefetch would run a search or render a page nobody asked for.
+      <Link key={k} href={link.href} prefetch={false} className={`${cls} tk-link tk-link-${link.kind}`.trim()} data-tip={link.tip} onMouseEnter={enter}>
         {s.text}
       </Link>
     );

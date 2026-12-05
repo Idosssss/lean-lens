@@ -98,7 +98,9 @@ export async function runAi<T>(opts: {
   if (!credential || !user) {
     const shared = await fromLibrary();
     if (shared) return shared;
-    return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: 503 });
+    // No key is not a server failure: a cached-only look that finds nothing is a normal answer (200),
+    // and a real request without a key is unauthorised (401). Both carry needsKey for the page.
+    return Response.json({ error: reason, needsKey: true, signedIn: !!user }, { status: cachedOnly ? 200 : 401 });
   }
 
   const label = PROVIDERS[credential.provider].label;

@@ -2,7 +2,7 @@
  * The rule-based translator on real files: every theorem's statement and proof outline, as a page
  * would show them, plus what it could not read and how long it took.
  *
- *   node --experimental-strip-types bench/translate.mjs [lake-project-dir] [--out file.md] [--only Name]
+ *   node --experimental-strip-types bench/translate.mjs [lake-project-dir] [--out file.md] [--only Name] [--imo]
  *
  * The corpus is the site's own Lean files (public/*.lean) and, when a Lake project with Mathlib is
  * given, a few Mathlib files and the project's own sources. Nothing is compiled.
@@ -22,6 +22,7 @@ const flag = (name) => {
 };
 const outFile = flag("--out") ?? join(here, "out", "translate.md");
 const only = flag("--only");
+const imoFlag = args.includes("--imo") && (args.splice(args.indexOf("--imo"), 1), true);
 const lake = args[0] ? resolve(args[0]) : null;
 
 // Node cannot resolve the extensionless imports; a copy with explicit ones can.
@@ -49,10 +50,13 @@ if (lake) {
     }
   };
   for (const d of readdirSync(lake)) if (/^[A-Z]/.test(d) && statSync(join(lake, d)).isDirectory()) walk(join(lake, d));
+  // --imo: Mathlib's formalised olympiad solutions, the closest thing to a paper a mathematician would paste.
+  const imo = join(lake, ".lake/packages/mathlib/Archive/Imo");
+  if (imoFlag && existsSync(imo)) for (const f of readdirSync(imo).sort()) if (f.endsWith(".lean")) files.push(join(imo, f));
 }
 
 let md = "# Translator output\n\n";
-const totals = { files: 0, theorems: 0, steps: 0, generic: 0, code: 0, misses: new Map(), ms: 0, parseMs: 0 };
+const totals = { files: 0, theorems: 0, steps: 0, generic: 0, code: 0, misses: new Map(), bare: new Map(), ms: 0, parseMs: 0 };
 for (const file of files) {
   const src = readFileSync(file, "utf8");
   const t0 = performance.now();
@@ -75,7 +79,9 @@ for (const file of files) {
     md += `### ${d.name} (line ${d.startLine})\n\n**Statement** (confidence ${st.confidence.toFixed(2)}): ${st.statement}\n\n`;
     for (const s of steps) {
       totals.steps++;
-      if (/`[^`]{12,}`/.test(s.text)) totals.code++;
+      // Code a reader must parse: backticks outside a "(`lemma`)" reference after its phrase.
+      if (/`[^`]{3,}`/.test(s.text.replace(/\((?:`[^`]*`(?:, )?)+\)/g, ""))) totals.code++;
+      for (const m of s.text.matchAll(/(?<!\()`([\p{L}_][\p{L}\p{N}_'.₀-₉]*)`/gu)) totals.bare.set(m[1], (totals.bare.get(m[1]) ?? 0) + 1);
       if (/^(Introduce|State an|Apply a lemma|Conclude\.|Build the statement)/.test(s.text)) totals.generic++;
       md += `${"  ".repeat(s.depth)}- [${s.kind}] ${s.text}\n`;
     }
@@ -85,7 +91,8 @@ for (const file of files) {
 const top = [...totals.misses.entries()].sort((a, b) => b[1] - a[1]).slice(0, 40);
 const summary = `Files ${totals.files}, theorems ${totals.theorems}, proof steps ${totals.steps}; steps that are generic ${totals.generic}, steps showing long code ${totals.code}.
 Time: parsing ${totals.parseMs.toFixed(0)} ms, statements and outlines ${totals.ms.toFixed(0)} ms (${(totals.ms / Math.max(1, totals.theorems)).toFixed(2)} ms per theorem).
-Top misses: ${top.map(([m, n]) => `${m} (${n})`).join(", ")}`;
+Top misses: ${top.map(([m, n]) => `${m} (${n})`).join(", ")}
+Names shown without words: ${[...totals.bare.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([m, n]) => `${m} (${n})`).join(", ")}`;
 mkdirSync(dirname(outFile), { recursive: true });
 writeFileSync(outFile, `${md}\n---\n\n${summary}\n`);
 console.log(summary);

@@ -903,10 +903,11 @@ export async function DeclView({
               )}
             </div>
           </section>
-          {decl.doc && (
+          {/* The author's comment is shown under the statement; a long one continues here. */}
+          {decl.doc && decl.doc.split(/\n\s*\n/).length > 1 && (
             <section className="card" aria-labelledby="doc-h">
               <div className="card-head">
-                <h2 id="doc-h">The author&apos;s description</h2>
+                <h2 id="doc-h">The author&apos;s full comment</h2>
               </div>
               <div className="card-body">
                 <Doc text={decl.doc} max={900} />
@@ -951,8 +952,8 @@ export async function DeclView({
               ) : (
                 <>
                 <p className="audit-note">
-                  Defined in this repository, not in Mathlib: the theorem means what these say, so check each says what its name
-                  promises.
+                  {info.owner === "leanprover-community" && info.repo === "mathlib4" ? "Defined in Mathlib" : "Defined in this repository, not in Mathlib"}:
+                  the theorem means what these say, so check each says what its name promises.
                 </p>
                 <ul className="list-plain">
                   {analysis.readFirst.map((r) => (

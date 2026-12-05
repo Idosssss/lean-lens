@@ -293,6 +293,8 @@ export function DeclReader({
   });
 
   const description = informal?.text ?? null;
+  // Written by the authors (notes) or by the reader's AI (a sketch); otherwise there is no idea to show.
+  const hasIdea = !!notes || (ex?.proofSketch?.length ?? 0) > 0;
   const partial = rules.confidence < 0.85;
   const proofMark = stepLine ? { from: stepLine, to: stepLine } : marked;
 
@@ -310,16 +312,18 @@ export function DeclReader({
             <p className="statement" style={{ margin: 0 }}>
               <MathText text={rules.statement || "This declaration has no statement to translate."} />
             </p>
-            {description ? (
+            {doc ? (
+              <p className="plain">
+                <span className="plain-label">The author&apos;s comment: </span>
+                <Inline text={doc.split(/\n\s*\n/)[0].slice(0, 400)} />
+              </p>
+            ) : description ? (
               <p className="plain">
                 <MathText text={description} />
               </p>
-            ) : doc ? (
-              <p className="plain">
-                <Inline text={doc.split(/\n\s*\n/)[0].slice(0, 400)} />
-              </p>
             ) : null}
-            {rules.parts.length > 1 && (
+            {/* The parts repeat the sentence above; they help only when the statement is long. */}
+            {rules.parts.length > 2 && (
               <ul className="parts">
                 {rules.parts.map((p, i) => (
                   <li key={i}>
@@ -343,7 +347,7 @@ export function DeclReader({
             )}
             <p className="source-note">
               Translated from the Lean by rules{partial ? "; parts it could not read are shown as code" : ""}.
-              {description ? " Description from LeanSearch." : doc ? " Description by the author." : ""}
+              {doc ? "" : description ? " Description from LeanSearch." : ""}
             </p>
 
             <div className="ai-slot">
@@ -405,8 +409,6 @@ export function DeclReader({
         </div>
       </section>
 
-      <div className="grid-main">
-        <div className="stack">
           {decl.hasProof && (
             <section className="card" aria-labelledby="proof-h">
               <div className="card-head">
@@ -421,7 +423,7 @@ export function DeclReader({
                     <h3>{isProp ? "Outline" : "In words"}</h3>
                     {isProp && (
                       <div className="zoom" role="radiogroup" aria-label="How much of the proof to show">
-                        {ZOOMS.map((z) => (
+                        {ZOOMS.filter((z) => z.id !== "idea" || hasIdea).map((z) => (
                           <button key={z.id} type="button" role="radio" aria-checked={zoom === z.id} className={`zoom-btn${zoom === z.id ? " on" : ""}`} onClick={() => setZoom(z.id)}>
                             {z.label}
                           </button>
@@ -437,7 +439,7 @@ export function DeclReader({
                       {counts.missing ? ` · ${counts.missing} missing` : ""}
                     </p>
                   )}
-                  {zoom === "idea" || !isProp ? (
+                  {(zoom === "idea" && hasIdea) || !isProp ? (
                     <IdeaLayer notes={notes} sketch={ex?.proofSketch ?? []} by={state.phase === "ready" ? state.by : null} isProp={isProp} />
                   ) : outline.length ? (
                     <ol className="outline">
@@ -474,7 +476,7 @@ export function DeclReader({
                       Nothing to outline.
                     </p>
                   )}
-                  {zoom !== "idea" && (
+                  {!(zoom === "idea" && hasIdea) && isProp && (
                     <p className="source-note">
                       Read from the tactics by rules. Mathematical steps are shown; rewriting, simplifying and casts are folded. Point at a
                       step to see its line.
@@ -489,6 +491,8 @@ export function DeclReader({
             </section>
           )}
 
+      <div className="grid-main">
+        <div className="stack">
           {worked && <WorkedCard worked={worked} />}
           {notes && <AuthorNotes notes={notes} />}
 
@@ -532,6 +536,9 @@ export function DeclReader({
               </div>
             </section>
           )}
+          <h2 className="check-yourself" id="check-h">
+            Check it yourself <span className="section-note">optional</span>
+          </h2>
           {isProp && guide && <GuidedCheck points={guide.points} findings={guide.findings} />}
           {isProp && <MeaningCheck address={address} />}
           <AskPanel ref={askRef} address={address} />

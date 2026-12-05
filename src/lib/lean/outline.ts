@@ -154,12 +154,42 @@ function balanced(s: string): boolean {
 function splitExists(goal: string): { vars: string[]; parts: string[] } | null {
   const m = /^∃\s*(.+?),\s*(.+)$/.exec(goal.trim());
   if (!m) return null;
-  const vars = m[1].replace(/[()]/g, " ").split(/\s*:\s*/)[0].split(/\s+/).filter((v) => v && v !== "_");
+  // A bounded binder, ∃ m < p, … or ∃ x ∈ S, …: the bound is the first thing the witness satisfies.
+  const bounded = /^([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)\s*(<|≤|>|≥|∈|∉|⊆|⊂|≠)\s*(.+)$/u.exec(m[1].trim());
+  const vars = bounded
+    ? bounded[1].split(/\s+/)
+    : m[1].replace(/[()]/g, " ").split(/\s*:\s*/)[0].split(/\s+/).filter((v) => v && v !== "_");
+  const bounds = bounded ? vars.map((v) => `${v} ${bounded[2]} ${bounded[3].trim()}`) : [];
   const body = m[2].trim();
   // Nested ∃ after the first: ∃ a, ∃ b, P
   const inner = splitExists(body);
-  if (inner) return { vars: [...vars, ...inner.vars], parts: inner.parts };
-  return { vars, parts: topSplit(body, "∧") };
+  if (inner && !bounds.length) return { vars: [...vars, ...inner.vars], parts: inner.parts };
+  return { vars, parts: [...bounds, ...topSplit(body, "∧")] };
+}
+
+/**
+ * A goal that is a definition, opened the way a reader would: `Injective f` is ∀ a b, f a = f b → a = b.
+ * Only definitions whose meaning is fixed by Mathlib; anything else is returned as it is.
+ */
+function unfoldGoal(g: string): string {
+  const t = unwrap(g);
+  const app = /^(?:Function\.)?(Injective|Surjective|Monotone|StrictMono|Antitone|StrictAnti)\s+(\S+)$/.exec(t);
+  if (app) {
+    const f = app[2];
+    return {
+      Injective: `∀ a b, ${f} a = ${f} b → a = b`,
+      Surjective: `∀ b, ∃ a, ${f} a = b`,
+      Monotone: `∀ a b, a ≤ b → ${f} a ≤ ${f} b`,
+      StrictMono: `∀ a b, a < b → ${f} a < ${f} b`,
+      Antitone: `∀ a b, a ≤ b → ${f} b ≤ ${f} a`,
+      StrictAnti: `∀ a b, a < b → ${f} b < ${f} a`,
+    }[app[1]]!;
+  }
+  const sub = topSplit(t, "⊆");
+  if (sub.length === 2) return `∀ x, x ∈ ${sub[0]} → x ∈ ${sub[1]}`;
+  const not = /^¬\s*([\s\S]+)$/.exec(t);
+  if (not && balanced(not[1])) return `${not[1]} → False`;
+  return g;
 }
 
 /** Replaces whole-word occurrences of names: subst("p ∣ n", {n: "(m + 1)"}). */
@@ -258,8 +288,9 @@ function justify(term: string, st: State, claim?: string): string {
         continue;
       }
       const head = /^@?([\p{L}_][\p{L}\p{N}_'.₀-₉]*)/u.exec(u)?.[1];
-      if (!head || /^(fun|by|λ|_|rfl)$/.test(head)) continue;
+      if (!head || /^(fun|by|λ|_|rfl|mod_cast|show|from)$/.test(head)) continue;
       const base = head.replace(/\.(mp|mpr|1|2|symm|le|ne|ne'|trans|elim|resolve_left|resolve_right)$/, "");
+      if (isFactName(base.split(".")[0]) || st.facts.has(base.split(".")[0])) continue;
       if (/^[A-Z]|\./.test(base) || base.includes("_")) {
         if (!lemmas.includes(base)) lemmas.push(base);
       }
@@ -389,11 +420,19 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       const names = rest.replace(/[⟨⟩()]/g, " ").split(/[\s,]+/).filter((v) => v && !/^(rfl|_|-)$/.test(v));
       if (!names.length) return { text: "Introduce the hypotheses.", kind: "plumbing" };
       const said: string[] = [];
+      let unknown = 0;
       for (const n of names) {
-        const g = st.goal?.trim() ?? "";
-        const forall = /^∀\s*([^,]+?),\s*(.+)$/.exec(g);
+        const g = unfoldGoal(st.goal?.trim() ?? "");
+        const forall = /^∀\s*([^,]+?),\s*([\s\S]+)$/.exec(g);
         const imp = topSplit(g, "→");
-        if (forall) {
+        // ∀ x ∈ S, P (or ∀ x > 0, P): introducing x leaves x ∈ S → P.
+        const bounded = forall && /^([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)\s*(<|≤|>|≥|∈|∉|⊆|⊂|≠)\s*(.+)$/u.exec(forall[1].trim());
+        if (bounded) {
+          const [v, ...more] = bounded[1].split(/\s+/);
+          const bound = `${n} ${bounded[2]} ${bounded[3].trim()}`;
+          st.goal = `${bound} → ${subst(more.length ? `∀ ${more.join(" ")} ${bounded[2]} ${bounded[3].trim()}, ${forall![2]}` : forall![2], { [v]: n })}`;
+          said.push(formula(n));
+        } else if (forall) {
           const vs = forall[1].replace(/[()]/g, " ").split(/\s*:\s*/)[0].split(/\s+/).filter(Boolean);
           const v = vs[0];
           st.goal = vs.length > 1 ? `∀ ${vs.slice(1).join(" ")}${forall[1].includes(":") ? ` : ${forall[1].split(":").slice(1).join(":")}` : ""}, ${forall[2]}` : forall[2];
@@ -403,46 +442,36 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
           st.facts.set(n, imp[0]);
           st.goal = imp.slice(1).join(" → ");
           said.push(`assume ${sentence(imp[0])}`);
-        } else said.push(/^h/.test(n) ? `\`${n}\`` : formula(n));
+        } else if (isFactName(n)) {
+          unknown++;
+          st.goal = null;
+        } else {
+          st.goal = null;
+          said.push(formula(n));
+        }
       }
       const vars = said.filter((x) => !x.startsWith("assume"));
       const hyps = said.filter((x) => x.startsWith("assume"));
+      if (unknown) hyps.push(unknown === 1 ? "assume the hypothesis that comes with it" : `assume the ${unknown} hypotheses that come with them`);
       const parts = [vars.length ? `Let ${vars.join(", ")} be arbitrary` : "", ...hyps].filter(Boolean);
       const text = parts.join(", and ");
       return { text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.` };
     }
     case "obtain":
     case "rcases": {
-      const pat = /⟨([^⟩]*)⟩/.exec(rest)?.[1] ?? "";
-      const src = (/:=\s*(.+)$/.exec(rest)?.[1] ?? (/ with /.test(rest) ? rest.split(/\s+with\s+/)[0] : rest)).trim();
-      const names = topSplit(pat).map((x) => x.trim());
+      const p = readPattern(rest);
       // Alternatives: rcases h with h | h
-      if (/\|/.test(rest) && !pat) return { text: `Consider the cases given by ${sourceWords(src, st)}.` };
-      const stmt = statementOf(src, st);
-      const ex = stmt ? splitExists(stmt) : null;
-      if (ex && names.length) {
-        const vars = names.slice(0, ex.vars.length);
-        const map: Record<string, string> = {};
-        ex.vars.forEach((v, i) => vars[i] && (map[v] = vars[i]));
-        const parts = ex.parts.map((p) => subst(p, map));
-        names.slice(ex.vars.length).forEach((h, i) => {
-          if (h && h !== "_" && h !== "rfl" && parts[i]) st.facts.set(h, parts[i]);
-        });
-        const who = vars.filter((v) => v !== "_").map(formula).join(", ");
-        const such = parts.length ? ` such that ${parts.map(sentence).join(" and ")}` : "";
-        return { text: `By ${sourceWords(src, st)}, there ${vars.length > 1 ? "are" : "is"} ${who}${such}.` };
-      }
-      if (stmt && names.length > 1 && topSplit(stmt, "∧").length === names.length) {
-        topSplit(stmt, "∧").forEach((p, i) => names[i] && names[i] !== "_" && st.facts.set(names[i], p));
-        return { text: `By ${sourceWords(src, st)}, ${topSplit(stmt, "∧").map(sentence).join(" and ")}.` };
-      }
-      const got = names.filter((x) => x && x !== "_" && x !== "rfl");
-      return { text: got.length ? `From ${sourceWords(src, st)}, obtain ${got.map((g) => `\`${g}\``).join(", ")}.` : `Take apart ${sourceWords(src, st)}.` };
+      if (!p.names.length && /\|/.test(rest)) return { text: `Consider the cases given by ${sourceWords(p.src, st)}.` };
+      // `obtain ⟨x, hx⟩ : T := proof`, or with the proof of T on the next lines.
+      if (p.type) return { text: destructure(p.names, p.type, st, p.src && !/^by\s*$/.test(p.src) ? { why: justify(p.src, st) } : { show: true }) };
+      const stmt = statementOf(p.src, st);
+      if (stmt) return { text: destructure(p.names, stmt, st, { by: `By ${sourceWords(p.src, st)}` }) };
+      return { text: obtained(p.names, p.src, st) };
     }
     case "use":
     case "exists":
     case "existsi": {
-      const ws = topSplit(rest);
+      const ws = topSplit(rest.replace(/\s*;[\s\S]*$/, ""));
       const ex = st.goal ? splitExists(st.goal) : null;
       let after = "";
       if (ex) {
@@ -473,7 +502,9 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     case "nth_rw": {
       const at = / at (\S+)/.exec(rest)?.[1];
       const used = lemmaList(rest, st);
-      return { text: `Rewrite ${at ? `\`${at}\`` : "the goal"} using ${used || "an equation"}.`, kind: "plumbing" };
+      const target = at ? (st.facts.has(at) ? `the fact that ${sentence(st.facts.get(at)!)}` : `the hypothesis \`${at}\``) : "the goal";
+      const done = word === "rwa" ? ", and the claim follows from an assumption" : "";
+      return { text: `Rewrite ${target} using ${used || "an equation"}${done}.`, kind: "plumbing" };
     }
     case "simp":
     case "simp_all":
@@ -482,7 +513,8 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     case "field_simp": {
       const used = lemmaList(rest, st);
       const at = / at (\S+)/.exec(rest)?.[1];
-      return { text: `Simplify${at ? ` \`${at}\`` : ""}${used ? ` using ${used}` : ""}.` };
+      const target = at ? (st.facts.has(at) ? ` the fact that ${sentence(st.facts.get(at)!)}` : ` the hypothesis \`${at}\``) : "";
+      return { text: `Simplify${target}${used ? ` using ${used}` : ""}.` };
     }
     case "exact":
     case "exacts":
@@ -499,6 +531,12 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     case "have":
     case "haveI":
     case "replace": {
+      // `have ⟨x, hx⟩ : T := proof`: state T, then take it apart.
+      if (rest.startsWith("⟨")) {
+        const p = readPattern(rest);
+        if (p.type) return { text: destructure(p.names, p.type, st, p.src && !/^by\s*$/.test(p.src) ? { why: justify(p.src, st) } : { show: true }) };
+        return { text: obtained(p.names, p.src, st) };
+      }
       const m = /^([\p{L}_][\p{L}\p{N}_'₀-₉]*)?\s*(?::(?!=)\s*(.+?))?\s*(:=\s*([\s\S]*))?$/u.exec(rest);
       if (!m) return { text: "State an intermediate fact.", kind: "plumbing" };
       const [, name, type, , proof] = m;
@@ -625,9 +663,11 @@ function calcText(u: Unit, first: string, st: State): string {
     const m = /^(.+?)\s*:=\s*(.*)$/.exec(l);
     const rel = m ? m[1] : l;
     const why = m ? justify(m[2], st) : "";
-    const stepRel = /^_\s*/.test(rel) ? rel.replace(/^_\s*/, "") : rel;
-    const t = leanToLatex(stepRel).latex || stepRel;
-    pieces.push(`$${/^_/.test(rel) ? "{}" : ""}${t}$${why ? ` (${why})` : ""}`);
+    // `_ = rhs`: the relation, then the right-hand side.
+    const cont = /^_\s*(=|≤|<|≥|>|≠|∣)\s*([\s\S]+)$/.exec(rel.trim());
+    const REL: Record<string, string> = { "=": "=", "≤": "\\le", "<": "<", "≥": "\\ge", ">": ">", "≠": "\\ne", "∣": "\\mid" };
+    const t = cont ? `${REL[cont[1]]} ${leanToLatex(cont[2]).latex || cont[2]}` : leanToLatex(rel).latex || rel;
+    pieces.push(`$${t}$${why ? ` (${why})` : ""}`);
   }
   u.children = [];
   return `We compute: ${pieces.join(", ")}.`;
@@ -642,11 +682,17 @@ function sourceWords(src: string, st: State): string {
   const local = st.lookup?.(head.replace(/^@/, ""));
   const phrase = lemmaPhrase(head);
   const shown = args
-    .filter((a) => !/^(\(by\b|by\b|_)/.test(a) && !factOf(a, st))
+    .filter((a) => !/^(\(by\b|by\b|_|\?_)/.test(a) && !factOf(a, st) && !isProof(unwrap(a)))
     .map((a) => formula(unwrap(a)));
   const name = phrase ? `${phrase} (${code(head)})` : code(head);
   return `${local || !phrase ? code(head) : name}${shown.length ? ` applied to ${shown.join(", ")}` : ""}`;
 }
+
+/** An argument that is a proof, not a value: a fact name, `this`, a lemma name, `h.le`. */
+const isProof = (a: string) =>
+  isFactName(a.replace(/\..*$/, "")) ||
+  /^@?[\p{L}_][\p{L}\p{N}'₀-₉]*_[\p{L}\p{N}_'.₀-₉]*(\s|$)/u.test(a) ||
+  /^[\p{L}_][\p{L}\p{N}_'₀-₉]*\.(le|lt|ne|ne'|symm|pos|mp|mpr|1|2|out)$/u.test(a);
 
 /** The statement a source proves, when it can be known: a fact, or a lemma of this file with its arguments filled in. */
 function statementOf(src: string, st: State): string | null {
@@ -662,6 +708,93 @@ function statementOf(src: string, st: State): string | null {
     if (args[i] && !/^(\(by\b|by\b|_)/.test(args[i])) map[p] = unwrap(args[i]);
   });
   return subst(local.type, map);
+}
+
+/**
+ * The parts of `obtain`/`rcases`/`have` with a pattern: the names bound (nested ⟨…⟩ flattened),
+ * the statement when it is written (`: T`), and what is taken apart.
+ */
+function readPattern(rest: string): { names: string[]; type?: string; src: string } {
+  let pat = "";
+  let after = rest.trim();
+  if (after.startsWith("⟨")) {
+    let d = 0;
+    let end = after.length;
+    for (let i = 0; i < after.length; i++) {
+      if (after[i] === "⟨") d++;
+      if (after[i] === "⟩" && --d === 0) {
+        end = i + 1;
+        break;
+      }
+    }
+    pat = after.slice(0, end);
+    after = after.slice(end).trim();
+  } else {
+    const w = /^([\s\S]+?)\s+with\s+([\s\S]+)$/.exec(after);
+    const a = /^([\s\S]*?)\s*:=\s*([\s\S]*)$/.exec(after);
+    if (w) return { names: names(w[2]), src: w[1].trim() };
+    if (a) return { names: names(a[1]), src: a[2].trim() };
+    return { names: [], src: after };
+  }
+  const typed = /^:(?!=)\s*([\s\S]+?)\s*(?::=\s*([\s\S]*))?$/.exec(after);
+  if (typed) return { names: names(pat), type: typed[1].trim(), src: (typed[2] ?? "").trim() };
+  return { names: names(pat), src: after.replace(/^:=\s*/, "").trim() };
+}
+
+/** Names in a pattern, in order; a pattern with alternatives (a | b) gives none. */
+function names(pat: string): string[] {
+  if (topSplit(pat.replace(/^⟨|⟩$/g, ""), "|").length > 1 || /^[^⟨]*\|/.test(pat)) return [];
+  return pat
+    .replace(/[⟨⟩()]/g, ",")
+    .split(",")
+    .map((x) => x.trim().replace(/^[-@]/, ""))
+    .filter(Boolean);
+}
+
+/** A name for a fact rather than a value: h, hx, hp₀, this. */
+const isFactName = (n: string) => /^(h|H)[\p{L}\p{N}_'₀-₉]*$|^this$|^ih/u.test(n);
+
+/**
+ * Taking a known statement apart into the names of a pattern: an ∃ gives its witnesses, a ∣ gives
+ * the quotient, an ∧ gives its parts. Records each named fact and says it in one sentence.
+ */
+function destructure(ns: string[], stmt: string, st: State, o: { by?: string; why?: string; show?: boolean }): string {
+  const ex = splitExists(stmt);
+  const keep = (n?: string) => n && n !== "_" && n !== "rfl";
+  let claim = sentence(stmt);
+  if (ex && ns.length) {
+    const vars = ns.slice(0, ex.vars.length);
+    const map: Record<string, string> = {};
+    ex.vars.forEach((v, i) => keep(vars[i]) && (map[v] = vars[i]));
+    const parts = ex.parts.map((p) => subst(p, map));
+    ns.slice(ex.vars.length).forEach((h, i) => keep(h) && parts[i] && st.facts.set(h, parts[i]));
+    const who = ex.vars.map((v) => formula(map[v] ?? v)).join(", ");
+    claim = `there ${ex.vars.length > 1 ? "are" : "is"} ${who}${parts.length ? ` such that ${parts.map(sentence).join(" and ")}` : ""}`;
+  } else if (ns.length === 2 && /∣/.test(stmt) && topSplit(stmt, "∣").length === 2) {
+    // d ∣ e taken apart as ⟨k, hk⟩ means e = d * k.
+    const [d, e] = topSplit(stmt, "∣").map((x) => x.trim());
+    const eq = `${e} = ${d} * ${ns[0]}`;
+    if (keep(ns[1])) st.facts.set(ns[1], eq);
+    claim = `${sentence(stmt)}, so ${formula(eq)} for some ${formula(ns[0])}`;
+  } else {
+    const conj = topSplit(stmt, "∧");
+    if (conj.length > 1 && conj.length === ns.length) conj.forEach((p, i) => keep(ns[i]) && st.facts.set(ns[i], p));
+    else if (ns.length === 1 && keep(ns[0])) st.facts.set(ns[0], stmt);
+  }
+  if (o.show) return `We show that ${claim}.`;
+  if (o.by) return `${o.by}, ${claim}.`;
+  return withReason(`Then ${claim}`, o.why ?? "");
+}
+
+/** Taking apart something whose statement is not known: name the values, count the facts. */
+function obtained(ns: string[], src: string, st: State): string {
+  const from = /^by\b/.test(src.trim()) || !src.trim() ? "From the argument below" : `From ${sourceWords(src, st)}`;
+  const vals = ns.filter((n) => n !== "_" && n !== "rfl" && !isFactName(n));
+  const facts = ns.filter(isFactName).length;
+  const about = facts ? ` together with ${facts === 1 ? "a fact" : `${facts} facts`} about ${vals.length > 1 ? "them" : "it"}` : "";
+  if (vals.length) return `${from}, we obtain ${vals.map(formula).join(", ")}${about}.`;
+  if (facts) return `${from}, we obtain ${facts === 1 ? "a fact" : `${facts} facts`} for later.`;
+  return `We take apart ${from.replace(/^From /, "")}.`;
 }
 
 /** `refine ⟨p, ?_, hp⟩` against the goal ∃ p, A ∧ B. */
@@ -692,7 +825,7 @@ function finish(term: string, st: State): string {
   const why = justify(term, st);
   if (st.goal === "False") return why ? `This is a contradiction, ${why}.` : "This is a contradiction.";
   if (st.goal) return withReason(`Hence ${sentence(st.goal)}`, why);
-  return why ? `This follows ${why}.` : "This finishes the proof.";
+  return why ? `This follows ${why.replace(/^by `/, "from `")}.` : "This finishes the proof.";
 }
 
 /** `⟨p, np, pp⟩` closing an ∃: name the witness and what it satisfies. */
@@ -716,16 +849,30 @@ function valueWords(v: string): string {
   return formula(t);
 }
 
-/** Names inside [ … ] of rw/simp: facts by their statement, lemmas by name. */
+/**
+ * What rw/simp use, in words: a fact by its statement, the induction hypothesis by name, a lemma by
+ * its plain-words phrase (with its name), anything else by its name.
+ */
 function lemmaList(s: string, st: State): string {
   const m = /\[([^\]]*)\]/.exec(s);
   if (!m) return "";
-  const items = topSplit(m[1]).map((x) => x.replace(/^←\s*/, ""));
-  const shown = items.slice(0, 3).map((x) => {
+  const items = topSplit(m[1]).map((x) => x.replace(/^←\s*/, "").trim()).filter((x) => x && !/^(show|by)\b/.test(x));
+  const said = items.map((x) => {
+    if (/^(ih|IH|hind|ind)[\p{L}\p{N}_'₀-₉]*$/u.test(x)) return "the induction hypothesis";
     const f = factOf(x, st);
-    return f ? sentence(f) : code(x.replace(/\s.*$/, ""));
+    if (f) return `the fact that ${sentence(f)}`;
+    const name = x.replace(/\s.*$/, "").replace(/^@/, "");
+    if (st.lookup?.(name)) return `${code(name)} (proved above)`;
+    const phrase = lemmaPhrase(name);
+    if (!phrase) return code(name);
+    // "that multiplication is commutative", but "splitting off the last term of a sum".
+    return `${/\b(is|are|can|cannot|divides?|gives?|means|has|have|keeps?|respects?|equals|holds?)\b|[=≤<≠]/.test(phrase) ? "that " : ""}${phrase} (${code(name)})`;
   });
-  return items.length > 3 ? `${shown.join(", ")} and ${items.length - 3} more` : shown.join(", ");
+  const uniq = [...new Set(said)];
+  const shown = uniq.slice(0, 4);
+  const more = uniq.length - shown.length;
+  const list = shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}` : shown.join("");
+  return more > 0 ? `${list}, and ${more} more ${more === 1 ? "rule" : "rules"}` : list;
 }
 
 /* ---------------- The outline ---------------- */

@@ -2,7 +2,7 @@
 
 import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
 import { segmentLines } from "@/lib/lean/highlight";
 import type { CodeLink } from "@/lib/links";
@@ -337,23 +337,30 @@ function isMarked(marked: { from: number; to: number } | null | undefined, n: nu
   return !!marked && n >= marked.from && n <= marked.to;
 }
 
-function CodeLine({
+/**
+ * One line of code. Memoised: pointing at code changes which lines are lit, and only those lines
+ * should render again, not the thousands of others in a long file.
+ */
+const CodeLine = memo(function CodeLine({
   n,
   segs,
   links,
   on,
   marked,
-  onEnter,
+  own = -1,
+  onOwner,
 }: {
   n: number;
   segs: ReturnType<typeof segmentLines>[number];
   links: Record<string, CodeLink>;
   on: boolean;
   marked: boolean;
-  onEnter?: () => void;
+  /** The card this line belongs to, or -1. */
+  own?: number;
+  onOwner?: (i: number) => void;
 }) {
   return (
-    <div className={`code-line${on ? " on" : ""}${marked ? " marked" : ""}`} data-line={n} onMouseEnter={onEnter}>
+    <div className={`code-line${on ? " on" : ""}${marked ? " marked" : ""}`} data-line={n} onMouseEnter={own >= 0 && onOwner ? () => onOwner(own) : undefined}>
       <span className="ln">{n}</span>
       <span className="lc">
         {segs.length === 0 ? " " : null}
@@ -361,7 +368,7 @@ function CodeLine({
       </span>
     </div>
   );
-}
+});
 const EMPTY = new Set<number>();
 
 function SideBySide({
@@ -469,7 +476,8 @@ function SideBySide({
                 links={links}
                 on={inActive}
                 marked={isMarked(marked, n)}
-                onEnter={own >= 0 ? () => setActive(own) : undefined}
+                own={own}
+                onOwner={setActive}
               />
             );
           })}

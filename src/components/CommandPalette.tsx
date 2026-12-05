@@ -61,6 +61,7 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
   const [sel, setSel] = useState(0);
   const [index, setIndex] = useState<{ key: string; value: Index } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const openRef = useRef(false);
   const key = repo ? `${repo.owner}/${repo.repo}@${repo.sha}` : "";
 
   useEffect(() => {
@@ -73,6 +74,12 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
         e.preventDefault();
         setOpen(true);
       } else if (e.key === "Escape") setOpen(false);
+      else if (openRef.current && !typing && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        // Letters typed in the moment between opening and the box taking focus belong in the box.
+        e.preventDefault();
+        setQ((v) => v + e.key);
+        input.current?.focus();
+      }
     };
     const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
@@ -95,7 +102,8 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
   }, [open, repo, key, index?.key]);
 
   useEffect(() => {
-    if (open) setTimeout(() => input.current?.focus(), 10);
+    openRef.current = open;
+    if (open) input.current?.focus();
   }, [open]);
 
   const items = useMemo<Item[]>(() => {

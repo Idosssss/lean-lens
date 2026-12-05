@@ -222,7 +222,7 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 /* ---------- Math reading ---------- */
 .reader { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .reader > section { padding: 16px var(--pad) 22px; min-width: 0; }
-.reader.proof { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.reader.proof { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 .reader > section + section { border-left: 1px solid var(--separator); }
 .reader h3 { font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; color: var(--dim); margin: 0 0 10px; }
 .statement { font-size: 18px; line-height: 1.55; letter-spacing: -0.02em; }
@@ -2332,3 +2332,13 @@ body {
   .pr-code .code { position: static; }
   .case-catch { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Long files on phones: let the browser skip laying out and painting the lines that are off screen.
+   Only the stacked layout, where nothing measures line positions. "auto" remembers each group's real
+   height once it has been drawn. */
+.fr-inline > div { content-visibility: auto; contain-intrinsic-size: auto 21px; }
+
+/* Theorem page: the optional checks, set apart from the reading. */
+.check-yourself { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; margin: 18px 2px 0; color: var(--text); }
+.check-yourself .section-note { font-size: 12px; font-weight: 500; color: var(--faint); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.plain .plain-label { color: var(--dim); font-weight: 500; }

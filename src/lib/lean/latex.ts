@@ -592,7 +592,8 @@ function print(n: Node, c: Ctx, prec = 0): string {
       else if (n.op === "<|") out = print({ k: "app", f: n.l, args: [n.r] }, c, prec);
       else if (n.op === "|>") out = print({ k: "app", f: n.r, args: [n.l] }, c, prec);
       else out = `${print(n.l, c, bp)} ${REL[n.op] ?? n.op} ${print(n.r, c, bp + 1)}`;
-      return prec > bp && n.op !== "/" && n.op !== "^" ? `\\left(${out}\\right)` : out;
+      // A fraction or a power raised to a power needs brackets: (a/b)², (aᵇ)ᶜ.
+      return prec > bp && ((n.op !== "/" && n.op !== "^") || prec >= 96) ? `\\left(${out}\\right)` : out;
     }
     case "app":
       return printApp(n, c, prec);
@@ -675,8 +676,11 @@ export interface Translated {
 }
 
 /** Translate one Lean term to LaTeX (no dollar signs). */
+/** `![a, b, c]` (a vector literal) reads as the tuple (a, b, c). */
+const vectors = (s: string) => s.replace(/!\[([^\[\]]*)\]/g, "($1)");
+
 export function leanToLatex(src: string): Translated {
-  const toks = tokenize(src.replace(/\s+/g, " ").trim());
+  const toks = tokenize(vectors(src).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
@@ -837,7 +841,7 @@ function prose(n: Node, c: Ctx): string {
 
 /** A Lean proposition as a sentence: words for the logic, LaTeX for the terms (in `latex`, with $…$). */
 export function leanProse(src: string): Translated {
-  const toks = tokenize(src.replace(/\s+/g, " ").trim());
+  const toks = tokenize(vectors(src).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
