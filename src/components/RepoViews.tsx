@@ -67,7 +67,17 @@ function Verdict({ status, definitions, hidden, sorryAt, axiomAt }: { status: St
           {/* The headline already names Lean ("Proved by Lean"), so the tag says where that came from. */}
           {headline} <span className="source-tag">from {status.source === "Lean" ? "Lean's report" : "the text"}</span>
         </div>
-        <div className="verdict-detail">{status.detail}</div>
+        <div className="verdict-detail">
+          {status.detail}
+          {status.source === "Lean" && status.tone === "positive" && status.detail.includes("standard axioms") && (
+            <>
+              {" "}
+              <Link href="/about#axioms" className="verdict-more">
+                What these are
+              </Link>
+            </>
+          )}
+        </div>
       </div>
       <div className="verdict-links">
         {status.tone === "negative" && sorryAt && (
@@ -193,7 +203,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
             {report && (
               <div className="kpi-sub">
                 Built at <code>{report.report.commit.slice(0, 7)}</code>
-                {report.source === "bundled" ? ", kept by Lean Lens" : ""}
+                {report.source === "bundled" ? ", by Lean Lens for this example" : ""}
                 {report.committed && (
                   <>
                     {" · "}
@@ -1025,7 +1035,7 @@ export async function DeclView({
               {analysis.outside.length > 0 && (
                 <>
                   <div className="nav-label" style={{ padding: "14px 0 6px" }}>
-                    From dependencies, search on Loogle
+                    From other libraries: search for them on Loogle, Mathlib&apos;s search by name
                   </div>
                   <div className="chips">
                     {analysis.outside.map((n) => (

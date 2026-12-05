@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Shell } from "@/components/Shell";
 import { LegendList } from "@/components/Legend";
-import { CodeBlock } from "@/components/CodeBlock";
 
 export const metadata: Metadata = { title: "How trust works" };
 
@@ -84,31 +83,18 @@ export default function About() {
 
           <section className="card" aria-labelledby="verified-h" id="verified">
             <div className="card-head">
-              <h2 id="verified-h">Add a report from Lean to your repository</h2>
+              <h2 id="verified-h">Lean&apos;s report for your repository</h2>
             </div>
             <div className="card-body prose">
-              <p>Run this once in your project after it builds, and commit the result. It needs nothing beyond Lean and git.</p>
-              <ol>
-                <li>
-                  Download <a href="/LeanLensExport.lean" style={{ textDecoration: "underline" }}>LeanLensExport.lean</a> outside your
-                  project, for example to <code>/tmp</code>, so the export does not mark your files as changed.
-                </li>
-                <li>
-                  Build, then export, replacing <code>MyProject</code> with your library&apos;s root module:
-                  <CodeBlock
-                    lang="shell"
-                    title="Terminal"
-                    highlight="MyProject"
-                    code={`lake build
-mkdir -p .lean-lens
-lake env lean --run /tmp/LeanLensExport.lean MyProject > .lean-lens/report.json`}
-                  />
-                </li>
-                <li>
-                  Commit <code>.lean-lens/report.json</code>. Lean Lens finds it on its own; files you change later fall back to reading
-                  the text until you export again.
-                </li>
-              </ol>
+              <p>
+                A report is a file Lean writes while it builds your project, listing what each theorem rests on. The steps to add one,
+                by a GitHub workflow or on your own machine, are on one page:
+              </p>
+              <p>
+                <Link className="btn btn-primary" href="/report">
+                  Get Lean&apos;s report
+                </Link>
+              </p>
               <p>
                 <strong>How a report is tied to the code.</strong> For every file, the report records the git hash of the exact bytes Lean
                 compiled. A file is shown as checked by Lean only when that hash equals the hash of the file you are reading; change one

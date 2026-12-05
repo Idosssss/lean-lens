@@ -1,9 +1,9 @@
-/** "Gemini (gemini-2.5-flash)", noting when Lean Lens answered with another model than the reader's. */
+/** "Gemini" or "Claude": the provider a reader knows, not the model id; noting when Lean Lens answered with another model than the reader's. */
 export function byline(
   meta: { provider?: string; model?: string; switchedFrom?: string; temporary?: boolean; shared?: boolean; prepared?: boolean } | undefined,
 ): string {
   if (!meta?.provider) return "AI";
-  const base = meta.model ? `${meta.provider} (${meta.model})` : meta.provider;
+  const base = meta.provider;
   if (meta.prepared) return `${base}, prepared in advance for this example`;
   if (meta.shared) return `${base}, for an earlier reader of this commit`;
   if (!meta.switchedFrom) return base;

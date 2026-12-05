@@ -169,7 +169,7 @@ function WorkedCard({ worked }: { worked: WorkedExample }) {
         </ol>
         <p className="source-note">
           {WORKED_BY.replace(/Worked\.lean\.$/, "")}
-          <Link href="/Worked.lean">Worked.lean</Link>.
+          <Link href="/Worked.lean">this Lean file</Link>.
         </p>
       </div>
     </section>

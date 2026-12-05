@@ -2403,3 +2403,5 @@ html { scrollbar-gutter: stable; }
 .results-more { margin: 0; padding: 0 var(--pad) 16px; font-size: 13px; }
 /* The repository map grows to its full height, so the page's scroll never gets caught inside it. */
 .repo-map .map-scroll { max-height: none; }
+/* Theorem verdict: a quiet link from the axiom list to what the axioms mean. */
+.verdict-more { color: var(--blue-ink); font-weight: 600; white-space: nowrap; }

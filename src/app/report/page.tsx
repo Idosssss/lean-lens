@@ -21,13 +21,13 @@ const CHANGES: { what: string; text: string; lean: React.ReactNode }[] = [
     ),
   },
   { what: "Where a sorry comes from", text: "names followed through the text", lean: "the exact path through Lean's dependency graph" },
-  { what: "Axioms", text: "only those written as axiom", lean: "every axiom the proof rests on, as #print axioms lists them" },
-  { what: "Hidden assumptions", text: "read from the brackets in the text", lean: "the instance arguments Lean actually filled in" },
-  { what: "Definitions the statement uses", text: "names matched in the text", lean: "the exact list, from the statement Lean elaborated" },
+  { what: "Axioms", text: "only those written as axiom", lean: "every axiom the proof rests on, as Lean itself lists them" },
+  { what: "Hidden assumptions", text: "read from the brackets in the text", lean: "the structures Lean actually assumed, for example that a type is a field" },
+  { what: "Definitions the statement uses", text: "names matched in the text", lean: "the exact list, from the statement as Lean understood it" },
   {
     what: "Vacuous statements",
     text: "not detected",
-    lean: "hypotheses Lean proves contradictory, and definitions it proves true for every input or for none (a few bounded tactics; every result kernel-checked)",
+    lean: "hypotheses Lean proves contradictory, and definitions it proves true for every input or for none (Lean tries a few quick proofs, and checks each one it finds)",
   },
   { what: "Files that do not build", text: "a guess from stray text", lean: "only files that built have a report" },
 ];

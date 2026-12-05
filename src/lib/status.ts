@@ -1,6 +1,16 @@
 import type { Decl } from "./lean/parse";
 import { isCompilerAxiom, nonStandardAxioms, type VerifiedDecl } from "./verified";
 
+/** Lean's three standard axioms in a mathematician's words; other names stay as Lean writes them. */
+const AXIOM_WORDS: Record<string, string> = {
+  "Classical.choice": "the axiom of choice",
+  propext: "propositional extensionality",
+  "Quot.sound": "quotients",
+};
+const axiomInWords = (a: string) => AXIOM_WORDS[a] ?? a;
+/** "a", "a and b", "a, b and c". */
+const plainList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
 /**
  * One status per declaration, and where it came from. Only Lean may say "proved";
  * reading the text can only say what it did or did not find.
@@ -56,7 +66,7 @@ export function statusOf(d: Decl, v: VerifiedDecl | null, fileLooksBroken = fals
     if (extra.length)
       return { label: `Uses ${extra.length === 1 ? "an axiom" : `${extra.length} axioms`}`, tone: "warning", source: "Lean", detail: `Depends on ${extra.join(", ")}, beyond Lean's three standard axioms.` };
     if (isProp)
-      return { label: "Proved", tone: "positive", source: "Lean", detail: v.axioms.length ? `Checked by Lean. Axioms: ${v.axioms.join(", ")} (standard).` : "Checked by Lean, with no axioms at all." };
+      return { label: "Proved", tone: "positive", source: "Lean", detail: v.axioms.length ? `Checked by Lean. It rests only on standard axioms: ${plainList(v.axioms.map(axiomInWords))}.` : "Checked by Lean, with no axioms at all." };
     if (d.kind === "axiom") return { label: "Axiom", tone: "warning", source: "Lean", detail: "Assumed without proof." };
     return { label: "Checked", tone: "neutral", source: "Lean", detail: "Lean accepted this definition with no sorry." };
   }

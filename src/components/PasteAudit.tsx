@@ -226,8 +226,9 @@ export function PasteAudit() {
       <section className="paste-cases" aria-labelledby="cases-h">
         <h2 id="cases-h">Try a proof that compiles and still misleads</h2>
         <p className="muted">
-          {CASE_STUDIES.length} examples, each compiled with Lean and Mathlib (<Link href="/CaseStudies.lean">CaseStudies.lean</Link>,{" "}
-          <Link href="/Misformalizations.lean">Misformalizations.lean</Link>, which proves each flaw in Lean). Or paste your own below.
+          {CASE_STUDIES.length} examples. Each one compiles with Lean and Mathlib, and Lean proves each flaw (as Lean files: the{" "}
+          <Link href="/CaseStudies.lean">examples</Link> and the <Link href="/Misformalizations.lean">proofs of the flaws</Link>). Or paste
+          your own below.
         </p>
         <div className="case-pills" role="group" aria-label="Examples">
           {CASE_STUDIES.map((c) => (
@@ -290,13 +291,10 @@ export function PasteAudit() {
           <p className="finding">
             {decls.length === 0
               ? "No Lean declarations found. Paste a theorem, lemma or def."
-              : `${decls.length} declaration${decls.length > 1 ? "s" : ""} read${problems ? `; ${problems} need${problems > 1 ? "" : "s"} a closer look` : ""}. This is a reading of the text; for Lean's own verdict, run `}
+              : `${decls.length} declaration${decls.length > 1 ? "s" : ""} read${problems ? `; ${problems} need${problems > 1 ? "" : "s"} a closer look` : ""}. This reads the text only; for Lean's own verdict, `}
             {decls.length > 0 && (
               <>
-                <Link href="/report#audit-h">
-                  <code>#audit</code>
-                </Link>
-                .
+                <Link href="/report">add Lean&apos;s report to your project</Link>.
               </>
             )}
           </p>
