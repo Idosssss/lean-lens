@@ -18,7 +18,7 @@ const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=
 const OPS_LONGEST: string[] = [];
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
-  "∧", "∨", "¬", "+", "-", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
+  "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
   "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "#", "@", "..", ".",
 ].sort((a, b) => b.length - a.length);
 
@@ -57,6 +57,15 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
     if (along) {
       out.push({ t: "op", v: `${along[1]}[` });
       i += Array.from(along[0]).length;
+      continue;
+    }
+    // CSLib's relations between states of transition systems: s ≤[lts] t (similarity), s ≤≥[lts] t,
+    // s ~tr[lts] t (trace equivalence), s ≈[lts] t (weak bisimilarity), a ≡[r] b (a congruence).
+    // Written with no space before the bracket, which keeps `x ≤ [a]` (a list) apart.
+    const sysRel = /^(≤≥|~tr|≈|≤|≡)\[/.exec(from(i, i + 4));
+    if (sysRel) {
+      out.push({ t: "op", v: `${sysRel[1]}[` });
+      i += Array.from(sysRel[0]).length;
       continue;
     }
     // a ≡ b [MOD n], [ZMOD n], [PMOD p]: the modulus, as one token.
@@ -205,7 +214,7 @@ class Parser {
     "=": [50, "l"], "≠": [50, "l"], "<": [50, "l"], ">": [50, "l"], "≤": [50, "l"], "≥": [50, "l"], "∣": [50, "l"],
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
     "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"], "×ˢ": [82, "r"],
-    "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
+    "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "*ᵥ": [73, "r"], "ᵥ*": [73, "l"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
     "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"],
   };
 
@@ -237,20 +246,29 @@ class Parser {
         lhs = { k: "app", f: { k: "id", v: "Polynomial" }, args: [lhs] };
         continue;
       }
-      if (t.t === "op" && /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[$/.test(t.v) && minBp <= 50) {
+      if (t.t === "op" && /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ|≤≥|~tr|≈|≤|≡)\[$/.test(t.v) && minBp <= 50) {
         this.i++;
+        const op = t.v.slice(0, -1);
+        const sys = SYS_REL[op] !== undefined;
         const filter = this.expr(0);
         const systems = [filter];
-        while (t.v === "~[" && this.peek()?.t === "op" && this.peek()!.v === ",") {
+        while (sys && this.peek()?.t === "op" && this.peek()!.v === ",") {
           this.i++;
           systems.push(this.expr(0));
         }
+        // s ~[lts;o] t: the o-th approximation of bisimilarity.
+        let approx: Node | null = null;
+        if (sys && this.peek()?.t === "op" && this.peek()!.v === ";") {
+          this.i++;
+          approx = this.expr(0);
+        }
         this.eat("]");
         const rhs = this.expr(51);
-        const bisim = t.v === "~[" && (systems.length > 1 || (filter.k === "id" && /lts|LTS/.test(filter.v)));
-        lhs = bisim
-          ? { k: "app", f: { k: "id", v: "bisim:" }, args: [lhs, ...systems, rhs] }
-          : { k: "app", f: { k: "id", v: `along:${t.v.slice(0, -1)}` }, args: [lhs, filter, rhs] };
+        // `~[l]` is also asymptotic equivalence along a filter: it is a bisimilarity only between systems.
+        const isSys = sys && (op !== "~" || systems.length > 1 || approx !== null || (filter.k === "id" && /lts|LTS/.test(filter.v)));
+        lhs = isSys
+          ? { k: "app", f: { k: "id", v: `sysrel:${op}` }, args: [lhs, rhs, approx ?? { k: "id", v: "" }, ...systems] }
+          : { k: "app", f: { k: "id", v: `along:${op}` }, args: [lhs, filter, rhs] };
         continue;
       }
       if (t.t === "op" && t.v === "MOD[" && minBp <= 6) {
@@ -606,11 +624,44 @@ const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁":
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
   "⊂": "\\subsetneq", "⊇": "\\supseteq", "⊓": "\\sqcap", "⊔": "\\sqcup", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
-  "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "×ˢ": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
+  "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "×ˢ": "\\times", "∘": "\\circ", "•": "\\cdot", "*ᵥ": "\\,", "ᵥ*": "\\,", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
 };
+
+/**
+ * Relations between the states of transition systems (CSLib), by their Lean notation.
+ * `s ~tr[lts₁,lts₂] t` reads as s \sim^{tr}_{lts₁, lts₂} t: the symbol, the systems below,
+ * and above it any qualifier (tr, or the index o of an approximation `~[lts;o]`).
+ */
+const SYS_REL: Record<string, { sym: string; sup?: string }> = {
+  "~": { sym: "\\sim" }, // bisimilarity
+  "≈": { sym: "\\approx" }, // weak bisimilarity
+  "≤": { sym: "\\preceq" }, // similarity: the left state is simulated by the right one
+  "≤≥": { sym: "\\mathrel{\\preceq\\!\\succeq}" }, // simulation equivalence: each simulates the other
+  "~tr": { sym: "\\sim", sup: "\\mathrm{tr}" }, // trace equivalence
+  "≡": { sym: "\\equiv" }, // a congruence
+};
+
+/** The relation symbol with its systems and qualifier attached, e.g. \sim^{o}_{lts}. */
+function sysRelSym(op: string, systems: string[], approx?: string): string {
+  const r = SYS_REL[op];
+  const sup = [r.sup, approx].filter(Boolean).join(", ");
+  return `${r.sym}${sup ? `^{${sup}}` : ""}_{${systems.join(", ")}}`;
+}
+
+/** Named forms of the same relations: `TraceEq lts₁ lts₂ s t`, `HomBisimilarity lts s t`, … */
+const sysRelFn = (op: string, nSys: number) => (a: string[]) => {
+  const sym = sysRelSym(op, a.slice(0, nSys));
+  return a.length >= nSys + 2 ? `${a[nSys]} ${sym} ${a[nSys + 1]}` : sym;
+};
+
+/** Closures of a relation: `Relation.TransGen r a b` → a r⁺ b, or just r⁺ when it is not applied. */
+const closure = (sup: string) => (a: string[]) =>
+  a.length >= 3 ? `${a[1]} \\mathrel{${p(a[0])}^{${sup}}} ${a[2]}` : `${p(a[0])}^{${sup}}`;
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
+  Connected: "connected", IsHadamard: "a Hadamard matrix", IsPath: "a path", IsTrail: "a trail", IsCycle: "a cycle",
+  IsMultiplicative: "multiplicative", IsGaussian: "Gaussian",
   Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating", Acyclic: "acyclic", DivergentTrace: "a divergent trace",
   Isometry: "an isometry", Preconnected: "preconnected", "SimpleGraph.Preconnected": "preconnected", "SimpleGraph.Connected": "connected",
   IsSelfAdjoint: "self-adjoint", IsReduced: "reduced", IsRegular: "regular", IsCountablyGenerated: "countably generated",
@@ -651,7 +702,7 @@ const FN: Record<string, (a: string[]) => string> = {
   STr: (a) => `${a[1]} \\xRightarrow[${a[0]}]{${a[2]}} ${a[3]}`,
   SMTr: (a) => `${a[1]} \\xRightarrow[${a[0]}]{${a[2]}}{}^{*}\\; ${a[3]}`,
   "τSTr": (a) => `${a[1]} \\xRightarrow[${a[0]}]{\\tau^{*}} ${a[2]}`,
-  UnlabelledTr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{} ${a[2]}`,
+  UnlabelledTr: (a) => (a.length >= 3 ? `${a[1]} \\to_{${a[0]}} ${a[2]}` : `{\\to_{${a[0]}}}`),
   CanReach: (a) => `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}`,
   Execution: (a) => `${a[4]} \\text{ is an execution of } ${a[0]} \\text{ from } ${a[1]} \\text{ to } ${a[3]} \\text{ with labels } ${a[2]}`,
   OmegaExecution: (a) => `${a[1]} \\text{ is an infinite execution of } ${a[0]} \\text{ with labels } ${a[2]}`,
@@ -659,7 +710,18 @@ const FN: Record<string, (a: string[]) => string> = {
   IsWeakBisimulation: (a) => `${a[2]} \\text{ is a weak bisimulation between } ${a[0]} \\text{ and } ${a[1]}`,
   IsSWBisimulation: (a) => `${a[2]} \\text{ is an SW-bisimulation between } ${a[0]} \\text{ and } ${a[1]}`,
   IsSimulation: (a) => `${a[2]} \\text{ is a simulation from } ${a[0]} \\text{ to } ${a[1]}`,
-  Bisimilarity: (a) => (a.length >= 4 ? `${a[2]} \\sim_{${a[0]}, ${a[1]}} ${a[3]}` : `\\text{bisimilarity between } ${a[0]} \\text{ and } ${a[1]}`),
+  Bisimilarity: sysRelFn("~", 2), HomBisimilarity: sysRelFn("~", 1),
+  WeakBisimilarity: sysRelFn("≈", 2), HomWeakBisimilarity: sysRelFn("≈", 1),
+  Similarity: sysRelFn("≤", 2), HomSimilarity: sysRelFn("≤", 1),
+  SimulationEquiv: sysRelFn("≤≥", 2), HomSimulationEquiv: sysRelFn("≤≥", 1),
+  TraceEq: sysRelFn("~tr", 2), HomTraceEq: sysRelFn("~tr", 1),
+  // Relations as objects: closures, composition, converse.
+  "Relation.TransGen": closure("+"), TransGen: closure("+"),
+  "Relation.ReflTransGen": closure("*"), ReflTransGen: closure("*"),
+  "Relation.ReflGen": closure("="), ReflGen: closure("="),
+  "Relation.EqvGen": closure("\\equiv"), EqvGen: closure("\\equiv"),
+  "Relation.Comp": (a) => (a.length >= 4 ? `${a[2]} \\mathrel{(${a[0]} \\mathbin{;} ${a[1]})} ${a[3]}` : `${p(a[0])} \\mathbin{;} ${p(a[1])}`),
+  Equivalence: (a) => `${a[0]} \\text{ is an equivalence relation}`,
   Divergent: (a) => `${a[1]} \\text{ is divergent in } ${a[0]}`,
   DeterministicStateLabel: (a) => `${a[0]} \\text{ is deterministic at } ${a[1]} \\text{ for } ${a[2]}`,
   image: (a) => (a.length === 3 ? `\\{ x \\mid ${a[1]} \\xrightarrow[${a[0]}]{${a[2]}} x \\}` : "undefined"),
@@ -668,7 +730,22 @@ const FN: Record<string, (a: string[]) => string> = {
   toLTS: (a) => a[0],
   ωSequence: (a) => `${p(a[0])}^{\\omega}`,
   WithTop: (a) => `${p(a[0])} \\cup \\{\\top\\}`, WithBot: (a) => `${p(a[0])} \\cup \\{\\bot\\}`,
-  Reachable: (a) => `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}`,
+  Reachable: (a) => (a.length >= 3 ? `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}` : `\\text{reachability in } ${a[0]}`),
+  IsBridge: (a) => (a.length >= 2 ? `${a[1]} \\text{ is a bridge of } ${a[0]}` : "undefined"),
+  Congruent: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are congruent}`,
+  // Probability: laws of random variables (the measure comes last).
+  HasLaw: (a) => `${a[0]} \\text{ has distribution } ${a[1]}${a[2] ? ` \\text{ under } ${a[2]}` : ""}`,
+  HasGaussianLaw: (a) => `${a[0]} \\text{ is Gaussian}${a[1] ? ` \\text{ under } ${a[1]}` : ""}`,
+  IdentDistrib: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are identically distributed}`,
+  MemLp: (a) => `${a[0]} \\in L^{${a[1]}}${a[2] ? `(${a[2]})` : ""}`,
+  "ENNReal.ofReal": (a) => a[0],
+  HasStrictFDerivAt: (a) => `${p(a[0])} \\text{ has strict derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  ContDiffWithinAt: (a) => `${a[2]} \\text{ is } C^{${a[1]}} \\text{ at } ${a[4]} \\text{ within } ${a[3]}`,
+  HasAntitoneBasis: (a) => `${a[0]} \\text{ has the decreasing basis } ${a[1]}`,
+  "MonoidHom.range": (a) => `\\operatorname{range}(${a[0]})`, "AddMonoidHom.range": (a) => `\\operatorname{range}(${a[0]})`,
+  "Polynomial.aeval": (a) => (a.length >= 2 ? `${p(a[1])}(${a[0]})` : `\\operatorname{aeval}(${a[0]})`),
+  "Algebra.IsAlgebraic": (a) => `${a[1]} \\text{ is algebraic over } ${a[0]}`,
+  Represents: (a) => (a.length === 3 ? `${a[0]} \\text{ represents } ${a[2]} \\text{ in the basis } ${a[1]}` : "undefined"),
   ConnectedComponent: (a) => `\\text{connected components of } ${a[0]}`,
   Walk: (a) => `\\text{walks from } ${a[1]} \\text{ to } ${a[2]} \\text{ in } ${a[0]}`,
   HasBasis: (a) => `${a[0]} \\text{ has basis } ${a[2]} \\text{ over } ${a[1]}`,
@@ -829,6 +906,9 @@ function ident(v: string): string {
   }
   out = out.trim().replace(/ '/g, "'");
   if (out === "π") out = "\\pi";
+  // s1, h2, r12: a letter numbered with plain digits reads like s₁.
+  const numbered = /^([A-Za-z]|\\[a-zA-Z]+)(\d+)$/.exec(out);
+  if (numbered && !sub) return `${numbered[1]}_{${numbered[2]}}`;
   if (/^[A-Za-z]$/.test(out) || /^\\[a-zA-Z]+$/.test(out)) return sub ? `${out}_{${sub}}` : out;
   // x', α'': a letter with primes.
   if (/^(?:[A-Za-z]|\\[a-zA-Z]+)'+$/.test(out)) return sub ? `${out}_{${sub}}` : out;
@@ -1044,9 +1124,19 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
             : print(args[1], c);
       return `\\lim_{${at}} ${f} = ${lim}`;
     }
-    if (name === "bisim:" && args.length >= 3) {
-      const systems = args.slice(1, -1).map((a) => print(a, c)).join(", ");
-      return `${print(args[0], c, 51)} \\sim_{${systems}} ${print(args[args.length - 1], c, 51)}`;
+    // `flip r` is the converse relation. Only the bare function: `(f).flip` is LinearMap.flip and friends.
+    if (["flip", "Function.flip"].includes(headName(n.f) ?? "") && args.length === 1) return `${p(print(args[0], c))}^{-1}`;
+    if (name.startsWith("sysrel:") && args.length >= 4) {
+      const [l, r, approx, ...systems] = args;
+      const sym = sysRelSym(
+        name.slice(7),
+        systems.map((a) => print(a, c)),
+        approx.k === "id" && !approx.v ? undefined : print(approx, c),
+      );
+      // (· ~[lts] ·) is the relation itself.
+      const hole = (x: Node) => x.k === "id" && x.v === "·";
+      if (hole(l) && hole(r)) return sym;
+      return `${print(l, c, 51)} ${sym} ${print(r, c, 51)}`;
     }
     if (name.startsWith("along:") && args.length === 3) {
       const rel = name.slice(6);
@@ -1156,6 +1246,14 @@ function nounType(t: string, many: boolean): string | null {
     const kind = `${sys[1] === "FLTS" ? "deterministic " : ""}labelled transition system${many ? "s" : ""}`;
     return `${many ? "" : "a "}${kind} with states in ${tr(sys[2])} and labels in ${tr(sys[3])}`;
   }
+  // r : α → β → Prop is a relation, p : α → Prop a property: saying so beats "a function to Prop".
+  const rel = new RegExp(`^${arg}\\s*→\\s*${arg}\\s*→\\s*Prop$`).exec(t);
+  if (rel) {
+    const kind = many ? "relations" : "a relation";
+    return rel[1] === rel[2] ? `${kind} on ${tr(rel[1])}` : `${kind} between ${tr(rel[1])} and ${tr(rel[2])}`;
+  }
+  const pred = new RegExp(`^${arg}\\s*→\\s*Prop$`).exec(t);
+  if (pred) return `${many ? "properties" : "a property"} of elements of ${tr(pred[1])}`;
   const one = new RegExp(`^(List|ωSequence)\\s+${arg}$`).exec(t);
   if (one) {
     const kind = one[1] === "List" ? (many ? "lists" : "a list") : many ? "infinite sequences" : "an infinite sequence";
