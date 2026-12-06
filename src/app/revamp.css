@@ -83,6 +83,15 @@ body::after {
 /* On a phone the pill holds up to five controls (files, logo, search, menu, sign in): less inset so they fit. */
 @media (max-width: 600px) {
   .topbar-inner { width: calc(100% - 12px); padding: 0 6px 0 10px; gap: 6px; }
+  /* Only the "more" menu and Sign in are left in here; a later desktop rule set 24px between them. */
+  .top-links { gap: 6px; }
+  /* The file view's tabs share the width. ".tabs .tab" (the glass track rule) outranks the
+     plain ".tab" phone rule in globals.css, so the narrow padding has to be restated here. */
+  .tabs { max-width: 100%; }
+  .tabs .tab { flex: 1 1 auto; min-width: 0; padding: 0 8px; font-size: 13px; }
+  /* The tour's last step has four controls; the dots repeat the "6 / 6" count, so they go first. */
+  .tour-dots { display: none; }
+  .tour-actions { flex-wrap: wrap; row-gap: 8px; }
 }
 .topbar::after { left: 24px; right: 24px; bottom: 2px; border-radius: 2px; }
 .sidebar { border-right-color: rgba(16, 24, 40, 0.06); }
