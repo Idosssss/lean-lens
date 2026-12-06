@@ -11,10 +11,12 @@
 
 type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
 
+/** Operators, longest first, so `∑'` is not read as `∑` then `'`. */
+const OPS_LONGEST: string[] = [];
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
-  "∧", "∨", "¬", "+", "-", "*", "/", "%", "^", "•", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
-  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "#", "@", "..", ".",
+  "∧", "∨", "¬", "+", "-", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
+  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "#", "@", "..", ".",
 ].sort((a, b) => b.length - a.length);
 
 const ID_START = /[\p{L}_]/u;
@@ -26,6 +28,7 @@ function tokenize(text: string): Tok[] {
   const from = (i: number, j: number) => src.slice(i, j).join("");
   const startsWith = (o: string, i: number) => from(i, i + Array.from(o).length) === o;
   const out: Tok[] = [];
+OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
   let i = 0;
   while (i < src.length) {
     const c = src[i];
@@ -128,7 +131,7 @@ function tokenize(text: string): Tok[] {
       i++;
       continue;
     }
-    const op = OPS.find((o) => startsWith(o, i));
+    const op = OPS_LONGEST.find((o) => startsWith(o, i));
     if (op) {
       out.push({ t: "op", v: op });
       i += Array.from(op).length;
@@ -193,7 +196,7 @@ class Parser {
     "↔": [5, "l"], "→": [10, "r"], "∨": [20, "r"], "∧": [30, "r"],
     "=": [50, "l"], "≠": [50, "l"], "<": [50, "l"], ">": [50, "l"], "≤": [50, "l"], "≥": [50, "l"], "∣": [50, "l"],
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
-    "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"],
+    "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"], "×ˢ": [82, "r"],
     "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
     "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"],
   };
@@ -302,7 +305,7 @@ class Parser {
         this.i++;
         return this.lambda();
       }
-      if (["∑", "∏", "⋃", "⋂", "∑'", "∑ᶠ", "∏ᶠ"].includes(t.v)) return this.bigop();
+      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ"].includes(t.v)) return this.bigop();
       if (t.v === "|") {
         this.i++;
         this.bars.push("|");
@@ -538,6 +541,14 @@ class Parser {
   /** ∑ i ∈ s, f i · ∑ i in s, f i · ∑ i : Fin n, f i · ∑ i, f i */
   bigop(): Node {
     const op = this.next().v;
+    if (this.peek()?.t === "open" && this.peek()?.v === "[") {
+      let d = 0;
+      while (!this.done()) {
+        const t = this.next();
+        if (t.t === "open") d++;
+        if (t.t === "close" && --d === 0) break;
+      }
+    }
     let v = "";
     let dom: { op: string; e: Node } | undefined;
     let ty: Node | undefined;
@@ -569,7 +580,7 @@ const TYPES: Record<string, string> = {
 };
 
 const GREEK: Record<string, string> = {
-  α: "\\alpha", β: "\\beta", γ: "\\gamma", δ: "\\delta", ε: "\\varepsilon", ζ: "\\zeta", η: "\\eta", θ: "\\theta", ι: "\\iota", κ: "\\kappa",
+  ℵ: "\\aleph", ℶ: "\\beth", α: "\\alpha", β: "\\beta", γ: "\\gamma", δ: "\\delta", ε: "\\varepsilon", ζ: "\\zeta", η: "\\eta", θ: "\\theta", ι: "\\iota", κ: "\\kappa",
   μ: "\\mu", ν: "\\nu", ξ: "\\xi", π: "\\pi", ρ: "\\rho", σ: "\\sigma", τ: "\\tau", φ: "\\varphi", χ: "\\chi", ψ: "\\psi", ω: "\\omega",
   Γ: "\\Gamma", Δ: "\\Delta", Θ: "\\Theta", Λ: "\\Lambda", Ξ: "\\Xi", Π: "\\Pi", Σ: "\\Sigma", Φ: "\\Phi", Ψ: "\\Psi", Ω: "\\Omega", ℙ: "\\mathbb{P}", "𝓝": "\\mathcal{N}",
 };
@@ -579,7 +590,7 @@ const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁":
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
   "⊂": "\\subsetneq", "⊇": "\\supseteq", "⊓": "\\sqcap", "⊔": "\\sqcup", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
-  "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
+  "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "×ˢ": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
 };
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
@@ -687,7 +698,7 @@ const FN: Record<string, (a: string[]) => string> = {
   DifferentiableAt: (a) => `${a[a.length - 2]} \\text{ is differentiable at } ${a[a.length - 1]}`,
   DifferentiableWithinAt: (a) => `${a[a.length - 3]} \\text{ is differentiable at } ${a[a.length - 1]} \\text{ within } ${a[a.length - 2]}`,
   fderiv: (a) => `D${p(a[a.length - 2])}(${a[a.length - 1]})`, fderivWithin: (a) => `D${p(a[a.length - 3])}(${a[a.length - 1]})`,
-  derivWithin: (a) => `${p(a[0])}'(${a[2]})`, "OfNat.ofNat": (a) => a[0], "Order.succ": (a) => `\\operatorname{succ}(${a[0]})`,
+  derivWithin: (a) => `${p(a[0])}'(${a[2]})`, "OfNat.ofNat": (a) => a[0], ofNat: (a) => a[0], "Order.succ": (a) => `\\operatorname{succ}(${a[0]})`,
   "Order.pred": (a) => `\\operatorname{pred}(${a[0]})`, det: (a) => `\\det ${p(a[0])}`, conj: (a) => `\\overline{${a[0]}}`,
   re: (a) => `\\operatorname{Re} ${p(a[0])}`, im: (a) => `\\operatorname{Im} ${p(a[0])}`, "RCLike.re": (a) => `\\operatorname{Re} ${p(a[0])}`,
   trace: (a) => `\\operatorname{tr} ${p(a[a.length - 1])}`, rank: (a) => `\\operatorname{rank} ${p(a[a.length - 1])}`,
@@ -746,10 +757,11 @@ function ident(v: string): string {
     else if (GREEK[ch]) out += GREEK[ch] + " ";
     else out += ch;
   }
-  out = out.trim();
+  out = out.trim().replace(/ '/g, "'");
   if (out === "π") out = "\\pi";
   if (/^[A-Za-z]$/.test(out) || /^\\[a-zA-Z]+$/.test(out)) return sub ? `${out}_{${sub}}` : out;
-  if (/^[A-Za-z]'+$/.test(out)) return sub ? `${out}_{${sub}}` : out;
+  // x', α'': a letter with primes.
+  if (/^(?:[A-Za-z]|\\[a-zA-Z]+)'+$/.test(out)) return sub ? `${out}_{${sub}}` : out;
   const esc = out.replace(/_/g, "\\_").replace(/'/g, "'");
   return `\\mathrm{${esc}}${sub ? `_{${sub}}` : ""}`;
 }
@@ -809,7 +821,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "setb":
       return `\\{ ${ident(n.v)}${n.ty ? ` \\in ${print(n.ty, c)}` : ""} \\mid ${print(n.body, c)} \\}`;
     case "big": {
-      const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
+      const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "∏'": "\\prod", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
       const v = ident(n.v || "i");
       const lim = n.dom
         ? n.dom.op === "∈" ? `_{${v} \\in ${print(n.dom.e, c)}}` : `_{${v} ${REL[n.dom.op] ?? n.dom.op} ${print(n.dom.e, c)}}`
@@ -1134,7 +1146,15 @@ function prose(n: Node, c: Ctx): string {
       if (n.op === "∧") return listWords(conjuncts(n).map((x) => prose(x, c)));
       if (n.op === "∨") return listWords([n.l, n.r].map((x) => prose(x, c)), "or");
       if (n.op === "↔") return `${prose(n.l, c)} if and only if ${prose(n.r, c)}`;
-      if (n.op === "→") return `if ${prose(n.l, c)}, then ${prose(n.r, c)}`;
+      if (n.op === "→") {
+        const premises = [n.l];
+        let concl = n.r;
+        while (concl.k === "bin" && concl.op === "→") {
+          premises.push(concl.l);
+          concl = concl.r;
+        }
+        return `if ${listWords(premises.map((x) => prose(x, c)))}, then ${prose(concl, c)}`;
+      }
       break;
     }
     case "bind": {
@@ -1156,6 +1176,9 @@ function prose(n: Node, c: Ctx): string {
         const vs = g.vars.map(ident).join(", ");
         if (g.bound) return `$${vs} ${REL[g.bound.op] ?? g.bound.op} ${print(g.bound.e, c)}$`;
         const words = typeWords(g.ty, g.vars.length > 1, c);
+        // "subset of $X$" → "subset $u$ of $X$": the name goes right after the noun.
+        const split = words ? /^(.+?) ((?:of|over) .+)$/.exec(words) : null;
+        if (split) return `${split[1]} $${vs}$ ${split[2]}`;
         if (words) return `${words} $${vs}$`;
         if (g.ty) return `$${vs} ${g.ty.k === "bin" && g.ty.op === "→" ? ":" : "\\in"} ${print(g.ty, c).replace(/\\implies/g, "\\to")}$`;
         return `$${vs}$`;
@@ -1175,7 +1198,14 @@ function prose(n: Node, c: Ctx): string {
           }
         }
         const single = !plural ? typeWords(groups[0].ty, false, c) : null;
-        const who = noun ? `${noun} $${ident(all[0])}$` : groups.map(describe).join(" and ");
+        const who = noun
+          ? `${noun} $${ident(all[0])}$`
+          : groups
+              .map((g) => {
+                const w = plural && g.vars.length === 1 && !g.bound ? typeWords(g.ty, false, c) : null;
+                return `${w ? `${article(w)} ` : ""}${describe(g)}`;
+              })
+              .join(" and ");
         const lead = n.q === "∃!" ? "there is exactly one" : plural ? "there are" : "there is";
         const art = n.q === "∃!" ? "" : noun ? `${article(noun)} ` : single ? `${article(single)} ` : "";
         const rest = parts.length ? ` such that ${listWords(parts.map((x) => prose(x, c)))}` : "";
@@ -1263,7 +1293,7 @@ const CLASSES: Record<string, string> = {
 };
 
 // Plumbing that says how Lean finds structure, not anything a reader must check.
-const SKIP_CLASSES = /^(DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
+const SKIP_CLASSES = /^(LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
 
 interface Binder {
   open: string;
@@ -1271,6 +1301,9 @@ interface Binder {
   names: string[];
   type: string;
 }
+
+/** A binder group that is only names: `s t r'`. */
+const UNTYPED = /^\s*[\p{L}_][\p{L}\p{N}_'!?₀-₉]*(\s+[\p{L}_][\p{L}\p{N}_'!?₀-₉]*)*\s*$/u;
 
 function splitBinders(src: string): Binder[] {
   const out: Binder[] = [];
@@ -1297,6 +1330,9 @@ function splitBinders(src: string): Binder[] {
     // (μ : Measure Ω := by volume_tac): the default value is not part of the type.
     const typeOf = (t: string) => t.replace(/\s:=[\s\S]*$/, "").trim();
     if (colon >= 0) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: typeOf(inner.slice(colon + 1)) });
+    // {s t r'} or (x y): variables whose types Lean infers. Only [·] without a colon is an instance.
+    else if (c !== "[" && /^\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*:=/u.test(inner)) out.push({ open: c, text, names: [inner.split(":=")[0].trim()], type: "" });
+    else if (c !== "[" && UNTYPED.test(inner)) out.push({ open: c, text, names: inner.trim().split(/\s+/), type: "" });
     else out.push({ open: c, text, names: [], type: inner.trim() });
     i = j + 1;
   }
@@ -1363,9 +1399,25 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   const about = new Map<string, string[]>();
   const extraStructs: string[] = [];
   for (const b of splitBinders(binders)) {
-    if (b.open === "[") {
+    const head = /^([\w.]+)/.exec(b.type)?.[1].replace(/^.*\./, "") ?? "";
+    const byName = b.open === "{" && b.names.length > 0 && (CLASSES[head] !== undefined || SKIP_CLASSES.test(head) || head === "MeasurableSpace");
+    if (b.open === "[" || byName) {
+      const each = /^∀\s*([^,]+),\s*([\w.]+)\s+(.+)$/.exec(b.type);
+      if (each) {
+        const cls = each[2].replace(/^.*\./, "");
+        if (SKIP_CLASSES.test(cls)) continue;
+        const args = topLevelArgs(each[3]);
+        if (CLASSES[cls] && args.length === 1) {
+          const vs = each[1].replace(/[()]/g, " ").split(":")[0].trim().split(/\s+/).map((v) => leanToLatex(v).latex).join(", ");
+          const math = `$${leanToLatex(args[0].replace(/^\((.*)\)$/, "$1")).latex}$ is ${CLASSES[cls]} for every $${vs}$`;
+          extraStructs.push(math);
+          parts.push({ role: "structure", lean: b.text, math });
+          continue;
+        }
+      }
       const m = /^([\w.]+)\s+(.*)$/.exec(b.type);
-      const cls = m?.[1].replace(/^.*\./, "") ?? b.type;
+      // [L.LeAtTop] is the class LeAtTop applied to L.
+      const cls = m?.[1].replace(/^.*\./, "") ?? b.type.replace(/^.*\./, "");
       if (SKIP_CLASSES.test(cls)) continue;
       if (cls === "Fact" && m) {
         parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(m[2].trim())}$` });
@@ -1386,6 +1438,11 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
         extraStructs.push(math);
       }
       parts.push({ role: "structure", lean: b.text, math });
+      continue;
+    }
+    if (!b.type && b.names.length) {
+      // Untyped variables: implicit ones are clear from the statement; explicit ones are simply given.
+      if (b.open === "(") parts.push({ role: "variable", lean: b.text, math: `$${b.names.map((n) => leanToLatex(n).latex).join(", ")}$ be given` });
       continue;
     }
     if (isTypeLike(b.type)) {
