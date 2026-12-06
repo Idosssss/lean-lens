@@ -130,7 +130,14 @@ export function Tour() {
     measure();
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
+    // The target also moves without a scroll or resize event: content streaming in above it,
+    // math finishing its layout, a phone's header wrapping. Watching its size and the page's
+    // catches those.
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(document.documentElement);
     return () => {
+      ro.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
