@@ -127,13 +127,13 @@ kbd {
     @keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
   }
 
-  /* Text links draw their underline from the left. */
-  .verdict-more, .prose a, .fr-about a, .muted a {
+  /* Text links draw their underline from the left. Buttons and chips inside text keep their own look. */
+  .verdict-more, .prose a:not(.btn):not(.chip):not(.pill), .fr-about a:not(.btn):not(.chip):not(.pill), .muted a:not(.btn):not(.chip):not(.pill) {
     text-decoration: none;
     background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
     transition: background-size 260ms var(--out);
   }
-  .verdict-more:hover, .prose a:hover, .fr-about a:hover, .muted a:hover { text-decoration: none; background-size: 100% 1.5px; }
+  .verdict-more:hover, .prose a:not(.btn):not(.chip):not(.pill):hover, .fr-about a:not(.btn):not(.chip):not(.pill):hover, .muted a:not(.btn):not(.chip):not(.pill):hover { text-decoration: none; background-size: 100% 1.5px; }
 
   /* A page's content fades up once when it first loads. */
   #main { animation: page-in 420ms var(--out) both; }
