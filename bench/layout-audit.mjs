@@ -139,9 +139,15 @@ class Chrome {
   }
 
   async close() {
+    const exited = this.proc.exitCode !== null ? Promise.resolve() : new Promise((r) => this.proc.once("exit", r));
     try { await this.send("Browser.close"); } catch { /* already gone */ }
+    // Chrome keeps writing its profile for a moment after closing: wait for it to exit (at most 5 s).
+    await Promise.race([exited, sleep(5000)]);
     this.proc.kill();
-    rmSync(this.profile, { recursive: true, force: true }); // the throwaway profile made in launch()
+    this.ws.close();
+    try {
+      rmSync(this.profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // the throwaway profile made in launch()
+    } catch { /* a leftover folder in the temp directory is harmless */ }
   }
 }
 
