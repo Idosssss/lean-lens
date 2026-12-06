@@ -14,13 +14,17 @@ type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
   "∧", "∨", "¬", "+", "-", "*", "/", "%", "^", "•", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
-  "∀", "∃!", "∃", "∑", "∏", "⋃", "⋂", "λ", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "#", "@", "..", ".",
+  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "#", "@", "..", ".",
 ].sort((a, b) => b.length - a.length);
 
 const ID_START = /[\p{L}_]/u;
 const ID_PART = /[\p{L}\p{N}_'!?₀-₉ₐ-ₜᵢ-ᵪ]/u;
 
-function tokenize(src: string): Tok[] {
+function tokenize(text: string): Tok[] {
+  // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
+  const src = Array.from(text);
+  const from = (i: number, j: number) => src.slice(i, j).join("");
+  const startsWith = (o: string, i: number) => from(i, i + Array.from(o).length) === o;
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -29,16 +33,57 @@ function tokenize(src: string): Tok[] {
       i++;
       continue;
     }
+    // `Type*` and `Sort*` are one word, not a product.
+    const typeStar = /^(Type|Sort)\*/.exec(from(i, i + 5));
+    if (typeStar) {
+      out.push({ t: "id", v: typeStar[1] });
+      i += 5;
+      continue;
+    }
+    // R[X]: the polynomial ring, written right after a name.
+    if (from(i, i + 3) === "[X]" && i > 0 && !/\s/.test(src[i - 1]) && out.length && out[out.length - 1].t === "id") {
+      out.push({ t: "op", v: "[X]" });
+      i += 3;
+      continue;
+    }
+    // f =o[l] g, f =O[l] g, f ~[l] g, s ≤ᶠ[l] t, f =ᶠ[l] g: a relation along a filter.
+    const along = /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[/.exec(from(i, i + 4));
+    if (along) {
+      out.push({ t: "op", v: `${along[1]}[` });
+      i += Array.from(along[0]).length;
+      continue;
+    }
+    // a ≡ b [MOD n], [ZMOD n], [PMOD p]: the modulus, as one token.
+    const mod = /^\[(MOD|ZMOD|PMOD|SMOD)\b/.exec(from(i, i + 6));
+    if (mod) {
+      out.push({ t: "op", v: "MOD[" });
+      i += Array.from(mod[0]).length;
+      continue;
+    }
+    // 𝓝[>] a, 𝓝[≠] a, 𝓝[s] a: a neighbourhood within a set, as one name.
+    const within = /^𝓝\[([^\]]*)\]/u.exec(from(i, i + 30));
+    if (within) {
+      out.push({ t: "id", v: `𝓝[${within[1].trim()}]` });
+      i += Array.from(within[0]).length;
+      continue;
+    }
+    // Structure-preserving maps read as maps: G →* H, R →+* S, M →ₗ[R] N, E ≃L[𝕜] F.
+    const hom = /^(→|≃)(\+\*|\*₀|\*|\+|ₙ\*|ₙ\+|o|r)?((ₗ|L|ₐ|ₗᵢ|SL|ᵃ)\[[^\]]*\])?/.exec(from(i, i + 24));
+    if (hom && (hom[2] || hom[3])) {
+      out.push({ t: "op", v: hom[1] });
+      i += Array.from(hom[0]).length;
+      continue;
+    }
     if (c === '"') {
       const j = src.indexOf('"', i + 1);
-      out.push({ t: "str", v: src.slice(i, j < 0 ? src.length : j + 1) });
+      out.push({ t: "str", v: from(i, j < 0 ? src.length : j + 1) });
       i = j < 0 ? src.length : j + 1;
       continue;
     }
     if (/[0-9]/.test(c)) {
       let j = i;
       while (j < src.length && /[0-9.]/.test(src[j]) && !(src[j] === "." && !/[0-9]/.test(src[j + 1] ?? ""))) j++;
-      out.push({ t: "num", v: src.slice(i, j) });
+      out.push({ t: "num", v: from(i, j) });
       i = j;
       continue;
     }
@@ -55,10 +100,21 @@ function tokenize(src: string): Tok[] {
           const k = src.indexOf("»", j);
           j = k < 0 ? src.length : k + 1;
         } else if (ID_PART.test(src[j])) j++;
+        else if (src[j] === "." && src[j + 1] === "{") {
+          // Cardinal.{u}: a universe level, not part of the mathematics
+          const k = src.indexOf("}", j);
+          const name = from(i, j);
+          j = k < 0 ? src.length : k + 1;
+          out.push({ t: "id", v: name });
+          i = j;
+          j = -1;
+          break;
+        }
         else if (src[j] === "." && (ID_START.test(src[j + 1] ?? "") || /[0-9]/.test(src[j + 1] ?? ""))) j++;
         else break;
       }
-      out.push({ t: "id", v: src.slice(i, j) });
+      if (j < 0) continue; // a universe level ended the name and was skipped
+      out.push({ t: "id", v: from(i, j) });
       i = j;
       continue;
     }
@@ -72,10 +128,10 @@ function tokenize(src: string): Tok[] {
       i++;
       continue;
     }
-    const op = OPS.find((o) => src.startsWith(o, i));
+    const op = OPS.find((o) => startsWith(o, i));
     if (op) {
       out.push({ t: "op", v: op });
-      i += op.length;
+      i += Array.from(op).length;
       continue;
     }
     out.push({ t: "op", v: c });
@@ -105,6 +161,8 @@ type Node =
 class Parser {
   i = 0;
   unknown = 0;
+  /** Open ‖ … ‖ and | … | around the current position: inside one, the same bar closes it. */
+  bars: string[] = [];
   toks: Tok[];
   constructor(toks: Tok[]) {
     this.toks = toks;
@@ -137,7 +195,7 @@ class Parser {
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
     "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"],
     "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
-    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"],
+    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"],
   };
 
   expr(minBp = 0): Node {
@@ -145,7 +203,13 @@ class Parser {
     for (;;) {
       const t = this.peek();
       if (!t) break;
-      if (t.t === "op" && (t.v === "!" || t.v === "⁻¹" || t.v === "ᶜ" || t.v === "⁺")) {
+      if (t.t === "op" && t.v === "." && this.peek(1)?.t === "num" && /^\d+$/.test(this.peek(1)!.v)) {
+        // (x + y).1: a component
+        this.i++;
+        lhs = { k: "app", f: { k: "id", v: `.${this.next().v}` }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && (t.v === "!" || t.v === "⁻¹" || t.v === "ᶜ" || t.v === "⁺" || t.v === "†")) {
         this.i++;
         lhs = { k: "post", op: t.v, e: lhs };
         continue;
@@ -155,6 +219,26 @@ class Parser {
         this.i++;
         const f = this.next().v;
         lhs = { k: "app", f: { k: "id", v: `.${f}` }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "[X]") {
+        this.i++;
+        lhs = { k: "app", f: { k: "id", v: "Polynomial" }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[$/.test(t.v) && minBp <= 50) {
+        this.i++;
+        const filter = this.expr(0);
+        this.eat("]");
+        const rhs = this.expr(51);
+        lhs = { k: "app", f: { k: "id", v: `along:${t.v.slice(0, -1)}` }, args: [lhs, filter, rhs] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "MOD[" && minBp <= 6) {
+        this.i++;
+        const m = this.expr(0);
+        this.eat("]");
+        lhs = { k: "bin", op: "MOD", l: lhs, r: m };
         continue;
       }
       const inf = t.t === "op" ? Parser.INFIX[t.v] : undefined;
@@ -167,9 +251,15 @@ class Parser {
         continue;
       }
       // Application by juxtaposition: f x y
-      if (this.startsAtom() && minBp <= 100) {
+      const trailingFun = t.t === "id" && t.v === "fun";
+      if ((this.startsAtom() || trailingFun) && minBp <= 100) {
         const args: Node[] = [];
         while (this.startsAtom()) args.push(this.atom());
+        // Monotone fun x => f x: a function written last needs no brackets in Lean.
+        if (this.peek()?.t === "id" && this.peek()!.v === "fun") {
+          this.i++;
+          args.push(this.lambda());
+        }
         lhs = lhs.k === "app" ? { ...lhs, args: [...lhs.args, ...args] } : { k: "app", f: lhs, args };
         continue;
       }
@@ -181,9 +271,13 @@ class Parser {
   startsAtom(): boolean {
     const t = this.peek();
     if (!t) return false;
-    if (t.t === "id" || t.t === "num" || t.t === "str") return !["fun", "by", "then", "else", "with", "at", "in"].includes(t.v);
+    if (t.t === "id" || t.t === "num" || t.t === "str") return !["fun", "by", "then", "else", "with", "at", "in", "if"].includes(t.v);
     if (t.t === "open") return true;
-    if (t.t === "op") return ["↑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "#"].includes(t.v) || (t.v === "|" && false);
+    if (t.t === "op") {
+      if (t.v === "‖" && this.bars[this.bars.length - 1] === "‖") return false;
+      if (t.v === "|") return this.bars[this.bars.length - 1] !== "|"; // log |x|: a bar opens an argument unless one is open
+      return ["↑", "↥", "⇑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "#", "⟪", "@", "⋂₀", "⋃₀"].includes(t.v);
+    }
     return false;
   }
 
@@ -200,21 +294,44 @@ class Parser {
         return { k: "un", op: "-", e: this.expr(75) };
       }
       if (t.v === "∀" || t.v === "∃" || t.v === "∃!") return this.binder();
+      if (t.v === "⋂₀" || t.v === "⋃₀") {
+        this.i++;
+        return { k: "app", f: { k: "id", v: t.v === "⋂₀" ? "⋂₀" : "⋃₀" }, args: [this.expr(75)] };
+      }
       if (t.v === "λ") {
         this.i++;
         return this.lambda();
       }
-      if (["∑", "∏", "⋃", "⋂", "∑'"].includes(t.v)) return this.bigop();
+      if (["∑", "∏", "⋃", "⋂", "∑'", "∑ᶠ", "∏ᶠ"].includes(t.v)) return this.bigop();
       if (t.v === "|") {
         this.i++;
+        this.bars.push("|");
         const e = this.expr(0);
+        this.bars.pop();
         this.eat("|");
         return { k: "wrap", l: "\\left|", r: "\\right|", e };
       }
+      if (t.v === "∀ᶠ" || t.v === "∃ᶠ") return this.binder();
+      if (["⨆", "⨅"].includes(t.v)) return this.bigop();
     }
     if (t.t === "id" && t.v === "fun") {
       this.i++;
       return this.lambda();
+    }
+    if (t.t === "id" && t.v === "if") {
+      // if c then a else b (and the dependent form, if h : c then …)
+      this.i++;
+      if (this.peek()?.t === "id" && this.isOp(":", 1)) this.i += 2;
+      const cond = this.expr(0);
+      if (!(this.peek()?.t === "id" && this.peek()!.v === "then")) return cond;
+      this.i++;
+      const yes = this.expr(0);
+      let no: Node = { k: "raw", v: "" };
+      if (this.peek()?.t === "id" && this.peek()!.v === "else") {
+        this.i++;
+        no = this.expr(0);
+      }
+      return { k: "app", f: { k: "id", v: "ite" }, args: [cond, yes, no] };
     }
     return this.atom();
   }
@@ -226,12 +343,32 @@ class Parser {
     if (t.t === "str") return { k: "raw", v: t.v };
     if (t.t === "id") return { k: "id", v: t.v };
     if (t.t === "op") {
-      if (t.v === "↑") return { k: "un", op: "↑", e: this.atom() };
+      if (t.v === "↑" || t.v === "↥" || t.v === "⇑") return { k: "un", op: "↑", e: this.atom() };
+      if (t.v === "@") return this.atom(); // explicit arguments read the same on paper
+      if (t.v === "⋂₀" || t.v === "⋃₀") return { k: "app", f: { k: "id", v: t.v }, args: [this.atom()] };
+      if (t.v === "⟪") {
+        // ⟪x, y⟫ (inner product), possibly with the field after it: ⟪x, y⟫_ℝ
+        const items: Node[] = [this.expr(0)];
+        while (this.eat(",")) items.push(this.expr(0));
+        this.eat("⟫");
+        if (this.peek()?.t === "id" && /^_/.test(this.peek()!.v)) this.i++;
+        return { k: "wrap", l: "\\langle", r: "\\rangle", e: { k: "tuple", items } };
+      }
       if (t.v === "√") return { k: "app", f: { k: "id", v: "Real.sqrt" }, args: [this.atom()] };
       if (t.v === "#") return { k: "app", f: { k: "id", v: "Finset.card" }, args: [this.atom()] };
-      if (t.v === "‖") {
+      if (t.v === "|") {
+        this.bars.push("|");
         const e = this.expr(0);
+        this.bars.pop();
+        this.eat("|");
+        return { k: "wrap", l: "\\left|", r: "\\right|", e };
+      }
+      if (t.v === "‖") {
+        this.bars.push("‖");
+        const e = this.expr(0);
+        this.bars.pop();
         this.eat("‖");
+        this.eat("₊"); // ‖x‖₊, the norm as a non-negative real
         return { k: "wrap", l: "\\lVert", r: "\\rVert", e };
       }
       if (t.v === "⌊") {
@@ -253,6 +390,24 @@ class Parser {
 
   group(open: string): Node {
     const close = { "(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄" }[open] ?? ")";
+    // (↑), (⇑): the coercion itself, as a function.
+    if (open === "(" && this.peek()?.t === "op" && ["↑", "⇑", "↥"].includes(this.peek()!.v) && this.isOp(")", 1)) {
+      this.i += 2;
+      return { k: "id", v: "↑" };
+    }
+    // { x // p x } and { x : T // p x }: the subtype, read as the set.
+    if (open === "{" && this.peek()?.t === "id" && (this.isOp("//", 1) || this.isOp(":", 1))) {
+      const save = this.i;
+      const v = this.next().v;
+      let ty: Node | undefined;
+      if (this.eat(":")) ty = this.expr(4);
+      if (this.eat("//")) {
+        const body = this.expr(0);
+        this.eat("}");
+        return { k: "setb", v, ty, body };
+      }
+      this.i = save;
+    }
     if (open === "{") {
       // {x | P}, {x : T | P}, {a, b, c}
       const save = this.i;
@@ -308,6 +463,12 @@ class Parser {
     const groups: { vars: string[]; ty?: Node }[] = [];
     while (!this.done() && !this.isOp(",")) {
       const t = this.peek();
+      if (t.t === "id" && t.v === "in") {
+        // ∀ᶠ x in l, P
+        this.i++;
+        bound = { op: "in", e: this.expr(55) };
+        continue;
+      }
       if (t.t === "id") {
         vars.push(this.next().v);
         continue;
@@ -399,7 +560,7 @@ class Parser {
 const TYPES: Record<string, string> = {
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
-  "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
+  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
 };
 
 const GREEK: Record<string, string> = {
@@ -412,7 +573,7 @@ const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁":
 
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
-  "⊂": "\\subsetneq", "⊇": "\\supseteq", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
+  "⊂": "\\subsetneq", "⊇": "\\supseteq", "⊓": "\\sqcap", "⊔": "\\sqcup", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
   "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "∘": "\\circ", "•": "\\cdot", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
 };
 
@@ -423,16 +584,23 @@ const PRED: Record<string, string> = {
   "Function.Bijective": "bijective", Bijective: "bijective", Monotone: "monotone", Antitone: "antitone", StrictMono: "strictly increasing",
   StrictAnti: "strictly decreasing", Continuous: "continuous", "Set.Infinite": "infinite", "Set.Finite": "finite", "Set.Nonempty": "nonempty",
   "Finset.Nonempty": "nonempty", IsOpen: "open", IsClosed: "closed", IsCompact: "compact", IsConnected: "connected", Bounded: "bounded",
-  Measurable: "measurable", Integrable: "integrable", Summable: "summable", IsUnit: "a unit", IsSquare: "a square", Nonempty: "nonempty",
+  Measurable: "measurable", Summable: "summable", IsUnit: "a unit", IsSquare: "a square", Nonempty: "nonempty",
   Infinite: "infinite", Finite: "finite", Countable: "countable", Irrational: "irrational", Differentiable: "differentiable",
-  IsCoprime: "coprime", "Nat.Coprime": "coprime", Coprime: "coprime", Periodic: "periodic", "Function.Periodic": "periodic",
+  IsCoprime: "coprime", "Nat.Coprime": "coprime", Coprime: "coprime", 
   BddAbove: "bounded above", BddBelow: "bounded below", Subsingleton: "a set with at most one element",
-  "Set.Subsingleton": "a set with at most one element", AEMeasurable: "almost everywhere measurable", Bornology: "bounded",
-  IsDense: "dense", Dense: "dense", IsGreatest: "the greatest element of", IsLeast: "the least element of", IsMax: "maximal", IsMin: "minimal",
-  Convex: "convex", ConvexOn: "convex", ConcaveOn: "concave", UniformContinuous: "uniformly continuous", Pairwise: "pairwise",
+  "Set.Subsingleton": "a set with at most one element", Bornology: "bounded",
+  IsDense: "dense", Dense: "dense", IsMax: "maximal", IsMin: "minimal",
+  Convex: "convex", UniformContinuous: "uniformly continuous", Pairwise: "pairwise",
   IsCauSeq: "a Cauchy sequence", CauchySeq: "a Cauchy sequence", IsPrimePow: "a prime power", "Nat.Perfect": "perfect", IsCyclic: "cyclic",
-  IsSimpleGroup: "simple", "Function.Involutive": "an involution", Involutive: "an involution", StrictMonoOn: "strictly increasing",
-  MonotoneOn: "monotone", AntitoneOn: "antitone", ContinuousOn: "continuous on", DifferentiableOn: "differentiable on", IsField: "a field",
+  IsSimpleGroup: "simple", "Function.Involutive": "an involution", Involutive: "an involution", 
+  IsField: "a field",
+  IsOfFinOrder: "of finite order", Monic: "monic", "Polynomial.Monic": "monic", Splits: "split", Nodup: "without repetitions", Disjoint: "disjoint", Nontrivial: "nontrivial", IsEmpty: "empty", MeasurableSet: "measurable",
+  Separable: "separable", NeBot: "nontrivial", Normal: "normal", FiniteIndex: "of finite index",
+  Multipliable: "multipliable", 
+  IsClopen: "clopen", IsPreconnected: "preconnected", IsBounded: "bounded", TotallyBounded: "totally bounded", 
+  IsAlgClosed: "algebraically closed", IsNilpotent: "nilpotent", IsSolvable: "solvable", IsIdempotentElem: "idempotent",
+  Primrec: "primitive recursive", Computable: "computable", IsMaximal: "maximal", IsPrime: "prime", IsPrincipal: "principal",
+  Commute: "commuting", IsConj: "conjugate",
 };
 
 /** Functions with standard notation. */
@@ -480,11 +648,86 @@ const FN: Record<string, (a: string[]) => string> = {
   "Polynomial.roots": (a) => `\\text{roots of } ${a[0]}`, "Polynomial.X": () => `X`, "Polynomial.C": (a) => a[0],
   "Nat.digits": (a) => `\\text{digits of } ${a[1]} \\text{ in base } ${a[0]}`, "List.sum": (a) => `\\sum ${a[0]}`, "List.length": (a) => `|${a[0]}|`,
   "Nat.primeFactors": (a) => `\\text{prime factors of } ${a[0]}`, "Nat.factorization": (a) => `\\text{factorization of } ${a[0]}`,
-  "padicValNat": (a) => `v_{${a[0]}}(${a[1]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
+  ite: (a) => `\\begin{cases} ${a[1]} & \\text{if } ${a[0]} \\\\ ${a[2]} & \\text{otherwise} \\end{cases}`,
+  "⋂₀": (a) => `\\bigcap ${a[0]}`, "⋃₀": (a) => `\\bigcup ${a[0]}`,
+  "padicValNat": (a) => `v_{${a[0]}}(${a[1]})`,
+  // Intervals with `open Set`; Finset intervals are written with their namespace.
+  Icc: (a) => `[${a[0]}, ${a[1]}]`, Ico: (a) => `[${a[0]}, ${a[1]})`, Ioc: (a) => `(${a[0]}, ${a[1]}]`, Ioo: (a) => `(${a[0]}, ${a[1]})`,
+  Ici: (a) => `[${a[0]}, \\infty)`, Ioi: (a) => `(${a[0]}, \\infty)`, Iic: (a) => `(-\\infty, ${a[0]}]`, Iio: (a) => `(-\\infty, ${a[0]})`,
+  "Set.Iic": (a) => `(-\\infty, ${a[0]}]`, "Set.Iio": (a) => `(-\\infty, ${a[0]})`,
+  "Function.LeftInverse": (a) => `${p(a[0])} \\circ ${p(a[1])} = \\mathrm{id}`, LeftInverse: (a) => `${p(a[0])} \\circ ${p(a[1])} = \\mathrm{id}`,
+  "Function.RightInverse": (a) => `${p(a[1])} \\circ ${p(a[0])} = \\mathrm{id}`, RightInverse: (a) => `${p(a[1])} \\circ ${p(a[0])} = \\mathrm{id}`,
+  // Predicates of two things, said the way a paper says them.
+  ContinuousOn: (a) => `${a[0]} \\text{ is continuous on } ${a[1]}`,
+  DifferentiableOn: (a) => `${a[a.length - 2]} \\text{ is differentiable on } ${a[a.length - 1]}`,
+  MonotoneOn: (a) => `${a[0]} \\text{ is monotone on } ${a[1]}`, AntitoneOn: (a) => `${a[0]} \\text{ is antitone on } ${a[1]}`,
+  StrictMonoOn: (a) => `${a[0]} \\text{ is strictly increasing on } ${a[1]}`, StrictAntiOn: (a) => `${a[0]} \\text{ is strictly decreasing on } ${a[1]}`,
+  ConvexOn: (a) => `${a[a.length - 1]} \\text{ is convex on } ${a[a.length - 2]}`, ConcaveOn: (a) => `${a[a.length - 1]} \\text{ is concave on } ${a[a.length - 2]}`,
+  StrictConvexOn: (a) => `${a[a.length - 1]} \\text{ is strictly convex on } ${a[a.length - 2]}`,
+  IsGreatest: (a) => `${a[1]} \\text{ is the greatest element of } ${a[0]}`, IsLeast: (a) => `${a[1]} \\text{ is the least element of } ${a[0]}`,
+  IsLUB: (a) => `${a[1]} = \\sup ${a[0]}`, IsGLB: (a) => `${a[1]} = \\inf ${a[0]}`,
+  IsLocalMin: (a) => `${a[0]} \\text{ has a local minimum at } ${a[1]}`, IsLocalMax: (a) => `${a[0]} \\text{ has a local maximum at } ${a[1]}`,
+  IsMinOn: (a) => `${a[0]} \\text{ has its minimum on } ${a[1]} \\text{ at } ${a[2]}`, IsMaxOn: (a) => `${a[0]} \\text{ has its maximum on } ${a[1]} \\text{ at } ${a[2]}`,
+  Periodic: (a) => `${a[0]} \\text{ is periodic with period } ${a[1]}`, "Function.Periodic": (a) => `${a[0]} \\text{ is periodic with period } ${a[1]}`,
+  Antiperiodic: (a) => `${a[0]}(x + ${a[1]}) = -${a[0]}(x) \\text{ for all } x`, "Function.Antiperiodic": (a) => `${a[0]}(x + ${a[1]}) = -${a[0]}(x) \\text{ for all } x`,
+  Integrable: (a) => (a.length > 1 ? `${a[0]} \\text{ is integrable for } ${a[1]}` : `${a[0]} \\text{ is integrable}`),
+  AEMeasurable: (a) => (a.length > 1 ? `${a[0]} \\text{ is a.e. measurable for } ${a[1]}` : `${a[0]} \\text{ is a.e. measurable}`),
+  IsSeparable: (a) => (a.length > 1 ? `${a[1]} \\text{ is separable over } ${a[0]}` : `${a[0]} \\text{ is separable}`),
+  "Algebra.IsSeparable": (a) => `${a[1]} \\text{ is separable over } ${a[0]}`,
+  Indep: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`, IndepSet: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`,
+  IndepSets: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`, iIndep: (a) => `${a[0]} \\text{ are independent}`,
+  iIndepFun: (a) => `\\text{the } ${a[a.length - 2] ?? a[0]} \\text{ are independent}`,
+  ContinuousAt: (a) => `${a[0]} \\text{ is continuous at } ${a[1]}`,
+  ContinuousWithinAt: (a) => `${a[0]} \\text{ is continuous at } ${a[2]} \\text{ within } ${a[1]}`,
+  DifferentiableAt: (a) => `${a[a.length - 2]} \\text{ is differentiable at } ${a[a.length - 1]}`,
+  DifferentiableWithinAt: (a) => `${a[a.length - 3]} \\text{ is differentiable at } ${a[a.length - 1]} \\text{ within } ${a[a.length - 2]}`,
+  fderiv: (a) => `D${p(a[a.length - 2])}(${a[a.length - 1]})`, fderivWithin: (a) => `D${p(a[a.length - 3])}(${a[a.length - 1]})`,
+  derivWithin: (a) => `${p(a[0])}'(${a[2]})`, "OfNat.ofNat": (a) => a[0], "Order.succ": (a) => `\\operatorname{succ}(${a[0]})`,
+  "Order.pred": (a) => `\\operatorname{pred}(${a[0]})`, det: (a) => `\\det ${p(a[0])}`, conj: (a) => `\\overline{${a[0]}}`,
+  re: (a) => `\\operatorname{Re} ${p(a[0])}`, im: (a) => `\\operatorname{Im} ${p(a[0])}`, "RCLike.re": (a) => `\\operatorname{Re} ${p(a[0])}`,
+  trace: (a) => `\\operatorname{tr} ${p(a[a.length - 1])}`, rank: (a) => `\\operatorname{rank} ${p(a[a.length - 1])}`,
+  "Module.rank": (a) => `\\operatorname{rank}_{${a[0]}} ${a[1]}`, span: (a) => `\\operatorname{span}_{${a[0]}} ${p(a[1])}`,
+  "Submodule.span": (a) => `\\operatorname{span}_{${a[0]}} ${p(a[1])}`,
+  uIcc: (a) => `[\\min(${a[0]}, ${a[1]}), \\max(${a[0]}, ${a[1]})]`, "Set.uIcc": (a) => `[\\min(${a[0]}, ${a[1]}), \\max(${a[0]}, ${a[1]})]`,
+  orderOf: (a) => `\\operatorname{ord}(${a[0]})`, addOrderOf: (a) => `\\operatorname{ord}(${a[0]})`, 
+  Sylow: (a) => `\\operatorname{Syl}_{${a[0]}}(${a[1]})`, IsPGroup: (a) => `${a[1]} \\text{ is a } ${a[0]}\\text{-group}`,
+  Adj: (a) => (a.length === 3 ? `${a[1]} \\sim_{${a[0]}} ${a[2]}` : `\\operatorname{Adj}(${a.join(", ")})`),
+  EqOn: (a) => `${a[0]} = ${a[1]} \\text{ on } ${a[2]}`, "Set.EqOn": (a) => `${a[0]} = ${a[1]} \\text{ on } ${a[2]}`,
+  InjOn: (a) => `${a[0]} \\text{ is injective on } ${a[1]}`, "Set.InjOn": (a) => `${a[0]} \\text{ is injective on } ${a[1]}`,
+  SurjOn: (a) => `${a[0]}(${a[1]}) \\supseteq ${a[2]}`, "Set.SurjOn": (a) => `${a[0]}(${a[1]}) \\supseteq ${a[2]}`,
+  MapsTo: (a) => `${a[0]}(${a[1]}) \\subseteq ${a[2]}`, "Set.MapsTo": (a) => `${a[0]}(${a[1]}) \\subseteq ${a[2]}`,
+  HasSum: (a) => `\\sum ${p(a[0])} = ${a[1]}`, HasProd: (a) => `\\prod ${p(a[0])} = ${a[1]}`,
+  HasDerivAt: (a) => `${p(a[0])} \\text{ has derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  HasDerivWithinAt: (a) => `${p(a[0])} \\text{ has derivative } ${a[1]} \\text{ at } ${a[3]} \\text{ within } ${a[2]}`,
+  HasStrictDerivAt: (a) => `${p(a[0])} \\text{ has derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  HasFDerivAt: (a) => `${p(a[0])} \\text{ has derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  HasFDerivWithinAt: (a) => `${p(a[0])} \\text{ has derivative } ${a[1]} \\text{ at } ${a[3]} \\text{ within } ${a[2]}`,
+  Filter: (a) => `\\text{filters on } ${a[0]}`, Measure: (a) => `\\text{measures on } ${a[0]}`, "MeasureTheory.Measure": (a) => `\\text{measures on } ${a[0]}`,
+  MeasurableSpace: (a) => `\\sigma\\text{-algebras on } ${a[0]}`, SimpleGraph: (a) => `\\text{simple graphs on } ${a[0]}`,
+  Sym2: (a) => `\\text{unordered pairs in } ${a[0]}`, ringChar: (a) => `\\operatorname{char}(${a[0]})`, normalizer: (a) => `N(${a[0]})`,
+  zpowers: (a) => `\\langle ${a[0]} \\rangle`, "Subgroup.zpowers": (a) => `\\langle ${a[0]} \\rangle`, 
+  interior: (a) => `\\operatorname{int} ${p(a[0])}`, frontier: (a) => `\\partial ${p(a[0])}`, "Metric.ball": (a) => `B(${a[0]}, ${a[1]})`,
+  "Metric.closedBall": (a) => `\\overline{B}(${a[0]}, ${a[1]})`, ball: (a) => `B(${a[0]}, ${a[1]})`, closedBall: (a) => `\\overline{B}(${a[0]}, ${a[1]})`,
+  "Real.arcsin": (a) => `\\arcsin ${p(a[0])}`, "Real.arccos": (a) => `\\arccos ${p(a[0])}`, "Real.sinh": (a) => `\\sinh ${p(a[0])}`,
+  "Complex.log": (a) => `\\log ${p(a[0])}`, "Complex.sin": (a) => `\\sin ${p(a[0])}`, "Complex.cos": (a) => `\\cos ${p(a[0])}`,
+  log: (a) => `\\log ${p(a[0])}`, sin: (a) => `\\sin ${p(a[0])}`, cos: (a) => `\\cos ${p(a[0])}`, tan: (a) => `\\tan ${p(a[0])}`,
+  "Finset.prod": (a) => `\\prod_{${a[0]}} ${a[1] ?? ""}`, finrank: (a) => `\\dim_{${a[0]}} ${a[1]}`, "Module.finrank": (a) => `\\dim_{${a[0]}} ${a[1]}`,
+  "Polynomial.derivative": (a) => `${p(a[0])}'`, derivative: (a) => `${p(a[0])}'`, "Matrix.trace": (a) => `\\operatorname{tr} ${p(a[0])}`,
+  "Matrix.transpose": (a) => `${p(a[0])}^{T}`, inner: (a) => `\\langle ${a.slice(-2).join(", ")} \\rangle`, 
+   "Cardinal.mk": (a) => `\\#${p(a[0])}`, "Nat.primeCounting": (a) => `\\pi(${a[0]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
+};
+
+/** Standard functions named on their own (not applied), as in `log '' s` or `Periodic cos (2π)`. */
+const OPNAME: Record<string, string> = {
+  log: "\\log", "Real.log": "\\log", exp: "\\exp", "Real.exp": "\\exp", "Complex.exp": "\\exp", sin: "\\sin", "Real.sin": "\\sin",
+  cos: "\\cos", "Real.cos": "\\cos", tan: "\\tan", "Real.tan": "\\tan", sinh: "\\sinh", cosh: "\\cosh", arctan: "\\arctan",
+  "Real.arctan": "\\arctan", arcsin: "\\arcsin", arccos: "\\arccos", "Real.sqrt": "\\sqrt{\\cdot}", sqrt: "\\sqrt{\\cdot}",
 };
 
 /** Parenthesize a printed expression if it is not a single symbol. */
 function p(s: string): string {
+  // |x|, ‖x‖, ⌊x⌋ are already delimited.
+  if (/^\\(left\||lVert|lfloor|lceil|langle)/.test(s) && /\\(right\||rVert|rfloor|rceil|rangle)$/.test(s)) return s;
   return /^[\w\\{}^'.]+$/.test(s) && !/[+\-=<>]/.test(s) ? s : `(${s})`;
 }
 
@@ -532,6 +775,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.v === "Real.pi" || n.v === "π") return "\\pi";
       if (n.v === "Filter.atTop" || n.v === "atTop") return "\\infty";
       if (n.v === "Complex.I") return "i";
+      if (n.v === "↑") return "\\iota";
+      if (OPNAME[n.v]) return OPNAME[n.v];
+      if (/^𝓝\[/.test(n.v)) return `\\mathcal{N}_{${leanToLatex(n.v.slice(2, -1)).latex}}`;
       {
         const r = splitReceiver(n.v);
         if (r) return printApp({ k: "app", f: { k: "id", v: `.${r.field}` }, args: [{ k: "id", v: r.recv }] }, c, prec);
@@ -545,11 +791,12 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.op === "!") return `${print(n.e, c, 95)}!`;
       if (n.op === "⁻¹") return `${print(n.e, c, 95)}^{-1}`;
       if (n.op === "ᶜ") return `${print(n.e, c, 95)}^{c}`;
+      if (n.op === "†") return `\\overline{${print(n.e, c)}}`;
       return `${print(n.e, c, 95)}^{+}`;
     case "cast":
       return print(n.e, c, prec); // (x : ℝ) is x, seen as a real number
     case "wrap":
-      return `${n.l} ${print(n.e, c)} ${n.r}`;
+      return `${n.l} ${n.e.k === "tuple" ? n.e.items.map((x) => print(x, c)).join(", ") : print(n.e, c)} ${n.r}`;
     case "tuple":
       return `(${n.items.map((x) => print(x, c)).join(", ")})`;
     case "setl":
@@ -557,7 +804,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "setb":
       return `\\{ ${ident(n.v)}${n.ty ? ` \\in ${print(n.ty, c)}` : ""} \\mid ${print(n.body, c)} \\}`;
     case "big": {
-      const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum" }[n.op] ?? "\\sum";
+      const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
       const v = ident(n.v || "i");
       const lim = n.dom
         ? n.dom.op === "∈" ? `_{${v} \\in ${print(n.dom.e, c)}}` : `_{${v} ${REL[n.dom.op] ?? n.dom.op} ${print(n.dom.e, c)}}`
@@ -567,6 +814,11 @@ function print(n: Node, c: Ctx, prec = 0): string {
     }
     case "bind": {
       if (n.q === "λ") return `${n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
+      if (n.q === "∀ᶠ" || n.q === "∃ᶠ") {
+        const vs = n.vars.map(ident).join(", ");
+        const out = `\\text{${eventually(n.q, n.bound?.e)} }${vs}${nearPoint(n.bound?.e, c, n.q)},\\ ${print(n.body, c)}`;
+        return prec > 0 ? `\\left(${out}\\right)` : out;
+      }
       const sym = n.q === "∀" ? "\\forall" : n.q === "∃!" ? "\\exists!" : "\\exists";
       const vs = n.vars.filter((v) => v !== "_").map(ident).join(", ");
       const fnType = n.ty?.k === "bin" && n.ty.op === "→";
@@ -586,10 +838,18 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.op === "→") out = `${print(n.l, c, bp + 1)} \\implies ${print(n.r, c, bp)}`;
       else if (n.op === "^") out = `${print(n.l, c, 96)}^{${print(n.r, c)}}`;
       else if (n.op === "/") out = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
+      else if (n.op === "''" && n.l.k === "bind" && n.l.q === "λ" && n.l.vars.length === 1)
+        // (fun b => b * a) '' s is the set { b·a | b ∈ s }
+        out = `\\{ ${print(n.l.body, c)} \\mid ${ident(n.l.vars[0])} \\in ${print(n.r, c)} \\}`;
       else if (n.op === "''") out = `${print(n.l, c, 95)}(${print(n.r, c)})`;
       else if (n.op === "⁻¹'") out = `${print(n.l, c, 95)}^{-1}(${print(n.r, c)})`;
-      else if (n.op === "*" && juxtaposable(n.l, n.r)) out = `${print(n.l, c, bp)}${n.r.k === "id" && n.l.k !== "num" ? "\\," : ""}${print(n.r, c, bp + 1)}`
-      else if (n.op === "<|") out = print({ k: "app", f: n.l, args: [n.r] }, c, prec);
+      else if (n.op === "*" && juxtaposable(n.l, n.r)) {
+        const r = print(n.r, c, bp + 1);
+        const gap = (n.r.k === "id" && n.l.k !== "num") || /^\\(mathrm|operatorname)/.test(r) ? "\\," : "";
+        out = `${print(n.l, c, bp)}${gap}${r}`;
+      }
+      else if (n.op === "<|") out = print(n.l.k === "app" ? { ...n.l, args: [...n.l.args, n.r] } : { k: "app", f: n.l, args: [n.r] }, c, prec);
+      else if (n.op === "MOD") out = `${print(n.l, c, 6)} \\pmod{${print(n.r, c)}}`;
       else if (n.op === "|>") out = print({ k: "app", f: n.r, args: [n.l] }, c, prec);
       else out = `${print(n.l, c, bp)} ${REL[n.op] ?? n.op} ${print(n.r, c, bp + 1)}`;
       // A fraction or a power raised to a power needs brackets: (a/b)², (aᵇ)ᶜ.
@@ -598,6 +858,46 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "app":
       return printApp(n, c, prec);
   }
+}
+
+/** Where a limit goes: 𝓝 a is a, 𝓝[>] a is a⁺, 𝓝[<] a is a⁻, atTop is ∞. */
+function limitPoint(l: Node, c: Ctx): string {
+  if (l.k === "id" && /atTop$/.test(l.v)) return "\\infty";
+  if (l.k === "id" && /atBot$/.test(l.v)) return "-\\infty";
+  if (l.k === "app" && l.f.k === "id" && l.args[0]) {
+    const h = l.f.v.replace(/^.*\./, "");
+    const a = print(l.args[0], c, 96);
+    if (h === "nhds" || h === "𝓝") return print(l.args[0], c);
+    if (h === "𝓝[>]") return `${a}^{+}`;
+    if (h === "𝓝[<]") return `${a}^{-}`;
+    if (h === "𝓝[≠]") return `${a},\\ \\text{not at } ${a}`;
+    const w = /^𝓝\[(.*)\]$/.exec(h);
+    if (w) return `${a} \\text{ within } ${leanToLatex(w[1]).latex}`;
+  }
+  return print(l, c);
+}
+
+/** " as x → ∞", " near a", or " along l": where an asymptotic relation holds. */
+function alongWords(l: Node, c: Ctx): string {
+  if (l.k === "id" && /atTop$/.test(l.v)) return " \\text{ as } x \\to \\infty";
+  if (l.k === "id" && /atBot$/.test(l.v)) return " \\text{ as } x \\to -\\infty";
+  if (l.k === "app" && l.f.k === "id" && /^(nhds|𝓝|𝓝\[.*\])$/.test(l.f.v.replace(/^.*\./, ""))) return ` \\text{ as } x \\to ${limitPoint(l, c)}`;
+  return ` \\text{ along } ${print(l, c)}`;
+}
+
+/** ∀ᶠ x in l / ∃ᶠ x in l, in words: "for all large", "for infinitely many", "for all … near". */
+function eventually(q: string, l: Node | undefined): string {
+  const atTop = l?.k === "id" && /atTop$/.test(l.v);
+  const near = l?.k === "app" && /(^|\.)(nhds|𝓝|nhdsWithin|𝓝\[≠\])$/.test(headName(l.f) ?? "");
+  if (q === "∀ᶠ") return atTop ? "for all large" : "for all";
+  return atTop ? "for infinitely many" : near ? "arbitrarily near, for some" : "for";
+}
+
+/** " near a" for a neighbourhood of a point, " eventually in l" for another filter, "" for atTop. */
+function nearPoint(l: Node | undefined, c: Ctx, q = "∀ᶠ"): string {
+  if (!l || (l.k === "id" && /atTop$/.test(l.v))) return "";
+  if (l.k === "app" && /(^|\.)(nhds|𝓝)$/.test(headName(l.f) ?? "") && l.args[0]) return ` \\text{ near } ${print(l.args[0], c)}`;
+  return ` \\text{ ${q === "∀ᶠ" ? "eventually" : "frequently"} in } ${print(l, c)}`;
 }
 
 /** `p.Prime`, `A.card`, `hx.1`: a variable followed by a field. Namespaces (Nat, Real, Set…) are capitalised words. */
@@ -640,17 +940,52 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
     // Tendsto f atTop (𝓝 l): lim f = l
     if (/(^|\.)Tendsto$/.test(name) && args.length >= 3) {
       const lam = args[0].k === "bind" && args[0].q === "λ" && args[0].vars.length === 1 ? args[0] : null;
-      const f = lam ? print(lam.body, c, 66) : `${print(args[0], c, 96)}(n)`;
-      const lim = args[2].k === "app" && /(^|\.)(nhds|𝓝)$/.test(headName(args[2].f) ?? "") ? print(args[2].args[0], c) : print(args[2], c);
-      const v = lam ? ident(lam.vars[0]) : "n";
-      const at = args[1].k === "id" && /atTop$/.test(args[1].v) ? `${v} \\to \\infty` : print(args[1], c);
+      const lim = limitPoint(args[2], c);
+      // The variable: n for a sequence (to ∞), x for a function of a real variable.
+      const v = lam ? ident(lam.vars[0]) : args[1].k === "id" && /atTop$/.test(args[1].v) ? "n" : "x";
+      const fname = args[0].k === "id" ? args[0].v : null;
+      const known = fname ? FN[fname] ?? FN[fname.replace(/^.*\./, "")] : undefined;
+      const f = lam ? print(lam.body, c, 66) : known ? known([v]) : `${print(args[0], c, 96)}(${v})`;
+      const at = args[1].k === "id" && /atTop$/.test(args[1].v)
+        ? `${v} \\to \\infty`
+        : args[1].k === "id" && /atBot$/.test(args[1].v)
+          ? `${v} \\to -\\infty`
+          : args[1].k === "app" && /^(nhds|𝓝|𝓝\[.*\])$/.test((headName(args[1].f) ?? "").replace(/^.*\./, ""))
+            ? `${v} \\to ${limitPoint(args[1], c)}`
+            : print(args[1], c);
       return `\\lim_{${at}} ${f} = ${lim}`;
+    }
+    if (name.startsWith("along:") && args.length === 3) {
+      const rel = name.slice(6);
+      const [f, l, g] = args;
+      // Functions are shown as expressions in their variable: x^n = o(e^x), not (x ↦ x^n) = o(exp).
+      const lamOf = (x: Node) => (x.k === "bind" && x.q === "λ" && x.vars.length === 1 ? x : null);
+      const v = ident(lamOf(f)?.vars[0] ?? lamOf(g)?.vars[0] ?? "x");
+      const asExpr = (x: Node) => {
+        const lam = lamOf(x);
+        if (lam) return print(lam.body, c, 51);
+        const known = x.k === "id" ? FN[x.v] ?? FN[x.v.replace(/^.*\./, "")] : undefined;
+        return known ? known([v]) : print(x, c, 51);
+      };
+      const fp = asExpr(f), gp = asExpr(g);
+      const as = alongWords(l, c).replace(/ x \\to/, ` ${v} \\to`);
+      if (rel === "=o") return `${fp} = o(${gp})${as}`;
+      if (rel === "=O") return `${fp} = O(${gp})${as}`;
+      if (rel === "=Θ") return `${fp} = \\Theta(${gp})${as}`;
+      if (rel === "~") return `${fp} \\sim ${gp}${as}`;
+      // f ⟂ᵢ[μ] g: independent random variables; f =ᵐ[μ] g: equal almost everywhere.
+      if (rel === "⟂ᵢ") return `${print(f, c, 51)} \\text{ and } ${print(g, c, 51)} \\text{ are independent}`;
+      if (rel === "=ᵐ") return `${print(f, c, 51)} = ${print(g, c, 51)} \\text{ almost everywhere}`;
+      if (rel === "≤ᵐ") return `${print(f, c, 51)} \\le ${print(g, c, 51)} \\text{ almost everywhere}`;
+      const sym = { "=ᶠ": "=", "≤ᶠ": "\\le", "≥ᶠ": "\\ge", "<ᶠ": "<" }[rel] ?? "=";
+      return `${fp} ${sym} ${gp} \\text{ eventually}${as.replace(/^\\text\{ as /, "\\text{ as ")}`;
     }
     const short = name.replace(/^.*\./, "");
     const pred = PRED[name] ?? PRED[short];
     if (pred && args.length >= 1) {
-      const subject = args.length === 1 ? print(args[0], c, 96) : args.map((a) => print(a, c, 96)).join(", ");
-      const out = `${subject} \\text{ is ${pred}}`;
+      const subjects = dropField(args).map((a) => print(a, c, 96));
+      const subject = subjects.length === 1 ? subjects[0] : `${subjects.slice(0, -1).join(", ")} \\text{ and } ${subjects[subjects.length - 1]}`;
+      const out = `${subject} \\text{ ${subjects.length === 1 ? "is" : "are"} ${pred}}`;
       return prec > 50 ? `(${out})` : out;
     }
     if (pred && args.length === 0) return `\\text{${pred}}`;
@@ -675,12 +1010,17 @@ export interface Translated {
   misses: string[];
 }
 
+/** Lean comments (`-- …` to the end of the line, `/- … -/`) are not part of a statement. */
+export function stripComments(src: string): string {
+  return src.replace(/\/-[\s\S]*?-\//g, " ").replace(/--[^\n]*/g, " ");
+}
+
 /** Translate one Lean term to LaTeX (no dollar signs). */
 /** `![a, b, c]` (a vector literal) reads as the tuple (a, b, c). */
 const vectors = (s: string) => s.replace(/!\[([^\[\]]*)\]/g, "($1)");
 
 export function leanToLatex(src: string): Translated {
-  const toks = tokenize(vectors(src).replace(/\s+/g, " ").trim());
+  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
@@ -736,6 +1076,11 @@ function listWords(xs: string[], last = "and"): string {
 }
 
 /** `p.Prime` / `Nat.Prime p` as its predicate words and subjects, when n is one. */
+/** `Differentiable ℝ f`, `Convex 𝕜 s`: the field comes first and is not a subject on paper. */
+function dropField(args: Node[]): Node[] {
+  return args.length > 1 && args[0].k === "id" && /^(ℝ|ℂ|ℚ|𝕜|𝕂)$/.test(args[0].v) ? args.slice(1) : args;
+}
+
 function asPredicate(n: Node): { words: string; subject: Node[] } | null {
   if (n.k === "id") {
     const r = splitReceiver(n.v);
@@ -754,7 +1099,7 @@ function asPredicate(n: Node): { words: string; subject: Node[] } | null {
     }
   }
   const pred = PRED[name] ?? PRED[name.replace(/^.*\./, "")];
-  return pred && args.length >= 1 ? { words: pred, subject: args } : null;
+  return pred && args.length >= 1 ? { words: pred, subject: dropField(args) } : null;
 }
 
 const NEGATED: Record<string, string> = { "=": "\\neq", "≠": "=", "<": "\\ge", ">": "\\le", "≤": ">", "≥": "<", "∈": "\\notin", "∉": "\\in", "∣": "\\nmid" };
@@ -789,6 +1134,10 @@ function prose(n: Node, c: Ctx): string {
     }
     case "bind": {
       if (n.q === "λ") break;
+      if (n.q === "∀ᶠ" || n.q === "∃ᶠ") {
+        const near = nearPoint(n.bound?.e, c, n.q);
+        return `${eventually(n.q, n.bound?.e)} $${n.vars.map(ident).join(", ")}${near}$, ${prose(n.body, c)}`;
+      }
       // Nested binders of one kind read as one: ∃ a, ∃ b, P → "there are a and b such that P".
       let body = n.body;
       const groups: { vars: string[]; ty?: Node; bound?: { op: string; e: Node } }[] = [{ vars: n.vars.filter((v) => v !== "_"), ty: n.ty, bound: n.bound }];
@@ -841,7 +1190,7 @@ function prose(n: Node, c: Ctx): string {
 
 /** A Lean proposition as a sentence: words for the logic, LaTeX for the terms (in `latex`, with $…$). */
 export function leanProse(src: string): Translated {
-  const toks = tokenize(vectors(src).replace(/\s+/g, " ").trim());
+  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
@@ -900,11 +1249,16 @@ const CLASSES: Record<string, string> = {
   CompleteSpace: "complete", T2Space: "Hausdorff", CompactSpace: "compact", LinearOrder: "linearly ordered", PartialOrder: "partially ordered",
   Preorder: "preordered", Lattice: "a lattice", Fintype: "finite", Finite: "finite", Infinite: "infinite", Nonempty: "nonempty",
   MeasurableSpace: "a measurable space", MeasureSpace: "a measure space", Module: "a module", Algebra: "an algebra", Countable: "countable",
-  CharZero: "of characteristic zero", LinearOrderedField: "an ordered field", OrderedRing: "an ordered ring", SeminormedGroup: "a seminormed group",
+  CharZero: "of characteristic zero", Semifield: "a semifield", IsMulTorsionFree: "torsion-free", IsAddTorsionFree: "torsion-free",
+  NormedRing: "a normed ring", NormedCommRing: "a normed commutative ring", NontriviallyNormedField: "a nontrivially normed field", RCLike: "ℝ or ℂ",
+  OrderedAddCommGroup: "an ordered abelian group", LinearOrderedAddCommGroup: "a linearly ordered abelian group", IsStrictOrderedRing: "strictly ordered", IsOrderedRing: "ordered", Nontrivial: "nontrivial",
+  NoncompactSpace: "noncompact", SecondCountableTopology: "second countable", IsEmpty: "empty", IsAlgClosed: "algebraically closed",
+  ProperSpace: "proper", LocallyCompactSpace: "locally compact", ConnectedSpace: "connected", OrderedSemiring: "an ordered semiring", LinearOrderedField: "an ordered field", OrderedRing: "an ordered ring", SeminormedGroup: "a seminormed group",
   SeminormedAddGroup: "a seminormed additive group", NormedGroup: "a normed group", Fact: "such that", IsProbabilityMeasure: "a probability measure",
 };
 
-const SKIP_CLASSES = /^(DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace)$/;
+// Plumbing that says how Lean finds structure, not anything a reader must check.
+const SKIP_CLASSES = /^(DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
 
 interface Binder {
   open: string;
@@ -935,7 +1289,9 @@ function splitBinders(src: string): Binder[] {
     const text = src.slice(i, j + 1);
     const inner = src.slice(i + 1, j);
     const colon = topLevelColon(inner);
-    if (colon >= 0) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: inner.slice(colon + 1).trim() });
+    // (μ : Measure Ω := by volume_tac): the default value is not part of the type.
+    const typeOf = (t: string) => t.replace(/\s:=[\s\S]*$/, "").trim();
+    if (colon >= 0) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: typeOf(inner.slice(colon + 1)) });
     else out.push({ open: c, text, names: [], type: inner.trim() });
     i = j + 1;
   }
