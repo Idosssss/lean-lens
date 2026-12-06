@@ -19,7 +19,7 @@ const OPS_LONGEST: string[] = [];
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
   "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
-  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "#", "@", "..", ".",
+  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "∫", "∂", "#", "@", "..", ".",
 ].sort((a, b) => b.length - a.length);
 
 const ID_START = /[\p{L}_]/u;
@@ -102,6 +102,13 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
       i = j;
       continue;
     }
+    // ℝ≥0, ℝ≥0∞, ℚ≥0 are names of types, not "ℝ ≥ 0".
+    if ((c === "ℝ" || c === "ℚ") && src[i + 1] === "≥" && src[i + 2] === "0") {
+      const n = c === "ℝ" && src[i + 3] === "∞" ? 4 : 3;
+      out.push({ t: "id", v: from(i, i + n) });
+      i += n;
+      continue;
+    }
     if (c === "λ" && !ID_PART.test(src[i + 1] ?? "")) {
       out.push({ t: "op", v: "λ" });
       i++;
@@ -170,7 +177,7 @@ type Node =
   | { k: "un"; op: string; e: Node }
   | { k: "post"; op: string; e: Node }
   | { k: "bind"; q: string; vars: string[]; ty?: Node; bound?: { op: string; e: Node }; body: Node }
-  | { k: "big"; op: string; v: string; dom?: { op: string; e: Node }; ty?: Node; body: Node }
+  | { k: "big"; op: string; v: string; dom?: { op: string; e: Node }; ty?: Node; body: Node; hi?: Node; meas?: Node }
   | { k: "setb"; v: string; ty?: Node; body: Node }
   | { k: "setl"; items: Node[] }
   | { k: "tuple"; items: Node[] }
@@ -291,7 +298,8 @@ class Parser {
       const trailingFun = t.t === "id" && t.v === "fun";
       if ((this.startsAtom() || trailingFun) && minBp <= 100) {
         const args: Node[] = [];
-        while (this.startsAtom()) args.push(this.atom());
+        // Postfix operators bind tighter than application: HasSum f (1 - r)⁻¹ inverts 1 - r, not HasSum f.
+        while (this.startsAtom()) args.push(this.postfixed(this.atom()));
         // Monotone fun x => f x: a function written last needs no brackets in Lean.
         if (this.peek()?.t === "id" && this.peek()!.v === "fun") {
           this.i++;
@@ -303,6 +311,14 @@ class Parser {
       break;
     }
     return lhs;
+  }
+
+  postfixed(e: Node): Node {
+    for (let t = this.peek(); t?.t === "op" && ["⁻¹", "ᶜ", "!", "⁺", "†"].includes(t.v); t = this.peek()) {
+      this.i++;
+      e = { k: "post", op: t.v, e };
+    }
+    return e;
   }
 
   startsAtom(): boolean {
@@ -339,7 +355,7 @@ class Parser {
         this.i++;
         return this.lambda();
       }
-      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ"].includes(t.v)) return this.bigop();
+      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ", "∫"].includes(t.v)) return this.bigop();
       if (t.v === "|") {
         this.i++;
         this.bars.push("|");
@@ -451,7 +467,12 @@ class Parser {
       if (this.peek()?.t === "id" && (this.isOp("|", 1) || this.isOp(":", 1))) {
         const v = this.next().v;
         let ty: Node | undefined;
-        if (this.eat(":")) ty = this.expr(4);
+        if (this.eat(":")) {
+          // { p : α × α | … }: the bar ends the type; it does not open |…|.
+          this.bars.push("|");
+          ty = this.expr(4);
+          this.bars.pop();
+        }
         if (this.eat("|")) {
           const body = this.expr(0);
           this.eat("}");
@@ -600,8 +621,19 @@ class Parser {
       const o = this.next().v;
       dom = { op: o, e: this.expr(55) };
     }
+    // ∫ x in a..b, f x: an interval of integration.
+    let hi: Node | undefined;
+    if (op === "∫" && dom && this.eat("..")) hi = this.expr(55);
     this.eat(",");
-    return { k: "big", op, v, dom, ty, body: this.expr(66) };
+    const body = this.expr(66);
+    // ∫ x, f x ∂μ: the measure comes after the integrand.
+    let meas: Node | undefined;
+    if (op === "∫" && this.eat("∂")) {
+      meas = this.atom();
+      // ∂Bin(n, p): a measure given by a function applied right after it.
+      if (this.peek()?.t === "open" && this.peek()!.v === "(") meas = { k: "app", f: meas, args: [this.atom()] };
+    }
+    return { k: "big", op, v, dom, ty, body, hi, meas };
   }
 }
 
@@ -610,7 +642,7 @@ class Parser {
 const TYPES: Record<string, string> = {
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
-  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
+  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
 };
 
 const GREEK: Record<string, string> = {
@@ -891,7 +923,9 @@ const OPNAME: Record<string, string> = {
 function p(s: string): string {
   // |x|, ‖x‖, ⌊x⌋ are already delimited.
   if (/^\\(left\||lVert|lfloor|lceil|langle)/.test(s) && /\\(right\||rVert|rfloor|rceil|rangle)$/.test(s)) return s;
-  return /^[\w\\{}^'.]+$/.test(s) && !/[+\-=<>]/.test(s) ? s : `(${s})`;
+  if (!(/^[\w\\{}^'.]+$/.test(s) && !/[+\-=<>]/.test(s))) return `(${s})`;
+  // Raising lts^{rev} again needs brackets: (lts^{rev})^{rev}.
+  return supBase(s);
 }
 
 function ident(v: string): string {
@@ -956,8 +990,8 @@ function print(n: Node, c: Ctx, prec = 0): string {
       return `-${print(n.e, c, 90)}`;
     case "post":
       if (n.op === "!") return `${print(n.e, c, 95)}!`;
-      if (n.op === "⁻¹") return `${print(n.e, c, 95)}^{-1}`;
-      if (n.op === "ᶜ") return `${print(n.e, c, 95)}^{c}`;
+      if (n.op === "⁻¹") return `${supBase(print(n.e, c, 95))}^{-1}`;
+      if (n.op === "ᶜ") return `${supBase(print(n.e, c, 95))}^{c}`;
       if (n.op === "†") return `\\overline{${print(n.e, c)}}`;
       return `${print(n.e, c, 95)}^{+}`;
     case "cast":
@@ -971,6 +1005,13 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "setb":
       return `\\{ ${ident(n.v)}${n.ty ? ` \\in ${print(n.ty, c)}` : ""} \\mid ${print(n.body, c)} \\}`;
     case "big": {
+      if (n.op === "∫") {
+        const x = ident(n.v || "x");
+        const lim = n.hi && n.dom ? `_{${print(n.dom.e, c)}}^{${print(n.hi, c)}}` : n.dom ? `_{${print(n.dom.e, c)}}` : "";
+        const d = n.meas ? `\\,d${p(print(n.meas, c))}(${x})` : `\\,d${x}`;
+        const out = `\\int${lim} ${print(n.body, c, 66)}${d}`;
+        return prec > 65 ? `\\left(${out}\\right)` : out;
+      }
       const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "∏'": "\\prod", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
       const v = ident(n.v || "i");
       const lim = n.dom
@@ -1003,7 +1044,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
       const bp = Parser.INFIX[n.op]?.[0] ?? 50;
       let out: string;
       if (n.op === "→") out = `${print(n.l, c, bp + 1)} \\implies ${print(n.r, c, bp)}`;
-      else if (n.op === "^") out = `${print(n.l, c, 96)}^{${print(n.r, c)}}`;
+      else if (n.op === "^") out = `${supBase(print(n.l, c, 96))}^{${print(n.r, c)}}`;
       else if (n.op === "/") out = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
       else if (n.op === "''" && n.l.k === "bind" && n.l.q === "λ" && n.l.vars.length === 1)
         // (fun b => b * a) '' s is the set { b·a | b ∈ s }
@@ -1012,8 +1053,12 @@ function print(n: Node, c: Ctx, prec = 0): string {
       else if (n.op === "⁻¹'") out = `${print(n.l, c, 95)}^{-1}(${print(n.r, c)})`;
       else if (n.op === "*" && juxtaposable(n.l, n.r)) {
         const r = print(n.r, c, bp + 1);
-        const gap = (n.r.k === "id" && n.l.k !== "num") || /^\\(mathrm|operatorname)/.test(r) ? "\\," : "";
-        out = `${print(n.l, c, bp)}${gap}${r}`;
+        const l = print(n.l, c, bp);
+        // 2·2⁻¹ must not read "22", and \varepsilon followed by r must not become the command \varepsilonr.
+        const gap = /\d\}*$/.test(l) && /^[\d.]/.test(r) ? " \\cdot "
+          : (n.r.k === "id" && n.l.k !== "num") || /^\\(mathrm|operatorname)/.test(r) ? "\\,"
+          : /\\[a-zA-Z]+$/.test(l) ? " " : "";
+        out = `${l}${gap}${r}`;
       }
       else if (n.op === "<|") out = print(n.l.k === "app" ? { ...n.l, args: [...n.l.args, n.r] } : { k: "app", f: n.l, args: [n.r] }, c, prec);
       else if (n.op === "MOD") out = `${print(n.l, c, 6)} \\pmod{${print(n.r, c)}}`;
@@ -1077,6 +1122,26 @@ function splitReceiver(name: string): { recv: string; field: string } | null {
   // A chain (lts.reverse.MTr): the receiver is everything before the last link, read in turn.
   const last = name.lastIndexOf(".");
   return { recv: name.slice(0, last), field: name.slice(last + 1) };
+}
+
+/**
+ * A base that already carries a superscript (2⁻¹, eˣ, Aᶜ) gets brackets before it is raised again:
+ * (2^{-1})^{n}, not 2^{-1}^{n}, which KaTeX rejects and a reader cannot parse either.
+ */
+function supBase(s: string): string {
+  // FN printers given too few arguments pass undefined; the caller detects that and falls back.
+  if (typeof s !== "string") return s;
+  if (/^\\left\(.*\\right\)$/.test(s)) return s;
+  if (/^\\sqrt\{.*\}$/.test(s)) return `\\left(${s}\\right)`;
+  let depth = 0;
+  for (let i = s.length - 1; i >= 0; i--) {
+    const ch = s[i];
+    if (ch === "}") depth++;
+    else if (ch === "{") depth--;
+    else if (depth === 0 && (ch === "^" || ch === "'")) return `\\left(${s}\\right)`;
+    else if (depth === 0 && ch !== " ") break;
+  }
+  return s;
 }
 
 /** 2x, K|A|, n(n+1), πi: write a product without a dot when the factors are simple. */
@@ -1234,6 +1299,10 @@ const TYPE_WORDS: Record<string, [string, string]> = {
   ℝ: ["real number", "real numbers"], Real: ["real number", "real numbers"],
   ℂ: ["complex number", "complex numbers"], Complex: ["complex number", "complex numbers"],
   Prop: ["statement", "statements"], Bool: ["boolean", "booleans"],
+  "ℝ≥0": ["non-negative real number", "non-negative real numbers"], NNReal: ["non-negative real number", "non-negative real numbers"],
+  "ℝ≥0∞": ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"], ENNReal: ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"],
+  "ℚ≥0": ["non-negative rational number", "non-negative rational numbers"], NNRat: ["non-negative rational number", "non-negative rational numbers"],
+  EReal: ["extended real number", "extended real numbers"],
 };
 
 /** Words for the elements of a type: "natural numbers", "subsets of X", or null to keep `x ∈ T`. */
@@ -1598,6 +1667,8 @@ const PROP_HEADS = new Set(["IsUniform", "IndepFun", "Measurable", "AEMeasurable
 
 /** Does a binder's type look like a proposition (so the binder is a hypothesis, not a variable)? */
 function looksLikeProp(type: string): boolean {
+  // ℝ≥0 and ℝ≥0∞ are types whose names contain ≥; strip them before looking for a relation.
+  type = type.replace(/[ℝℚ]≥0∞?/g, "T");
   const head = /^\s*([\w.']+)/.exec(type)?.[1] ?? "";
   return PROP_HINT.test(type) || head in PRED || PROP_HEADS.has(head) || PROP_HEADS.has(head.replace(/^.*\./, ""));
 }
