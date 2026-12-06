@@ -113,7 +113,8 @@ export function PaperView({ doc }: { doc: PaperDoc }) {
 function Entry({ e, showProof }: { e: PaperEntry; showProof: boolean }) {
   const isResult = e.label === "Theorem" || e.label === "Lemma";
   const lean = e.statusSource === "Lean";
-  const tone = /sorry|gap|axiom/i.test(e.status) ? "warn" : lean && /proved/i.test(e.status) ? "ok" : "plain";
+  const gap = /gap|axiom|admit/i.test(e.status) || (/sorry/i.test(e.status) && !/^no sorry/i.test(e.status));
+  const tone = gap ? "warn" : lean && /proved/i.test(e.status) ? "ok" : "plain";
   return (
     <div className={`paper-entry${e.main ? " is-main" : ""}`} id={`paper-${e.num}`}>
       <p>
