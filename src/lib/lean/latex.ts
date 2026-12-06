@@ -11,6 +11,9 @@
 
 type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
 
+/** Operators after which a new term starts, so `.name` there is a leading-dot name, not a field. */
+const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=>", "∘", ":", "↔", "∧", "∨", "¬"]);
+
 /** Operators, longest first, so `∑'` is not read as `∑` then `'`. */
 const OPS_LONGEST: string[] = [];
 const OPS = [
@@ -92,6 +95,11 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
     }
     if (c === "λ" && !ID_PART.test(src[i + 1] ?? "")) {
       out.push({ t: "op", v: "λ" });
+      i++;
+      continue;
+    }
+    const prev = out[out.length - 1];
+    if (c === "." && ID_START.test(src[i + 1] ?? "") && (!prev || prev.t === "open" || (prev.t === "op" && STARTS_TERM.has(prev.v)))) {
       i++;
       continue;
     }
@@ -595,6 +603,11 @@ const REL: Record<string, string> = {
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
+  CompactSpace: "compact", NoncompactSpace: "noncompact", DiscreteTopology: "discrete", Archimedean: "Archimedean",
+  NoZeroDivisors: "without zero divisors", IsInducing: "inducing", "Topology.IsInducing": "inducing", IsEmbedding: "an embedding",
+  "Topology.IsEmbedding": "an embedding", IsClosedEmbedding: "a closed embedding", "Topology.IsClosedEmbedding": "a closed embedding",
+  IsOpenEmbedding: "an open embedding", "Topology.IsOpenEmbedding": "an open embedding", IsOpenMap: "an open map", IsClosedMap: "a closed map",
+  LucasLehmerTest: "a Mersenne exponent that passes the Lucas–Lehmer test",
   "Nat.Prime": "prime", Prime: "prime", Even: "even", Odd: "odd", Squarefree: "squarefree", Irreducible: "irreducible",
   "Function.Injective": "injective", Injective: "injective", "Function.Surjective": "surjective", Surjective: "surjective",
   "Function.Bijective": "bijective", Bijective: "bijective", Monotone: "monotone", Antitone: "antitone", StrictMono: "strictly increasing",
@@ -621,6 +634,14 @@ const PRED: Record<string, string> = {
 
 /** Functions with standard notation. */
 const FN: Record<string, (a: string[]) => string> = {
+  IsIsolated: (a) => `${a[1]} \\text{ is an isolated vertex of } ${a[0]}`, "SimpleGraph.IsIsolated": (a) => `${a[1]} \\text{ is an isolated vertex of } ${a[0]}`,
+  "Filter.cocompact": (a) => `\\operatorname{cocompact}(${a[0]})`, cocompact: (a) => `\\operatorname{cocompact}(${a[0]})`,
+  Directed: (a) => `${a[1]} \\text{ is directed for } ${a[0]}`, DirectedOn: (a) => `${a[1]} \\text{ is directed for } ${a[0]}`,
+  LipschitzWith: (a) => `${a[1]} \\text{ is } ${a[0]}\\text{-Lipschitz}`, LipschitzOnWith: (a) => `${a[1]} \\text{ is } ${a[0]}\\text{-Lipschitz on } ${a[2]}`,
+  ClusterPt: (a) => `${a[0]} \\text{ is a cluster point of } ${a[1]}`, MapClusterPt: (a) => `${a[0]} \\text{ is a cluster point of } ${a[2]} \\text{ along } ${a[1]}`,
+  "Cardinal.lift": (a) => a[0], MvPolynomial: (a) => `${a[1]}[X_i : i \\in ${a[0]}]`,
+  LinearIndependent: (a) => `${a[1]} \\text{ is linearly independent over } ${a[0]}`,
+  FermatPsp: (a) => `${a[0]} \\text{ is a Fermat pseudoprime to base } ${a[1]}`,
   "Real.sqrt": (a) => `\\sqrt{${a[0]}}`, "Real.exp": (a) => `e^{${a[0]}}`, "Complex.exp": (a) => `e^{${a[0]}}`, "Real.log": (a) => `\\log ${p(a[0])}`,
   "Real.sin": (a) => `\\sin ${p(a[0])}`, "Real.cos": (a) => `\\cos ${p(a[0])}`, "Real.tan": (a) => `\\tan ${p(a[0])}`, "Real.arctan": (a) => `\\arctan ${p(a[0])}`,
   "Nat.gcd": (a) => `\\gcd(${a.join(", ")})`, gcd: (a) => `\\gcd(${a.join(", ")})`, "Nat.lcm": (a) => `\\operatorname{lcm}(${a.join(", ")})`,
@@ -1007,7 +1028,10 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
     }
     if (pred && args.length === 0) return `\\text{${pred}}`;
     const fn = FN[name] ?? FN[short];
-    if (fn) return fn(args.map((a) => print(a, c)));
+    if (fn) {
+      const out = fn(args.map((a) => print(a, c)));
+      if (!/undefined/.test(out)) return out;
+    }
     if (name === "Nat.cast" || name === "Int.cast" || name === "Rat.cast") return print(args[0], c, prec);
   }
   // A library name shown as plain \mathrm{name}(…): it has no rule yet.
@@ -1070,6 +1094,7 @@ const TYPE_WORDS: Record<string, [string, string]> = {
 /** Words for the elements of a type: "natural numbers", "subsets of X", or null to keep `x ∈ T`. */
 function typeWords(ty: Node | undefined, plural: boolean, c: Ctx): string | null {
   if (!ty) return null;
+  if ((ty.k === "id" && /^(Type|Sort)\*?$/.test(ty.v)) || (ty.k === "app" && ty.f.k === "id" && /^(Type|Sort)$/.test(ty.f.v))) return plural ? "types" : "type";
   if (ty.k === "id" && TYPE_WORDS[ty.v]) return TYPE_WORDS[ty.v][plural ? 1 : 0];
   if (ty.k === "app" && ty.f.k === "id" && ty.args.length === 1) {
     const head = ty.f.v.replace(/^.*\./, "");
@@ -1153,7 +1178,11 @@ function prose(n: Node, c: Ctx): string {
           premises.push(concl.l);
           concl = concl.r;
         }
-        return `if ${listWords(premises.map((x) => prose(x, c)))}, then ${prose(concl, c)}`;
+        const said = premises.map((x, i) => {
+          const simple = x.k === "bind" && x.q === "∀" && !x.bound && x.body.k !== "bind" && !(x.body.k === "bin" && ["→", "↔", "∧", "∨"].includes(x.body.op));
+          return simple && i < premises.length - 1 ? `${prose(x.body, c)} for every $${x.vars.map(ident).join(", ")}$` : prose(x, c);
+        });
+        return `if ${listWords(said)}, then ${prose(concl, c)}`;
       }
       break;
     }
@@ -1276,6 +1305,10 @@ export interface RuleStatement {
 
 /** Type classes read as words: [Group G] → “G is a group”. */
 const CLASSES: Record<string, string> = {
+  DivisionSemiring: "a division semiring", OrderTopology: "carrying the order topology", DiscreteTopology: "discrete",
+  IsZeroOrProbabilityMeasure: "a probability measure or zero", NoZeroDivisors: "without zero divisors", Archimedean: "Archimedean",
+  OrderedCancelAddCommMonoid: "an ordered cancellative commutative monoid", T1Space: "T1", T3Space: "regular", NormalSpace: "normal",
+  PolishSpace: "Polish", SigmaFinite: "σ-finite", IsFiniteMeasure: "a finite measure",
   Group: "a group", CommGroup: "an abelian group", AddGroup: "an additive group", AddCommGroup: "an abelian group", Monoid: "a monoid",
   CommMonoid: "a commutative monoid", Ring: "a ring", CommRing: "a commutative ring", Field: "a field", DivisionRing: "a division ring",
   Semiring: "a semiring", CommSemiring: "a commutative semiring", IsDomain: "an integral domain", EuclideanDomain: "a Euclidean domain",
@@ -1293,7 +1326,7 @@ const CLASSES: Record<string, string> = {
 };
 
 // Plumbing that says how Lean finds structure, not anything a reader must check.
-const SKIP_CLASSES = /^(LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
+const SKIP_CLASSES = /^(ContinuousSMul|ContinuousMul|ContinuousAdd|Small|Zero|One|IsScalarTower|SMulCommClass|LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
 
 interface Binder {
   open: string;
@@ -1425,7 +1458,11 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       }
       const args = m ? topLevelArgs(m[2]) : [];
       let math: string;
-      if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && args.length === 2) {
+      if (/^(CharP|MulAction|AddAction)$/.test(cls) && args.length === 2) {
+        const [x, y] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
+        math = cls === "CharP" ? `$${x}$ has characteristic $${y}$` : `$${x}$ acts on $${y}$`;
+        extraStructs.push(math);
+      } else if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && args.length === 2) {
         const [r, x] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
         const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
         math = cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}` : `$${x}$ is ${article(kind)} ${kind} over $${r}$`;
@@ -1482,10 +1519,12 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   const subjects = [...new Set([...types, ...about.keys()])];
   const described = subjects.map((t) => {
     const words = about.get(t) ?? [];
-    const adjectives = words.filter((w) => !/^(a|an) /.test(w));
+    const after = (w: string) => /^(of|without|with|carrying)\b/.test(w);
+    const adjectives = words.filter((w) => !/^(a|an) /.test(w) && !after(w));
+    const trailing = words.filter(after);
     const nouns = words.filter((w) => /^(a|an) /.test(w)).map((w) => w.replace(/^(a|an) /, ""));
     const head = nouns.length ? nouns.join(" and ") : "type";
-    const phrase = [...adjectives, head].join(" ");
+    const phrase = [...adjectives, head, ...trailing].join(" ");
     return `$${leanToLatex(t).latex}$ be ${article(phrase)} ${phrase}`;
   });
   if (described.length) sentences.push(`Let ${joinWords(described)}.`);
