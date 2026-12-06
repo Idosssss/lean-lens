@@ -5,7 +5,8 @@
 name: Layout
 
 on:
-  deployment_status:
+  # Vercel reports each deploy as a commit status named "Vercel" (it creates no GitHub deployments here).
+  status:
   workflow_dispatch:
     inputs:
       url:
@@ -17,8 +18,8 @@ permissions:
 
 jobs:
   audit:
-    # Production only: preview deployments sit behind Vercel's login.
-    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    # A finished deploy of main is the production site; previews sit behind Vercel's login.
+    if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
