@@ -460,7 +460,7 @@ class Parser {
     const vars: string[] = [];
     let ty: Node | undefined;
     let bound: { op: string; e: Node } | undefined;
-    const groups: { vars: string[]; ty?: Node }[] = [];
+    const groups: { vars: string[]; ty?: Node; cond?: boolean }[] = [];
     while (!this.done() && !this.isOp(",")) {
       const t = this.peek();
       if (t.t === "id" && t.v === "in") {
@@ -477,11 +477,13 @@ class Parser {
         // (x y : T)
         this.i++;
         const gv: string[] = [];
-        while (this.peek()?.t === "id") gv.push(this.next().v);
+        while (this.peek()?.t === "id" || (this.peek()?.t === "op" && this.peek()?.v === "_")) gv.push(this.next().v);
         let gt: Node | undefined;
         if (this.eat(":")) gt = this.expr(0);
         this.eat({ "(": ")", "{": "}", "⦃": "⦄", "[": "]" }[t.v] ?? ")");
-        groups.push({ vars: gv, ty: gt });
+        // (_ : j < k) or (hx : x ∣ n): a proof, so the group is a condition, not a variable.
+        const proof = gt && gv.length > 0 && gv.every((v) => v === "_" || /^(h|H)[\p{L}\p{N}_'₀-₉]*$/u.test(v));
+        groups.push({ vars: proof ? [] : gv, ty: gt, ...(proof ? { cond: true } : {}) });
         continue;
       }
       if (this.isOp(":")) {
@@ -507,7 +509,10 @@ class Parser {
     if (groups.length) {
       // Nest: ∀ (a : A) (b : B), P  →  one binder per group, all with the same quantifier.
       let inner = body;
-      for (const g of [...groups].reverse()) inner = { k: "bind", q, vars: g.vars, ty: g.ty, body: inner };
+      for (const g of [...groups].reverse()) {
+        if (g.cond && g.ty && (q === "∃" || q === "∀")) inner = { k: "bin", op: q === "∃" ? "∧" : "→", l: g.ty, r: inner };
+        else inner = { k: "bind", q, vars: g.vars, ty: g.ty, body: inner };
+      }
       return vars.length ? { k: "bind", q, vars, ty, bound, body: inner } : inner;
     }
     return { k: "bind", q, vars, ty, bound, body };
@@ -1119,7 +1124,7 @@ function prose(n: Node, c: Ctx): string {
       if (n.op === "¬") {
         const e = n.e;
         const pred = asPredicate(e);
-        if (pred) return `${listWords(pred.subject.map((s) => m(s, 96)))} ${pred.subject.length > 1 ? "are" : "is"} not ${pred.words}`;
+        if (pred) return `${listWords(pred.subject.map((s) => m(s)))} ${pred.subject.length > 1 ? "are" : "is"} not ${pred.words}`;
         if (e.k === "bin" && NEGATED[e.op]) return `$${print(e.l, c, 51)} ${NEGATED[e.op]} ${print(e.r, c, 51)}$`;
         if (e.k === "bind" && e.q === "∃") return `there is no ${prose(e, c).replace(/^there (is|are) (an? )?/, "")}`;
         return `it is not the case that ${prose(e, c)}`;
@@ -1181,7 +1186,7 @@ function prose(n: Node, c: Ctx): string {
     }
     case "app": {
       const pred = asPredicate(n);
-      if (pred) return `${listWords(pred.subject.map((s) => m(s, 96)))} ${pred.subject.length > 1 ? "are" : "is"} ${pred.words}`;
+      if (pred) return `${listWords(pred.subject.map((s) => m(s)))} ${pred.subject.length > 1 ? "are" : "is"} ${pred.words}`;
       break;
     }
   }

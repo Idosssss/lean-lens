@@ -35,7 +35,7 @@ export interface ProseContext {
   /** The theorem itself: its binders (hypotheses become named facts) and its statement (the first goal). */
   decl?: { binders: string; type: string };
   /** Another declaration of the same file, by name: lets `obtain ⟨p, hp⟩ := lemma x` say what p and hp are. */
-  lookup?: (name: string) => { binders: string; type: string } | undefined;
+  lookup?: (name: string) => { binders: string; type: string; kind?: string } | undefined;
 }
 
 /** Tactics that close a goal by search or decision procedure: correct, but no idea to read. */
@@ -152,8 +152,23 @@ function balanced(s: string): boolean {
 
 /** The top-level ∃ of a statement: its variables and the conjuncts of its body. */
 function splitExists(goal: string): { vars: string[]; parts: string[] } | null {
-  const m = /^∃\s*(.+?),\s*(.+)$/.exec(goal.trim());
+  const m = /^∃\s*(.+?),\s*(.+)$/.exec(unwrap(goal));
   if (!m) return null;
+  // ∃ (j : ℕ) (_ : j < k), P: groups named _ or h… are conditions the witness satisfies, not variables.
+  const groups = [...m[1].matchAll(/\(([^():]+):([^()]*(?:\([^()]*\)[^()]*)*)\)/g)];
+  if (groups.length && groups.map((g) => g[0]).join(" ").replace(/\s+/g, "") === m[1].replace(/\s+/g, "")) {
+    const vars: string[] = [];
+    const conds: string[] = [];
+    for (const g of groups) {
+      const ns = g[1].trim().split(/\s+/);
+      if (ns.every((n) => n === "_" || isFactName(n))) conds.push(g[2].trim());
+      else vars.push(...ns);
+    }
+    if (conds.length) {
+      const inner = splitExists(m[2].trim());
+      return inner ? { vars: [...vars, ...inner.vars], parts: [...conds, ...inner.parts] } : { vars, parts: [...conds, ...topSplit(m[2].trim(), "∧")] };
+    }
+  }
   // A bounded binder, ∃ m < p, … or ∃ x ∈ S, …: the bound is the first thing the witness satisfies.
   const bounded = /^([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)\s*(<|≤|>|≥|∈|∉|⊆|⊂|≠)\s*(.+)$/u.exec(m[1].trim());
   const vars = bounded
@@ -218,6 +233,21 @@ interface State {
   /** The proposition still to prove, when known. */
   goal: string | null;
   lookup?: ProseContext["lookup"];
+  /**
+   * Goals waiting for the next `·` bullets, in order, as Lean queues them: `constructor` on A ↔ B
+   * leaves A → B then B → A; `by_cases h : P` leaves the same goal twice, with h : P then h : ¬P.
+   */
+  pending: Pending[];
+  /** True while writing the last tactic of a block: a closer there finishes the goal, so it can say which. */
+  last: boolean;
+}
+
+interface Pending {
+  goal: string | null;
+  /** A fact the branch starts with, as [name, proposition]. */
+  fact?: [string, string];
+  /** What the branch is, said before its first tactic. */
+  label?: string;
 }
 
 /** A fact's proposition, read through common field names: hp.pos with hp : p.Prime is 0 < p. */
@@ -327,6 +357,8 @@ interface Unit {
   text: string;
   /** Lines nested under this one: the proof of a claim, the steps of a calc, a case's tactics. */
   children: Unit[];
+  /** The unit opens a `·` case: it takes the next goal in the queue. */
+  bullet?: boolean;
 }
 
 const indentOf = (s: string) => /^\s*/.exec(s)?.[0].length ?? 0;
@@ -377,7 +409,7 @@ function parseUnits(lines: { text: string; line: number }[], depth: number): Uni
       open += depthOf(l.text);
       i++;
     }
-    const u: Unit = { line: first.line, depth: d, text: text.replace(/\s*--.*$/, "").trim(), children: [] };
+    const u: Unit = { line: first.line, depth: d, text: text.replace(/\s*--.*$/, "").trim(), children: [], ...(bullet ? { bullet } : {}) };
     if (nested.length) u.children = parseUnits(nested, d + (bullet ? 0 : 1));
     out.push(u);
   }
@@ -417,51 +449,121 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     case "intro":
     case "intros":
     case "rintro": {
-      const names = rest.replace(/[⟨⟩()]/g, " ").split(/[\s,]+/).filter((v) => v && !/^(rfl|_|-)$/.test(v));
-      if (!names.length) return { text: "Introduce the hypotheses.", kind: "plumbing" };
-      const said: string[] = [];
+      // Top-level patterns: x, ⟨x, hx⟩, (h | h), (x : T), rfl, _.
+      const pats = words(rest).map((x) => x.replace(/^\((\S+)\s*:[^|]*\)$/, "$1")).filter((x) => x && x !== "-");
+      if (!pats.length) return { text: "Introduce the hypotheses.", kind: "plumbing" };
+      // What each pattern introduces, in the order written: consecutive variables merge into one "let …".
+      const said: { var?: string; text?: string }[] = [];
+      const vars = { push: (v: string) => said.push({ var: v }) };
+      const lets = { push: (t: string) => said.push({ text: `let ${t}` }) };
+      const hyps = { push: (t: string) => said.push({ text: t }) };
       let unknown = 0;
-      for (const n of names) {
-        const g = unfoldGoal(st.goal?.trim() ?? "");
+      for (const n of pats) {
+        const g = unwrap(unfoldGoal(unwrap(st.goal?.trim() ?? "")));
         const forall = /^∀\s*([^,]+?),\s*([\s\S]+)$/.exec(g);
         const imp = topSplit(g, "→");
+        const tuple = /^⟨[\s\S]*⟩$/.test(n);
+        const alts = /^\([\s\S]*\|[\s\S]*\)$/.test(n) ? topSplit(n.slice(1, -1), "|").map((x) => x.trim()) : null;
+        if ((tuple || alts || n === "rfl") && !forall && imp.length > 1) {
+          // A pattern against a premise: take the premise apart as it is introduced.
+          const prem = unwrap(imp[0]);
+          st.goal = imp.slice(1).join(" → ");
+          if (n === "rfl") {
+            applyRfl(prem, st);
+            continue;
+          }
+          if (alts) {
+            const parts = topSplit(prem, "∨");
+            if (parts.length === alts.length) st.pending = cases(parts, alts, st.goal);
+            hyps.push(`assume ${sentence(prem)}`);
+            continue;
+          }
+          const ns = names(n);
+          const ex = splitExists(prem);
+          const keep = (x?: string) => x && x !== "_" && x !== "rfl";
+          if (ex && ns.length > ex.vars.length - 1) {
+            const vs = ns.slice(0, ex.vars.length);
+            const map: Record<string, string> = {};
+            ex.vars.forEach((v, i) => keep(vs[i]) && (map[v] = vs[i]));
+            const parts = ex.parts.map((x) => subst(x, map));
+            ns.slice(ex.vars.length).forEach((h, i) => {
+              if (keep(h) && parts[i]) st.facts.set(h, parts[i]);
+              else if (h === "rfl" && parts[i]) applyRfl(parts[i], st);
+            });
+            const who = ex.vars.map((v) => formula(map[v] ?? v)).join(", ");
+            lets.push(parts.length ? `${who} be such that ${parts.map(sentence).join(" and ")}` : `${who} be given`);
+            continue;
+          }
+          const conj = topSplit(prem, "∧");
+          if (conj.length > 1 && conj.length === ns.length) ns.forEach((h, i) => (keep(h) ? st.facts.set(h, conj[i]) : h === "rfl" && applyRfl(conj[i], st)));
+          hyps.push(`assume ${sentence(prem)}`);
+          continue;
+        }
+        if (tuple || alts || n === "rfl") {
+          // A pattern whose shape the goal does not show.
+          st.goal = null;
+          unknown++;
+          continue;
+        }
         // ∀ x ∈ S, P (or ∀ x > 0, P): introducing x leaves x ∈ S → P.
         const bounded = forall && /^([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)\s*(<|≤|>|≥|∈|∉|⊆|⊂|≠)\s*(.+)$/u.exec(forall[1].trim());
         if (bounded) {
           const [v, ...more] = bounded[1].split(/\s+/);
           const bound = `${n} ${bounded[2]} ${bounded[3].trim()}`;
           st.goal = `${bound} → ${subst(more.length ? `∀ ${more.join(" ")} ${bounded[2]} ${bounded[3].trim()}, ${forall![2]}` : forall![2], { [v]: n })}`;
-          said.push(formula(n));
+          if (n !== "_") vars.push(formula(n));
         } else if (forall) {
           const vs = forall[1].replace(/[()]/g, " ").split(/\s*:\s*/)[0].split(/\s+/).filter(Boolean);
           const v = vs[0];
           st.goal = vs.length > 1 ? `∀ ${vs.slice(1).join(" ")}${forall[1].includes(":") ? ` : ${forall[1].split(":").slice(1).join(":")}` : ""}, ${forall[2]}` : forall[2];
-          if (v && v !== n) st.goal = subst(st.goal, { [v]: n });
-          said.push(formula(n));
+          if (v && v !== n && n !== "_") st.goal = subst(st.goal, { [v]: n });
+          if (n !== "_") vars.push(formula(n));
         } else if (imp.length > 1) {
-          st.facts.set(n, imp[0]);
+          if (n !== "_") st.facts.set(n, imp[0]);
           st.goal = imp.slice(1).join(" → ");
-          said.push(`assume ${sentence(imp[0])}`);
-        } else if (isFactName(n)) {
+          hyps.push(`assume ${sentence(imp[0])}`);
+        } else if (isFactName(n) || n === "_") {
           unknown++;
           st.goal = null;
         } else {
           st.goal = null;
-          said.push(formula(n));
+          vars.push(formula(n));
         }
       }
-      const vars = said.filter((x) => !x.startsWith("assume"));
-      const hyps = said.filter((x) => x.startsWith("assume"));
       if (unknown) hyps.push(unknown === 1 ? "assume the hypothesis that comes with it" : `assume the ${unknown} hypotheses that come with them`);
-      const parts = [vars.length ? `Let ${vars.join(", ")} be arbitrary` : "", ...hyps].filter(Boolean);
+      const parts: string[] = [];
+      for (let k = 0; k < said.length; k++) {
+        if (said[k].text) {
+          parts.push(said[k].text!);
+          continue;
+        }
+        const run: string[] = [];
+        while (k < said.length && said[k].var) run.push(said[k++].var!);
+        k--;
+        parts.push(`let ${run.join(", ")} be arbitrary`);
+      }
+      if (!parts.length) return { text: "Introduce the hypotheses.", kind: "plumbing" };
       const text = parts.join(", and ");
       return { text: `${text.charAt(0).toUpperCase()}${text.slice(1)}.` };
     }
     case "obtain":
     case "rcases": {
       const p = readPattern(rest);
-      // Alternatives: rcases h with h | h
-      if (!p.names.length && /\|/.test(rest)) return { text: `Consider the cases given by ${sourceWords(p.src, st)}.` };
+      // Alternatives: rcases h with h | h, obtain h | h := foo
+      if (!p.names.length && /\|/.test(rest)) {
+        const w = /^([\s\S]+?)\s+with\s+([\s\S]+)$/.exec(rest);
+        const a = /^([\s\S]*?)\s*:=\s*([\s\S]*)$/.exec(rest);
+        const [pat, src] = word === "rcases" && w ? [w[2], w[1]] : a ? [a[1], a[2]] : ["", p.src];
+        const stmt = src ? statementOf(src.trim(), st) : null;
+        const alts = stmt ? topSplit(unwrap(stmt), "∨") : [];
+        const ns = topSplit(pat.trim().replace(/^⟨([\s\S]*)⟩$/, "$1"), "|").map((x) => x.trim());
+        if (stmt && alts.length > 1 && alts.length === ns.length) {
+          st.pending = cases(alts, ns, st.goal);
+          return { text: `Since ${sentence(stmt)}, we consider each case.` };
+        }
+        st.goal = null;
+        return { text: `Consider the cases given by ${sourceWords(p.src, st)}.` };
+      }
       // `obtain ⟨x, hx⟩ : T := proof`, or with the proof of T on the next lines.
       if (p.type) return { text: destructure(p.names, p.type, st, p.src && !/^by\s*$/.test(p.src) ? { why: justify(p.src, st) } : { show: true }) };
       const stmt = statementOf(p.src, st);
@@ -488,12 +590,27 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       st.goal = null;
       return { text: withReason("It suffices to prove what remains", justify(rest, st)) };
     }
-    case "constructor":
-      return { text: st.goal && /↔/.test(st.goal) ? "We prove both directions." : "We prove each part separately." };
+    case "constructor": {
+      const sp = splitGoal(st.goal);
+      if (!sp) {
+        st.goal = null;
+        return { text: "We prove each part separately." };
+      }
+      st.pending = sp.parts.map((g, i) => ({ goal: g, label: branchLabel(i, g, sp.iff) }));
+      st.goal = sp.parts[0];
+      return { text: sp.iff ? "We prove both directions." : "We prove each part separately." };
+    }
     case "left":
-      return { text: "We prove the first alternative." };
-    case "right":
-      return { text: "We prove the second alternative." };
+    case "right": {
+      const g = st.goal ? unwrap(st.goal) : "";
+      const alts = g && !/^(∀|∃|¬)/.test(g) && topSplit(g, "→").length === 1 ? topSplit(g, "∨") : [];
+      if (alts.length > 1) {
+        st.goal = word === "left" ? alts[0] : alts.slice(1).join(" ∨ ");
+        const w = said(st.goal);
+        if (w) return { text: `It is enough to show that ${w}.` };
+      } else st.goal = null;
+      return { text: word === "left" ? "We prove the first alternative." : "We prove the second alternative." };
+    }
     case "rw":
     case "rwa":
     case "rewrite":
@@ -504,6 +621,8 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       const used = lemmaList(rest, st);
       const target = at ? (st.facts.has(at) ? `the fact that ${sentence(st.facts.get(at)!)}` : `the hypothesis \`${at}\``) : "the goal";
       const done = word === "rwa" ? ", and the claim follows from an assumption" : "";
+      const closes = st.last && !at && word !== "rwa" && st.goal && st.goal !== "False" ? said(st.goal) : null;
+      if (closes && used) return { text: `Hence ${closes}, by rewriting with ${used}.`, kind: "plumbing" };
       return { text: `Rewrite ${target} using ${used || "an equation"}${done}.`, kind: "plumbing" };
     }
     case "simp":
@@ -514,11 +633,14 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       const used = lemmaList(rest, st);
       const at = / at (\S+)/.exec(rest)?.[1];
       const target = at ? (st.facts.has(at) ? ` the fact that ${sentence(st.facts.get(at)!)}` : ` the hypothesis \`${at}\``) : "";
+      if (st.last && !at) return { text: closeWith(CLOSERS[word] ?? "simplification", rest, st) };
+      if (st.last && at && word !== "dsimp") return { text: `Simplifying${target}${used ? ` with ${used}` : ""} closes the goal.` };
       return { text: `Simplify${target}${used ? ` using ${used}` : ""}.` };
     }
     case "exact":
     case "exacts":
     case "apply": {
+      if (word === "apply" && st.last && st.goal) return { text: finish(rest, st), kind: "step" };
       if (word === "apply") {
         const head = /^@?([\p{L}_][\p{L}\p{N}_'.₀-₉]*)/u.exec(rest)?.[1];
         const phrase = head ? lemmaPhrase(head) : null;
@@ -564,10 +686,20 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       return { text: "Reduce to a stronger claim." };
     }
     case "show":
+    case "change":
+      if (/\bat\b/.test(rest)) return { text: "Restate a hypothesis.", kind: "plumbing" };
       st.goal = rest.replace(/\s+from[\s\S]*$/, "").replace(/\s+by[\s\S]*$/, "");
       return { text: `It remains to show that ${sentence(st.goal)}.`, kind: "plumbing" };
     case "calc":
       return { text: calcText(u, rest, st) };
+    case "conv":
+    case "conv_lhs":
+    case "conv_rhs": {
+      const used = lemmaList(`[${u.children.map((c) => /\[([^\]]*)\]/.exec(c.text)?.[1] ?? "").filter(Boolean).join(", ")}]`, st);
+      u.children = [];
+      const where = word === "conv_lhs" ? "the left side of the goal" : word === "conv_rhs" ? "the right side of the goal" : "part of the goal";
+      return { text: `Rewrite ${where}${used ? ` using ${used}` : ""}.`, kind: "plumbing" };
+    }
     case "induction":
     case "induction'": {
       const v = rest.split(/\s+/)[0];
@@ -579,7 +711,12 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     case "match": {
       const v = rest.split(/\s+/)[0];
       const f = st.facts.get(v);
-      if (f && /∨/.test(f)) return { text: `Since ${sentence(f)}, we consider each case.` };
+      const alts = f ? topSplit(unwrap(f), "∨") : [];
+      const ns = /\bwith\s+(.+)$/.exec(rest)?.[1].split(/\s+/).filter(Boolean) ?? [];
+      if (f && alts.length > 1) {
+        st.pending = cases(alts, ns.length === alts.length ? ns : [], st.goal);
+        return { text: `Since ${sentence(f)}, we consider each case.` };
+      }
       return { text: `We consider the cases for ${st.facts.has(v) ? `\`${v}\`` : formula(v)}.` };
     }
     case "by_contra":
@@ -595,8 +732,17 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       return { text: "Suppose the opposite, and derive a contradiction." };
     }
     case "by_cases": {
-      const m = /^(?:(\w+)\s*:\s*)?(.+)$/.exec(rest);
-      return { text: m ? `We distinguish whether ${sentence(m[2])} or not.` : "We split into two cases." };
+      const m = /^(?:([\p{L}_][\p{L}\p{N}_'₀-₉]*)\s*:\s*)?(.+)$/u.exec(rest);
+      if (!m) return { text: "We split into two cases." };
+      const h = m[1] ?? "h";
+      const yes = m[2].trim();
+      const no = negateLean(yes);
+      const [a, b] = [said(yes), said(no)];
+      st.pending = [
+        { goal: st.goal, fact: [h, yes], label: a ? `Case 1: ${a}.` : undefined },
+        { goal: st.goal, fact: [h, no], label: b ? `Case 2: ${b}.` : undefined },
+      ];
+      return { text: a ? `We distinguish whether ${a} or not.` : "We split into two cases." };
     }
     case "exfalso":
       st.goal = "False";
@@ -614,13 +760,50 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       return m ? { text: `Let ${formula(m[1])} be ${valueWords(m[2])}.` } : { text: "Introduce a local definition.", kind: "plumbing" };
     }
     case "ext":
-    case "funext":
+    case "funext": {
+      const vs = words(rest.replace(/:.*$/, "")).map((x) => x.replace(/[⟨⟩,]/g, " ").trim()).flatMap((x) => x.split(/\s+/)).filter((x) => IDENT.test(x));
+      const sides = st.goal ? topSplit(unwrap(st.goal), "=") : [];
+      const setLike = sides.length === 2 && sides.some((x) => /[∩∪ᶜ\\]|⁻¹'|''|^\{|Set\.|Finset\./.test(x));
+      if (vs.length === 1 && setLike) {
+        st.goal = `${vs[0]} ∈ ${sides[0].trim()} ↔ ${vs[0]} ∈ ${sides[1].trim()}`;
+        const w = said(st.goal);
+        if (w) return { text: `Take any ${formula(vs[0])}; we show that ${w}.` };
+      }
+      st.goal = null;
+      if (vs.length) return { text: `Take any ${vs.map(formula).join(", ")}; we show that both sides agree there.` };
       return { text: "We compare both sides at each point." };
-    case "push_neg":
+    }
+    case "push_neg": {
+      const g = st.goal ? unwrap(st.goal) : "";
+      if (!/\bat\b/.test(rest) && /^¬/.test(g)) {
+        st.goal = negateLean(g.replace(/^¬\s*/, ""));
+        const w = said(st.goal);
+        if (w) return { text: `Push the negation inwards: it remains to show that ${w}.`, kind: "plumbing" };
+      }
       return { text: "Push the negation inwards.", kind: "plumbing" };
+    }
     case "contrapose":
-    case "contrapose!":
+    case "contrapose!": {
+      const h = rest.split(/\s+/)[0];
+      const f = h ? st.facts.get(h) : undefined;
+      if (h && f && st.goal) {
+        const [ng, nf] = [negateLean(st.goal), negateLean(f)];
+        st.facts.set(h, ng);
+        st.goal = nf;
+        const [a, b] = [said(ng), said(nf)];
+        if (a && b) return { text: `We prove the contrapositive: assume ${a}; we show that ${b}.` };
+        return { text: "We prove the contrapositive." };
+      }
+      const imp = !h && st.goal ? topSplit(unfoldGoal(st.goal), "→") : [];
+      if (imp.length === 2) {
+        st.goal = `${negateLean(imp[1])} → ${negateLean(imp[0])}`;
+        const w = said(st.goal);
+        if (w) return { text: `We prove the contrapositive: ${w}.` };
+        return { text: "We prove the contrapositive." };
+      }
+      st.goal = null;
       return { text: "We prove the contrapositive." };
+    }
     case "symm":
       return { text: "Swap the two sides.", kind: "plumbing" };
     case "congr":
@@ -637,7 +820,7 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
       return null;
     }
     default: {
-      if (CLOSERS[word]) return { text: `This follows by ${CLOSERS[word]}.` };
+      if (CLOSERS[word]) return { text: closeWith(CLOSERS[word], rest, st) };
       if (s.startsWith("_") && /=|≤|<|≥/.test(s)) {
         const m = /^_\s*([=≤<≥]+)\s*(.+?)\s*:=\s*(.*)$/.exec(s);
         return m ? { text: `${m[1] === "=" ? "$=$" : `$${m[1].replace("≤", "\\le").replace("≥", "\\ge")}$`} ${formula(m[2])}${justifyTail(m[3], st)}` } : null;
@@ -767,7 +950,10 @@ function destructure(ns: string[], stmt: string, st: State, o: { by?: string; wh
     const map: Record<string, string> = {};
     ex.vars.forEach((v, i) => keep(vars[i]) && (map[v] = vars[i]));
     const parts = ex.parts.map((p) => subst(p, map));
-    ns.slice(ex.vars.length).forEach((h, i) => keep(h) && parts[i] && st.facts.set(h, parts[i]));
+    ns.slice(ex.vars.length).forEach((h, i) => {
+      if (keep(h) && parts[i]) st.facts.set(h, parts[i]);
+      else if (h === "rfl" && parts[i]) applyRfl(parts[i], st);
+    });
     const who = ex.vars.map((v) => formula(map[v] ?? v)).join(", ");
     claim = `there ${ex.vars.length > 1 ? "are" : "is"} ${who}${parts.length ? ` such that ${parts.map(sentence).join(" and ")}` : ""}`;
   } else if (ns.length === 2 && /∣/.test(stmt) && topSplit(stmt, "∣").length === 2) {
@@ -775,11 +961,13 @@ function destructure(ns: string[], stmt: string, st: State, o: { by?: string; wh
     const [d, e] = topSplit(stmt, "∣").map((x) => x.trim());
     const eq = `${e} = ${d} * ${ns[0]}`;
     if (keep(ns[1])) st.facts.set(ns[1], eq);
+    else if (ns[1] === "rfl") applyRfl(eq, st);
     claim = `${sentence(stmt)}, so ${formula(eq)} for some ${formula(ns[0])}`;
   } else {
     const conj = topSplit(stmt, "∧");
-    if (conj.length > 1 && conj.length === ns.length) conj.forEach((p, i) => keep(ns[i]) && st.facts.set(ns[i], p));
+    if (conj.length > 1 && conj.length === ns.length) conj.forEach((p, i) => (keep(ns[i]) ? st.facts.set(ns[i], p) : ns[i] === "rfl" && applyRfl(p, st)));
     else if (ns.length === 1 && keep(ns[0])) st.facts.set(ns[0], stmt);
+    else if (ns.length === 1 && ns[0] === "rfl") applyRfl(stmt, st);
   }
   if (o.show) return `We show that ${claim}.`;
   if (o.by) return `${o.by}, ${claim}.`;
@@ -788,6 +976,7 @@ function destructure(ns: string[], stmt: string, st: State, o: { by?: string; wh
 
 /** Taking apart something whose statement is not known: name the values, count the facts. */
 function obtained(ns: string[], src: string, st: State): string {
+  if (ns.includes("rfl")) st.goal = null;
   const from = /^by\b/.test(src.trim()) || !src.trim() ? "From the argument below" : `From ${sourceWords(src, st)}`;
   const vals = ns.filter((n) => n !== "_" && n !== "rfl" && !isFactName(n));
   const facts = ns.filter(isFactName).length;
@@ -801,7 +990,7 @@ function obtained(ns: string[], src: string, st: State): string {
 function witness(tuple: string, st: State): Written {
   const items = topSplit(tuple.replace(/^⟨|⟩$/g, ""));
   const ex = st.goal ? splitExists(st.goal) : null;
-  if (!ex) return { text: "We build the statement from its parts.", kind: "plumbing" };
+  if (!ex) return pieces(items, st);
   const map: Record<string, string> = {};
   ex.vars.forEach((v, i) => items[i] && (map[v] = unwrap(items[i])));
   const parts = ex.parts.map((p) => subst(p, map));
@@ -820,6 +1009,137 @@ function witness(tuple: string, st: State): Written {
   return { text: `${take}${known}${remains}.` };
 }
 
+/** A statement in words, or null when the rules can only show it as code. */
+function said(prop: string): string | null {
+  const t = sentence(prop);
+  return t.startsWith("`") ? null : t;
+}
+
+const IDENT = /^[\p{L}_][\p{L}\p{N}_'₀-₉]*$/u;
+
+/** One side of an implication, in parentheses when a binder or arrow would otherwise swallow the rest. */
+const side = (x: string) => {
+  const t = x.trim();
+  return /^(∀|∃|∃!|fun\b|λ|¬\s*∃|¬\s*∀)/.test(t) || topSplit(t, "→").length > 1 || topSplit(t, "↔").length > 1 ? `(${t})` : t;
+};
+
+/**
+ * The goals a split leaves, in Lean's order: A ∧ B gives A, then B; A ↔ B gives A → B, then B → A.
+ * `all` lists every conjunct, which is what an anonymous constructor ⟨a, b, c⟩ fills.
+ */
+function splitGoal(g: string | null): { parts: string[]; all: string[]; iff: boolean } | null {
+  if (!g) return null;
+  const t = unwrap(g);
+  if (/^(∀|∃|¬|fun\b|λ)/.test(t)) return null;
+  const iff = topSplit(t, "↔");
+  if (iff.length === 2) {
+    const [l, r] = iff.map(side);
+    const parts = [`${l} → ${r}`, `${r} → ${l}`];
+    return { parts, all: parts, iff: true };
+  }
+  if (topSplit(t, "→").length > 1) return null;
+  const and = topSplit(t, "∧");
+  if (and.length > 1) return { parts: [and[0], and.slice(1).join(" ∧ ")], all: and, iff: false };
+  return null;
+}
+
+/** The labels for the branches of a split goal: "First, we show that …", then "Conversely, …" or "Next, …". */
+function branchLabel(i: number, goal: string, iff: boolean): string {
+  const lead = i === 0 ? "First" : iff ? "Conversely" : "Next";
+  const w = said(goal);
+  return w ? `${lead}, we show that ${w}.` : `${lead}, the ${iff ? (i === 0 ? "forward direction" : "converse") : "next part"}.`;
+}
+
+/** `obtain ⟨k, rfl⟩`: an equation used as rfl replaces its variable everywhere in the goal. */
+function applyRfl(eq: string, st: State) {
+  if (!st.goal) return;
+  const sides = topSplit(eq, "=").map((x) => x.trim());
+  if (sides.length !== 2) st.goal = null;
+  else if (IDENT.test(sides[0])) st.goal = subst(st.goal, { [sides[0]]: sides[1] });
+  else if (IDENT.test(sides[1])) st.goal = subst(st.goal, { [sides[1]]: sides[0] });
+  else st.goal = null;
+}
+
+/**
+ * A closing tactic in words. As the last tactic of its block it must close the goal, so when the goal
+ * is known it says which: "Hence $a + b = b + a$, by algebra." The lemmas it is given are named.
+ */
+function closeWith(how: string, rest: string, st: State): string {
+  const used = lemmaList(rest, st);
+  const tail = `by ${how}${used ? `, using ${used}` : ""}`;
+  if (st.last && st.goal === "False") return `This is a contradiction, ${tail}.`;
+  const g = st.last && st.goal ? said(st.goal) : null;
+  return g ? `Hence ${g}, ${tail}.` : `This follows ${tail}.`;
+}
+
+/** Tactics after which the goal is something new that the rules do not compute: forget it rather than repeat a stale one. */
+const REPLACES = new Set([
+  "induction", "induction'", "cases", "cases'", "rcases", "obtain", "match", "subst", "interval_cases", "fin_cases", "split_ifs", "split",
+  "congr", "congr!", "gcongr", "apply", "refine", "refine'", "nth_rewrite", "nth_rw", "convert", "trans", "calc",
+]);
+
+/**
+ * `refine ⟨fun h => ?_, foo⟩` against A ↔ B (or ⟨?_, ?_⟩ against A ∧ B): which parts are given, and
+ * the goals left for the next lines, queued in order with what each starts from.
+ */
+function pieces(items: string[], st: State): Written {
+  const sp = splitGoal(st.goal);
+  const parts = sp ? (sp.iff ? sp.parts : sp.all) : [];
+  if (!sp || parts.length !== items.length) {
+    st.goal = null;
+    return { text: "We build the statement from its parts.", kind: "plumbing" };
+  }
+  const given: string[] = [];
+  const queue: Pending[] = [];
+  items.forEach((raw, i) => {
+    const it = raw.trim();
+    const name = sp.iff ? (i === 0 ? "the forward direction" : "the converse") : said(parts[i]) ?? "one part";
+    if (/^\?_$/.test(it)) {
+      queue.push({ goal: parts[i], label: branchLabel(queue.length ? 1 : i, parts[i], sp.iff) });
+      return;
+    }
+    const lam = /^(?:fun|λ)\s+([\p{L}_][\p{L}\p{N}_'₀-₉]*)\s*(?:=>|↦)\s*\?_$/u.exec(it);
+    const imp = topSplit(unfoldGoal(parts[i]), "→");
+    if (lam && imp.length > 1) {
+      const [hyp, concl] = [imp[0], imp.slice(1).join(" → ")];
+      const h = said(hyp), c = said(concl);
+      const lead = queue.length || i ? (sp.iff ? "Conversely" : "Next") : "First";
+      queue.push({ goal: concl, fact: [lam[1], hyp], label: h && c ? `${lead}, suppose ${h}; we show that ${c}.` : branchLabel(i, parts[i], sp.iff) });
+      return;
+    }
+    if (/^\?_|^_$/.test(it) || /\?_/.test(it)) {
+      queue.push({ goal: null, label: `${i ? "Next" : "First"}, ${name}.` });
+      return;
+    }
+    const why = justify(it, st);
+    given.push(`${name} ${sp.iff ? "holds " : ""}${why || "is immediate"}`.replace(/^(\S)/, (c) => c));
+  });
+  st.pending = queue;
+  st.goal = queue[0]?.goal ?? null;
+  const head = sp.iff ? "We prove both directions" : "We prove each part separately";
+  const giv = given.length ? `; ${given.join("; ")}` : "";
+  // One goal left and no bullets needed: say its label now and start on it.
+  if (queue.length === 1) {
+    const only = queue[0];
+    if (only.fact) st.facts.set(only.fact[0], only.fact[1]);
+    st.pending = [{ goal: only.goal, fact: only.fact }];
+    return { text: `${head}${giv}. ${only.label ?? ""}`.trim(), kind: "step" };
+  }
+  return { text: `${head}${giv}.`, kind: "step" };
+}
+
+/** The branches of a case split on A ∨ B: each keeps the goal and starts from its alternative. */
+function cases(alts: string[], ns: string[], goal: string | null): Pending[] {
+  return alts.map((a, i) => {
+    const n = ns[i];
+    const w = said(a);
+    const fact: [string, string] | undefined = n && IDENT.test(n) && n !== "rfl" ? [n, a] : undefined;
+    // `rcases h with rfl | rfl`: the case substitutes, so the goal changes in a way not tracked here.
+    const g = n === "rfl" ? null : n && !IDENT.test(n) ? goal : goal;
+    return { goal: g, ...(fact ? { fact } : {}), ...(w ? { label: `Case ${i + 1}: ${w}.` } : {}) };
+  });
+}
+
 /** A term that finishes the goal: say what it proves and why. */
 function finish(term: string, st: State): string {
   const why = justify(term, st);
@@ -833,6 +1153,11 @@ function conclude(tuple: string, st: State): string {
   const items = topSplit(tuple.replace(/^⟨|⟩$/g, ""));
   const ex = st.goal ? splitExists(st.goal) : null;
   if (!ex) return "This gives the statement, assembled from the facts above.";
+  // ⟨_, _, rfl⟩: Lean reads the witnesses off the equation above.
+  if (items.slice(0, ex.vars.length).some((x) => x.trim() === "_")) {
+    const w = said(st.goal!);
+    return w ? `Hence ${w}, with the witnesses read off from the line above.` : "This gives the statement, with the witnesses read off from the line above.";
+  }
   const map: Record<string, string> = {};
   ex.vars.forEach((v, i) => items[i] && (map[v] = unwrap(items[i])));
   const parts = ex.parts.map((p) => subst(p, map));
@@ -858,12 +1183,16 @@ function lemmaList(s: string, st: State): string {
   if (!m) return "";
   const items = topSplit(m[1]).map((x) => x.replace(/^←\s*/, "").trim()).filter((x) => x && !/^(show|by)\b/.test(x));
   const said = items.map((x) => {
+    if (x === "*") return "all the hypotheses";
     if (/^(ih|IH|hind|ind)[\p{L}\p{N}_'₀-₉]*$/u.test(x)) return "the induction hypothesis";
     const f = factOf(x, st);
     if (f) return `the fact that ${sentence(f)}`;
     const name = x.replace(/\s.*$/, "").replace(/^@/, "");
-    if (st.lookup?.(name)) return `${code(name)} (proved above)`;
+    const local = st.lookup?.(name);
+    // Rewriting with a definition's name unfolds it; with a theorem's name, uses it.
+    if (local) return local.kind && !["theorem", "lemma"].includes(local.kind) ? `the definition of ${code(name)}` : `${code(name)} (proved above)`;
     const phrase = lemmaPhrase(name);
+    if (!phrase && /^[A-Z]/.test(name.replace(/^.*\./, ""))) return `the definition of ${code(name)}`;
     if (!phrase) return code(name);
     // "that multiplication is commutative", but "splitting off the last term of a sum".
     return `${/\b(is|are|can|cannot|divides?|gives?|means|has|have|keeps?|respects?|equals|holds?)\b|[=≤<≠]/.test(phrase) ? "that " : ""}${phrase} (${code(name)})`;
@@ -885,7 +1214,7 @@ const GENERIC = new Set(["Introduce a local definition.", "State an intermediate
  * `ctx` (optional) gives the theorem and its file, so steps can name what they use.
  */
 export function proofOutline(body: string, firstLine: number, uses: string[] = [], ctx: ProseContext = {}): OutlineStep[] {
-  const st: State = { facts: new Map(), goal: ctx.decl?.type?.trim() || null, lookup: ctx.lookup };
+  const st: State = { facts: new Map(), goal: ctx.decl?.type?.trim() || null, lookup: ctx.lookup, pending: [], last: false };
   for (const b of explicitBinders(ctx.decl?.binders ?? "")) for (const n of b.names) if (/^h|^H/.test(n)) st.facts.set(n, b.type);
 
   const trimmed = body.replace(/^\s*:=\s*/, "");
@@ -897,8 +1226,28 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
 
   const steps: OutlineStep[] = [];
   const walk = (us: Unit[], depth: number) => {
-    for (const u of us) {
+    for (let i = 0; i < us.length; i++) {
+      const u = us[i];
       if (steps.length >= 80) return;
+      // A `·` case takes the next goal Lean queued for it, and says what it is.
+      let rest: Pending[] | null = null;
+      // `by_cases h : P` then `· case one` then the second case written without a bullet: it is the next goal.
+      if (!u.bullet && i > 0 && us[i - 1].bullet && st.pending.length) {
+        const next = st.pending.shift()!;
+        st.pending = [];
+        st.goal = next.goal;
+        if (next.fact) st.facts.set(next.fact[0], next.fact[1]);
+        if (next.label) steps.push({ line: u.line, depth: Math.min(u.depth, 4), text: next.label, kind: "step" });
+      }
+      if (u.bullet) {
+        const next = st.pending.shift();
+        rest = st.pending;
+        st.pending = [];
+        st.goal = next ? next.goal : null;
+        if (next?.fact) st.facts.set(next.fact[0], next.fact[1]);
+        if (next?.label) steps.push({ line: u.line, depth: Math.min(u.depth, 4), text: next.label, kind: "step" });
+      }
+      st.last = u.bullet ? !u.children.length : i === us.length - 1 && !u.children.length;
       // A contradiction inside a term: `… := le_of_not_ge fun h => …` — h is the negated claim.
       const goalBefore = st.goal;
       let w: Written | null = null;
@@ -908,6 +1257,8 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
         w = null;
       }
       const k = stepKind(u.text);
+      const word = /^[\w!?']+/.exec(u.text.trim())?.[0] ?? "";
+      if (REPLACES.has(word) && !st.pending.length && !(word === "obtain" || word === "rcases" || word === "refine" || word === "refine'")) st.goal = null;
       if (w) {
         const kind = w.kind ?? (GENERIC.has(w.text) && k.kind === "step" ? "plumbing" : k.kind);
         steps.push({ line: u.line, depth: Math.min(u.depth, 4), text: w.text, kind, ...(k.auto ? { auto: k.auto } : {}) });
@@ -917,6 +1268,8 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
         const claim = /^(?:have|haveI|replace)\s+(?:[\p{L}_][\p{L}\p{N}_'₀-₉]*)?\s*:\s*(.+?)\s*:=/u.exec(u.text)?.[1];
         const contra = /\bfun\s+(\w+)\s*=>\s*$/.exec(u.text)?.[1];
         const saved = st.goal;
+        const savedQueue = st.pending;
+        if (claim || contra) st.pending = [];
         if (claim) st.goal = claim;
         if (contra && st.goal) {
           const neg = negateLean(st.goal);
@@ -925,8 +1278,13 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
           st.goal = "False";
         }
         walk(u.children, depth + 1);
+        if (claim || contra) st.pending = savedQueue;
         st.goal = claim || contra ? saved : st.goal;
         if (claim && goalBefore !== null && !contra) st.goal = goalBefore;
+      }
+      if (rest) {
+        st.pending = rest;
+        st.goal = rest[0]?.goal ?? null;
       }
     }
   };
