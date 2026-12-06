@@ -603,6 +603,8 @@ const REL: Record<string, string> = {
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
+  Isometry: "an isometry", Preconnected: "preconnected", "SimpleGraph.Preconnected": "preconnected", "SimpleGraph.Connected": "connected",
+  IsSelfAdjoint: "self-adjoint", IsReduced: "reduced", IsRegular: "regular", IsCountablyGenerated: "countably generated",
   CompactSpace: "compact", NoncompactSpace: "noncompact", DiscreteTopology: "discrete", Archimedean: "Archimedean",
   NoZeroDivisors: "without zero divisors", IsInducing: "inducing", "Topology.IsInducing": "inducing", IsEmbedding: "an embedding",
   "Topology.IsEmbedding": "an embedding", IsClosedEmbedding: "a closed embedding", "Topology.IsClosedEmbedding": "a closed embedding",
@@ -634,6 +636,21 @@ const PRED: Record<string, string> = {
 
 /** Functions with standard notation. */
 const FN: Record<string, (a: string[]) => string> = {
+  Reachable: (a) => `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}`,
+  ConnectedComponent: (a) => `\\text{connected components of } ${a[0]}`,
+  Walk: (a) => `\\text{walks from } ${a[1]} \\text{ to } ${a[2]} \\text{ in } ${a[0]}`,
+  HasBasis: (a) => `${a[0]} \\text{ has basis } ${a[2]} \\text{ over } ${a[1]}`,
+  Commensurable: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are commensurable}`,
+  ArithmeticFunction: (a) => `\\text{arithmetic functions over } ${a[0]}`,
+  "Module.End": (a) => `\\operatorname{End}_{${a[0]}}(${a[1]})`,
+  ContDiff: (a) => `${a[2]} \\text{ is } C^{${a[1]}}`, ContDiffAt: (a) => `${a[2]} \\text{ is } C^{${a[1]}} \\text{ at } ${a[3]}`,
+  ContDiffOn: (a) => `${a[2]} \\text{ is } C^{${a[1]}} \\text{ on } ${a[3]}`,
+  AnalyticAt: (a) => `${a[1]} \\text{ is analytic at } ${a[2]}`, AnalyticOn: (a) => `${a[1]} \\text{ is analytic on } ${a[2]}`,
+  AnalyticWithinAt: (a) => `${a[1]} \\text{ is analytic at } ${a[3]} \\text{ within } ${a[2]}`,
+  AnalyticOnNhd: (a) => `${a[1]} \\text{ is analytic on a neighbourhood of } ${a[2]}`,
+  "ProbabilityTheory.variance": (a) => `\\operatorname{Var}[${a[0]}]`, Var: (a) => `\\operatorname{Var}[${a[0]}]`,
+  "MonoidHom.mrange": (a) => `\\operatorname{range}(${a[0]})`, mrange: (a) => `\\operatorname{range}(${a[0]})`,
+  FreeMonoid: (a) => `\\text{free monoid on } ${a[0]}`, HasCardinalLT: (a) => `|${a[0]}| < ${a[1]}`,
   IsIsolated: (a) => `${a[1]} \\text{ is an isolated vertex of } ${a[0]}`, "SimpleGraph.IsIsolated": (a) => `${a[1]} \\text{ is an isolated vertex of } ${a[0]}`,
   "Filter.cocompact": (a) => `\\operatorname{cocompact}(${a[0]})`, cocompact: (a) => `\\operatorname{cocompact}(${a[0]})`,
   Directed: (a) => `${a[1]} \\text{ is directed for } ${a[0]}`, DirectedOn: (a) => `${a[1]} \\text{ is directed for } ${a[0]}`,
@@ -1123,7 +1140,35 @@ function dropField(args: Node[]): Node[] {
   return args.length > 1 && args[0].k === "id" && /^(ℝ|ℂ|ℚ|𝕜|𝕂)$/.test(args[0].v) ? args.slice(1) : args;
 }
 
-function asPredicate(n: Node): { words: string; subject: Node[] } | null {
+/** Words of a name that are people's names (Dedekind, Noetherian) or set terms, kept capitalized. */
+const PROPER = new Set([
+  "Dedekind", "Noetherian", "Artinian", "Hadamard", "Hausdorff", "Cauchy", "Galois", "Jacobson", "Krull", "Lebesgue", "Borel", "Banach",
+  "Hilbert", "Lipschitz", "Euclidean", "Sylow", "Fermat", "Gauss", "Gaussian", "Riemann", "Bernoulli", "Markov", "Haar", "Radon", "Zariski",
+  "Coxeter", "Dirichlet", "Euler", "Lie", "Pell", "Wilson", "Lagrange", "Cayley", "Bezout", "Chebyshev", "Hermite", "Jordan", "Ore", "Prufer",
+  "Wedderburn", "Frobenius", "Klein", "Kummer", "Cohen", "Macaulay", "Gorenstein", "Henselian", "Bezoutian", "Baire", "Polish", "Stone", "Cech",
+]);
+/** Last words that make the phrase an adjective ("is reduced"), not a noun ("is a domain"). */
+const ADJECTIVE_WORDS = new Set(["free", "simple", "open", "closed", "prime", "normal", "bounded", "finite", "compact", "dense", "adjoint", "flat", "smooth", "exact", "pure", "perfect", "square"]);
+
+/**
+ * A reading of a predicate the rules do not know, from its Mathlib name: IsReduced → "reduced",
+ * IsDedekindDomain → "a Dedekind domain", IsSelfAdjoint → "self-adjoint". Mathlib names say what they
+ * mean, so this is usually right; it stays recorded as a gap so a proper wording can be added.
+ */
+export function camelWords(name: string): string | null {
+  const m = /^Is([A-Z][A-Za-z]*)$/.exec(name.replace(/^.*\./, ""));
+  if (!m) return null;
+  const parts = m[1].match(/[A-Z][a-z]+|[A-Z]+(?![a-z])/g);
+  if (!parts || parts.join("") !== m[1]) return null;
+  if (parts.length === 1 && PROPER.has(parts[0])) return null;
+  const words = parts.map((w) => (PROPER.has(w) || /^[A-Z]{2,}$/.test(w) ? w : w.toLowerCase()));
+  const text = words.join(" ").replace(/^self /, "self-").replace(/^non /, "non-").replace(/\b([a-z]) (?=[a-z])/g, "$1-").replace(/ (four|two|three)$/, "-$1");
+  const last = words[words.length - 1].toLowerCase();
+  const adjective = /(ed|al|ar|ive|ent|ant|ble|ic|ous|ary|ful|less|ite|ile|ian|oid)$/.test(last) || ADJECTIVE_WORDS.has(last);
+  return adjective ? text : `${article(text)} ${text}`;
+}
+
+function asPredicate(n: Node): { words: string; subject: Node[]; guessed?: string } | null {
   if (n.k === "id") {
     const r = splitReceiver(n.v);
     const pred = r && (PRED[r.field] ?? PRED[r.field.replace(/^.*\./, "")]);
@@ -1141,7 +1186,11 @@ function asPredicate(n: Node): { words: string; subject: Node[] } | null {
     }
   }
   const pred = PRED[name] ?? PRED[name.replace(/^.*\./, "")];
-  return pred && args.length >= 1 ? { words: pred, subject: dropField(args) } : null;
+  if (pred && args.length >= 1) return { words: pred, subject: dropField(args) };
+  // An unknown IsXyz of one thing: read its name.
+  const guess = !FN[name] && !FN[name.replace(/^.*\./, "")] ? camelWords(name) : null;
+  const subject = dropField(args);
+  return guess && subject.length === 1 ? { words: guess, subject, guessed: name } : null;
 }
 
 const NEGATED: Record<string, string> = { "=": "\\neq", "≠": "=", "<": "\\ge", ">": "\\le", "≤": ">", "≥": "<", "∈": "\\notin", "∉": "\\in", "∣": "\\nmid" };
@@ -1161,6 +1210,7 @@ function prose(n: Node, c: Ctx): string {
       if (n.op === "¬") {
         const e = n.e;
         const pred = asPredicate(e);
+        if (pred?.guessed) c.misses.add(pred.guessed);
         if (pred) return `${listWords(pred.subject.map((s) => m(s)))} ${pred.subject.length > 1 ? "are" : "is"} not ${pred.words}`;
         if (e.k === "bin" && NEGATED[e.op]) return `$${print(e.l, c, 51)} ${NEGATED[e.op]} ${print(e.r, c, 51)}$`;
         if (e.k === "bind" && e.q === "∃") return `there is no ${prose(e, c).replace(/^there (is|are) (an? )?/, "")}`;
@@ -1245,6 +1295,7 @@ function prose(n: Node, c: Ctx): string {
     }
     case "app": {
       const pred = asPredicate(n);
+      if (pred?.guessed) c.misses.add(pred.guessed);
       if (pred) return `${listWords(pred.subject.map((s) => m(s)))} ${pred.subject.length > 1 ? "are" : "is"} ${pred.words}`;
       break;
     }
@@ -1399,6 +1450,7 @@ function isTypeLike(type: string): boolean {
 
 function article(name: string): string {
   if (/^[A-Za-z]$/.test(name)) return /^[aefhilmnorsx]$/i.test(name) ? "an" : "a";
+  if (/^(uni|use|usu|uti|eu|one\b)/i.test(name)) return "a";
   return /^[aeiou]/i.test(name) ? "an" : "a";
 }
 
@@ -1467,9 +1519,10 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
         const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
         math = cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}` : `$${x}$ is ${article(kind)} ${kind} over $${r}$`;
         extraStructs.push(math);
-      } else if (CLASSES[cls] && args.length === 1) {
-        math = `$${leanToLatex(args[0]).latex}$ is ${CLASSES[cls]}`;
-        about.set(args[0], [...(about.get(args[0]) ?? []), CLASSES[cls]]);
+      } else if ((CLASSES[cls] || camelWords(cls)) && args.length === 1) {
+        const words = CLASSES[cls] ?? camelWords(cls)!;
+        math = `$${leanToLatex(args[0]).latex}$ is ${words}`;
+        about.set(args[0], [...(about.get(args[0]) ?? []), words]);
       } else {
         math = `$${tr(b.type)}$`;
         extraStructs.push(math);
