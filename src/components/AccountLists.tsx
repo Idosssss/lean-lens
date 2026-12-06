@@ -31,7 +31,7 @@ interface ShareRow {
   created_at: string;
 }
 
-const date = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const date = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 function hrefOf(r: { owner: string; repo: string; path: string; decl: string }) {
   const qs = new URLSearchParams();

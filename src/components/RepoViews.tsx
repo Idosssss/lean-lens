@@ -36,7 +36,7 @@ export interface SharedNote {
   created_at: string;
 }
 
-const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+const fmtDate = (iso: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
 
 /** A status badge; a red or orange one links to the check that shows where the problem is. */
 /**

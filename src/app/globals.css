@@ -981,7 +981,7 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
   transition: top 0.35s cubic-bezier(.2,.8,.2,1), left 0.35s cubic-bezier(.2,.8,.2,1), width 0.35s cubic-bezier(.2,.8,.2,1), height 0.35s cubic-bezier(.2,.8,.2,1);
 }
 .tour-card {
-  position: fixed; width: 360px; background: var(--surface); border-radius: 12px; padding: 18px 18px 14px;
+  position: fixed; width: min(360px, calc(100vw - 32px)); background: var(--surface); border-radius: 12px; padding: 18px 18px 14px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28); animation: tour-rise 0.3s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes tour-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
@@ -2334,10 +2334,6 @@ body {
   .case-catch { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Long files on phones: let the browser skip laying out and painting the lines that are off screen.
-   Only the stacked layout, where nothing measures line positions. "auto" remembers each group's real
-   height once it has been drawn. */
-.fr-inline > div { content-visibility: auto; contain-intrinsic-size: auto 21px; }
 
 /* Theorem page: the optional checks, set apart from the reading. */
 .check-yourself { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; margin: 18px 2px 0; color: var(--text); }

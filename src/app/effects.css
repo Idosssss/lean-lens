@@ -135,9 +135,11 @@ kbd {
   }
   .verdict-more:hover, .prose a:not(.btn):not(.chip):not(.pill):hover, .fr-about a:not(.btn):not(.chip):not(.pill):hover, .muted a:not(.btn):not(.chip):not(.pill):hover { text-decoration: none; background-size: 100% 1.5px; }
 
-  /* A page's content fades up once when it first loads. */
-  #main { animation: page-in 420ms var(--out) both; }
-  @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+  /* A page's content fades in once when it first loads. Opacity only: a transform on #main, even one
+     that ends at rest, makes it the frame for every position: fixed element inside it (the tour's
+     spotlight, menus, panels), and those then land off target. */
+  #main { animation: page-in 420ms var(--out) backwards; }
+  @keyframes page-in { from { opacity: 0; } }
 }
 
 /* ======================================================================

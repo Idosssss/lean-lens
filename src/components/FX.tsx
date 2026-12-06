@@ -108,7 +108,14 @@ export function FX() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     const FIGURE = /^(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?(%?)$/;
-    const run = (el: Element) => {
+    // Streamed figures arrive as HTML before React takes them over; changing their text then makes
+    // hydration fail (React error 418). React marks an element it owns with a __reactFiber$ key.
+    const hydrated = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactFiber$"));
+    const run = (el: Element, tries = 0) => {
+      if (!hydrated(el)) {
+        if (tries < 300) requestAnimationFrame(() => run(el, tries + 1));
+        return;
+      }
       // Only a lone text node is animated, and only its value: React keeps its own node.
       const node = el.firstChild;
       if (!node || node !== el.lastChild || node.nodeType !== Node.TEXT_NODE) return;

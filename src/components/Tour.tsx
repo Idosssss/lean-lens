@@ -159,7 +159,9 @@ export function Tour() {
   const fitsAbove = rect.top - gap >= h + 16;
   const wanted = fitsBelow || (!fitsAbove && vh - rect.bottom > rect.top) ? rect.bottom + gap : rect.top - gap - h;
   const top = Math.max(16, Math.min(wanted, vh - h - 16));
-  const left = Math.max(16, Math.min(rect.left, window.innerWidth - 376));
+  // The card is 360px wide, or the screen less 16px each side on a phone (globals.css, .tour-card).
+  const cardW = Math.min(360, window.innerWidth - 32);
+  const left = Math.max(16, Math.min(rect.left, window.innerWidth - cardW - 16));
   const cardStyle = { top, left };
 
   return (
