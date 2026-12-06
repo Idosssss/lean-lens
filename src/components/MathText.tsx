@@ -38,7 +38,22 @@ function textHtml(s: string): string {
   return escapeHtml(s).replace(/`([^`\n]+)`/g, '<code class="tx-code">$1</code>');
 }
 
-export function render(text: string): string {
+/**
+ * Undo LaTeX commands mangled by decoding JSON one time too many: "\\neq" arrives as a newline and
+ * "eq", "\\frac" as a form feed and "rac", "\\beta" as a backspace and "eta". Without this, the
+ * formula breaks and every later $ pairs with the wrong partner (seen in LeanSearch statements).
+ * Form feed, backspace and vertical tab never belong in prose, so they are restored anywhere;
+ * a newline or tab only inside $...$, where a real one followed by a letter does not occur.
+ */
+export function restoreEscapes(text: string): string {
+  const CTRL: Record<string, string> = { "\n": "\\n", "\t": "\\t", "\r": "\\r", "\f": "\\f", "\b": "\\b", "\v": "\\v" };
+  let t = text.replace(/[\f\b\v](?=[a-zA-Z])/g, (c) => CTRL[c]);
+  t = t.replace(/\$[^$]*\$/g, (span) => span.replace(/[\n\t\r](?=[a-zA-Z])/g, (c) => CTRL[c]));
+  return t;
+}
+
+export function render(raw: string): string {
+  const text = restoreEscapes(raw);
   const out: string[] = [];
   const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
   let last = 0;

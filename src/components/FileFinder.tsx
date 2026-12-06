@@ -54,7 +54,19 @@ export function FileFinder({ files, base, sha }: { files: FinderFile[]; base: st
             <tr key={f.path} className="rowlink">
               <td style={{ overflowWrap: "anywhere" }}>
                 <Link href={`${base}?ref=${sha}&file=${encodeURIComponent(f.path)}`}>
-                  <code>{f.path}</code>
+                  {/* A break opportunity after each "/", so a long path wraps between folders, not inside a name. */}
+                  <code>
+                    {f.path.split("/").map((part, i, all) => (
+                      <span key={i}>
+                        {part}
+                        {i < all.length - 1 && (
+                          <>
+                            /<wbr />
+                          </>
+                        )}
+                      </span>
+                    ))}
+                  </code>
                 </Link>
               </td>
               <td className="hide-phone">{f.verified ? <span className="pill pill-neutral">Covered</span> : <span className="muted">–</span>}</td>

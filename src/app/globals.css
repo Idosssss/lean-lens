@@ -1328,7 +1328,7 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 
 
 /* Buttons that used to be bare text links: a bordered, quiet button. */
-.btn-line {
+.btn-line { min-width: min-content;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px;
   border: 1px solid var(--stroke-strong); border-radius: 8px; background: var(--surface); color: var(--ink);
   font-size: 14px; font-weight: 600; white-space: nowrap; transition: border-color 140ms ease, background-color 140ms ease;

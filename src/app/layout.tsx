@@ -3,8 +3,10 @@ import { Suspense } from "react";
 import { Caveat } from "next/font/google";
 import { NavProgress } from "@/components/NavProgress";
 import { Analytics } from "@/components/Analytics";
+import { FX } from "@/components/FX";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+import "./effects.css";
 
 export const metadata: Metadata = {
   title: { default: "Lean Lens", template: "%s · Lean Lens" },
@@ -27,6 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>
+        <FX />
         {children}
       </body>
     </html>
