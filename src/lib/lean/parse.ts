@@ -81,6 +81,11 @@ export interface ParsedFile {
   opens: string[];
   lineCount: number;
   /**
+   * The module doc comments after the file header (`/-! ## Heading … -/`), with their line: the
+   * authors' own section headings and connecting prose, in file order.
+   */
+  sectionDocs: { line: number; text: string }[];
+  /**
    * Top-level lines that cannot start a Lean command: prose, Markdown, stray symbols.
    * Lean commands start with a lower-case keyword, `#`, or `@[`; a line starting with
    * `**`, a capital letter or a digit is almost always a comment that lost its opener.
@@ -374,6 +379,9 @@ export function parseLean(src: string): ParsedFile {
     notations,
     opens: [...opens],
     lineCount: starts.length,
+    sectionDocs: comments
+      .filter((c) => c.kind === "moduleDoc" && c !== moduleDocComment)
+      .map((c) => ({ line: lineOf(starts, c.start), text: dedent(c.text) })),
     stray,
   };
 }

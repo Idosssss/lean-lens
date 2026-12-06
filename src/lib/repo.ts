@@ -8,8 +8,9 @@ import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFil
  * Bump when the shape or meaning of parseLean's output changes: parsed files are cached for good,
  * and the revision is part of the cache key, so entries from an older parser are never read.
  * 2: notation commands and namespace/section scope ids.
+ * 3: section doc comments (the paper view's headings).
  */
-const PARSER_REVISION = 2;
+const PARSER_REVISION = 3;
 
 export function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
   return parsedFileAt(owner, repo, sha, path, PARSER_REVISION);

@@ -86,12 +86,13 @@ export function FileReader({
   sha,
   path,
   text,
-  cards,
+  cards: declCards,
   links,
   marked: sharedMark,
   informal,
   moduleDoc,
   tabs,
+  setting,
 }: {
   owner: string;
   repo: string;
@@ -107,7 +108,17 @@ export function FileReader({
   moduleDoc?: string | null;
   /** The page's view tabs, set in one row with the layout switch. */
   tabs?: React.ReactNode;
+  /** What the `variable` lines before the first declaration fix, in words: shown beside them. */
+  setting?: { from: number; to: number; text: string } | null;
 }) {
+  // The setting is laid out like a card, before the declarations; it is not one of them.
+  const cards = useMemo<ReaderCard[]>(
+    () =>
+      setting
+        ? [{ fullName: "#setting", name: "The setting", kind: "setting", startLine: setting.from, endLine: setting.to, href: "", status: { label: "", tone: "neutral", source: "" }, fallback: "", math: setting.text }, ...declCards]
+        : declCards,
+    [setting, declCards],
+  );
   // A callback ref: switching layouts mounts a new section, and the observer must follow it.
   const [boxEl, setBoxEl] = useState<HTMLElement | null>(null);
   const width = useBoxWidth(boxEl);
@@ -236,7 +247,7 @@ export function FileReader({
       {state.phase === "idle" && (
         <AiPolish
           provider={state.provider}
-          adds={`a one-line reading and possible misreadings for all ${cards.length} declarations`}
+          adds={`a one-line reading and possible misreadings for all ${declCards.length} declarations`}
           label="Polish this file"
           onRun={() => setAttempt((a) => a + 1)}
         />
@@ -245,9 +256,9 @@ export function FileReader({
       {state.phase === "loading" && attempt > 0 && (
         <AiWait
           compact
-          title={`Explaining ${cards.length} declaration${cards.length === 1 ? "" : "s"} in mathematical language`}
+          title={`Explaining ${declCards.length} declaration${declCards.length === 1 ? "" : "s"} in mathematical language`}
           steps={["Reading the whole file", "Asking your AI model", "Writing a sentence for each declaration", "Placing each one beside its code"]}
-          expected={Math.min(60, 12 + Math.round(cards.length * 0.6))}
+          expected={Math.min(60, 12 + Math.round(declCards.length * 0.6))}
           hint="The code and the labels are complete already; scroll and read while the mathematics arrives."
         />
       )}
@@ -274,6 +285,26 @@ export function FileReader({
   );
 
   const card = (c: ReaderCard, i: number, style?: React.CSSProperties, compact?: boolean) => {
+    if (c.kind === "setting")
+      return (
+        <article
+          key="#setting"
+          data-card={i}
+          className={`fr-card fr-setting${active === i ? " active" : ""}${compact ? " compact" : ""}`}
+          style={style}
+          onMouseEnter={() => setActive(i)}
+          onMouseLeave={() => setActive(null)}
+        >
+          <div className="fr-card-top">
+            <span className="decl-name">The setting</span>
+            <span className="fr-card-kind">{c.startLine === c.endLine ? `line ${c.startLine}` : `lines ${c.startLine}–${c.endLine}`}</span>
+          </div>
+          <div className="fr-card-text">
+            <MathText text={c.math} />
+          </div>
+          <div className="fr-setting-note">Every statement below assumes this, though it does not repeat it.</div>
+        </article>
+      );
     const ex = byName.get(c.fullName);
     return (
       <article

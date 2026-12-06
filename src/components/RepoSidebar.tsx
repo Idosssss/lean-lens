@@ -1,11 +1,21 @@
 import Link from "next/link";
 import type { RepoSnapshot } from "@/lib/repo";
-import { FileTree } from "./FileTree";
+import { SidebarNav, type OutlineItem } from "./SidebarNav";
 import { BookIcon, GitHubIcon } from "./icons";
 
 const FULL_TREE_LIMIT = 1500;
 
-export function RepoSidebar({ snapshot, current }: { snapshot: RepoSnapshot; current: string | null }) {
+export function RepoSidebar({
+  snapshot,
+  current,
+  outline = null,
+  currentDecl = null,
+}: {
+  snapshot: RepoSnapshot;
+  current: string | null;
+  outline?: OutlineItem[] | null;
+  currentDecl?: string | null;
+}) {
   const { info, sha, tree, ref } = snapshot;
   const base = `/${info.owner}/${info.repo}`;
   const all = tree.leanFiles.map((f) => f.path);
@@ -18,7 +28,12 @@ export function RepoSidebar({ snapshot, current }: { snapshot: RepoSnapshot; cur
     <>
       <div className="switcher">
         <Link href={`${base}?ref=${sha}`} className="switcher-name">
-          {info.owner}/{info.repo}
+          {/* GitHub serves every owner's avatar at this address; it is decoration, so no alt text. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="switcher-avatar" src={`https://github.com/${info.owner}.png?size=64`} alt="" width={28} height={28} loading="lazy" />
+          <span>
+            {info.owner}/<b>{info.repo}</b>
+          </span>
         </Link>
         <div className="switcher-meta">
           <span className="num">
@@ -28,9 +43,15 @@ export function RepoSidebar({ snapshot, current }: { snapshot: RepoSnapshot; cur
           <Link href="/">Change</Link>
         </div>
       </div>
-      <div>
-        <div className="nav-label">{large ? (folder ? `In ${folder}` : "Top level") : `Lean files · ${all.length}`}</div>
-        <FileTree paths={paths} current={current} hrefFor={{ base, ref: sha }} />
+      <div className="side-lists">
+        <SidebarNav
+          paths={paths}
+          current={current}
+          hrefFor={{ base, ref: sha }}
+          label={large ? (folder ? `In ${folder}` : "Top level") : `Lean files · ${all.length}`}
+          outline={outline}
+          currentDecl={currentDecl}
+        />
         {large && (
           <Link href={`${base}?ref=${sha}`} className="nav-item">
             <span className="label">Search all {all.length.toLocaleString("en-US")} files</span>

@@ -8,7 +8,7 @@ import { MathText } from "./MathText";
  */
 export function Inline({ text }: { text: string }): ReactNode {
   const out: ReactNode[] = [];
-  const re = /`([^`]+)`|\*\*([^*]+)\*\*|(?<![\p{L}\p{N}])\*([^*\s][^*]*?)\*(?![\p{L}\p{N}])|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/gu;
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|(?<![\p{L}\p{N}])\*([^*\s][^*]*?)\*(?![\p{L}\p{N}])|\[([^\]]+)\]\((https?:\/\/[^)\s]+|#[\w-]+)\)/gu;
   let last = 0;
   let k = 0;
   const plain = (s: string) => {
@@ -20,6 +20,13 @@ export function Inline({ text }: { text: string }): ReactNode {
     if (m[1] !== undefined) out.push(<code key={k++}>{m[1]}</code>);
     else if (m[2] !== undefined) out.push(<strong key={k++}>{m[2]}</strong>);
     else if (m[3] !== undefined) out.push(<em key={k++}>{m[3]}</em>);
+    else if (m[4] !== undefined && m[5].startsWith("#"))
+      // A reference inside the page, like the paper view's "Lemma 3".
+      out.push(
+        <a key={k++} href={m[5]} className="paper-ref">
+          {m[4]}
+        </a>,
+      );
     else if (m[4] !== undefined)
       out.push(
         <a key={k++} href={m[5]} target="_blank" rel="noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 2 }}>

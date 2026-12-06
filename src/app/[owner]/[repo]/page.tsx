@@ -4,6 +4,8 @@ import { pageTitle } from "@/lib/pageTitle";
 import { Suspense } from "react";
 import { Shell } from "@/components/Shell";
 import { RepoSidebar } from "@/components/RepoSidebar";
+import type { OutlineItem } from "@/components/SidebarNav";
+import { statusOf } from "@/lib/status";
 import { createClient } from "@supabase/supabase-js";
 import { ProgressBar } from "@/components/Progress";
 import { DeclView, ErrorPanel, FileView, RepoOverview, type FileTab, type SharedNote } from "@/components/RepoViews";
@@ -95,6 +97,19 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     );
   }
 
+  // On a file, the sidebar also lists its declarations, each with the label the file view shows.
+  const vmap = new Map(ctx.verified?.decls.map((d) => [d.name, d]) ?? []);
+  const outline: OutlineItem[] = ctx.parsed.decls
+    .filter((d) => d.kind !== "example")
+    .map((d) => ({
+      fullName: d.fullName,
+      name: d.name,
+      kind: d.kind,
+      line: d.startLine,
+      href: `/${snapshot.info.owner}/${snapshot.info.repo}?${new URLSearchParams({ ref: snapshot.sha, file, decl: d.fullName })}`,
+      tone: statusOf(d, vmap.get(d.fullName) ?? null, (ctx.parsed.stray ?? []).length > 0).tone,
+    }));
+  const sidebarHere = <RepoSidebar snapshot={snapshot} current={file} outline={outline} currentDecl={declName ? (findDecl(ctx.parsed.decls, declName)?.decl.fullName ?? null) : null} />;
   const share = shareId ? await loadShare(shareId) : null;
   paletteRepo.fileDecls = ctx.parsed.decls
     .filter((d) => d.kind !== "example")
@@ -103,14 +118,14 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     const found = findDecl(ctx.parsed.decls, declName);
     if (found) {
       return (
-        <Shell sidebar={sidebar} repo={paletteRepo}>
+        <Shell sidebar={sidebarHere} repo={paletteRepo}>
           <DeclView snapshot={snapshot} ctx={ctx} decl={found.decl} share={share} generated={found.generated ? declName : null} />
         </Shell>
       );
     }
   }
   return (
-    <Shell sidebar={sidebar} repo={paletteRepo}>
+    <Shell sidebar={sidebarHere} repo={paletteRepo}>
       <FileView snapshot={snapshot} ctx={ctx} tab={tab} share={share} />
     </Shell>
   );

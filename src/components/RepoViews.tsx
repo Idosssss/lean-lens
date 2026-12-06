@@ -12,7 +12,8 @@ import type { GuideFinding, GuidePoint } from "./GuidedCheck";
 import { repoNotes, type DeclNotes } from "@/lib/notes";
 import { WORKED } from "@/data/worked";
 import { proofOutline } from "@/lib/lean/outline";
-import { PaperView, type PaperEntry } from "./PaperView";
+import { PaperView } from "./PaperView";
+import { mainResults, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
@@ -362,7 +363,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
         </section>
 
         {/* On the Read view the reader sets these tabs in one row with its layout switch. */}
-        {tab !== "read" && tabsNav}
+        {tab !== "read" && <div className="view-bar">{tabsNav}</div>}
 
         {tab === "read" && (
           <FileReader
@@ -376,6 +377,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
             text={ctx.text}
             links={await codeLinksWithInformal(snapshot, ctx, ctx.text)}
             marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
+            setting={fileSetting(parsed)}
             cards={rows.map(({ d, s }): ReaderCard => ({
               fullName: d.fullName,
               name: d.name,
@@ -1266,42 +1268,93 @@ async function FileMap({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: F
   );
 }
 
+/**
+ * The `variable` lines written before the file's first declaration, in words: "Let R be a
+ * commutative ring." Statements below use these names without introducing them again.
+ */
+function fileSetting(parsed: FileContext["parsed"]): { from: number; to: number; text: string } | null {
+  const first = parsed.decls[0]?.startLine ?? Infinity;
+  const vars = parsed.variables.filter((v) => v.line < first);
+  if (vars.length === 0) return null;
+  const binders = vars.map((v) => v.text.replace(/^\s*variable\s*/, "")).join(" ");
+  const said = ruleStatement("theorem", "setting", binders, "True").statement.replace(/\s*Then true\.$/, "").trim();
+  if (!said || /\\texttt/.test(said)) return null;
+  return { from: vars[0].line, to: vars[vars.length - 1].line, text: said };
+}
+
 const PAPER_LABEL: Record<string, string> = {
   theorem: "Theorem", lemma: "Lemma", example: "Example", def: "Definition", abbrev: "Definition", structure: "Structure",
   class: "Class", inductive: "Inductive", instance: "Instance", axiom: "Axiom", opaque: "Definition",
 };
 
-/** The file as a paper: every declaration as a numbered statement, made by rules and from Mathlib. */
+/**
+ * The file as a paper: the authors' section headings, numbered statements, proofs written as
+ * paragraphs with references to earlier results, and the main results named under the abstract.
+ * Made by rules and from Mathlib; no AI.
+ */
 async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
   const { info, sha } = snapshot;
   const shown = rows.filter((r) => r.d.kind !== "example" || rows.length < 30);
   const informal = hasInformal(info.owner, info.repo) ? await informalFor(shown.map((r) => r.d.fullName)) : {};
-  const entries: PaperEntry[] = shown.map(({ d, s }) => {
+  const main = mainResults(ctx.parsed.decls);
+  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
+  const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
+  const base = `/${info.owner}/${info.repo}?ref=${sha}&file=${encodeURIComponent(ctx.file.path)}`;
+
+  // Numbers first, so a proof can refer to any result of the file, earlier or later.
+  const refs = new Map<string, { num: number; label: string }>();
+  shown.forEach(({ d }, i) => {
+    const r = { num: i + 1, label: PAPER_LABEL[d.kind] ?? "Remark" };
+    refs.set(d.fullName, r);
+    if (!refs.has(d.name)) refs.set(d.name, r);
+  });
+
+  const entries: PaperEntry[] = shown.map(({ d, s }, i) => {
     const body = d.source.slice(d.bodyOffset);
     const isProp = ["theorem", "lemma", "example"].includes(d.kind);
     const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
     const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
+    const fromDoc = titleAndRemark(d.doc);
+    const uses = d.bodyTokens.filter((t) => refs.has(t)).map((t) => lookup(t)?.fullName ?? t);
+    const steps = isProp && d.proofStyle !== "none" ? proofOutline(body, bodyLine, uses, { decl: d, lookup }) : [];
     return {
+      num: i + 1,
       label: PAPER_LABEL[d.kind] ?? "Remark",
       name: d.fullName,
       line: d.startLine,
-      title: informal[d.fullName]?.title ?? null,
+      title: informal[d.fullName]?.title ?? fromDoc.title,
+      remark: informal[d.fullName] ? null : fromDoc.remark,
       statement: informal[d.fullName]?.text ?? (isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : "")),
       status: s.label,
       statusSource: s.source,
-      outline: isProp ? proofOutline(body, bodyLine).map((x) => x.text).slice(0, 12) : [],
+      main: main.has(d.fullName),
+      proof: steps.length ? proofProse(steps, refs) : null,
+      href: `${base}&decl=${encodeURIComponent(d.fullName)}`,
     };
   });
+
+  // The authors' section comments go where they stand in the file, between the statements.
+  const used = new Set<string>();
+  const sections = (ctx.parsed.sectionDocs ?? []).map((sd) => ({ line: sd.line, blocks: sectionBlocks(sd.text, used) }));
+  const blocks: PaperBlock[] = [];
+  let si = 0;
+  for (const e of entries) {
+    while (si < sections.length && sections[si].line < e.line) blocks.push(...sections[si++].blocks);
+    blocks.push({ k: "entry", entry: e });
+  }
+  while (si < sections.length) blocks.push(...sections[si++].blocks);
+
+  const header = splitHeader(ctx.parsed.moduleDoc);
   const name = ctx.file.path.split("/").pop()!.replace(/\.lean$/, "");
-  return (
-    <PaperView
-      title={name.replace(/([a-z])([A-Z])/g, "$1 $2")}
-      subtitle={`${info.owner}/${info.repo} · ${ctx.file.path} · commit ${sha.slice(0, 7)}`}
-      abstract={ctx.parsed.moduleDoc}
-      entries={entries}
-    />
-  );
+  const doc: PaperDoc = {
+    title: header.title ?? name.replace(/([a-z])([A-Z])/g, "$1 $2"),
+    subtitle: `${info.owner}/${info.repo} · ${ctx.file.path} · commit ${sha.slice(0, 7)}`,
+    abstract: header.abstract,
+    blocks,
+    mainResults: entries.filter((e) => e.main).map((e) => ({ num: e.num, label: e.label, title: e.title ?? e.name.replace(/^.*\./, "") })),
+  };
+  return <PaperView doc={doc} />;
 }
 
 const REPO_MAP_LIMIT = 150;
