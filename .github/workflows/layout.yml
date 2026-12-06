@@ -1,0 +1,41 @@
+# Opens the live site in headless Chrome at three widths after each production deploy and reports
+# layout bugs: text out of its box, controls out of their frame, text on top of text, and overlays
+# (search, menus, file drawer, tooltips, the tour) drawn in the wrong place. See bench/layout-audit.mjs.
+# Screenshots of every page and overlay are kept as an artifact of the run.
+name: Layout
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Site to check"
+        default: "https://lean-lens.vercel.app"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    # Production only: preview deployments sit behind Vercel's login.
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE: ${{ inputs.url || 'https://lean-lens.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wait for the new version to be live
+        run: sleep 30
+      - name: Layout audit
+        run: node bench/layout-audit.mjs "$SITE" --shots layout-shots
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-shots
+          path: layout-shots
+          retention-days: 14

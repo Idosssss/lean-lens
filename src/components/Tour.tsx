@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 /** The tour's own flag: set once the reader finishes or skips it, so it never pops up again by itself. */
 const SEEN = "lean-lens:toured";
@@ -164,7 +165,8 @@ export function Tour() {
   const left = Math.max(16, Math.min(rect.left, window.innerWidth - cardW - 16));
   const cardStyle = { top, left };
 
-  return (
+  // Drawn in <body>, so no transformed or glass (backdrop-filter) ancestor can move the spotlight.
+  return createPortal(
     <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div
         className="tour-spot"
@@ -198,7 +200,8 @@ export function Tour() {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

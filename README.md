@@ -62,6 +62,18 @@ The tables are prefixed `lean_lens_` and every row is readable only by its owner
 1. Enable the Google provider under Authentication → Sign In / Providers.
 2. Under Authentication → URL Configuration, add every address the site runs on to the Redirect URLs, e.g. `http://localhost:3217/**` and `https://<your-app>.vercel.app/**`.
 
+### Check the layout
+
+```bash
+npm run audit:layout -- http://localhost:3000   # or the live site's address
+```
+
+Opens every page in headless Chrome at 1280, 820 and 375px, with motion on, then opens the search palette,
+the menu, the file drawer, code tooltips, the tour and the examples, and lists any text out of its box,
+control out of its frame, text on top of text, or overlay in the wrong place (exit code 1 if there is one).
+`--shots DIR` saves screenshots; `--pages home,theorem` limits it. The "Layout" workflow runs it on the live
+site after every production deploy. It needs Node 22 and Chrome, nothing else.
+
 ## Deploy on Vercel
 
 1. Import the repository on vercel.com (the framework is detected as Next.js).

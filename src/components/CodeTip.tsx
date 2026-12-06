@@ -1,11 +1,14 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { MathText } from "./MathText";
 
 /**
  * One floating tooltip for a whole code block: any child with `data-tip` shows it on hover or focus.
- * Fixed positioning keeps it outside the code's scroll box, which would otherwise clip it.
+ * Fixed positioning keeps it outside the code's scroll box, which would otherwise clip it. It is drawn
+ * in <body> (a portal): the glass cards around the code have backdrop-filter, which would otherwise make
+ * the card, not the screen, the frame its position is measured from.
  */
 export function CodeTip({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
@@ -34,11 +37,13 @@ export function CodeTip({ children }: { children: ReactNode }) {
       onScroll={() => setTip(null)}
     >
       {children}
-      {tip && (
-        <div role="tooltip" className={`tip${tip.below ? " below" : ""}`} style={{ left: tip.x, top: tip.y }}>
-          <MathText text={tip.text} />
-        </div>
-      )}
+      {tip &&
+        createPortal(
+          <div role="tooltip" className={`tip${tip.below ? " below" : ""}`} style={{ left: tip.x, top: tip.y }}>
+            <MathText text={tip.text} />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

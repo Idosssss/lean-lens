@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { createShare, setSaved, watchRepo, type ItemAddress } from "@/app/actions";
 
 /** Where to sign in and come back to this exact page. Read at click time from the address bar. */
@@ -88,7 +89,8 @@ export function ShareButton({
       >
         Share
       </button>
-      {open && (
+      {/* Drawn in <body>: a glass card around the button (backdrop-filter) would otherwise trap the fixed backdrop. */}
+      {open && createPortal(
         <div className="dialog-backdrop" role="presentation" onClick={() => setOpen(false)}>
           <div className="dialog card" role="dialog" aria-modal="true" aria-labelledby="share-h" onClick={(e) => e.stopPropagation()}>
             <div className="card-head">
@@ -154,7 +156,8 @@ export function ShareButton({
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
