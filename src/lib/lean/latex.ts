@@ -240,9 +240,17 @@ class Parser {
       if (t.t === "op" && /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[$/.test(t.v) && minBp <= 50) {
         this.i++;
         const filter = this.expr(0);
+        const systems = [filter];
+        while (t.v === "~[" && this.peek()?.t === "op" && this.peek()!.v === ",") {
+          this.i++;
+          systems.push(this.expr(0));
+        }
         this.eat("]");
         const rhs = this.expr(51);
-        lhs = { k: "app", f: { k: "id", v: `along:${t.v.slice(0, -1)}` }, args: [lhs, filter, rhs] };
+        const bisim = t.v === "~[" && (systems.length > 1 || (filter.k === "id" && /lts|LTS/.test(filter.v)));
+        lhs = bisim
+          ? { k: "app", f: { k: "id", v: "bisim:" }, args: [lhs, ...systems, rhs] }
+          : { k: "app", f: { k: "id", v: `along:${t.v.slice(0, -1)}` }, args: [lhs, filter, rhs] };
         continue;
       }
       if (t.t === "op" && t.v === "MOD[" && minBp <= 6) {
@@ -603,6 +611,7 @@ const REL: Record<string, string> = {
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
+  Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating", Acyclic: "acyclic", DivergentTrace: "a divergent trace",
   Isometry: "an isometry", Preconnected: "preconnected", "SimpleGraph.Preconnected": "preconnected", "SimpleGraph.Connected": "connected",
   IsSelfAdjoint: "self-adjoint", IsReduced: "reduced", IsRegular: "regular", IsCountablyGenerated: "countably generated",
   CompactSpace: "compact", NoncompactSpace: "noncompact", DiscreteTopology: "discrete", Archimedean: "Archimedean",
@@ -636,6 +645,29 @@ const PRED: Record<string, string> = {
 
 /** Functions with standard notation. */
 const FN: Record<string, (a: string[]) => string> = {
+  // Labelled transition systems (CSLib). The system is the first argument; it is written under the arrow.
+  Tr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{${a[2]}} ${a[3]}`,
+  MTr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{${a[2]}}{}^{*}\\; ${a[3]}`,
+  STr: (a) => `${a[1]} \\xRightarrow[${a[0]}]{${a[2]}} ${a[3]}`,
+  SMTr: (a) => `${a[1]} \\xRightarrow[${a[0]}]{${a[2]}}{}^{*}\\; ${a[3]}`,
+  "τSTr": (a) => `${a[1]} \\xRightarrow[${a[0]}]{\\tau^{*}} ${a[2]}`,
+  UnlabelledTr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{} ${a[2]}`,
+  CanReach: (a) => `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}`,
+  Execution: (a) => `${a[4]} \\text{ is an execution of } ${a[0]} \\text{ from } ${a[1]} \\text{ to } ${a[3]} \\text{ with labels } ${a[2]}`,
+  OmegaExecution: (a) => `${a[1]} \\text{ is an infinite execution of } ${a[0]} \\text{ with labels } ${a[2]}`,
+  IsBisimulation: (a) => `${a[2]} \\text{ is a bisimulation between } ${a[0]} \\text{ and } ${a[1]}`,
+  IsWeakBisimulation: (a) => `${a[2]} \\text{ is a weak bisimulation between } ${a[0]} \\text{ and } ${a[1]}`,
+  IsSWBisimulation: (a) => `${a[2]} \\text{ is an SW-bisimulation between } ${a[0]} \\text{ and } ${a[1]}`,
+  IsSimulation: (a) => `${a[2]} \\text{ is a simulation from } ${a[0]} \\text{ to } ${a[1]}`,
+  Bisimilarity: (a) => (a.length >= 4 ? `${a[2]} \\sim_{${a[0]}, ${a[1]}} ${a[3]}` : `\\text{bisimilarity between } ${a[0]} \\text{ and } ${a[1]}`),
+  Divergent: (a) => `${a[1]} \\text{ is divergent in } ${a[0]}`,
+  DeterministicStateLabel: (a) => `${a[0]} \\text{ is deterministic at } ${a[1]} \\text{ for } ${a[2]}`,
+  image: (a) => (a.length === 3 ? `\\{ x \\mid ${a[1]} \\xrightarrow[${a[0]}]{${a[2]}} x \\}` : "undefined"),
+  imageMultistep: (a) => `\\{ x \\mid ${a[1]} \\xrightarrow[${a[0]}]{${a[2]}}{}^{*}\\; x \\}`,
+  reverse: (a) => (a.length === 1 ? `${p(a[0])}^{\\mathrm{rev}}` : "undefined"),
+  toLTS: (a) => a[0],
+  ωSequence: (a) => `${p(a[0])}^{\\omega}`,
+  WithTop: (a) => `${p(a[0])} \\cup \\{\\top\\}`, WithBot: (a) => `${p(a[0])} \\cup \\{\\bot\\}`,
   Reachable: (a) => `${a[2]} \\text{ is reachable from } ${a[1]} \\text{ in } ${a[0]}`,
   ConnectedComponent: (a) => `\\text{connected components of } ${a[0]}`,
   Walk: (a) => `\\text{walks from } ${a[1]} \\text{ to } ${a[2]} \\text{ in } ${a[0]}`,
@@ -960,9 +992,11 @@ function splitReceiver(name: string): { recv: string; field: string } | null {
   const dot = name.indexOf(".");
   if (dot <= 0) return null;
   const first = name.slice(0, dot);
-  const receiverLike = /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(first) || /^[a-z]/.test(first);
+  const receiverLike = /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(first) || /^\p{Ll}/u.test(first);
   if (!receiverLike) return null;
-  return { recv: first, field: name.slice(dot + 1) };
+  // A chain (lts.reverse.MTr): the receiver is everything before the last link, read in turn.
+  const last = name.lastIndexOf(".");
+  return { recv: name.slice(0, last), field: name.slice(last + 1) };
 }
 
 /** 2x, K|A|, n(n+1), πi: write a product without a dot when the factors are simple. */
@@ -1009,6 +1043,10 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
             ? `${v} \\to ${limitPoint(args[1], c)}`
             : print(args[1], c);
       return `\\lim_{${at}} ${f} = ${lim}`;
+    }
+    if (name === "bisim:" && args.length >= 3) {
+      const systems = args.slice(1, -1).map((a) => print(a, c)).join(", ");
+      return `${print(args[0], c, 51)} \\sim_{${systems}} ${print(args[args.length - 1], c, 51)}`;
     }
     if (name.startsWith("along:") && args.length === 3) {
       const rel = name.slice(6);
@@ -1109,6 +1147,23 @@ const TYPE_WORDS: Record<string, [string, string]> = {
 };
 
 /** Words for the elements of a type: "natural numbers", "subsets of X", or null to keep `x ∈ T`. */
+/** `LTS State Label` → "a labelled transition system with states in State and labels in Label"; lists and ω-sequences. */
+function nounType(t: string, many: boolean): string | null {
+  const arg = String.raw`([^\s()]+|\([^()]*\))`;
+  const sys = new RegExp(`^(F?LTS)\\s+${arg}\\s+${arg}$`).exec(t);
+  const tr = (x: string) => `$${leanToLatex(x.replace(/^\((.*)\)$/, "$1")).latex}$`;
+  if (sys) {
+    const kind = `${sys[1] === "FLTS" ? "deterministic " : ""}labelled transition system${many ? "s" : ""}`;
+    return `${many ? "" : "a "}${kind} with states in ${tr(sys[2])} and labels in ${tr(sys[3])}`;
+  }
+  const one = new RegExp(`^(List|ωSequence)\\s+${arg}$`).exec(t);
+  if (one) {
+    const kind = one[1] === "List" ? (many ? "lists" : "a list") : many ? "infinite sequences" : "an infinite sequence";
+    return `${kind} of elements of ${tr(one[2])}`;
+  }
+  return null;
+}
+
 function typeWords(ty: Node | undefined, plural: boolean, c: Ctx): string | null {
   if (!ty) return null;
   if ((ty.k === "id" && /^(Type|Sort)\*?$/.test(ty.v)) || (ty.k === "app" && ty.f.k === "id" && /^(Type|Sort)$/.test(ty.f.v))) return plural ? "types" : "type";
@@ -1119,7 +1174,12 @@ function typeWords(ty: Node | undefined, plural: boolean, c: Ctx): string | null
     if (head === "Set") return `${plural ? "subsets" : "subset"} of ${of}`;
     if (head === "Finset") return `${plural ? "finite subsets" : "finite subset"} of ${of}`;
     if (head === "List") return `${plural ? "lists" : "list"} of elements of ${of}`;
+    if (head === "ωSequence") return `infinite ${plural ? "sequences" : "sequence"} of elements of ${of}`;
     if (head === "Polynomial") return `${plural ? "polynomials" : "polynomial"} over ${of}`;
+  }
+  if (ty.k === "app" && ty.f.k === "id" && ty.args.length === 2 && /^F?LTS$/.test(ty.f.v)) {
+    const kind = `${ty.f.v === "FLTS" ? "deterministic " : ""}labelled transition system${plural ? "s" : ""}`;
+    return `${kind} with states in $${print(ty.args[0], c)}$ and labels in $${print(ty.args[1], c)}$`;
   }
   return null;
 }
@@ -1356,6 +1416,8 @@ export interface RuleStatement {
 
 /** Type classes read as words: [Group G] → “G is a group”. */
 const CLASSES: Record<string, string> = {
+  HasTau: "with an internal action $\\tau$", Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating",
+  Acyclic: "acyclic", Total: "total",
   DivisionSemiring: "a division semiring", OrderTopology: "carrying the order topology", DiscreteTopology: "discrete",
   IsZeroOrProbabilityMeasure: "a probability measure or zero", NoZeroDivisors: "without zero divisors", Archimedean: "Archimedean",
   OrderedCancelAddCommMonoid: "an ordered cancellative commutative monoid", T1Space: "T1", T3Space: "regular", NormalSpace: "normal",
@@ -1508,7 +1570,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
         parts.push({ role: "hypothesis", lean: b.text, math: `$${tr(m[2].trim())}$` });
         continue;
       }
-      const args = m ? topLevelArgs(m[2]) : [];
+      const args = m ? topLevelArgs(m[2]) : /^\p{Ll}[\w₀-₉']*\.[A-Z]\w*$/u.test(b.type) ? [b.type.replace(/\..*$/, "")] : [];
       let math: string;
       if (/^(CharP|MulAction|AddAction)$/.test(cls) && args.length === 2) {
         const [x, y] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
@@ -1549,9 +1611,12 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       const t = b.type.trim();
       const words = TYPE_WORDS[t];
       const setOf = /^(Set|Finset)\s+(.+)$/.exec(t);
+      const noun = nounType(t, many);
       const math = words
         ? `$${vs}$ be ${many ? words[1] : `${article(words[0])} ${words[0]}`}`
-        : setOf
+        : noun
+          ? `$${vs}$ be ${noun}`
+          : setOf
           ? `$${vs}$ be ${many ? "" : "a "}${setOf[1] === "Finset" ? "finite " : ""}${many ? "subsets" : "subset"} of $${tr(setOf[2])}$`
           : /→/.test(t) && arrowsOnly
             ? `$${vs} : ${tr(t).replace(/\\implies/g, "\\to")}$ be ${many ? "functions" : "a function"}`
