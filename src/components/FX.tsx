@@ -3,11 +3,13 @@
 import { useEffect } from "react";
 
 /** Cards that get the pointer light (effects.css, "The pointer light"). */
-const LIT = ".card, .home-card, .home-list, .case-chip, .trust-step";
+const LIT = ".card, .home-card, .home-list, .case-chip, .trust-step, .paste-decl, .fr-card, .example-card, .study-more-card";
 /** Cards that also lean toward the pointer (effects.css, "Cards lift and lean"). */
 const TILT = ".home-card, .case-chip, .trust-step";
 /** The most a card leans, in degrees. Small on purpose: it should feel alive, not swing. */
 const MAX_TILT = 3;
+/** Main buttons drift toward the pointer by at most this many pixels (revamp.css, "Controls with thickness"). */
+const MAX_PULL = 4;
 
 /**
  * One listener for the whole site that places the pointer light and the lean. It only writes CSS
@@ -21,6 +23,7 @@ export function FX() {
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let lit: HTMLElement | null = null;
     let tilted: HTMLElement | null = null;
+    let pulled: HTMLElement | null = null;
     let frame = 0;
     let last: PointerEvent | null = null;
 
@@ -51,6 +54,20 @@ export function FX() {
         card.style.setProperty("--my", `${e.clientY - r.top}px`);
       }
       if (still) return;
+      // Magnetic main buttons: a few pixels toward the pointer while it is over them.
+      const btn = (target?.closest(".btn-primary:not(:disabled)") as HTMLElement | null) ?? null;
+      if (btn !== pulled) {
+        pulled?.style.removeProperty("--bx");
+        pulled?.style.removeProperty("--by");
+        pulled = btn;
+      }
+      if (btn) {
+        const r = btn.getBoundingClientRect();
+        const dx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const dy = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        btn.style.setProperty("--bx", `${(dx * MAX_PULL).toFixed(1)}px`);
+        btn.style.setProperty("--by", `${(dy * MAX_PULL * 0.6).toFixed(1)}px`);
+      }
       const lean = (target?.closest(TILT) as HTMLElement | null) ?? null;
       if (lean !== tilted) {
         reset(tilted, true);
@@ -72,7 +89,9 @@ export function FX() {
     const leave = () => {
       reset(lit, false);
       reset(tilted, true);
-      lit = tilted = null;
+      pulled?.style.removeProperty("--bx");
+      pulled?.style.removeProperty("--by");
+      lit = tilted = pulled = null;
     };
 
     document.addEventListener("pointermove", move, { passive: true });
@@ -83,6 +102,45 @@ export function FX() {
       if (frame) cancelAnimationFrame(frame);
       leave();
     };
+  }, []);
+
+  // Figures count up from zero the first time they scroll into view ("9,348", "90%").
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    const FIGURE = /^(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?(%?)$/;
+    const run = (el: Element) => {
+      // Only a lone text node is animated, and only its value: React keeps its own node.
+      const node = el.firstChild;
+      if (!node || node !== el.lastChild || node.nodeType !== Node.TEXT_NODE) return;
+      const text = node.nodeValue?.trim() ?? "";
+      const m = FIGURE.exec(text);
+      if (!m) return;
+      const target = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+      const decimals = m[2] ? m[2].length - 1 : 0;
+      if (!(target > 0)) return;
+      const start = performance.now();
+      const step = (now: number) => {
+        if (node.parentNode !== el) return; // replaced by a re-render: leave it alone
+        const t = Math.min(1, (now - start) / 900);
+        const v = target * (1 - Math.pow(1 - t, 3));
+        node.nodeValue = t < 1 ? v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + m[3] : text;
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const seen = new WeakSet<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); run(e.target); }
+    }, { threshold: 0.6 });
+    const scan = () => document.querySelectorAll(".kpi-value").forEach((el) => {
+      if (!seen.has(el)) { seen.add(el); io.observe(el); }
+    });
+    // Figures stream in after the page (Suspense), so look again when the page changes.
+    let pending = 0;
+    const mo = new MutationObserver(() => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; scan(); }); });
+    scan();
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); if (pending) cancelAnimationFrame(pending); };
   }, []);
   return null;
 }

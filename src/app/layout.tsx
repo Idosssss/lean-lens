@@ -7,6 +7,7 @@ import { FX } from "@/components/FX";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./effects.css";
+import "./revamp.css";
 
 export const metadata: Metadata = {
   title: { default: "Lean Lens", template: "%s · Lean Lens" },

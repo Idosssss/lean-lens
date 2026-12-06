@@ -1,0 +1,151 @@
+/* ======================================================================
+   The revamp: colour, glass and light (loaded last, after effects.css).
+
+   What changes, everywhere at once:
+   - The page: a cooler ground, a slow aurora of blue, violet and mint
+     under the blueprint grid.
+   - Panes: frosted glass with a lit rim; the rim lights up where the
+     pointer is (the spotlight edge), with a soft glow inside.
+   - The header floats as a pane of glass instead of a flat bar.
+   - Buttons, fields, pills and switches are rounder and have thickness.
+   - Accents run blue to violet: the hero word, the reading-progress line,
+     the current item, selection.
+   Rules kept from effects.css: only transform, opacity and background
+   animate; pointer effects only with a mouse; nothing moves when the
+   system asks for reduced motion. No pseudo-elements on cards, so no
+   card changes its position or layout.
+   ====================================================================== */
+
+:root {
+  --ground: #eef1f6;
+  --violet: #7b5cff;
+  --accent-grad: linear-gradient(120deg, #0a5fcc 0%, #3b8cff 45%, #7b5cff 100%);
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+  --glass-fill: linear-gradient(165deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62));
+  --glass-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.45) 38%, rgba(160, 190, 240, 0.55) 72%, rgba(255, 255, 255, 0.8));
+  --rim-light: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(0, 70, 190, 0.05);
+}
+
+/* ---------- The page: aurora under the grid ---------- */
+body { background-color: var(--ground); background-image: none; }
+body::before, body::after { content: ""; position: fixed; pointer-events: none; z-index: -1; }
+body::before {
+  inset: -18vmax;
+  background:
+    radial-gradient(34vmax 30vmax at 22% 18%, rgba(110, 170, 255, 0.62), transparent 70%),
+    radial-gradient(30vmax 28vmax at 82% 24%, rgba(176, 152, 255, 0.55), transparent 70%),
+    radial-gradient(34vmax 26vmax at 58% 88%, rgba(128, 228, 200, 0.42), transparent 70%);
+}
+body::after {
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0, 122, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 122, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(rgba(0, 122, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 122, 255, 0.03) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(ellipse 95% 80% at 50% 25%, #000 45%, rgba(0, 0, 0, 0.35) 100%);
+  mask-image: radial-gradient(ellipse 95% 80% at 50% 25%, #000 45%, rgba(0, 0, 0, 0.35) 100%);
+}
+::selection { background: rgba(123, 92, 255, 0.18); }
+
+/* ---------- Panes: glass, a lit rim, and the spotlight edge ---------- */
+.card, .home-card, .home-list, .trust-step, .case-chip, .paste-decl, .fr-card, .example-card, .study-more-card {
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(420px circle at var(--mx) var(--my), rgba(0, 122, 255, 0.07), transparent 45%) padding-box,
+    var(--glass-fill) padding-box,
+    radial-gradient(220px circle at var(--mx) var(--my), rgba(59, 140, 255, 0.95), rgba(123, 92, 255, 0.55) 32%, transparent 64%) border-box,
+    var(--glass-rim) border-box;
+  box-shadow: var(--rim-light), var(--depth-2);
+}
+.home-list { border-radius: var(--r-lg); }
+.card .card, .card .home-list { box-shadow: var(--rim-light), var(--depth-1); }
+/* Status panes keep their colour; they get the same edge and depth. */
+.verdict { border-radius: var(--r-lg); box-shadow: var(--rim-light), var(--depth-2); }
+.verdict-positive > svg.mark { filter: drop-shadow(0 4px 8px rgba(30, 158, 69, 0.4)); }
+
+/* ---------- The header floats ---------- */
+.topbar { background: transparent; border-bottom: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar-inner {
+  height: calc(var(--topbar) - 12px); margin: 6px auto 0; width: calc(100% - 20px);
+  padding: 0 10px 0 16px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.64);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: var(--rim-light), 0 1px 2px rgba(16, 24, 40, 0.05), 0 12px 32px -14px rgba(16, 24, 40, 0.18), 0 24px 48px -30px rgba(0, 70, 190, 0.28);
+}
+.topbar-inner.wide { max-width: none; }
+.topbar::after { left: 24px; right: 24px; bottom: 2px; border-radius: 2px; }
+.sidebar { border-right-color: rgba(16, 24, 40, 0.06); }
+
+/* ---------- Controls with thickness ---------- */
+.btn { border-radius: var(--r-md); }
+.btn-small { border-radius: 10px; }
+.btn-primary {
+  /* The sheen: a band of light parked off the right edge; it sweeps across once on hover. */
+  background:
+    linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.32) 50%, transparent 62%) 130% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #2f89f3 0%, #0a5fcc 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -2px 0 rgba(0, 30, 90, 0.16), 0 6px 14px -5px rgba(0, 98, 209, 0.55), 0 1px 2px rgba(0, 40, 100, 0.25);
+  translate: var(--bx, 0) var(--by, 0);
+}
+.btn-primary:hover {
+  background:
+    linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.32) 50%, transparent 62%) -30% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #3b91f5 0%, #0b63d4 100%);
+}
+.kpi-value { font-variant-numeric: tabular-nums; }
+.btn-secondary, .btn-line {
+  background: rgba(255, 255, 255, 0.74); border-color: rgba(16, 24, 40, 0.08);
+  box-shadow: inset 0 1px 0 #fff, var(--depth-1);
+}
+.btn-secondary:hover, .btn-line:hover { background: rgba(255, 255, 255, 0.92); box-shadow: inset 0 1px 0 #fff, var(--depth-2); }
+.input, .textarea, .paste-area {
+  border-radius: var(--r-md); background: rgba(255, 255, 255, 0.8); border-color: rgba(16, 24, 40, 0.1);
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+.pill { border-radius: 999px; }
+.chip { border-radius: 999px; }
+.seg { border-radius: 13px; padding: 4px; background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.06), inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+.seg > * { border-radius: 9px; }
+.tab { border-radius: 10px; }
+.nav-item { border-radius: 10px; }
+.top-more-menu, .palette {
+  border-radius: var(--r-lg); background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: var(--rim-light), var(--depth-3);
+}
+
+/* ---------- Accents run blue to violet ---------- */
+.glow-word {
+  background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 6px 16px rgba(0, 98, 209, 0.22));
+}
+.glow-word:hover { text-shadow: none; filter: drop-shadow(0 4px 14px rgba(59, 140, 255, 0.5)) drop-shadow(0 0 30px rgba(123, 92, 255, 0.3)); }
+.wordmark span { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* The aurora drifts, very slowly. */
+  body::before { animation: aurora 48s ease-in-out infinite alternate; }
+  @keyframes aurora {
+    50% { transform: translate3d(3vmax, 2vmax, 0) scale(1.06); }
+    100% { transform: translate3d(-2vmax, 3vmax, 0) scale(1.1) rotate(4deg); }
+  }
+  /* Panes rise out of the page tipped back, as they scroll in (replaces the flat rise). */
+  @supports (animation-timeline: view()) {
+    @keyframes rise {
+      from { opacity: 0; transform: perspective(900px) translateY(26px) rotateX(12deg) scale(0.98); }
+      to { opacity: 1; transform: none; }
+    }
+    .home-section > .section-head, .trust-flow, .study-more-grid > * {
+      animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%;
+    }
+  }
+  .btn-primary { transition: transform 220ms var(--spring), translate 300ms var(--spring), box-shadow 220ms ease, background-position 700ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+}
