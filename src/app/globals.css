@@ -2099,11 +2099,13 @@ body {
 .admin-sim-note { margin: 4px 20px 0; font-size: 13.5px; color: var(--dim); line-height: 1.5; }
 .admin-sim-findings { margin: 0; padding: 0 20px 4px 40px; display: grid; gap: 8px; font-size: 14px; line-height: 1.55; max-width: 92ch; }
 .admin-sim-findings b { font-weight: 650; }
+.admin-sim-fixed { display: block; margin-top: 3px; font-size: 13px; color: #1f7a3d; }
 .admin-sim-quotes { list-style: none; margin: 0; padding: 0 20px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; }
 .admin-sim-quotes li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.55); font-size: 13.5px; line-height: 1.5; }
 .admin-sim-quotes q { quotes: "“" "”"; }
 .admin-sim-quotes .admin-dim { font-size: 12px; }
-@media (max-width: 900px) { .admin-sim-quotes { grid-template-columns: minmax(0, 1fr); } }
+.admin-sim-kpis .admin-kpi-value { white-space: nowrap; }
+@media (max-width: 900px) { .admin-sim-quotes { grid-template-columns: minmax(0, 1fr); } .admin-sim-kpis .admin-kpi-value { font-size: 22px; } }
 @media (max-width: 900px) {
   .admin-page { padding: 20px 0 60px; }
   .admin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

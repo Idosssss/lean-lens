@@ -20,12 +20,28 @@ const FINDINGS = [
   {
     title: "A definition that can never hold was not flagged",
     text: "In the dense-integers proof the definition asks for a < b and b < a at once. All three readers found it themselves, and both who saw it with Lean Lens said the reading should have warned them.",
+    fixed: "Fixed: the reading now says two conditions can never hold together, and marks every theorem that relies on such a definition.",
   },
   {
     title: "“Nothing suspicious” read as a guarantee",
     text: "On the uniform-continuity proof the reading showed ∀x ∀ε ∃δ without a warning. The reader caught it, but asked for a note when quantifiers come in a non-standard order and said the label sounded like proof of correctness.",
+    fixed: "Fixed: a definition named “uniform” whose ∃ comes after a ∀ over a point now gets a warning, and so does every theorem that uses it.",
   },
 ];
+
+/** Short names for the table: the claim each proof is about. */
+const NAMES: Record<string, string> = {
+  "two-ab": "2ab ≤ a² + b²",
+  euclid: "Infinitely many primes",
+  "odd-sum": "1 + 3 + … + (2n − 1) = n²",
+  "even-square": "n even ⇒ n² even",
+  "pinned-variable": "Primes ≡ 1 mod 4 are sums of two squares",
+  "off-by-one": "The queue stays below capacity",
+  "gauss-range": "1 + 2 + … + n = n(n + 1)/2",
+  "uniform-continuity": "x² is uniformly continuous",
+  "dense-integers": "ℤ is dense in ℝ",
+  "half-cast": "n/2 + n/2 = n",
+};
 
 function pct(k: number, n: number): string {
   const w = wilson(k, n);
@@ -82,8 +98,8 @@ export function SimulatedStudy() {
             head={["Proof", "Plain code", "Lean Lens"]}
             rows={items.map((i) => [
               <span key="k" className="admin-person">
-                <span className="admin-name">{i.kind}</span>
-                <span className="admin-dim">{i.correct === "yes" ? "Sound" : "Flawed"}</span>
+                <span className="admin-name">{NAMES[i.id] ?? i.id}</span>
+                <span className="admin-dim">{i.correct === "yes" ? "Sound" : `Flawed: ${i.kind.charAt(0).toLowerCase()}${i.kind.slice(1)}`}</span>
               </span>,
               i.plain.n ? `${i.plain.right} of ${i.plain.n}` : "–",
               i.lens.n ? `${i.lens.right} of ${i.lens.n}` : "–",
@@ -105,6 +121,7 @@ export function SimulatedStudy() {
         {FINDINGS.map((f) => (
           <li key={f.title}>
             <b>{f.title}.</b> {f.text}
+            {"fixed" in f && <span className="admin-sim-fixed">{f.fixed}</span>}
           </li>
         ))}
       </ol>
