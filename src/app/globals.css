@@ -2138,6 +2138,10 @@ body {
   width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center;
   background: var(--blue-soft); color: var(--blue); font-weight: 600; font-size: 12px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
 }
+/* The admin control is ~50px wider than "Sign in", which the link breakpoints were set for: with it,
+   the last link moves into the menu at every width, as it already does below 1440px. */
+.topbar-inner:has(.account-split) .top-link-xl { display: none; }
+.topbar-inner:has(.account-split) .top-more { display: block; }
 @media (max-width: 760px) {
   .account-split-label { display: none; }
   .account-split-admin { padding: 0 10px; }
