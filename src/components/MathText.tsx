@@ -1,7 +1,7 @@
 "use client";
 
 import katex from "katex";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Text with $inline$ and $$display$$ LaTeX, rendered with KaTeX. Models sometimes write characters
@@ -9,8 +9,18 @@ import { useMemo } from "react";
  * escaped and retried; anything still unreadable is shown quietly as its source, never in red.
  */
 export function MathText({ text, className }: { text: string; className?: string }) {
-  const html = useMemo(() => render(text), [text]);
-  return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+  // The server already drew these formulas into the page. Drawing every one again while the page
+  // hydrates changes nothing and costs ~0.1 s on a large file (more on a phone), so the first render
+  // in the browser leaves the server's HTML in place. If there was none (a fresh mount), the layout
+  // effect draws it before the browser paints.
+  const [initial] = useState(() => (typeof window === "undefined" ? null : text));
+  const html = useMemo(() => (text === initial ? "" : render(text)), [text, initial]);
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && html === "" && text && el.innerHTML === "") el.innerHTML = render(text);
+  }, [html, text]);
+  return <span ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} suppressHydrationWarning />;
 }
 
 function escapeHtml(s: string): string {
