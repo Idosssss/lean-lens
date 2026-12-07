@@ -732,6 +732,13 @@ const PRED: Record<string, string> = {
   IsAlgClosed: "algebraically closed", IsNilpotent: "nilpotent", IsSolvable: "solvable", IsIdempotentElem: "idempotent",
   Primrec: "primitive recursive", Computable: "computable", IsMaximal: "maximal", IsPrime: "prime", IsPrincipal: "principal",
   Commute: "commuting", IsConj: "conjugate",
+  // Algebra and category theory, the names a fresh Mathlib sample used most.
+  IsNoetherianRing: "a Noetherian ring", IsArtinianRing: "an Artinian ring", IsLocallyNoetherian: "locally Noetherian",
+  IsDomain: "an integral domain", IsDedekindDomain: "a Dedekind domain", IsPrincipalIdealRing: "a principal ideal ring",
+  IsIntegrallyClosed: "integrally closed", IsLocalRing: "a local ring",   Mono: "a monomorphism", Epi: "an epimorphism", IsIso: "an isomorphism", QuasiIso: "a quasi-isomorphism",
+  WeakEquivalence: "a weak equivalence", Fibration: "a fibration", Cofibration: "a cofibration", Simple: "simple",
+  EnoughInjectives: "a category with enough injectives", EnoughProjectives: "a category with enough projectives",
+  IsSemisimpleModule: "semisimple", IsSimpleModule: "simple", IsTorsionFree: "torsion-free",
 };
 
 /** Functions with standard notation. */
@@ -877,6 +884,12 @@ const FN: Record<string, (a: string[]) => string> = {
   AEMeasurable: (a) => (a.length > 1 ? `${a[0]} \\text{ is a.e. measurable for } ${a[1]}` : `${a[0]} \\text{ is a.e. measurable}`),
   IsSeparable: (a) => (a.length > 1 ? `${a[1]} \\text{ is separable over } ${a[0]}` : `${a[0]} \\text{ is separable}`),
   "Algebra.IsSeparable": (a) => `${a[1]} \\text{ is separable over } ${a[0]}`,
+  IsPrimitiveRoot: (a) => `${a[0]} \\text{ is a primitive } ${a[1]}\\text{-th root of unity}`,
+  NeZero: (a) => `${a[0]} \\neq 0`,
+  "Opposite.op": (a) => `${p(a[0])}^{\\mathrm{op}}`, "Opposite.unop": (a) => `${p(a[0])}^{\\mathrm{unop}}`,
+  "AlgHom.id": () => `\\mathrm{id}`, "RingHom.id": () => `\\mathrm{id}`, "LinearMap.id": () => `\\mathrm{id}`, "Equiv.refl": () => `\\mathrm{id}`,
+  "Additive.ofMul": (a) => a[0], "Multiplicative.ofAdd": (a) => a[0], "Additive.toMul": (a) => a[0], "Multiplicative.toAdd": (a) => a[0],
+  "EMetric.ball": (a) => `B(${a[0]}, ${a[1]})`, "Metric.eball": (a) => `B(${a[0]}, ${a[1]})`, "EMetric.closedBall": (a) => `\\overline{B}(${a[0]}, ${a[1]})`,
   Indep: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`, IndepSet: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`,
   IndepSets: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`, iIndep: (a) => `${a[0]} \\text{ are independent}`,
   iIndepFun: (a) => `\\text{the } ${a[a.length - 2] ?? a[0]} \\text{ are independent}`,
@@ -1240,7 +1253,10 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
     }
     const short = name.replace(/^.*\./, "");
     const pred = PRED[name] ?? PRED[short];
-    if (pred && args.length >= 1) {
+    // "a unit", "an isomorphism": said of one thing. Two subjects there means the arguments were
+    // misread (Γ(X, U) is one object), so the plain form is safer than "Γ and (X, U) are a ring".
+    const singular = !!pred && /^an? /.test(pred) && dropField(args).length > 1;
+    if (pred && args.length >= 1 && !singular) {
       const subjects = dropField(args).map((a) => print(a, c, 96));
       const subject = subjects.length === 1 ? subjects[0] : `${subjects.slice(0, -1).join(", ")} \\text{ and } ${subjects[subjects.length - 1]}`;
       const out = `${subject} \\text{ ${subjects.length === 1 ? "is" : "are"} ${pred}}`;
@@ -1423,7 +1439,7 @@ function asPredicate(n: Node): { words: string; subject: Node[]; guessed?: strin
     }
   }
   const pred = PRED[name] ?? PRED[name.replace(/^.*\./, "")];
-  if (pred && args.length >= 1) return { words: pred, subject: dropField(args) };
+  if (pred && args.length >= 1 && !(/^an? /.test(pred) && dropField(args).length > 1)) return { words: pred, subject: dropField(args) };
   // An unknown IsXyz of one thing: read its name.
   const guess = !FN[name] && !FN[name.replace(/^.*\./, "")] ? camelWords(name) : null;
   const subject = dropField(args);
