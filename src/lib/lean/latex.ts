@@ -715,6 +715,8 @@ const closure = (sup: string) => (a: string[]) =>
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
   IsAtom: "an atom", IsCoatom: "a coatom", WellFounded: "well-founded", IsSimpleOrder: "a simple order",
+  Deficient: "deficient", Abundant: "abundant", Perfect: "perfect", Pseudoperfect: "pseudoperfect", Weird: "weird",
+  "Nat.Deficient": "deficient", "Nat.Abundant": "abundant", "Nat.Pseudoperfect": "pseudoperfect", "Nat.Weird": "weird",
   Connected: "connected", IsHadamard: "a Hadamard matrix", IsPath: "a path", IsTrail: "a trail", IsCycle: "a cycle",
   IsMultiplicative: "multiplicative", IsGaussian: "Gaussian",
   Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating", Acyclic: "acyclic", DivergentTrace: "a divergent trace",
@@ -769,6 +771,8 @@ const FN: Record<string, (a: string[]) => string> = {
       ] as const
     ).map(([k, w]) => [k, (a: string[]) => `${a[a.length - 1]} \\text{ is ${w}}`]),
   ),
+  SymmGen: closure("\\leftrightarrow"),
+  "Relation.SymmGen": closure("\\leftrightarrow"),
   Acc: (a) => `${a[1]} \\text{ is accessible for } ${a[0]}`,
   "Prod.map": (a) => (a.length === 2 ? `${a[0]} \\times ${a[1]}` : `(${a[0]} \\times ${a[1]})(${a.slice(2).join(", ")})`),
   Sublattice: (a) => `\\text{sublattices of } ${a[0]}`, LatticeHom: (a) => `\\text{lattice homomorphisms } ${a[0]} \\to ${a[1]}`,
