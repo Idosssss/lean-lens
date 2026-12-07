@@ -119,7 +119,8 @@ function Pill({ s, href }: { s: Status; href?: string }) {
       ) : (
         pill
       )}
-      <span className="source-tag">{s.source === "Lean" ? "Lean" : "text"}</span>
+      {/* "No sorry in text" already says where it comes from; a second "text" beside it is noise. */}
+      {!/\b(text|Lean)\b/.test(s.label) && <span className="source-tag">{s.source === "Lean" ? "Lean" : "text"}</span>}
     </span>
   );
 }
@@ -190,7 +191,8 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
           </div>
           <div className="kpi">
             <div className="kpi-label">Lean version</div>
-            <div className="kpi-value small">{tree.toolchain?.replace(/^leanprover\/lean4:/, "") ?? "–"}</div>
+            <div className="kpi-value small">{tree.toolchain?.replace(/^leanprover\/lean4:/, "") ?? "Not pinned"}</div>
+            {!tree.toolchain && <div className="kpi-sub">no lean-toolchain file</div>}
           </div>
           <div className="kpi">
             <div className="kpi-label">Report from Lean</div>

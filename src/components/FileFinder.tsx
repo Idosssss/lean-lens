@@ -18,6 +18,8 @@ export function FileFinder({ files, base, sha }: { files: FinderFile[]; base: st
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     return terms.length ? files.filter((f) => terms.every((t) => f.path.toLowerCase().includes(t))) : files;
   }, [q, files]);
+  // Without a report the column would be a dash on every row; with one, only covered files are marked.
+  const anyReport = useMemo(() => files.some((f) => f.verified), [files]);
 
   return (
     <>
@@ -45,7 +47,7 @@ export function FileFinder({ files, base, sha }: { files: FinderFile[]; base: st
         <thead>
           <tr>
             <th>Path</th>
-            <th className="hide-phone">Lean report</th>
+            {anyReport && <th className="hide-phone">Lean report</th>}
             <th className="right">Size</th>
           </tr>
         </thead>
@@ -69,13 +71,13 @@ export function FileFinder({ files, base, sha }: { files: FinderFile[]; base: st
                   </code>
                 </Link>
               </td>
-              <td className="hide-phone">{f.verified ? <span className="pill pill-neutral">Covered</span> : <span className="muted">–</span>}</td>
+              {anyReport && <td className="hide-phone">{f.verified && <span className="pill pill-neutral">Covered</span>}</td>}
               <td className="right num muted">{f.kb.toFixed(1)} KB</td>
             </tr>
           ))}
           {matches.length === 0 && (
             <tr>
-              <td colSpan={3}>
+              <td colSpan={anyReport ? 3 : 2}>
                 <span className="muted">No file path contains “{q}”.</span>
               </td>
             </tr>
