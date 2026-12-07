@@ -814,7 +814,10 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 
 @media print {
   body { background: #fff !important; }
-  .topbar, .sidebar, .tabs, .crumbs, .title-row, .kpis, .notice, .site-foot, .paper-actions, .nav-progress, .menu-btn, .share-banner { display: none !important; }
+  .topbar, .sidebar, .tabs, .view-bar, .crumbs, .title-row, .kpis, .notice, .site-foot, .paper-actions, .nav-progress, .menu-btn, .share-banner { display: none !important; }
+  /* The page's coloured glow and grid are decoration for the screen, not ink for the paper. */
+  body::before, body::after { display: none !important; }
+  .paper-card { background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .shell { display: block; }
   .canvas, .content { padding: 0 !important; max-width: none; }
   .card { box-shadow: none !important; border: 0 !important; }
