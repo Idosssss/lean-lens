@@ -472,6 +472,8 @@ function claim(n: Node, w: W): string {
       if (n.v === "False") return "a contradiction follows";
       const p = predicate(n, w);
       if (p) return p;
+      // A variable in the place of a claim is a proposition: "p holds".
+      if (isVar(n.v, w)) return `${m(ident(n.v))} holds`;
       break;
     }
     case "un":
@@ -490,6 +492,8 @@ function claim(n: Node, w: W): string {
           return `${link(eh.name.replace(/^.*\./, ""), eh.name)} does not hold for ${list(eh.args.map((a) => noun(a, w)))}`;
         }
         if (e.k === "bind" && e.q === "∃") return `there is no ${claim(e, w).replace(/^there (is|are) (an? )?/, "")}`;
+        if (e.k === "bin" && e.op === "∨") return `neither ${claim(e.l, w)} nor ${claim(e.r, w)}`;
+        if (e.k === "bin" && e.op === "∧") return `${claim(e.l, w)} and ${claim(e.r, w)} do not both hold`;
         return `it is not true that ${claim(e, w)}`;
       }
       break;
@@ -919,6 +923,19 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
 
 function tidy(s: string): string {
   return s.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/ ,/g, ",").replace(/\ba an\b/g, "an").trim();
+}
+
+/**
+ * One proposition in plain words, for a step of a proof: "$p$ is prime", "r can take one step from s to t".
+ * Null when it would carry too much math to be worth it, so the caller keeps its own reading.
+ */
+export function plainClaim(src: string, vars: Iterable<string> = []): PlainReading | null {
+  const t = parseTerm(src);
+  if (!t || !t.complete) return null;
+  const w: W = { vars: new Set(vars), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  const said = claim(t.tree, w);
+  if (w.unknown > 0 || w.mathDebt > 8 || !said || said.includes("\n")) return null;
+  return { text: tidy(said), uses: [...w.uses] };
 }
 
 /** Mathlib's documentation page for a name (the site's search redirects to the entry). */

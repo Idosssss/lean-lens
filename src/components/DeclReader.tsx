@@ -461,6 +461,7 @@ export function DeclReader({
                   {(zoom === "idea" && hasIdea) || !isProp ? (
                     <IdeaLayer notes={notes} sketch={ex?.proofSketch ?? []} by={state.phase === "ready" ? state.by : null} isProp={isProp} />
                   ) : outline.length ? (
+                    <CodeTip>
                     <ol className="outline">
                       {visible.map((row, i) =>
                         row.type === "fold" ? (
@@ -479,7 +480,7 @@ export function DeclReader({
                           >
                             <span className="outline-line num">{row.s.line}</span>
                             <span>
-                              <Inline text={row.s.text} />
+                              <Words text={row.s.text} links={links ?? {}} />
                               {row.s.auto && (
                                 <span className="auto-tag" title="Closed by an automatic tactic: Lean checked it, but there is no argument to read here.">
                                   automation · {row.s.auto}
@@ -490,6 +491,7 @@ export function DeclReader({
                         ),
                       )}
                     </ol>
+                    </CodeTip>
                   ) : (
                     <p className="muted" style={{ margin: 0 }}>
                       Nothing to outline.

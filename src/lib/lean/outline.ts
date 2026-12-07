@@ -1,5 +1,6 @@
 import { leanProse, leanToLatex, negateLean } from "./latex";
 import { lemmaPhrase } from "./lemmas";
+import { plainClaim } from "./words";
 
 /**
  * A proof in words, read from its tactics (or its term) by rules, with no AI.
@@ -93,7 +94,13 @@ const formula = (s: string) => {
 };
 
 /** A proposition as words with $…$ math, or the code when the rules cannot read it. */
+/** The theorem's variables while its proof is read, so the plain reader does not take them for library names. */
+let proofVars: Set<string> = new Set();
+
 const sentence = (s: string) => {
+  // The plain reader first (it knows library words like "can take one step"); the formula reader otherwise.
+  const p = plainClaim(s.trim(), proofVars);
+  if (p) return p.text;
   const t = leanProse(s.trim());
   return t.confidence > 0.4 && t.latex ? t.latex : `\`${s.trim().slice(0, 60)}\``;
 };
@@ -1385,7 +1392,12 @@ function caseLabel(ctor: string, args: string[], st: State): string {
 
 export function proofOutline(body: string, firstLine: number, uses: string[] = [], ctx: ProseContext = {}): OutlineStep[] {
   const st: State = { facts: new Map(), goal: ctx.decl?.type?.trim() || null, lookup: ctx.lookup, pending: [], last: false };
-  for (const b of explicitBinders(ctx.decl?.binders ?? "")) for (const n of b.names) if (/^h|^H/.test(n)) st.facts.set(n, b.type);
+  proofVars = new Set();
+  for (const b of explicitBinders(ctx.decl?.binders ?? "")) for (const n of b.names) {
+    if (/^h|^H/.test(n)) st.facts.set(n, b.type);
+    else proofVars.add(n);
+  }
+  for (const m of (ctx.decl?.binders ?? "").matchAll(/[{⦃]([^{}⦃⦄:]+):/g)) for (const n of m[1].trim().split(/\s+/)) proofVars.add(n);
 
   const trimmed = body.replace(/^\s*:=\s*/, "");
   const tactic = /^\s*by\b/.test(trimmed);

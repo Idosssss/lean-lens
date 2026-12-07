@@ -178,6 +178,8 @@ export const VOCAB: Record<string, Entry> = {
   arctan: of("arctangent", "The inverse of the tangent.", "Real.arctan", { fn: (link) => `the ${link("arctangent")}` }),
   Reachable: { full: "SimpleGraph.Reachable", gloss: "$G.\\mathrm{Reachable}\\ u\\ v$: some walk in the graph $G$ goes from $u$ to $v$.", arity: 3, claim: (a, _r, link) => `${a[2]} is ${link("reachable")} from ${a[1]} in ${a[0]}` },
   neighborSet: { full: "SimpleGraph.neighborSet", gloss: "The vertices adjacent to $v$ in the graph.", arity: 2, say: (a, _r, link) => `the ${link("neighbours")} of ${a[1]} in ${a[0]}` },
+  // G.Walk u v used as a premise (a function from walks): "there is a walk from u to v in G".
+  Walk: { full: "SimpleGraph.Walk", gloss: "A walk in a graph: a sequence of vertices, each adjacent to the next.", arity: 3, claim: (a, _r, link) => `there is a ${link("walk")} from ${a[1]} to ${a[2]} in ${a[0]}`, say: (a, _r, link) => `the set of ${link("walks")} from ${a[1]} to ${a[2]} in ${a[0]}` },
   // CSLib's labelled transition systems (the course's router and our liveness project).
   Tr: { full: "Cslib.LTS.Tr", gloss: "$\\mathit{lts}.\\mathrm{Tr}\\ s\\ \\mu\\ t$: the system can take one step from state $s$ to state $t$, labelled $\\mu$.", arity: 4, claim: (a, _r, link) => `${a[0]} can take one ${link("step")} from ${a[1]} to ${a[3]}, labelled ${a[2]}` },
   MTr: { full: "Cslib.LTS.MTr", gloss: "$\\mathit{lts}.\\mathrm{MTr}\\ s\\ \\mu s\\ t$: the system can run from $s$ to $t$ through the labels in the list $\\mu s$, in order.", arity: 4, claim: (a, _r, link) => `${a[0]} can ${link("run")} from ${a[1]} to ${a[3]} through the labels ${a[2].replace(/^the list /, "")}` },

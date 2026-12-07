@@ -6,7 +6,9 @@ import { MathText } from "./MathText";
  * docstrings use (paragraphs, bullet lists, `code`, **bold**, *italic*, $math$) as React
  * elements, so no HTML from a repository ever reaches the page.
  */
-export function Inline({ text }: { text: string }): ReactNode {
+export function Inline({ text: raw }: { text: string }): ReactNode {
+  // Plain readings mark names as ⟦label|Name⟧; where no links are at hand, the label alone is shown.
+  const text = raw.includes("⟦") ? raw.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1") : raw;
   const out: ReactNode[] = [];
   const re = /`([^`]+)`|\*\*([^*]+)\*\*|(?<![\p{L}\p{N}])\*([^*\s][^*]*?)\*(?![\p{L}\p{N}])|\[([^\]]+)\]\((https?:\/\/[^)\s]+|#[\w-]+)\)/gu;
   let last = 0;
