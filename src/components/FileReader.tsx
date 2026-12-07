@@ -391,12 +391,19 @@ export function FileReader({
             <p className={`fr-card-words${c.wordsFrom === "doc" ? " from-doc" : ""}`}>
               {c.wordsFrom === "doc" ? <Inline text={c.words} /> : <Words text={c.words} links={links} />}
             </p>
-            {(informal[c.fullName]?.text || c.math) && (
-              <div className="fr-card-formula">
-                <span className="fr-card-formula-label">In symbols</span>
-                <MathText text={informal[c.fullName]?.text ?? c.math} />
-              </div>
-            )}
+            {(informal[c.fullName]?.text || c.math) &&
+              // A long statement's symbols fold away: the words above already carry it, line by line.
+              (c.words.includes("\n") || (informal[c.fullName]?.text ?? c.math).replace(/\\[a-zA-Z]+/g, "").replace(/[{}$]/g, "").length > 220 ? (
+                <details className="fr-card-formula fold">
+                  <summary className="fr-card-formula-label">In symbols</summary>
+                  <MathText text={informal[c.fullName]?.text ?? c.math} />
+                </details>
+              ) : (
+                <div className="fr-card-formula">
+                  <span className="fr-card-formula-label">In symbols</span>
+                  <MathText text={informal[c.fullName]?.text ?? c.math} />
+                </div>
+              ))}
           </>
         ) : (
         <div className="fr-card-text">

@@ -846,7 +846,7 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   const ifs = [...conditions, ...hyps.map(hyp)];
   // A long statement is set as lists, so it may carry more formulas than one sentence could.
   const rules = hyps.filter((h) => h.k === "bind" || (h.k === "bin" && h.op === "→")).length;
-  const listed = !!saidParts || ifs.length >= 4 || rules > 0 || (ifs.length === 3 && ifs.join(" ").replace(/\$[^$]*\$/g, "xx").length > 90);
+  const listed = !!saidParts || ifs.length >= 4 || rules > 0 || (ifs.length >= 2 && ifs.join(" ").replace(/\$[^$]*\$/g, "xx").length > (ifs.length === 2 ? 130 : 90));
   const room = listed ? MAX_DEBT + 3 * Math.max(0, ifs.length + (saidParts?.length ?? 1) - 3) : MAX_DEBT;
   if (w.unknown > 0 || w.mathDebt > room) return null;
 

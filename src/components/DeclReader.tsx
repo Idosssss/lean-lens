@@ -324,10 +324,13 @@ export function DeclReader({
                 </p>
               </CodeTip>
             )}
-            <p className={`statement${plain ? " after-plain" : ""}`} style={{ margin: 0 }}>
-              {plain && <span className="fr-card-formula-label">In symbols</span>}
-              <MathText text={rules.statement || "This declaration has no statement to translate."} />
-            </p>
+            {/* With a plain reading and the parts list below, the symbolic sentence would be a third copy. */}
+            {!(plain && rules.parts.length > 2) && (
+              <p className={`statement${plain ? " after-plain" : ""}`} style={{ margin: 0 }}>
+                {plain && <span className="fr-card-formula-label">In symbols</span>}
+                <MathText text={rules.statement || "This declaration has no statement to translate."} />
+              </p>
+            )}
             {doc ? (
               <p className="plain">
                 <span className="plain-label">The author&apos;s comment: </span>
@@ -339,6 +342,7 @@ export function DeclReader({
               </p>
             ) : null}
             {/* The parts repeat the sentence above; they help only when the statement is long. */}
+            {rules.parts.length > 2 && plain && <span className="fr-card-formula-label parts-label">In symbols</span>}
             {rules.parts.length > 2 && (
               <ul className="parts">
                 {rules.parts.map((p, i) => (
@@ -371,7 +375,7 @@ export function DeclReader({
               {state.phase === "idle" && (
                 <AiPolish
                   provider={state.provider}
-                  adds="a plain-language reading, likely misreadings and a proof sketch"
+                  adds={plain ? "likely misreadings and a proof sketch" : "a plain-language reading, likely misreadings and a proof sketch"}
                   onRun={() => setAttempt((a) => a + 1)}
                 />
               )}
@@ -380,7 +384,7 @@ export function DeclReader({
               )}
               {state.phase === "off" && (
                 <p className="ai-hint">
-                  Want a plain-language reading and possible misreadings?{" "}
+                  {plain ? "Want possible misreadings and a proof sketch?" : "Want a plain-language reading and possible misreadings?"}{" "}
                   {state.signedIn ? (
                     <Link href="/account">Add an AI key</Link>
                   ) : (

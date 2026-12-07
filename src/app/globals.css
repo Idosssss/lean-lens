@@ -239,6 +239,7 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .w-item + .w-line { margin-top: 8px; }
 .pr-plain { margin: 0 0 14px; font-size: 16.5px; line-height: 1.55; color: var(--ink, #15171a); text-wrap: pretty; }
 .pr-plain .pr-label { display: block; margin-bottom: 3px; }
+.parts-label { display: block; margin: 14px 0 2px; }
 .statement.after-plain { font-size: 16px; color: #3d4148; padding: 9px 12px 10px; border-radius: 12px; background: var(--well); }
 .parts { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; }
 .part {
@@ -440,6 +441,11 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .fr-card-words { margin: 7px 0 0; font-size: 15px; line-height: 1.55; color: var(--ink, #15171a); text-wrap: pretty; }
 .fr-card-words .katex { font-size: 1.02em; }
 .fr-card-formula { margin-top: 9px; padding: 7px 10px 8px; border-radius: 10px; background: var(--well); font-size: 13px; line-height: 1.5; color: #3d4148; overflow-x: auto; }
+.fr-card-formula.fold > summary { cursor: pointer; list-style: none; margin: 0; display: flex; align-items: center; gap: 6px; }
+.fr-card-formula.fold > summary::-webkit-details-marker { display: none; }
+.fr-card-formula.fold > summary::after { content: "Show"; margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--blue); }
+.fr-card-formula.fold[open] > summary { margin-bottom: 2px; }
+.fr-card-formula.fold[open] > summary::after { content: "Hide"; }
 .fr-card-formula-label { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--faint); margin-bottom: 2px; }
 .fr-cards-host { min-width: 0; }
 /* A term in a reading: a thin tint at its foot that rises to fill it when pointed at (its meaning shows too). */
