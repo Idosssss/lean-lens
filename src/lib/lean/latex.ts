@@ -739,6 +739,7 @@ const PRED: Record<string, string> = {
   WeakEquivalence: "a weak equivalence", Fibration: "a fibration", Cofibration: "a cofibration", Simple: "simple",
   EnoughInjectives: "a category with enough injectives", EnoughProjectives: "a category with enough projectives",
   IsSemisimpleModule: "semisimple", IsSimpleModule: "simple", IsTorsionFree: "torsion-free",
+  IsZero: "zero", IsEquivalence: "an equivalence", IsAffine: "affine", NoetherianSpace: "a Noetherian space", Invertible: "invertible",
 };
 
 /** Functions with standard notation. */
@@ -886,8 +887,17 @@ const FN: Record<string, (a: string[]) => string> = {
   "Algebra.IsSeparable": (a) => `${a[1]} \\text{ is separable over } ${a[0]}`,
   IsPrimitiveRoot: (a) => `${a[0]} \\text{ is a primitive } ${a[1]}\\text{-th root of unity}`,
   NeZero: (a) => `${a[0]} \\neq 0`,
+  IsRoot: (a) => (a.length > 1 ? `${a[1]} \\text{ is a root of } ${a[0]}` : `\\operatorname{IsRoot}(${a.join(", ")})`),
+  "Polynomial.IsRoot": (a) => (a.length > 1 ? `${a[1]} \\text{ is a root of } ${a[0]}` : `\\operatorname{IsRoot}(${a.join(", ")})`),
+  "Units.map": (a) => `${p(a[0])}^{\\times}${a.length > 1 ? `(${a[1]})` : ""}`, "MonoidHom.id": (a) => idOn(a), "AddMonoidHom.id": (a) => idOn(a),
+  Spec: (a) => `\\operatorname{Spec} ${p(a[0])}`, "AlgebraicGeometry.Spec": (a) => `\\operatorname{Spec} ${p(a[0])}`,
+  GaloisField: (a) => `\\mathbb{F}_{${supBase(a[0])}^{${a[1]}}}`,
+  IsSplittingField: (a) => `${a[1]} \\text{ is a splitting field of } ${a[2] ?? "f"} \\text{ over } ${a[0]}`,
+  SemiconjBy: (a) => `${a[0]} ${a[1]} = ${a[2]} ${a[0]}`,
+  HasFPowerSeriesAt: (a) => `${a[0]} \\text{ has the power series } ${a[1]} \\text{ at } ${a[2]}`,
+  HasFPowerSeriesOnBall: (a) => `${a[0]} \\text{ has the power series } ${a[1]} \\text{ on } B(${a[2]}, ${a[3]})`,
   "Opposite.op": (a) => `${p(a[0])}^{\\mathrm{op}}`, "Opposite.unop": (a) => `${p(a[0])}^{\\mathrm{unop}}`,
-  "AlgHom.id": () => `\\mathrm{id}`, "RingHom.id": () => `\\mathrm{id}`, "LinearMap.id": () => `\\mathrm{id}`, "Equiv.refl": () => `\\mathrm{id}`,
+  "AlgHom.id": (a) => idOn(a), "RingHom.id": (a) => idOn(a), "LinearMap.id": (a) => idOn(a), "Equiv.refl": (a) => idOn(a),
   "Additive.ofMul": (a) => a[0], "Multiplicative.ofAdd": (a) => a[0], "Additive.toMul": (a) => a[0], "Multiplicative.toAdd": (a) => a[0],
   "EMetric.ball": (a) => `B(${a[0]}, ${a[1]})`, "Metric.eball": (a) => `B(${a[0]}, ${a[1]})`, "EMetric.closedBall": (a) => `\\overline{B}(${a[0]}, ${a[1]})`,
   Indep: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`, IndepSet: (a) => `${a[0]} \\text{ and } ${a[1]} \\text{ are independent}`,
@@ -944,6 +954,12 @@ const OPNAME: Record<string, string> = {
 /** `base_{sub}`, bracing a base that already has a subscript: σ₁.1 is {σ₁}₁, not the invalid σ_1_1. */
 function subOf(base: string, sub: string): string {
   return /_(\{[^{}]*\}|\w)$/.test(base) ? `{${base}}_{${sub}}` : `${base}_{${sub}}`;
+}
+
+/** The identity map, on the space named last when one is given: id_H, not id(H). */
+function idOn(a: string[]): string {
+  const on = a[a.length - 1];
+  return on && /^[\w\\{}^']+$/.test(on) ? `\\mathrm{id}_{${on}}` : `\\mathrm{id}`;
 }
 
 function p(s: string): string {
@@ -1622,6 +1638,20 @@ export interface RuleStatement {
 }
 
 /** Type classes read as words: [Group G] → “G is a group”. */
+/** `[Module R M]`, `[NormedAlgebra 𝕜 A]`, `[IsNoetherian R M]`: M is a (normed, Noetherian…) R-module. */
+const OVER: Record<string, [string, string]> = {
+  Module: ["", "module"], Algebra: ["", "algebra"], NormedAlgebra: ["normed ", "algebra"], IsNoetherian: ["Noetherian ", "module"],
+  IsArtinian: ["Artinian ", "module"], NormedSpace: ["", "normed space"], InnerProductSpace: ["", "inner product space"],
+};
+
+function structureOver(cls: string, r: string, x: string): string | null {
+  const o = OVER[cls];
+  if (!o) return null;
+  const [adj, kind] = o;
+  if (kind.includes(" ")) return `$${x}$ is ${article(kind)} ${kind} over $${r}$`;
+  return adj ? `$${x}$ is ${article(adj)} ${adj}$${r}$-${kind}` : `$${x}$ is ${article(r)} $${r}$-${kind}`;
+}
+
 const CLASSES: Record<string, string> = {
   HasTau: "with an internal action $\\tau$", Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating",
   Acyclic: "acyclic", Total: "total",
@@ -1643,6 +1673,10 @@ const CLASSES: Record<string, string> = {
   NoncompactSpace: "noncompact", SecondCountableTopology: "second countable", IsEmpty: "empty", IsAlgClosed: "algebraically closed",
   ProperSpace: "proper", LocallyCompactSpace: "locally compact", ConnectedSpace: "connected", OrderedSemiring: "an ordered semiring", LinearOrderedField: "an ordered field", OrderedRing: "an ordered ring", SeminormedGroup: "a seminormed group",
   SeminormedAddGroup: "a seminormed additive group", NormedGroup: "a normed group", Fact: "such that", IsProbabilityMeasure: "a probability measure",
+  AddCommMonoid: "a commutative additive monoid", AddMonoid: "an additive monoid", StarRing: "a $\\star$-ring",
+  IsNoetherianRing: "a Noetherian ring", IsArtinianRing: "an Artinian ring", NoetherianSpace: "a Noetherian space", IsAffine: "affine",
+  IsDedekindDomain: "a Dedekind domain", IsPrincipalIdealRing: "a principal ideal ring", IsLocalRing: "a local ring",
+  HasZeroMorphisms: "with zero morphisms", Abelian: "abelian", Preadditive: "preadditive",
 };
 
 // Plumbing that says how Lean finds structure, not anything a reader must check.
@@ -1785,10 +1819,9 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
         const [x, y] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
         math = cls === "CharP" ? `$${x}$ has characteristic $${y}$` : `$${x}$ acts on $${y}$`;
         extraStructs.push(math);
-      } else if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && args.length === 2) {
+      } else if (OVER[cls] && args.length === 2) {
         const [r, x] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
-        const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
-        math = cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}` : `$${x}$ is ${article(kind)} ${kind} over $${r}$`;
+        math = structureOver(cls, r, x)!;
         extraStructs.push(math);
       } else if ((CLASSES[cls] || camelWords(cls)) && args.length === 1) {
         const words = CLASSES[cls] ?? camelWords(cls)!;
@@ -1925,10 +1958,9 @@ export function describeInstance(text: string): { math: string; note: string } {
   if (TECH[cls]) return { math: text, note: TECH[cls] };
   // Two-argument structures: `[Module R M]` says M is an R-module, not that "R M" is a module.
   const two = topLevelArgs(arg);
-  if (/^(Module|Algebra|NormedSpace|InnerProductSpace)$/.test(cls) && two.length === 2) {
+  if (OVER[cls] && two.length === 2) {
     const [r, x] = two.map((t) => leanToLatex(t.replace(/^\((.*)\)$/, "$1")).latex);
-    const kind = { Module: "module", Algebra: "algebra", NormedSpace: "normed space", InnerProductSpace: "inner product space" }[cls] ?? "module";
-    return { math: text, note: cls === "Module" || cls === "Algebra" ? `$${x}$ is ${article(r)} $${r}$-${kind}.` : `$${x}$ is ${article(kind)} ${kind} over $${r}$.` };
+    return { math: text, note: `${structureOver(cls, r, x)}.` };
   }
   const what = CLASSES[cls];
   if (what) return { math: text, note: `${a} is ${what}.` };
