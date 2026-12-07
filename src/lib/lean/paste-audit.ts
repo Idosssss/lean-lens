@@ -107,6 +107,69 @@ export function docMismatch(d: Decl): Finding | null {
   return null;
 }
 
+/** A side of a comparison simple enough to compare as text: a name, a number, `x'`, `a₁`. */
+const ATOM = String.raw`[\p{L}\p{N}_'.]+`;
+
+/**
+ * Two comparisons that can never hold together, asked for in the same branch of a definition:
+ * `a < b → b < a → …` or `x < y ∧ y ≤ x`. Whatever the definition demands after them is never
+ * demanded, so every input satisfies it (the "dense integers" trap). Branches of `∨`/`↔` are read
+ * separately, so trichotomy (`a < b ∨ b < a ∨ a = b`) is fine, and a negated comparison
+ * (`a < b → ¬ b < a`, or `… → b < a → False`) is the definition of asymmetry, not a slip.
+ */
+export function impossiblePair(text: string): { said: string; a: string; b: string } | null {
+  const clean = text.replace(/=>|->|<-|<\||\|>|<;>|<\$>|<\*>/g, " ");
+  const re = new RegExp(`(${ATOM})\\s*(<|≤|>|≥)\\s*(${ATOM})`, "gu");
+  // Branches: `∨`, `↔`, and the arms of `if … then … else` and `match … | …`.
+  for (const part of clean.split(/∨|↔|\bthen\b|\belse\b|\|/u)) {
+    const seen: { a: string; b: string; strict: boolean; text: string }[] = [];
+    for (const m of part.matchAll(re)) {
+      const before = part.slice(0, m.index);
+      const after = part.slice(m.index + m[0].length);
+      if (/¬\s*\(?\s*$/u.test(before) || /^\s*\)?\s*→\s*False\b/u.test(after)) continue;
+      // Both sides must be whole terms: `gcd n k < k` is not `k < k`, and `-π < x` is not `π < x`.
+      if (!/(^|[(,→∧⟨:])\s*$/u.test(before) || !/^\s*($|[),→∧⟩:])/u.test(after)) continue;
+      let [, a, op, b] = m;
+      if (op === ">" || op === "≥") {
+        [a, b] = [b, a];
+        op = op === ">" ? "<" : "≤";
+      }
+      seen.push({ a, b, strict: op === "<", text: m[0].replace(/\s+/g, " ") });
+    }
+    for (const x of seen) {
+      if (x.strict && x.a === x.b) return { said: `\`${x.text}\``, a: x.a, b: x.b };
+      const y = seen.find((s) => s !== x && s.a === x.b && s.b === x.a && (s.strict || x.strict));
+      if (y) return { said: `\`${x.text}\` and \`${y.text}\``, a: x.a, b: x.b };
+    }
+  }
+  return null;
+}
+
+/**
+ * A definition whose name promises uniformity but whose quantifiers let the witness depend on the
+ * point: `∀ x, ∀ ε > 0, ∃ δ > 0, …` is plain continuity, `∀ x, ∀ ε > 0, ∃ N, …` plain convergence.
+ * A `∀` over a tolerance (written `ε > 0`, or named like ε) may come first; one over a point may not.
+ */
+export function quantifierOrder(d: Decl, body: string): string | null {
+  if (!/uniform/i.test(d.name)) return null;
+  const qs = [...body.matchAll(/([∀∃])\s*([^,]+?),/gu)].map((m) => {
+    const tolerance = /[>≥]\s*0\b/u.test(m[2]);
+    const vars = m[2].replace(/[<>≤≥∈:][\s\S]*$/u, "").replace(/[()]/g, " ").trim().split(/\s+/).filter(Boolean);
+    return { q: m[1], vars, tolerance };
+  });
+  const first = qs.findIndex((q) => q.q === "∃");
+  if (first <= 0) return null;
+  const points = qs
+    .slice(0, first)
+    .filter((q) => q.q === "∀" && !q.tolerance)
+    .flatMap((q) => q.vars)
+    .filter((v) => !/^(ε|ϵ|eps|η)/u.test(v));
+  if (!points.length) return null;
+  const witness = qs[first].vars[0] ?? "the witness";
+  const p = points[0];
+  return `Its name says uniform, but \`∃ ${witness}\` comes after \`∀ ${p}\`, so ${witness} may depend on ${p}. That is the pointwise notion; the uniform one chooses ${witness} before ${p}.`;
+}
+
 /* ---------------- dependencies inside the paste ---------------- */
 
 function resolver(decls: Decl[]) {
@@ -199,6 +262,13 @@ function boundFindings(d: Decl): Finding[] {
   const vars = integerVariables(d.binders);
   const hyps = hypotheses(d.binders);
   const out: Finding[] = [];
+  const pair = impossiblePair(hyps.map((h) => h.text).join(" → "));
+  if (pair)
+    out.push({
+      tone: "negative",
+      title: "The hypotheses contradict each other",
+      detail: `The theorem assumes ${pair.said}, which can never both hold, so it is true for no reason and proves nothing.`,
+    });
   const falseHyp = hyps.find((h) => h.text === "False");
   if (falseHyp)
     out.push({ tone: "negative", title: "A hypothesis is False", detail: `\`${falseHyp.name} : False\` can never hold, so the theorem says nothing.` });
@@ -231,7 +301,7 @@ function boundFindings(d: Decl): Finding[] {
   for (const [v, bd] of bounds) {
     if (!bd.why.length) continue;
     const said = bd.why.map((w) => `\`${w}\``).join(" and ");
-    if (bd.lo > bd.hi)
+    if (bd.lo > bd.hi && !out.some((f) => f.title === "The hypotheses contradict each other"))
       out.push({
         tone: "negative",
         title: "The hypotheses contradict each other",
@@ -264,6 +334,15 @@ export function auditPaste(src: string): PasteAudit {
     if (DEFINITION_KINDS.includes(d.kind)) {
       const why = vacuityReason(d, body);
       if (why) findings.push({ tone: "warning", title: "This definition looks vacuous", detail: why });
+      const pair = why || !/(^|→\s*)Prop$/.test(d.type.trim()) ? null : impossiblePair(body);
+      if (pair)
+        findings.push({
+          tone: "warning",
+          title: "Two conditions here can never hold together",
+          detail: `It asks for ${pair.said} at once, which no ${pair.a === pair.b ? pair.a : `${pair.a} and ${pair.b}`} can satisfy. What it demands after them is never really demanded, so every input passes.`,
+        });
+      const order = quantifierOrder(d, body);
+      if (order) findings.push({ tone: "warning", title: "The quantifiers let the choice depend on the point", detail: order });
     }
     const mismatch = docMismatch(d);
     if (mismatch) findings.push(mismatch);
@@ -302,6 +381,20 @@ export function auditPaste(src: string): PasteAudit {
             tone: "warning",
             title: `${r.decl.name} may not say what its comment says`,
             detail: `${off.detail} This theorem is about the definition as written.`,
+          });
+        const pair = r.findings.find((f) => f.title === "Two conditions here can never hold together");
+        if (pair)
+          a.findings.push({
+            tone: "negative",
+            title: `${r.decl.name} asks for something impossible`,
+            detail: `${pair.detail} So this theorem may hold for every input, without proving what its name says.`,
+          });
+        const order = r.findings.find((f) => f.title === "The quantifiers let the choice depend on the point");
+        if (order)
+          a.findings.push({
+            tone: "warning",
+            title: `${r.decl.name} may not be the uniform notion`,
+            detail: `${order.detail} This theorem is about the definition as written.`,
           });
         const vac = r.findings.find((f) => f.title === "This definition looks vacuous");
         if (vac)

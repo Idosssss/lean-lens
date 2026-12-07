@@ -13,7 +13,9 @@ import { CASE_STUDIES } from "@/data/case-studies";
  */
 
 // v3: the role question splits "Graduate student" into Master's and PhD (the items are unchanged).
-export const STUDY_VERSION = "2026-12-v3";
+// v4: the Lean Lens reading now warns about impossible conditions (dense-integers) and about
+// quantifiers in a "uniform" definition (uniform-continuity); the items themselves are unchanged.
+export const STUDY_VERSION = "2026-12-v4";
 
 /** Finished responses are also kept on the device they were given on (see StudyFlow). */
 export const LOCAL_RESPONSES = "lean-lens:study-responses";
