@@ -128,6 +128,8 @@ async function commitCached(owner: string, repo: string, ref: string): Promise<F
       `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(ref)}`,
       { headers: apiHeaders("application/vnd.github.sha") },
     );
+    // GitHub answers 422 (or 404) for a name that is not a branch, tag or commit.
+    if (res.status === 422 || res.status === 404) throw new GitHubError(`There is no branch, tag or commit called “${ref}” in ${owner}/${repo}.`, "not_found");
     if (!res.ok) throw await apiError(res, `the ref “${ref}”`);
     const sha = (await res.text()).trim();
     if (!/^[0-9a-f]{40}$/.test(sha)) throw new GitHubError(`Could not resolve “${ref}” to a commit.`, "other");

@@ -53,10 +53,23 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   } catch (e) {
     const gh = githubErrorOf(e);
     if (gh) {
-      const title = gh.kind === "not_found" ? "Repository not found" : gh.kind === "rate_limited" ? "GitHub is busy" : "Could not open the repository";
+      const missingRef = gh.kind === "not_found" && /^There is no branch/.test(gh.message);
+      const title = missingRef ? "Branch or commit not found" : gh.kind === "not_found" ? "Repository not found" : gh.kind === "rate_limited" ? "GitHub is busy" : "Could not open the repository";
       return <Failure title={title} message={gh.message} examples={gh.kind === "not_found"} />;
     }
     throw e;
+  }
+
+  // A repository with no Lean in it (someone tried a favourite project): say so plainly, with
+  // repositories that do work, rather than an overview of zero files.
+  if (!file && snapshot.tree.leanFiles.length === 0 && !snapshot.tree.truncated) {
+    return (
+      <Failure
+        title="No Lean files here"
+        message={`${snapshot.info.owner}/${snapshot.info.repo} has no .lean files at commit ${snapshot.sha.slice(0, 7)}. Lean Lens reads Lean 4 projects, such as Mathlib or a formalization that uses it.`}
+        examples
+      />
+    );
   }
 
   const sidebar = <RepoSidebar snapshot={snapshot} current={file ?? null} />;
