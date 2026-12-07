@@ -186,6 +186,8 @@ function texText(s: string): string {
     .map((part, i) => {
       if (i % 2 === 1) return part;
       return part
+        .replace(/^#{1,6}\s+(.+)$/gm, "@@HEAD$1@@")
+        .replace(/^(\s*)[-*] /gm, "$1@@BULLET@@")
         .replace(/\[([^\]]+?) (\d+)\]\(#paper-\d+\)/g, "@@REF$1@@$2@@")
         .replace(/\\/g, "\\textbackslash{}")
         .replace(/([&%#_{}])/g, "\\$1")
@@ -193,7 +195,9 @@ function texText(s: string): string {
         .replace(/\^/g, "\\textasciicircum{}")
         .replace(/`([^`]+)`/g, (_, c: string) => `\\texttt{${c}}`)
         .replace(/\*\*([^*]+)\*\*/g, "\\textbf{$1}")
-        .replace(/@@REF(.+?)@@(\d+)@@/g, (_, label: string, n: string) => `${label}~\\ref{paper-${n}}`);
+        .replace(/@@REF(.+?)@@(\d+)@@/g, (_, label: string, n: string) => `${label}~\\ref{paper-${n}}`)
+        .replace(/@@HEAD(.+?)@@/g, (_, h: string) => `\\textbf{${h}}\\par`)
+        .replace(/@@BULLET@@/g, "\\par\\noindent\\textbullet\\ ");
     })
     .join("");
 }
@@ -203,11 +207,44 @@ const ENV: Record<string, string> = { Theorem: "theorem", Lemma: "lemma", Exampl
 function texProof(p: PaperProof | null): string {
   if (!p || (p.paras.length === 0 && !p.gap)) return "";
   const paras = p.paras.map((x) => (x.depth > 0 ? `\\begin{quote}\n${texText(x.text)}\n\\end{quote}` : texText(x.text))).join("\n\n");
-  const notes = [p.gap ? "This proof has a gap: a step is left as sorry." : "", p.more ? `${p.more} further steps are omitted.` : "", p.routine ? `${p.routine} routine steps are left out; Lean checks them.` : ""]
+  const notes = [p.gap ? "This proof has a gap: a step is left as sorry." : "", p.more ? `${p.more} further steps are omitted.` : "", p.routine ? `${p.routine} routine ${p.routine === 1 ? "step is" : "steps are"} left out; Lean checks ${p.routine === 1 ? "it" : "them"}.` : ""]
     .filter(Boolean)
     .join(" ");
   return `\n\\begin{proof}\n${paras}${notes ? `\n\n{\\small\\itshape ${notes}}` : ""}\n\\end{proof}`;
 }
+
+/**
+ * Lean names and comments carry Unicode (mul_right_injective₀, ⟨a, b⟩, α) that pdflatex refuses
+ * ("Unicode character ₀ not set up"). Declaring the usual ones keeps the file compiling under
+ * pdflatex, which Overleaf uses by default; XeLaTeX and LuaLaTeX read them anyway.
+ */
+const UNICODE_CHARS: [string, string][] = [
+  ..."₀₁₂₃₄₅₆₇₈₉".split("").map((c, i): [string, string] => [c, `\\ensuremath{_{${i}}}`]),
+  ..."⁰¹²³⁴⁵⁶⁷⁸⁹".split("").map((c, i): [string, string] => [c, `\\ensuremath{^{${i}}}`]),
+  ["ᵢ", "\\ensuremath{_{i}}"], ["ⱼ", "\\ensuremath{_{j}}"], ["ₙ", "\\ensuremath{_{n}}"], ["ₘ", "\\ensuremath{_{m}}"], ["ₖ", "\\ensuremath{_{k}}"],
+  ["⁻", "\\ensuremath{^{-}}"], ["ᶜ", "\\ensuremath{^{c}}"], ["ᵀ", "\\ensuremath{^{T}}"], ["ˣ", "\\ensuremath{^{\\times}}"],
+  ["α", "\\ensuremath{\\alpha}"], ["β", "\\ensuremath{\\beta}"], ["γ", "\\ensuremath{\\gamma}"], ["δ", "\\ensuremath{\\delta}"], ["ε", "\\ensuremath{\\varepsilon}"],
+  ["ζ", "\\ensuremath{\\zeta}"], ["η", "\\ensuremath{\\eta}"], ["θ", "\\ensuremath{\\theta}"], ["ι", "\\ensuremath{\\iota}"], ["κ", "\\ensuremath{\\kappa}"],
+  ["λ", "\\ensuremath{\\lambda}"], ["μ", "\\ensuremath{\\mu}"], ["ν", "\\ensuremath{\\nu}"], ["ξ", "\\ensuremath{\\xi}"], ["π", "\\ensuremath{\\pi}"],
+  ["ρ", "\\ensuremath{\\rho}"], ["σ", "\\ensuremath{\\sigma}"], ["τ", "\\ensuremath{\\tau}"], ["φ", "\\ensuremath{\\varphi}"], ["χ", "\\ensuremath{\\chi}"],
+  ["ψ", "\\ensuremath{\\psi}"], ["ω", "\\ensuremath{\\omega}"], ["Γ", "\\ensuremath{\\Gamma}"], ["Δ", "\\ensuremath{\\Delta}"], ["Σ", "\\ensuremath{\\Sigma}"],
+  ["Π", "\\ensuremath{\\Pi}"], ["Ω", "\\ensuremath{\\Omega}"],
+  ["ℕ", "\\ensuremath{\\mathbb{N}}"], ["ℤ", "\\ensuremath{\\mathbb{Z}}"], ["ℚ", "\\ensuremath{\\mathbb{Q}}"], ["ℝ", "\\ensuremath{\\mathbb{R}}"], ["ℂ", "\\ensuremath{\\mathbb{C}}"],
+  ["→", "\\ensuremath{\\to}"], ["←", "\\ensuremath{\\leftarrow}"], ["↔", "\\ensuremath{\\leftrightarrow}"], ["↦", "\\ensuremath{\\mapsto}"],
+  ["∀", "\\ensuremath{\\forall}"], ["∃", "\\ensuremath{\\exists}"], ["¬", "\\ensuremath{\\neg}"], ["∧", "\\ensuremath{\\wedge}"], ["∨", "\\ensuremath{\\vee}"],
+  ["≤", "\\ensuremath{\\le}"], ["≥", "\\ensuremath{\\ge}"], ["≠", "\\ensuremath{\\ne}"], ["≡", "\\ensuremath{\\equiv}"], ["≃", "\\ensuremath{\\simeq}"], ["≅", "\\ensuremath{\\cong}"],
+  ["∈", "\\ensuremath{\\in}"], ["∉", "\\ensuremath{\\notin}"], ["⊆", "\\ensuremath{\\subseteq}"], ["⊂", "\\ensuremath{\\subset}"], ["∩", "\\ensuremath{\\cap}"], ["∪", "\\ensuremath{\\cup}"],
+  ["∣", "\\ensuremath{\\mid}"], ["∘", "\\ensuremath{\\circ}"], ["×", "\\ensuremath{\\times}"], ["•", "\\ensuremath{\\bullet}"], ["∑", "\\ensuremath{\\sum}"], ["∏", "\\ensuremath{\\prod}"],
+  ["∞", "\\ensuremath{\\infty}"], ["∅", "\\ensuremath{\\emptyset}"], ["⊤", "\\ensuremath{\\top}"], ["⊥", "\\ensuremath{\\bot}"], ["⊢", "\\ensuremath{\\vdash}"],
+  ["⟨", "\\ensuremath{\\langle}"], ["⟩", "\\ensuremath{\\rangle}"], ["↑", "\\ensuremath{\\uparrow}"], ["√", "\\ensuremath{\\surd}"], ["⌊", "\\ensuremath{\\lfloor}"],
+  ["⌋", "\\ensuremath{\\rfloor}"], ["⌈", "\\ensuremath{\\lceil}"], ["⌉", "\\ensuremath{\\rceil}"], ["‖", "\\ensuremath{\\|}"], ["∫", "\\ensuremath{\\int}"], ["∂", "\\ensuremath{\\partial}"],
+  ["𝓝", "\\ensuremath{\\mathcal{N}}"], ["⁅", "["], ["⁆", "]"], ["⦃", "\\{"], ["⦄", "\\}"],
+];
+/** Already known to LaTeX's UTF-8 support; declaring them again only prints warnings. */
+const LATEX_KNOWS = new Set("¹²³→←¬×•⟨⟩↑‖".split(""));
+const UNICODE_PREAMBLE = `\\usepackage{newunicodechar}\n${UNICODE_CHARS.filter(([c]) => !LATEX_KNOWS.has(c))
+  .map(([c, t]) => `\\newunicodechar{${c}}{${t}}`)
+  .join("\n")}`;
 
 export function toLatex(doc: PaperDoc): string {
   const body = doc.blocks
@@ -231,6 +268,7 @@ export function toLatex(doc: PaperDoc): string {
 \\usepackage[utf8]{inputenc}
 \\usepackage{amsmath,amssymb,amsthm}
 \\usepackage[margin=2.5cm]{geometry}
+${UNICODE_PREAMBLE}
 \\newtheorem{theorem}{Theorem}
 \\newtheorem{lemma}[theorem]{Lemma}
 \\newtheorem{axiom}[theorem]{Axiom}
