@@ -2,13 +2,10 @@ import { firstSentence } from "./status";
 import { isName, tokenize } from "./lean/highlight";
 import { resolveToken, type FileContext, type RepoSnapshot } from "./repo";
 import { definitionText, ruleStatement } from "./lean/latex";
-import { nameInfo, plainDefinition, plainStatement } from "./lean/words";
+import { libraryLink, mathlibDocsUrl, nameInfo, plainDefinition, plainStatement } from "./lean/words";
 import type { Decl } from "./lean/parse";
 
-/** Mathlib's documentation page for a name (the site's search redirects to the entry). */
-export function mathlibDocsUrl(fullName: string): string {
-  return `https://leanprover-community.github.io/mathlib4_docs/find/?pattern=${encodeURIComponent(fullName)}#doc`;
-}
+export { mathlibDocsUrl };
 
 /** What a declaration of this repository says, for its hover card: its doc, or a plain reading, or its formula. */
 function repoMeaning(d: Decl | undefined): string {
@@ -30,6 +27,8 @@ export interface CodeLink {
 }
 
 const LIB_DOTTED = /^\p{Lu}[\p{L}\p{N}_']*\.[\p{L}\p{N}_'.]+$/u; // Nat.Prime, Finset.sum_comm
+/** "a def", "an inductive". */
+const an = (kind: string) => `${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}`;
 const LIB_LEMMA = /^[a-z][a-z0-9]*(_[a-zA-Z0-9']+){1,}$/; // dvd_factorial, minFac_prime
 
 /**
@@ -67,13 +66,31 @@ export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string
       out[word] = {
         kind: "repo",
         href: `${base}&file=${encodeURIComponent(hit.path)}&decl=${encodeURIComponent(hit.fullName)}`,
-        tip: `\`${hit.fullName}\`, a ${hit.kind} in this repository (${hit.path.replace(/^.*\//, "")}, line ${hit.line})${meaning ? `. ${meaning.replace(/\.$/, "")}` : ""}. Click to open it.`,
+        tip: `\`${hit.fullName}\`, ${an(hit.kind)} in this repository (${hit.path.replace(/^.*\//, "")}, line ${hit.line})${meaning ? `. ${meaning.replace(/\.$/, "")}` : ""}. Click to open it.`,
       };
       continue;
     }
+    // Event.arrive: a case (or field) of a type defined in this repository, which the index lists by type only.
+    const dot = word.lastIndexOf(".");
+    if (dot > 0) {
+      let owner = null;
+      for (const ns of namespaces) {
+        owner = resolveToken(word.slice(0, dot), ns, ctx.parsed.opens, ctx.index);
+        if (owner) break;
+      }
+      if (owner && /^(inductive|structure|class)$/.test(owner.kind)) {
+        const part = word.slice(dot + 1);
+        out[word] = {
+          kind: "repo",
+          href: `${base}&file=${encodeURIComponent(owner.path)}&decl=${encodeURIComponent(owner.fullName)}`,
+          tip: `\`${part}\`, ${owner.kind === "inductive" ? "one of the cases" : "a part"} of \`${owner.fullName}\`, ${an(owner.kind)} in this repository (${owner.path.replace(/^.*\//, "")}, line ${owner.line}). Click to open it.`,
+        };
+        continue;
+      }
+    }
     const known = nameInfo(word);
     if (known) {
-      out[word] = { kind: "lib", href: mathlibDocsUrl(known.full), tip: `\`${known.full}\` (Mathlib). ${known.gloss} Click for its documentation.` };
+      out[word] = { kind: "lib", ...libraryLink(known.full, known.gloss) };
     } else if (LIB_DOTTED.test(word) || (LIB_LEMMA.test(word) && word.length >= 9)) {
       out[word] = { kind: "lib", href: `/search?q=${encodeURIComponent(word)}`, tip: `${word}: from Mathlib or Lean's library. Click to look it up.` };
     }

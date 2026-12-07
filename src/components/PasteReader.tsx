@@ -9,6 +9,10 @@ import { StatusMark } from "./icons";
 import { LeanCode, type CodeRange } from "./LeanCode";
 import { MathText } from "./MathText";
 import { verdict } from "./PasteAudit";
+import { CodeTip } from "./CodeTip";
+import { Words } from "./Words";
+import { libraryLink, nameInfo, plainDefinition, plainStatement } from "@/lib/lean/words";
+import type { CodeLink } from "@/lib/links";
 
 const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypothesis: "Assume", conclusion: "Then" };
 
@@ -36,6 +40,26 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
         : [],
     [a.isProp, d, bodyLine, all],
   );
+
+  // The statement in plain words, and its names: library ones to Mathlib's documentation, pasted ones to their card.
+  const plain = useMemo(
+    () => (a.isProp ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", d.source.slice(d.bodyOffset))),
+    [a.isProp, d],
+  );
+  const links = useMemo(() => {
+    const out: Record<string, CodeLink> = {};
+    for (const n of plain?.uses ?? []) {
+      const pasted = all.find((x) => x.decl.name === n || x.decl.fullName === n);
+      if (pasted) {
+        const doc = pasted.decl.doc?.replace(/\s+/g, " ").trim();
+        out[n] = { kind: "repo", href: `#paste-${pasted.decl.name}`, tip: `\`${pasted.decl.name}\`, a ${pasted.decl.kind} in your paste${doc ? `: ${doc.slice(0, 160)}` : ""}. Click to go to it.` };
+        continue;
+      }
+      const known = nameInfo(n);
+      if (known) out[n] = { kind: "lib", ...libraryLink(known.full, known.gloss) };
+    }
+    return out;
+  }, [plain, all]);
 
   const ranges = useMemo<CodeRange[]>(() => {
     const out: CodeRange[] = [];
@@ -83,6 +107,14 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
 
       <div className="pr-split">
         <div className="pr-math">
+          {plain && (
+            <CodeTip>
+              <p className="pr-plain">
+                <span className="pr-label">In plain words</span>
+                <Words text={plain.text} links={links} />
+              </p>
+            </CodeTip>
+          )}
           {d.doc && (
             <p className="pr-doc">
               <span className="pr-label">The comment says</span>

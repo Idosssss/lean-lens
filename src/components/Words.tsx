@@ -8,6 +8,29 @@ import { Inline } from "./Doc";
  * documentation) whose meaning shows on hover through the surrounding CodeTip.
  */
 export function Words({ text, links }: { text: string; links: Record<string, CodeLink> }) {
+  // A long statement comes as lines; "• " lines are one fact each. Spans, since this sits inside a <p>.
+  if (text.includes("\n")) {
+    const lines = text.split("\n");
+    return (
+      <>
+        {lines.map((line, i) =>
+          line.startsWith("• ") ? (
+            <span key={i} className="w-item">
+              <Line text={line.slice(2)} links={links} />
+            </span>
+          ) : (
+            <span key={i} className="w-line">
+              <Line text={line} links={links} />
+            </span>
+          ),
+        )}
+      </>
+    );
+  }
+  return <Line text={text} links={links} />;
+}
+
+function Line({ text, links }: { text: string; links: Record<string, CodeLink> }) {
   const parts = text.split(/(⟦[^⟧]*⟧)/);
   return (
     <>

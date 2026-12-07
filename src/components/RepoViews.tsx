@@ -20,6 +20,7 @@ import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
+import { plainDefinition, plainStatement } from "@/lib/lean/words";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
@@ -831,7 +832,11 @@ export async function DeclView({
   };
   // Independent lookups, started together rather than one after another.
   const notesP = repoNotes(info.owner, info.repo, sha);
-  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source);
+  // The statement in plain words (rules, no AI), and the names it mentions, linked and explained.
+  const plain = ["theorem", "lemma", "example"].includes(decl.kind)
+    ? plainStatement(decl.kind, decl.binders, decl.type)
+    : plainDefinition(decl.kind, decl.name, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset));
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, plain?.uses ?? []);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
@@ -895,6 +900,7 @@ export async function DeclView({
           outline={outline}
           informal={informal}
           doc={decl.doc}
+          plain={plain?.text ?? null}
           links={await linksP}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}

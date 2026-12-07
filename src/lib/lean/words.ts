@@ -266,6 +266,8 @@ function noun(n: Node, w: W): string {
       return `the set of all ${m(ident(n.v))} such that ${claim(n.body, w)}`;
     }
     case "setl":
+      // [arrive, transmit]: a list is read in its order.
+      if (n.list) return n.items.length ? `the list ${n.items.map((x) => noun(x, w)).join(", then ")}` : "the empty list";
       if (!n.items.length) return "the empty set";
       // {d ∈ s | P d} read as a list by the parser: not something to put in words.
       if (n.items.some((x) => x.k === "bin" && x.op === "∈")) {
@@ -482,6 +484,7 @@ function claim(n: Node, w: W): string {
         const p = predicate(e, w, true);
         if (p) return p;
         const eh = headOf(e);
+        if (eh && e.k === "app" && isVar(eh.name, w)) return `${m(latexOf(e))} does not hold`;
         if (eh && e.k === "app" && !isVar(eh.name, w) && /^\p{Lu}[\p{L}\p{N}']*$/u.test(eh.name.replace(/^.*\./, ""))) {
           w.uses.add(eh.name);
           return `${link(eh.name.replace(/^.*\./, ""), eh.name)} does not hold for ${list(eh.args.map((a) => noun(a, w)))}`;
@@ -523,6 +526,9 @@ function claim(n: Node, w: W): string {
     case "app": {
       const p = predicate(n, w);
       if (p) return p;
+      // A property that is itself a variable (Checked flow): the formula, then "holds".
+      const hv = headOf(n);
+      if (hv && isVar(hv.name, w) && hv.args.length) return `${m(latexOf(n))} holds`;
       // A property defined elsewhere (Allowed u a r): its name, linked, and what it is about.
       const h = headOf(n);
       if (h && !isVar(h.name, w) && /^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(h.name) && !/_/.test(h.name)) {
@@ -595,6 +601,24 @@ function limit(args: Node[], w: W): string {
   return `${noun(f, w)} ${link("tends to", "Filter.Tendsto")} ${filterTo(to, w)} ${where}`;
 }
 
+/** "r can take a step" → "r cannot take a step": the first verb outside formulas and links gets the "not". */
+function negate(said: string): string {
+  let depth = 0;
+  let inMath = false;
+  for (let i = 0; i < said.length; i++) {
+    const c = said[i];
+    if (c === "$") inMath = !inMath;
+    else if (c === "⟦") depth++;
+    else if (c === "⟧") depth--;
+    else if (!inMath && depth === 0 && c === " ") {
+      const rest = said.slice(i);
+      const verb = /^ (is|are|can) /.exec(rest);
+      if (verb) return said.slice(0, i) + (verb[1] === "can" ? " cannot " : ` ${verb[1]} not `) + rest.slice(verb[0].length);
+    }
+  }
+  return `it is not true that ${said}`;
+}
+
 /** p.Prime, Continuous f, Coprime a b, IsRoot p x: a property in words. */
 function predicate(n: Node, w: W, negated = false): string | null {
   const h = headOf(n);
@@ -609,7 +633,7 @@ function predicate(n: Node, w: W, negated = false): string | null {
     if (args.length >= (e.arity ?? 1)) {
       w.uses.add(h.name);
       const said = e.claim(args.map((a) => noun(a, w)), args, (label) => link(label, h.name));
-      return negated ? `it is not true that ${said}` : said;
+      return negated ? negate(said) : said;
     }
   }
   const words = PRED[h.name] ?? PRED[h.name.replace(/^.*\./, "")];
@@ -790,11 +814,41 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
 
   // ↑(m * n) = ↑m * ↑n: about the conversion between number types, which the words do not show.
   if (concl.tree.k === "bin" && concl.tree.op === "=" && latexOf(concl.tree.l) === latexOf(concl.tree.r)) return null;
-  const said = claim(concl.tree, w);
+  // Three or more conclusions are listed one per line rather than run together with "and".
+  const parts = conj(concl.tree);
+  const saidParts = parts.length >= 3 ? parts.map((x) => claim(x, w)) : null;
+  const said = saidParts ? "" : claim(concl.tree, w);
   // A hypothesis that is itself an implication reads "A implies B", so the sentence keeps one "if … then".
-  const hyp = (h: Node) => (h.k === "bin" && h.op === "→" ? `${claim(h.l, w)} implies ${claim(h.r, w)}` : claim(h, w));
+  // A rule (∀ id, Checked id → Permit id) reads "for every id, B whenever A" for the same reason.
+  // A → B → C has two premises: they are named together, in their order.
+  const premises = (n: Node): { ps: Node[]; last: Node } => {
+    const ps: Node[] = [];
+    let cur = n;
+    while (cur.k === "bin" && cur.op === "→") {
+      ps.push(cur.l);
+      cur = cur.r;
+    }
+    return { ps, last: cur };
+  };
+  const hyp = (h: Node): string => {
+    if (h.k === "bin" && h.op === "→") {
+      const { ps, last } = premises(h);
+      return ps.length === 1 ? `${claim(ps[0], w)} implies ${claim(last, w)}` : `${list(ps.map((x) => claim(x, w)))} together imply ${claim(last, w)}`;
+    }
+    if (h.k === "bind" && h.q === "∀" && !h.bound && h.body.k === "bin" && h.body.op === "→") {
+      for (const v of h.vars) w.vars.add(v);
+      const who = typedNames(h.vars.filter((v) => v !== "_"), h.ty, w);
+      const { ps, last } = premises(h.body);
+      return `for every ${who}, ${claim(last, w)} whenever ${list(ps.map((x) => claim(x, w)))}`;
+    }
+    return claim(h, w);
+  };
   const ifs = [...conditions, ...hyps.map(hyp)];
-  if (w.unknown > 0 || w.mathDebt > MAX_DEBT) return null;
+  // A long statement is set as lists, so it may carry more formulas than one sentence could.
+  const rules = hyps.filter((h) => h.k === "bind" || (h.k === "bin" && h.op === "→")).length;
+  const listed = !!saidParts || ifs.length >= 4 || rules > 0 || (ifs.length === 3 && ifs.join(" ").replace(/\$[^$]*\$/g, "xx").length > 90);
+  const room = listed ? MAX_DEBT + 3 * Math.max(0, ifs.length + (saidParts?.length ?? 1) - 3) : MAX_DEBT;
+  if (w.unknown > 0 || w.mathDebt > room) return null;
 
   // (n : ℕ) (m : ℕ) reads as "natural numbers n and m", not "natural number n and natural number m".
   const merged: { names: string[]; ty: Node | undefined; key: string }[] = [];
@@ -807,11 +861,20 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     else merged.push({ names, ty: g.ty, key });
   }
   const intro = merged.map((g) => typedNames(g.names, g.ty, w));
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (listed) {
+    // "For any …, suppose" / bullets / "Then" / bullets: one fact per line.
+    const items = (xs: string[]) => xs.map((x) => `\n• ${cap(x)}`).join("");
+    let text = intro.length ? `For any ${list(intro)}` : "";
+    if (ifs.length) text += `${text ? ", suppose" : "Suppose"}${ifs.length >= 2 ? ":" : ""}${ifs.length >= 2 ? items(ifs) : ` ${ifs[0]}.`}`;
+    text += saidParts ? `\nThen all of these hold:${items(saidParts)}` : `\nThen ${said}.`;
+    return { text: tidy(text.replace(/^\n/, "")), uses: [...w.uses] };
+  }
   let text = "";
   if (intro.length) text += `For any ${list(intro)}, `;
   if (ifs.length) text += `if ${list(ifs)}, then `;
   text += said;
-  text = text.charAt(0).toUpperCase() + text.slice(1);
+  text = cap(text);
   if (!/[.?!]$/.test(text)) text += ".";
   return { text: tidy(text), uses: [...w.uses] };
 }
@@ -855,7 +918,23 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
 }
 
 function tidy(s: string): string {
-  return s.replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/\ba an\b/g, "an").trim();
+  return s.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/ ,/g, ",").replace(/\ba an\b/g, "an").trim();
+}
+
+/** Mathlib's documentation page for a name (the site's search redirects to the entry). */
+export function mathlibDocsUrl(fullName: string): string {
+  return `https://leanprover-community.github.io/mathlib4_docs/find/?pattern=${encodeURIComponent(fullName)}#doc`;
+}
+
+/** Where a library name is explained, and the hover text for it: CSLib names open CSLib's source, the rest Mathlib's documentation. */
+export function libraryLink(full: string, gloss: string): { href: string; tip: string } {
+  if (full.startsWith("Cslib.LTS")) {
+    return {
+      href: "https://github.com/leanprover/cslib/blob/main/Cslib/Foundations/Semantics/LTS/Basic.lean",
+      tip: `\`${full}\` (CSLib, labelled transition systems). ${gloss} Click to read its definition.`,
+    };
+  }
+  return { href: mathlibDocsUrl(full), tip: `\`${full}\` (Mathlib). ${gloss} Click for its documentation.` };
 }
 
 /** The meaning of a library name for a hover card, and where its documentation is. */

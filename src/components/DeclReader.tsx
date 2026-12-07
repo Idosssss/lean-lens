@@ -16,6 +16,8 @@ import { Inline } from "./Doc";
 import { LeanCode, type CodeRange } from "./LeanCode";
 import { CopyTex } from "./CopyTex";
 import { MathText } from "./MathText";
+import { CodeTip } from "./CodeTip";
+import { Words } from "./Words";
 import { AiWait } from "./Progress";
 import { SignInButton } from "./SignIn";
 import { track } from "@/lib/track";
@@ -191,6 +193,7 @@ export function DeclReader({
   outline,
   informal,
   doc,
+  plain,
   guide,
   notes,
   worked,
@@ -212,6 +215,8 @@ export function DeclReader({
   informal: { title: string; text: string } | null;
   /** The author's docstring. */
   doc: string | null;
+  /** The statement in plain words, by rules, with ⟦label|Name⟧ links. */
+  plain?: string | null;
   /** The statement point by point, for the comparison without AI. */
   guide?: { points: GuidePoint[]; findings: GuideFinding[] };
   /** Notes people wrote in the repository's .lean-lens/notes.json, with their author. */
@@ -312,7 +317,15 @@ export function DeclReader({
               <h3>In mathematics</h3>
               {rules.statement && !/\\texttt/.test(rules.statement) && <CopyTex statement={rules.statement} name={decl.fullName} kind={decl.kind} />}
             </div>
-            <p className="statement" style={{ margin: 0 }}>
+            {plain && (
+              <CodeTip>
+                <p className="decl-plain">
+                  <Words text={plain} links={links ?? {}} />
+                </p>
+              </CodeTip>
+            )}
+            <p className={`statement${plain ? " after-plain" : ""}`} style={{ margin: 0 }}>
+              {plain && <span className="fr-card-formula-label">In symbols</span>}
               <MathText text={rules.statement || "This declaration has no statement to translate."} />
             </p>
             {doc ? (

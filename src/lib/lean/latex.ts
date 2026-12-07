@@ -199,7 +199,7 @@ type Node =
   | { k: "bind"; q: string; vars: string[]; ty?: Node; bound?: { op: string; e: Node }; body: Node }
   | { k: "big"; op: string; v: string; dom?: { op: string; e: Node }; ty?: Node; body: Node; hi?: Node; meas?: Node }
   | { k: "setb"; v: string; ty?: Node; body: Node }
-  | { k: "setl"; items: Node[] }
+  | { k: "setl"; items: Node[]; list?: boolean }
   | { k: "tuple"; items: Node[] }
   | { k: "wrap"; l: string; r: string; e: Node }
   | { k: "cast"; e: Node; ty: Node }
@@ -543,7 +543,7 @@ class Parser {
     }
     if (open === "{" ) return { k: "setl", items };
     if (open === "⟨" || (items.length > 1 && open === "(")) return { k: "tuple", items };
-    if (open === "[") return { k: "setl", items }; // a list, shown like a set of entries
+    if (open === "[") return { k: "setl", items, list: true }; // a list, shown like a set of entries
     return items.length === 1 ? items[0] : { k: "tuple", items };
   }
 

@@ -178,6 +178,14 @@ export const VOCAB: Record<string, Entry> = {
   arctan: of("arctangent", "The inverse of the tangent.", "Real.arctan", { fn: (link) => `the ${link("arctangent")}` }),
   Reachable: { full: "SimpleGraph.Reachable", gloss: "$G.\\mathrm{Reachable}\\ u\\ v$: some walk in the graph $G$ goes from $u$ to $v$.", arity: 3, claim: (a, _r, link) => `${a[2]} is ${link("reachable")} from ${a[1]} in ${a[0]}` },
   neighborSet: { full: "SimpleGraph.neighborSet", gloss: "The vertices adjacent to $v$ in the graph.", arity: 2, say: (a, _r, link) => `the ${link("neighbours")} of ${a[1]} in ${a[0]}` },
+  // CSLib's labelled transition systems (the course's router and our liveness project).
+  Tr: { full: "Cslib.LTS.Tr", gloss: "$\\mathit{lts}.\\mathrm{Tr}\\ s\\ \\mu\\ t$: the system can take one step from state $s$ to state $t$, labelled $\\mu$.", arity: 4, claim: (a, _r, link) => `${a[0]} can take one ${link("step")} from ${a[1]} to ${a[3]}, labelled ${a[2]}` },
+  MTr: { full: "Cslib.LTS.MTr", gloss: "$\\mathit{lts}.\\mathrm{MTr}\\ s\\ \\mu s\\ t$: the system can run from $s$ to $t$ through the labels in the list $\\mu s$, in order.", arity: 4, claim: (a, _r, link) => `${a[0]} can ${link("run")} from ${a[1]} to ${a[3]} through the labels ${a[2].replace(/^the list /, "")}` },
+  TrInv: { full: "Cslib.LTS.TrInv", gloss: "A property is a transition invariant when every single step from a state where it holds leads to a state where it holds.", arity: 2, claim: (a, _r, link) => `${a[1]} is an ${link("invariant")} of ${a[0]}: once it holds, it still holds after any step` },
+  MTrInv: { full: "Cslib.LTS.MTrInv", gloss: "A property is a multi-step invariant when every run from a state where it holds ends in a state where it holds.", arity: 2, claim: (a, _r, link) => `${a[1]} is an ${link("invariant")} of ${a[0]} along whole runs: once it holds, it still holds after any sequence of steps` },
+  CanReach: { full: "Cslib.LTS.CanReach", gloss: "Some run of the system goes from the first state to the second.", arity: 3, claim: (a, _r, link) => `${a[0]} can ${link("reach")} ${a[2]} from ${a[1]}` },
+  IsTerminal: { full: "Cslib.LTS.IsTerminal", gloss: "A state is terminal when no step leaves it.", arity: 2, claim: (a, _r, link) => `${a[1]} is a ${link("terminal")} state of ${a[0]} (no step leaves it)` },
+  traces: { full: "Cslib.LTS.traces", gloss: "All label lists of runs that start at the given state.", arity: 2, say: (a, _r, link) => `the ${link("traces")} of ${a[0]} from ${a[1]}` },
   dist: { full: "dist", gloss: "The distance between two points of a metric space.", arity: 2, say: (a, _r, link) => `the ${link("distance")} between ${a[0]} and ${a[1]}` },
 
   /* ---- Sets, finite sets, lists ---- */

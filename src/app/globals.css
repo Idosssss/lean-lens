@@ -229,6 +229,17 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .statement { font-size: 18px; line-height: 1.55; letter-spacing: -0.02em; }
 .statement .katex { font-size: 1.05em; }
 .plain { color: var(--dim); font-size: 15px; margin-top: 10px; }
+/* A theorem's page: the sentence first, large; the formula under it as its precise form. */
+.decl-plain { margin: 0 0 12px; font-size: 19px; line-height: 1.5; letter-spacing: -0.012em; color: var(--ink, #15171a); text-wrap: pretty; }
+/* A long plain reading: a line per fact, the facts marked by a small square in the link tint. */
+.w-line { display: block; }
+.w-line + .w-line { margin-top: 6px; }
+.w-item { display: block; position: relative; padding-left: 18px; margin-top: 4px; }
+.w-item::before { content: ""; position: absolute; left: 3px; top: 0.62em; width: 6px; height: 6px; border-radius: 2px; background: color-mix(in oklab, var(--accent, #2f6fde) 55%, transparent); }
+.w-item + .w-line { margin-top: 8px; }
+.pr-plain { margin: 0 0 14px; font-size: 16.5px; line-height: 1.55; color: var(--ink, #15171a); text-wrap: pretty; }
+.pr-plain .pr-label { display: block; margin-bottom: 3px; }
+.statement.after-plain { font-size: 16px; color: #3d4148; padding: 9px 12px 10px; border-radius: 12px; background: var(--well); }
 .parts { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; }
 .part {
   display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px 10px; margin: 0 -10px;
