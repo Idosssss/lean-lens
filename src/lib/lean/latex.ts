@@ -16,7 +16,7 @@ const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=
 
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
-  "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
+  "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉", "⟦", "⟧",
   "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "∫", "∂", "#", "@", "..", ".",
 ];
 
@@ -124,6 +124,12 @@ function tokenize(text: string): Tok[] {
     }
     const prev = out[out.length - 1];
     if (c === "." && ID_START.test(src[i + 1] ?? "") && (!prev || prev.t === "open" || (prev.t === "op" && STARTS_TERM.has(prev.v)))) {
+      i++;
+      continue;
+    }
+    // (x i)ᶜ: a complement after a bracket. ᶜ is a letter to Unicode, so it would start a name.
+    if (c === "ᶜ" && prev?.t === "close") {
+      out.push({ t: "op", v: "ᶜ" });
       i++;
       continue;
     }
@@ -337,7 +343,7 @@ class Parser {
     if (t.t === "op") {
       if (t.v === "‖" && this.bars[this.bars.length - 1] === "‖") return false;
       if (t.v === "|") return this.bars[this.bars.length - 1] !== "|"; // log |x|: a bar opens an argument unless one is open
-      return ["↑", "↥", "⇑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "#", "⟪", "@", "⋂₀", "⋃₀"].includes(t.v);
+      return ["↑", "↥", "⇑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "⟦", "#", "⟪", "@", "⋂₀", "⋃₀"].includes(t.v);
     }
     return false;
   }
@@ -435,12 +441,20 @@ class Parser {
       if (t.v === "⌊") {
         const e = this.expr(0);
         this.eat("⌋");
+        this.eat("₊"); // ⌊x⌋₊, the floor as a natural number
         return { k: "wrap", l: "\\lfloor", r: "\\rfloor", e };
       }
       if (t.v === "⌈") {
         const e = this.expr(0);
         this.eat("⌉");
+        this.eat("₊");
         return { k: "wrap", l: "\\lceil", r: "\\rceil", e };
+      }
+      if (t.v === "⟦") {
+        // ⟦x⟧: the class of x in a quotient
+        const e = this.expr(0);
+        this.eat("⟧");
+        return { k: "wrap", l: "[", r: "]", e };
       }
       if (["∅", "⊤", "⊥", "∞", "·"].includes(t.v)) return { k: "id", v: t.v };
     }
@@ -700,6 +714,7 @@ const closure = (sup: string) => (a: string[]) =>
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
 const PRED: Record<string, string> = {
+  IsAtom: "an atom", IsCoatom: "a coatom", WellFounded: "well-founded", IsSimpleOrder: "a simple order",
   Connected: "connected", IsHadamard: "a Hadamard matrix", IsPath: "a path", IsTrail: "a trail", IsCycle: "a cycle",
   IsMultiplicative: "multiplicative", IsGaussian: "Gaussian",
   Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating", Acyclic: "acyclic", DivergentTrace: "a divergent trace",
@@ -744,6 +759,22 @@ const PRED: Record<string, string> = {
 
 /** Functions with standard notation. */
 const FN: Record<string, (a: string[]) => string> = {
+  // Order theory and relations. [IsTrans α r] and Std.Refl r inside a statement: the relation is the last argument.
+  ...Object.fromEntries(
+    (
+      [
+        ["IsTrans", "transitive"], ["IsRefl", "reflexive"], ["IsSymm", "symmetric"], ["IsIrrefl", "irreflexive"], ["IsAntisymm", "antisymmetric"],
+        ["Std.Refl", "reflexive"], ["Std.Symm", "symmetric"], ["Std.Irrefl", "irreflexive"], ["Std.Antisymm", "antisymmetric"], ["Std.Asymm", "asymmetric"],
+        ["IsPreorder", "a preorder"], ["IsPartialOrder", "a partial order"], ["IsStrictOrder", "a strict order"], ["IsWellOrder", "a well-order"],
+      ] as const
+    ).map(([k, w]) => [k, (a: string[]) => `${a[a.length - 1]} \\text{ is ${w}}`]),
+  ),
+  Acc: (a) => `${a[1]} \\text{ is accessible for } ${a[0]}`,
+  "Prod.map": (a) => (a.length === 2 ? `${a[0]} \\times ${a[1]}` : `(${a[0]} \\times ${a[1]})(${a.slice(2).join(", ")})`),
+  Sublattice: (a) => `\\text{sublattices of } ${a[0]}`, LatticeHom: (a) => `\\text{lattice homomorphisms } ${a[0]} \\to ${a[1]}`,
+  Subtype: (a) => (/^[\\\w{}]+$/.test(a[0]) ? `\\{x \\mid ${a[0]}(x)\\}` : `\\{x \\mid x \\text{ satisfies } ${a[0]}\\}`),
+  "Ideal.span": (a) => `\\langle ${a[0]} \\rangle`, "AddSubmonoid.closure": (a) => `\\langle ${a[0]} \\rangle_{+}`,
+  "Submonoid.closure": (a) => `\\langle ${a[0]} \\rangle`, "Subgroup.closure": (a) => `\\langle ${a[0]} \\rangle`,
   // Labelled transition systems (CSLib). The system is the first argument; it is written under the arrow.
   Tr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{${a[2]}} ${a[3]}`,
   MTr: (a) => `${a[1]} \\xrightarrow[${a[0]}]{${a[2]}}{}^{*}\\; ${a[3]}`,
@@ -1677,10 +1708,28 @@ const CLASSES: Record<string, string> = {
   IsNoetherianRing: "a Noetherian ring", IsArtinianRing: "an Artinian ring", NoetherianSpace: "a Noetherian space", IsAffine: "affine",
   IsDedekindDomain: "a Dedekind domain", IsPrincipalIdealRing: "a principal ideal ring", IsLocalRing: "a local ring",
   HasZeroMorphisms: "with zero morphisms", Abelian: "abelian", Preadditive: "preadditive",
+  // Orders and lattices. Instance arguments arrive by their last name: [Std.Refl r] is Refl.
+  OrderBot: "with a least element $\\bot$", OrderTop: "with a greatest element $\\top$", BoundedOrder: "bounded",
+  SemilatticeSup: "a join-semilattice", SemilatticeInf: "a meet-semilattice", DistribLattice: "a distributive lattice",
+  CompleteLattice: "a complete lattice", CompleteLinearOrder: "a complete linear order", BooleanAlgebra: "a Boolean algebra",
+  HeytingAlgebra: "a Heyting algebra", Frame: "a frame", Coframe: "a coframe", CompleteDistribLattice: "a completely distributive lattice",
+  Max: "with a maximum $\\sqcup$", Min: "with a minimum $\\sqcap$", Compl: "with a complement $\\cdot^{c}$",
+  SDiff: "with a difference $\\setminus$", LE: "with a relation $\\le$", LT: "with a relation $<$",
+  WellFoundedLT: "where $<$ is well-founded", WellFoundedGT: "where $>$ is well-founded", DenselyOrdered: "densely ordered",
+  NoMaxOrder: "without a greatest element", NoMinOrder: "without a least element", LocallyFiniteOrder: "locally finite",
+  FloorSemiring: "with a floor function", FloorRing: "with a floor function",
+};
+
+/** Classes of a relation, not of a type: [Std.Refl r], [IsTrans α r]. The relation is the last argument. */
+const RELATION_CLASSES: Record<string, string> = {
+  Refl: "reflexive", Symm: "symmetric", Irrefl: "irreflexive", Antisymm: "antisymmetric", Asymm: "asymmetric",
+  IsRefl: "reflexive", IsSymm: "symmetric", IsIrrefl: "irreflexive", IsTrans: "transitive", IsAntisymm: "antisymmetric",
+  IsAsymm: "asymmetric", IsPreorder: "a preorder", IsPartialOrder: "a partial order", IsEquiv: "an equivalence relation",
+  IsStrictOrder: "a strict order", IsLinearOrder: "a linear order", IsWellOrder: "a well-order", IsStrictTotalOrder: "a strict total order",
 };
 
 // Plumbing that says how Lean finds structure, not anything a reader must check.
-const SKIP_CLASSES = /^(ContinuousSMul|ContinuousMul|ContinuousAdd|Small|Zero|One|IsScalarTower|SMulCommClass|LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
+const SKIP_CLASSES = /^(ContinuousSMul|ContinuousMul|ContinuousAdd|Small|Zero|One|IsScalarTower|SMulCommClass|LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|DecidableLE|DecidableLT|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;
 
 interface Binder {
   open: string;
@@ -1815,7 +1864,10 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       }
       const args = m ? topLevelArgs(m[2]) : /^\p{Ll}[\w₀-₉']*\.[A-Z]\w*$/u.test(b.type) ? [b.type.replace(/\..*$/, "")] : [];
       let math: string;
-      if (/^(CharP|MulAction|AddAction)$/.test(cls) && args.length === 2) {
+      if (RELATION_CLASSES[cls] && args.length >= 1 && args.length <= 2) {
+        math = `$${leanToLatex(args[args.length - 1].replace(/^\((.*)\)$/, "$1")).latex}$ is ${RELATION_CLASSES[cls]}`;
+        extraStructs.push(math);
+      } else if (/^(CharP|MulAction|AddAction)$/.test(cls) && args.length === 2) {
         const [x, y] = args.map((a) => leanToLatex(a.replace(/^\((.*)\)$/, "$1")).latex);
         math = cls === "CharP" ? `$${x}$ has characteristic $${y}$` : `$${x}$ acts on $${y}$`;
         extraStructs.push(math);
@@ -1879,12 +1931,16 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   const subjects = [...new Set([...types, ...about.keys()])];
   const described = subjects.map((t) => {
     const words = about.get(t) ?? [];
-    const after = (w: string) => /^(of|without|with|carrying)\b/.test(w);
+    const after = (w: string) => /^(of|without|with|carrying|where)\b/.test(w);
     const adjectives = words.filter((w) => !/^(a|an) /.test(w) && !after(w));
-    const trailing = words.filter(after);
+    // "with a maximum ⊔", "with a minimum ⊓" → "with a maximum ⊔ and a minimum ⊓".
+    const trailing = words.filter(after).map((w, i, all) => (i > 0 && /^with /.test(w) && /^with /.test(all[i - 1]) ? w.replace(/^with /, "") : w));
     const nouns = words.filter((w) => /^(a|an) /.test(w)).map((w) => w.replace(/^(a|an) /, ""));
-    const head = nouns.length ? nouns.join(" and ") : "type";
-    const phrase = [...adjectives, head, ...trailing].join(" ");
+    // A second kind of structure reads as "a lattice that is also a bounded order", not "lattice and bounded order".
+    const head = nouns.length ? nouns[0] : "type";
+    const also = nouns.slice(1).map((n) => `${article(n)} ${n}`);
+    const tail = [joinWords(trailing), also.length ? `that is also ${joinWords(also)}` : ""].filter(Boolean).join(" ");
+    const phrase = [...adjectives, head, tail].filter(Boolean).join(" ");
     return `$${leanToLatex(t).latex}$ be ${article(phrase)} ${phrase}`;
   });
   if (described.length) sentences.push(`Let ${joinWords(described)}.`);
