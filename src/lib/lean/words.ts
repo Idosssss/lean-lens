@@ -957,9 +957,56 @@ export function libraryLink(full: string, gloss: string): { href: string; tip: s
 /** The meaning of a library name for a hover card, and where its documentation is. */
 export function nameInfo(name: string): { full: string; gloss: string } | null {
   const e = vocabEntry(name);
-  if (!e?.gloss) return null;
-  return { full: e.full ?? name, gloss: e.gloss };
+  if (e?.gloss) return { full: e.full ?? name, gloss: e.gloss };
+  // A property from the older table of adjectives (Prime, Injective, …): its meaning in a line.
+  const short = name.replace(/^.*\./, "");
+  const words = PRED[name] ?? PRED[short];
+  if (!words) return null;
+  const known = PRED_GLOSS[short];
+  return { full: PRED_FULL[short] ?? name, gloss: known ?? `The property of being ${words}.` };
 }
+
+/** Where the short names of common properties live in Mathlib. */
+const PRED_FULL: Record<string, string> = {
+  Injective: "Function.Injective", Surjective: "Function.Surjective", Bijective: "Function.Bijective", Involutive: "Function.Involutive",
+  Coprime: "Nat.Coprime", Monic: "Polynomial.Monic", Splits: "Polynomial.Splits", Nodup: "List.Nodup",
+};
+
+/** What the most common properties mean, said once for a hover card. */
+const PRED_GLOSS: Record<string, string> = {
+  Prime: "$p$ is prime when $p \\ge 2$ and its only divisors are $1$ and $p$.",
+  Even: "$n$ is even when $n = r + r$ for some $r$ (in ℕ or ℤ: divisible by $2$).",
+  Odd: "$n$ is odd when $n = 2k + 1$ for some $k$.",
+  Squarefree: "No square other than $1$ divides it.",
+  Irreducible: "Not a unit, and not a product of two non-units.",
+  Injective: "Different inputs give different outputs: $f(a) = f(b)$ implies $a = b$.",
+  Surjective: "Every value is reached: for each $b$ there is an $a$ with $f(a) = b$.",
+  Bijective: "Both injective and surjective: every value is reached exactly once.",
+  Monotone: "Order-preserving: $a \\le b$ implies $f(a) \\le f(b)$.",
+  Antitone: "Order-reversing: $a \\le b$ implies $f(b) \\le f(a)$.",
+  StrictMono: "$a < b$ implies $f(a) < f(b)$.",
+  Continuous: "Continuous everywhere: nearby inputs give nearby outputs.",
+  Coprime: "Two numbers are coprime when their greatest common divisor is $1$.",
+  IsCoprime: "$a$ and $b$ are coprime when $u a + v b = 1$ for some $u$, $v$.",
+  Summable: "The series has a finite sum (it converges unconditionally).",
+  IsUnit: "It has a multiplicative inverse.",
+  Irrational: "Not equal to any fraction $p/q$.",
+  Differentiable: "Differentiable at every point.",
+  Monic: "Its leading coefficient is $1$.",
+  BddAbove: "Some number is at least every element.",
+  BddBelow: "Some number is at most every element.",
+  Countable: "Its elements can be listed as a sequence (finitely or infinitely many).",
+  Finite: "It has finitely many elements.",
+  Infinite: "It has infinitely many elements.",
+  Nonempty: "It has at least one element.",
+  IsEmpty: "It has no elements.",
+  Convex: "With any two points it contains the segment between them.",
+  IsOpen: "Open: around each of its points it contains a small ball.",
+  IsClosed: "Closed: it contains all its limit points.",
+  IsCompact: "Compact: every open cover has a finite subcover (in ℝⁿ: closed and bounded).",
+  Disjoint: "They have no element in common.",
+  Nodup: "No element appears twice.",
+};
 
 export type { Entry };
 export { VOCAB };
