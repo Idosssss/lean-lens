@@ -849,7 +849,7 @@ const FN: Record<string, (a: string[]) => string> = {
   Matrix: (a) => (a.length === 3 ? `${a[2]}^{${a[0]} \\times ${a[1]}}` : `\\text{matrices}`), Equiv: (a) => `${a[0]} \\simeq ${a[1]}`,
   "Function.update": (a) => `${p(a[0])}[${a[1]} \\mapsto ${a[2]}]`, "Function.const": (a) => `\\text{the constant } ${a[a.length - 1]}`,
   "Sum.elim": (a) => `[${a[0]}, ${a[1]}]`, "Sum.inl": (a) => `\\iota_1(${a[0]})`, "Sum.inr": (a) => `\\iota_2(${a[0]})`,
-  "Prod.fst": (a) => `${p(a[0])}_1`, "Prod.snd": (a) => `${p(a[0])}_2`, fst: (a) => `${p(a[0])}_1`, snd: (a) => `${p(a[0])}_2`,
+  "Prod.fst": (a) => subOf(p(a[0]), "1"), "Prod.snd": (a) => subOf(p(a[0]), "2"), fst: (a) => subOf(p(a[0]), "1"), snd: (a) => subOf(p(a[0]), "2"),
   "Finset.filter": (a) => `\\{x \\in ${a[1]} \\mid ${a[0]}(x)\\}`, "Finset.image": (a) => `${p(a[0])}(${a[1]})`, "Set.image": (a) => `${p(a[0])}(${a[1]})`,
   "Finset.Ioc": (a) => `\\{${a[0]} + 1, \\dots, ${a[1]}\\}`, "Finset.Ioo": (a) => `\\{${a[0]} + 1, \\dots, ${a[1]} - 1\\}`,
   "Int.floor": (a) => `\\lfloor ${a[0]} \\rfloor`, "Int.ceil": (a) => `\\lceil ${a[0]} \\rceil`, "Int.fract": (a) => `\\{${a[0]}\\}`,
@@ -941,6 +941,11 @@ const OPNAME: Record<string, string> = {
 };
 
 /** Parenthesize a printed expression if it is not a single symbol. */
+/** `base_{sub}`, bracing a base that already has a subscript: σ₁.1 is {σ₁}₁, not the invalid σ_1_1. */
+function subOf(base: string, sub: string): string {
+  return /_(\{[^{}]*\}|\w)$/.test(base) ? `{${base}}_{${sub}}` : `${base}_{${sub}}`;
+}
+
 function p(s: string): string {
   // |x|, ‖x‖, ⌊x⌋ are already delimited.
   if (/^\\(left\||lVert|lfloor|lceil|langle)/.test(s) && /\\(right\||rVert|rfloor|rceil|rangle)$/.test(s)) return s;
@@ -949,8 +954,15 @@ function p(s: string): string {
   return supBase(s);
 }
 
+/** Mathlib's superscript suffixes on a name: Mˣ (units), Gᵐᵒᵖ (opposite), αᵒᵈ (order dual), Aᵀ. */
+const SUP_SUFFIX: [string, string][] = [
+  ["ᵐᵒᵖ", "\\mathrm{mop}"], ["ᵃᵒᵖ", "\\mathrm{aop}"], ["ᵒᵖ", "\\mathrm{op}"], ["ᵒᵈ", "\\mathrm{od}"], ["ˣ", "\\times"], ["ᵀ", "T"], ["ᴴ", "H"], ["ᶜ", "c"],
+];
+
 function ident(v: string): string {
   if (TYPES[v]) return TYPES[v];
+  const suffix = SUP_SUFFIX.find(([s]) => v.length > s.length && v.endsWith(s));
+  if (suffix) return `${supBase(ident(v.slice(0, -suffix[0].length)))}^{${suffix[1]}}`;
   const base = v.replace(/^.*\./, ""); // drop namespaces in display
   let out = "";
   let sub = "";
@@ -984,7 +996,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "raw":
       c.unknown++;
       if (n.v) c.misses.add(n.v.slice(0, 40));
-      return n.v ? `\\texttt{${n.v.replace(/[\\{}$&#%_^~]/g, (m) => `\\${m === "\\" ? "backslash " : m}`)}}` : "";
+      if (!n.v) return "";
+      // Text mode cannot set math symbols (≠, ⨁): those go in a math-mode typewriter face instead.
+      return `\\${/[^\x00-\x7f]/.test(n.v) ? "mathtt" : "texttt"}{${n.v.replace(/[\\{}$&#%_^~]/g, (m) => `\\${m === "\\" ? "backslash " : m}`)}}`;
     case "id":
       if (n.v === "∅") return "\\emptyset";
       if (n.v === "∞") return "\\infty";
@@ -1191,7 +1205,7 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
       args = [{ k: "id", v: r.recv }, ...args];
     }
   }
-  if (name && /^\d+$/.test(name)) return `${print(args[0], c, 95)}_{${name}}`;
+  if (name && /^\d+$/.test(name)) return subOf(print(args[0], c, 95), name);
 
   if (name) {
     // Tendsto f atTop (𝓝 l): lim f = l
