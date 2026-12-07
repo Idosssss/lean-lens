@@ -20,6 +20,8 @@ export interface LemmaHit {
 export interface SearchResult {
   hits: LemmaHit[];
   errors: string[];
+  /** Set when LeanSearch did not answer and these are Loogle's name matches for the query's words. */
+  fallback?: string;
 }
 
 const UA = { "User-Agent": "lean-lens (https://github.com/Idosssss/lean-lens)" };
@@ -62,6 +64,34 @@ async function loogle(q: string): Promise<LemmaHit[]> {
   }));
 }
 
+const STOP = new Set(
+  "a an the of is are be there that this for every each all any some and or not no in on at to with by from as if then such many much one two its it which where whose has have than".split(" "),
+);
+
+/**
+ * The words of a plain question as Loogle name fragments, for when LeanSearch is down: Mathlib
+ * names are made of words ("Nat.infinite_setOf_prime"), so "infinitely many primes" becomes
+ * `"infinite", "prime"`. Crude stemming, longest words first, at most three.
+ */
+export function nameFragments(q: string): string[] {
+  const words = q
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 2 && !STOP.has(w))
+    .map((w) => w.replace(/ies$/, "y").replace(/ly$/, "").replace(/([^siu])s$/, "$1"));
+  return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 3);
+}
+
+async function loogleByWords(q: string): Promise<LemmaHit[]> {
+  const parts = nameFragments(q);
+  // Fewer fragments when all of them together match nothing.
+  for (let n = parts.length; n >= 1; n--) {
+    const hits = await loogle(parts.slice(0, n).map((p) => `"${p}"`).join(", "));
+    if (hits.length) return hits;
+  }
+  return [];
+}
+
 /** Lean-looking queries (a name, a pattern with _ or →) also go to Loogle. */
 export function looksLikeLean(q: string): boolean {
   return /^[\p{L}_][\p{L}\p{N}_.']*$/u.test(q.trim()) || /[→∀∃_⊢↑∣]|\?\w/.test(q);
@@ -79,6 +109,14 @@ async function searchAt(q: string, revision: number): Promise<SearchResult> {
   const jobs: Promise<LemmaHit[]>[] = [leanSearch(q).catch((e) => (errors.push(String(e.message ?? e)), []))];
   if (looksLikeLean(q)) jobs.unshift(loogle(q).catch((e) => (errors.push(String(e.message ?? e)), [])));
   const lists = await Promise.all(jobs);
+  let fallback: string | undefined;
+  if (lists.every((l) => l.length === 0) && errors.some((e) => e.startsWith("LeanSearch")) && !looksLikeLean(q) && nameFragments(q).length) {
+    const more = await loogleByWords(q).catch(() => []);
+    if (more.length) {
+      lists.push(more);
+      fallback = nameFragments(q).join(", ");
+    }
+  }
   const seen = new Set<string>();
   const hits: LemmaHit[] = [];
   for (const list of lists)
@@ -90,7 +128,7 @@ async function searchAt(q: string, revision: number): Promise<SearchResult> {
   // A service that failed must not leave its empty answer cached for days: try again in a minute.
   if (errors.length) cacheLife("minutes");
   else cacheLife("days");
-  return { hits, errors };
+  return { hits, errors, fallback };
 }
 
 /** Where to read a hit: Mathlib modules open in Lean Lens; anything else opens the official docs. */

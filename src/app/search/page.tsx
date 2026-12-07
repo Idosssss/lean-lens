@@ -92,17 +92,37 @@ async function Results({ searchParams }: PageProps<"/search">) {
     );
   }
 
-  const { hits, errors } = await searchLemmas(q);
+  const { hits, errors, fallback } = await searchLemmas(q);
+  const down = errors.length > 0 && hits.length === 0;
   return (
     <>
       <SearchForm q={q} />
       <p className="muted" style={{ fontSize: 13, margin: "12px 2px 16px" }}>
-        {hits.length} results for “{q}” from LeanSearch{looksLikeLean(q) ? " and Loogle" : ""}.
-        {/* A backend message ("Loogle: unknown identifier …") means nothing to a reader, and when the other source answered it does not matter. */}
-        {errors.length && hits.length === 0 ? " A search service did not answer; try again in a moment, or describe the fact in words." : ""}
+        {fallback ? (
+          <>
+            LeanSearch did not answer, so these are {hits.length} declarations whose names contain{" "}
+            {fallback.split(", ").map((w, i, all) => (
+              <span key={w}>
+                {i > 0 ? (i === all.length - 1 ? " and " : ", ") : ""}“{w}”
+              </span>
+            ))}
+            , found by Loogle.
+          </>
+        ) : down ? (
+          // A backend message ("Loogle: unknown identifier …") means nothing to a reader.
+          <>No answer from the search service just now.</>
+        ) : (
+          <>
+            {hits.length} results for “{q}” from LeanSearch{looksLikeLean(q) ? " and Loogle" : ""}.
+          </>
+        )}
       </p>
       {hits.length === 0 ? (
-        <p className="empty">Nothing found. Try describing the fact differently, or with fewer symbols.</p>
+        <p className="empty">
+          {down
+            ? "LeanSearch, which reads questions in words, did not answer. Try again in a minute, or search by a Lean name such as Nat.Prime, which goes to Loogle."
+            : "Nothing found. Try describing the fact differently, or with fewer symbols."}
+        </p>
       ) : (
         <ol className="hits fade-in">
           {hits.map((h) => {
