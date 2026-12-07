@@ -210,14 +210,22 @@ function unfoldGoal(g: string): string {
 /** Replaces whole-word occurrences of names: subst("p ∣ n", {n: "(m + 1)"}). */
 function subst(s: string, map: Record<string, string>): string {
   let out = freshenBinders(s, Object.values(map).join(" "));
-  for (const [k, v] of Object.entries(map)) {
-    const re = new RegExp(`(?<![\\p{L}\\p{N}_.'])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "gu");
-    out = out.replace(re, /^[\w.']+$/u.test(v) ? v : `(${v})`);
-  }
+  for (const [k, v] of Object.entries(map)) out = out.replace(nameRe(k), /^[\w.']+$/u.test(v) ? v : `(${v})`);
   return out;
 }
 
-const nameRe = (n: string) => new RegExp(`(?<![\\p{L}\\p{N}_.'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "gu");
+/** A name as a whole word (not inside a longer name or after a dot). Cached: a proof asks for the same names often. */
+const NAME_RE = new Map<string, RegExp>();
+function nameRe(n: string): RegExp {
+  let re = NAME_RE.get(n);
+  if (!re) {
+    re = new RegExp(`(?<![\\p{L}\\p{N}_.'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "gu");
+    if (NAME_RE.size > 5000) NAME_RE.clear();
+    NAME_RE.set(n, re);
+  }
+  re.lastIndex = 0;
+  return re;
+}
 
 /**
  * Renames the variables bound by ∃, ∀ or fun in `s` that also occur in `incoming`, so a value put

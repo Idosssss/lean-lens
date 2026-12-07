@@ -14,13 +14,17 @@ type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
 /** Operators after which a new term starts, so `.name` there is a leading-dot name, not a field. */
 const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=>", "∘", ":", "↔", "∧", "∨", "¬"]);
 
-/** Operators, longest first, so `∑'` is not read as `∑` then `'`. */
-const OPS_LONGEST: string[] = [];
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
   "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉",
   "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "∫", "∂", "#", "@", "..", ".",
-].sort((a, b) => b.length - a.length);
+];
+
+/**
+ * Operators, longest first (in code points), so `∑'` is not read as `∑` then `'`. Built once:
+ * each entry keeps its code points so matching compares characters without making substrings.
+ */
+const OPS_LONGEST: { op: string; cps: string[] }[] = OPS.map((op) => ({ op, cps: Array.from(op) })).sort((a, b) => b.cps.length - a.cps.length);
 
 const ID_START = /[\p{L}_]/u;
 const ID_PART = /[\p{L}\p{N}_'!?₀-₉ₐ-ₜᵢ-ᵪ]/u;
@@ -29,9 +33,11 @@ function tokenize(text: string): Tok[] {
   // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
   const src = Array.from(text);
   const from = (i: number, j: number) => src.slice(i, j).join("");
-  const startsWith = (o: string, i: number) => from(i, i + Array.from(o).length) === o;
+  const matchesAt = (cps: string[], i: number) => {
+    for (let k = 0; k < cps.length; k++) if (src[i + k] !== cps[k]) return false;
+    return true;
+  };
   const out: Tok[] = [];
-OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
   let i = 0;
   while (i < src.length) {
     const c = src[i];
@@ -39,21 +45,23 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
       i++;
       continue;
     }
+    // Each special form below is tried only when its first character matches: building the
+    // substrings at every position was most of the translator's time.
     // `Type*` and `Sort*` are one word, not a product.
-    const typeStar = /^(Type|Sort)\*/.exec(from(i, i + 5));
+    const typeStar = c === "T" || c === "S" ? /^(Type|Sort)\*/.exec(from(i, i + 5)) : null;
     if (typeStar) {
       out.push({ t: "id", v: typeStar[1] });
       i += 5;
       continue;
     }
     // R[X]: the polynomial ring, written right after a name.
-    if (from(i, i + 3) === "[X]" && i > 0 && !/\s/.test(src[i - 1]) && out.length && out[out.length - 1].t === "id") {
+    if (c === "[" && from(i, i + 3) === "[X]" && i > 0 && !/\s/.test(src[i - 1]) && out.length && out[out.length - 1].t === "id") {
       out.push({ t: "op", v: "[X]" });
       i += 3;
       continue;
     }
     // f =o[l] g, f =O[l] g, f ~[l] g, s ≤ᶠ[l] t, f =ᶠ[l] g: a relation along a filter.
-    const along = /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[/.exec(from(i, i + 4));
+    const along = "=~≤≥<⟂".includes(c) ? /^(=o|=O|=Θ|~|=ᶠ|≤ᶠ|≥ᶠ|<ᶠ|⟂ᵢ|=ᵐ|≤ᵐ)\[/.exec(from(i, i + 4)) : null;
     if (along) {
       out.push({ t: "op", v: `${along[1]}[` });
       i += Array.from(along[0]).length;
@@ -62,28 +70,28 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
     // CSLib's relations between states of transition systems: s ≤[lts] t (similarity), s ≤≥[lts] t,
     // s ~tr[lts] t (trace equivalence), s ≈[lts] t (weak bisimilarity), a ≡[r] b (a congruence).
     // Written with no space before the bracket, which keeps `x ≤ [a]` (a list) apart.
-    const sysRel = /^(≤≥|~tr|≈|≤|≡)\[/.exec(from(i, i + 4));
+    const sysRel = "≤~≈≡".includes(c) ? /^(≤≥|~tr|≈|≤|≡)\[/.exec(from(i, i + 4)) : null;
     if (sysRel) {
       out.push({ t: "op", v: `${sysRel[1]}[` });
       i += Array.from(sysRel[0]).length;
       continue;
     }
     // a ≡ b [MOD n], [ZMOD n], [PMOD p]: the modulus, as one token.
-    const mod = /^\[(MOD|ZMOD|PMOD|SMOD)\b/.exec(from(i, i + 6));
+    const mod = c === "[" ? /^\[(MOD|ZMOD|PMOD|SMOD)\b/.exec(from(i, i + 6)) : null;
     if (mod) {
       out.push({ t: "op", v: "MOD[" });
       i += Array.from(mod[0]).length;
       continue;
     }
     // 𝓝[>] a, 𝓝[≠] a, 𝓝[s] a: a neighbourhood within a set, as one name.
-    const within = /^𝓝\[([^\]]*)\]/u.exec(from(i, i + 30));
+    const within = c === "𝓝" ? /^𝓝\[([^\]]*)\]/u.exec(from(i, i + 30)) : null;
     if (within) {
       out.push({ t: "id", v: `𝓝[${within[1].trim()}]` });
       i += Array.from(within[0]).length;
       continue;
     }
     // Structure-preserving maps read as maps: G →* H, R →+* S, M →ₗ[R] N, E ≃L[𝕜] F.
-    const hom = /^(→|≃)(\+\*|\*₀|\*|\+|ₙ\*|ₙ\+|o|r)?((ₗ|L|ₐ|ₗᵢ|SL|ᵃ)\[[^\]]*\])?/.exec(from(i, i + 24));
+    const hom = c === "→" || c === "≃" ? /^(→|≃)(\+\*|\*₀|\*|\+|ₙ\*|ₙ\+|o|r)?((ₗ|L|ₐ|ₗᵢ|SL|ᵃ)\[[^\]]*\])?/.exec(from(i, i + 24)) : null;
     if (hom && (hom[2] || hom[3])) {
       out.push({ t: "op", v: hom[1] });
       i += Array.from(hom[0]).length;
@@ -155,10 +163,10 @@ OPS_LONGEST.push(...[...OPS].sort((a, b) => [...b].length - [...a].length));
       i++;
       continue;
     }
-    const op = OPS_LONGEST.find((o) => startsWith(o, i));
+    const op = OPS_LONGEST.find((o) => matchesAt(o.cps, i));
     if (op) {
-      out.push({ t: "op", v: op });
-      i += Array.from(op).length;
+      out.push({ t: "op", v: op.op });
+      i += op.cps.length;
       continue;
     }
     out.push({ t: "op", v: c });
