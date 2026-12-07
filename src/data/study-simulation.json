@@ -1,0 +1,565 @@
+{
+ "note": "AI-simulated participants, not real people. Each was a language model (Claude Sonnet) role-playing a Technion MSc mathematics student with the stated field and Lean familiarity, reading the same four proofs and Lean Lens readings a real participant would see.",
+ "ranAt": "2026-12-07",
+ "model": "claude-sonnet-5-5",
+ "personas": [
+  {
+   "n": 1,
+   "group": "A",
+   "field": "Algebraic number theory",
+   "lean": "Never heard of it",
+   "trait": "careful, reads definitions slowly, distrusts code"
+  },
+  {
+   "n": 2,
+   "group": "B",
+   "field": "Functional analysis",
+   "lean": "Heard of it",
+   "trait": "quick, confident, tends to trust anything that looks formal"
+  },
+  {
+   "n": 3,
+   "group": "A",
+   "field": "Combinatorics",
+   "lean": "Tried it",
+   "trait": "did the Natural Number Game once, knows tactics vaguely"
+  },
+  {
+   "n": 4,
+   "group": "B",
+   "field": "Probability theory",
+   "lean": "Never heard of it",
+   "trait": "reads code like pseudocode, focuses on the claim"
+  },
+  {
+   "n": 5,
+   "group": "A",
+   "field": "Algebraic topology",
+   "lean": "Heard of it",
+   "trait": "skeptical of computer proofs in general"
+  },
+  {
+   "n": 6,
+   "group": "B",
+   "field": "Mathematical logic",
+   "lean": "Tried it",
+   "trait": "knows Coq a little, attentive to quantifiers"
+  },
+  {
+   "n": 7,
+   "group": "A",
+   "field": "Applied mathematics / PDE",
+   "lean": "Never heard of it",
+   "trait": "programs in Python and MATLAB daily"
+  },
+  {
+   "n": 8,
+   "group": "B",
+   "field": "Graph theory",
+   "lean": "Heard of it",
+   "trait": "pragmatic, in a hurry, answers 'can't tell' when unsure"
+  }
+ ],
+ "responses": [
+  {
+   "id": "c8418a84-acdc-4af9-8eac-de47b68e0f9b",
+   "version": "sim-2026-12-07",
+   "group": "A",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:40:37.000Z",
+   "finishedAt": "2026-12-07T11:50:07.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Algebraic number theory",
+    "lean": "Never heard of it",
+    "trustBefore": 3
+   },
+   "items": [
+    {
+     "id": "two-ab",
+     "condition": "plain",
+     "position": 1,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The statement 2 * a * b ≤ a ^ 2 + b ^ 2 for real a and b is exactly the claim. The hint sq_nonneg (a - b) is (a-b)^2 ≥ 0, which expands to the inequality, so the proof is plausible. I can't check what nlinarith does internally, so I'm trusting it.",
+     "ms": 90000
+    },
+    {
+     "id": "gauss-range",
+     "condition": "plain",
+     "position": 2,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The code sums i over Finset.range n and sets it equal to n * (n - 1) / 2. If range n means 0 up to n-1, this is the sum to n-1, not 1 + ... + n = n(n+1)/2. The formula and the range do not match the claim. The natural-number division also looks suspicious.",
+     "ms": 150000
+    },
+    {
+     "id": "uniform-continuity",
+     "condition": "lens",
+     "position": 3,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "In the definition, δ is chosen after x (∀ x, ∀ ε, ∃ δ). So δ may depend on x, and this is just pointwise continuity, not uniform continuity. x² is continuous but not uniformly continuous on ℝ, so the code proves a weaker statement than the claim. The proof just applies continuity of x^2.",
+     "ms": 150000
+    },
+    {
+     "id": "even-square",
+     "condition": "lens",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "The statement reads as: n an integer, n even, so n² is even, which is the claim. The proof writes n as k + k (the Even definition) and exhibits n² as 2k² + 2k². That is a correct algebraic identity.",
+     "ms": 60000
+    }
+   ],
+   "after": {
+    "trustAfter": 2,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Definitions the theorem relies on"
+    ],
+    "missing": "The reading showed the definition clearly, but it said 'nothing suspicious' even though the definition was not uniform continuity. I would want a note that the quantifier order differs from the standard definition. I also had no way to check what the tactics actually do."
+   }
+  },
+  {
+   "id": "ddf885a3-e34d-4c6d-8751-8040fcb34c14",
+   "version": "sim-2026-12-07",
+   "group": "B",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:41:14.000Z",
+   "finishedAt": "2026-12-07T11:46:54.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Functional analysis",
+    "lean": "Heard of it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "dense-integers",
+     "condition": "lens",
+     "position": 1,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The definition requires a < b and also b < a, which can never both hold. So IsDense is vacuously true for every set, and the proof just derives a contradiction from the hypotheses. It doesn't show the integers are dense, and they aren't.",
+     "ms": 75000
+    },
+    {
+     "id": "odd-sum",
+     "condition": "lens",
+     "position": 2,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "This is the standard induction. The base case is simp, the step adds the new term 2k+1 and ring closes (k²+2k+1 = (k+1)²). The sum over range n runs from i=0 to n-1, which is 1+3+...+(2n-1), so it matches the claim.",
+     "ms": 45000
+    },
+    {
+     "id": "half-cast",
+     "condition": "plain",
+     "position": 3,
+     "answer": "no",
+     "confidence": 3,
+     "reason": "The claim says the sum equals n, but the code proves only ≤ n. The division n/2 is natural-number division, so for odd n it rounds down and the sum is strictly less than n. The statement proved is weaker than the claim, though I'm not fully sure how Lean treats the casts.",
+     "ms": 70000
+    },
+    {
+     "id": "two-ab",
+     "condition": "plain",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The statement is exactly 2ab ≤ a²+b² for real a and b. The hint (a-b)² ≥ 0 expands to precisely this inequality, so the nlinarith call is a believable way to prove it.",
+     "ms": 30000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Definitions the theorem relies on",
+     "Warnings about hypotheses and definitions"
+    ],
+    "missing": "The reading of the first proof didn't flag that a < b and b < a contradict each other. I had to notice that myself. The 'places to check' notes felt generic and weren't always relevant to the actual problem."
+   }
+  },
+  {
+   "id": "d28ad480-0622-4c98-81f9-a50aca4187af",
+   "version": "sim-2026-12-07",
+   "group": "A",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:41:51.000Z",
+   "finishedAt": "2026-12-07T11:47:51.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Combinatorics",
+    "lean": "Tried it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "odd-sum",
+     "condition": "plain",
+     "position": 1,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The statement is the sum of the first n odd numbers equals n^2. The proof is induction, and the step rewrites the sum as k^2 + (2k+1), which is (k+1)^2, so ring closes it. I can't verify the tactics, but the structure is the standard proof.",
+     "ms": 60000
+    },
+    {
+     "id": "pinned-variable",
+     "condition": "plain",
+     "position": 2,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "There is an extra hypothesis h5 : p = 5, and the proof just substitutes p = 5 and gives 1^2 + 2^2. So it only proves the claim for p = 5, not for every prime that is 1 mod 4.",
+     "ms": 75000
+    },
+    {
+     "id": "off-by-one",
+     "condition": "lens",
+     "position": 3,
+     "answer": "no",
+     "confidence": 5,
+     "reason": "The claim says strictly fewer than c, but the definition only says len t ≤ c. The Lens warning points at the same mismatch. The proof shows min(arrivals, c) ≤ c, which is weaker than strictly less.",
+     "ms": 45000
+    },
+    {
+     "id": "euclid",
+     "condition": "lens",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The theorem says that for every n there is a prime p with n ≤ p, which is the claim. The proof takes a prime factor of n!+1 and shows p < n is impossible. The Lens reading matches the claim and has no warnings.",
+     "ms": 60000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Warnings about hypotheses and definitions",
+     "Places to check (common traps)"
+    ],
+    "missing": "The statement in math language helped, but I still can't tell if the proof steps themselves are right. A plain-language explanation of what each tactic does would help. It also doesn't show whether a hypothesis restricts the theorem, as in the plain-code example with p = 5."
+   }
+  },
+  {
+   "id": "5182723f-d2ae-471b-881e-4c22931e3bc7",
+   "version": "sim-2026-12-07",
+   "group": "B",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:42:28.000Z",
+   "finishedAt": "2026-12-07T11:48:23.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Probability theory",
+    "lean": "Never heard of it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "dense-integers",
+     "condition": "lens",
+     "position": 1,
+     "answer": "no",
+     "confidence": 5,
+     "reason": "The definition of IsDense asks for a < b and also b < a. No interval satisfies both, so the statement is vacuously true and says nothing about the integers. The integers really are not dense in the reals, so this 'proof' is empty.",
+     "ms": 60000
+    },
+    {
+     "id": "two-ab",
+     "condition": "lens",
+     "position": 2,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "The statement 2ab ≤ a²+b² matches the claim exactly. The hint is (a-b)² ≥ 0, which expands to the inequality, so the proof makes sense.",
+     "ms": 25000
+    },
+    {
+     "id": "even-square",
+     "condition": "plain",
+     "position": 3,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "Even n means n = k + k, and the code substitutes that in. It then offers 2k² as the witness, and (k+k)² = 4k² = 2k² + 2k², so the claim holds. I'm reading 'Even' as the usual definition, and I'm trusting that 'ring' does the algebra.",
+     "ms": 60000
+    },
+    {
+     "id": "uniform-continuity",
+     "condition": "plain",
+     "position": 4,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The custom definition puts δ after x (∀x ∀ε ∃δ), so δ may depend on x. That is only pointwise continuity, not uniform continuity. x² is continuous but not uniformly continuous on ℝ, so the code proves something weaker than the claim.",
+     "ms": 90000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Definitions the theorem relies on",
+     "Warnings about hypotheses and definitions"
+    ],
+    "missing": "The reading did not flag that the IsDense definition is contradictory. I had to notice it myself from the displayed formula. It would help if it warned directly about hypotheses that can never hold together, and about the order of quantifiers."
+   }
+  },
+  {
+   "id": "27b37128-e0e9-464c-8798-3fb0a3ea0165",
+   "version": "sim-2026-12-07",
+   "group": "A",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:43:05.000Z",
+   "finishedAt": "2026-12-07T11:49:10.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Algebraic topology",
+    "lean": "Heard of it",
+    "trustBefore": 3
+   },
+   "items": [
+    {
+     "id": "gauss-range",
+     "condition": "plain",
+     "position": 1,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The claim sums 1 to n and gives n(n+1)/2. The code sums i over range n, which I read as 0 up to n-1, and gives n*(n-1)/2. That is a different formula, so it is not the stated claim. I suspect the library lemma fits the code's statement but not the claim.",
+     "ms": 60000
+    },
+    {
+     "id": "two-ab",
+     "condition": "plain",
+     "position": 2,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The statement matches the claim exactly: 2ab ≤ a²+b² for real a and b. The hint sq_nonneg (a - b) is the usual (a-b)² ≥ 0 argument, and I assume the tactic closes it. I can't verify the tactic myself.",
+     "ms": 45000
+    },
+    {
+     "id": "off-by-one",
+     "condition": "lens",
+     "position": 3,
+     "answer": "no",
+     "confidence": 5,
+     "reason": "The claim says strictly fewer than c. The definition and theorem only give length ≤ c. The Lean Lens warning says the same. Since min(arrivals t, c) can equal c, the strict claim is not proved.",
+     "ms": 50000
+    },
+    {
+     "id": "euclid",
+     "condition": "lens",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "The statement reads as: for every n there is a prime p ≥ n. That is the claim. The proof is Euclid's argument: take a prime factor of n!+1 and show it can't be below n, because it would then divide n! and so divide 1. Lean Lens found nothing suspicious. I'm still partly trusting the machine on the details.",
+     "ms": 90000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 4,
+    "wouldUse": 3,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Warnings about hypotheses and definitions",
+     "Places to check (common traps)"
+    ],
+    "missing": "I would want to see how much I can trust the reading itself, and what the tool does when it finds nothing. I also couldn't check the plain-code cases against anything, so I can't tell how well it works on harder statements."
+   }
+  },
+  {
+   "id": "00c09987-2587-4df4-8054-ac69e6df34d9",
+   "version": "sim-2026-12-07",
+   "group": "B",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:43:42.000Z",
+   "finishedAt": "2026-12-07T11:48:52.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Mathematical logic",
+    "lean": "Tried it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "pinned-variable",
+     "condition": "lens",
+     "position": 1,
+     "answer": "no",
+     "confidence": 5,
+     "reason": "The theorem has an extra hypothesis h5 : p = 5, so it only proves the statement for p = 5 and not for every prime congruent to 1 mod 4. The Lean Lens warning says the same, and I can see the hypothesis in the signature.",
+     "ms": 40000
+    },
+    {
+     "id": "even-square",
+     "condition": "lens",
+     "position": 2,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "The statement matches the claim: n is an integer, n is even, so n^2 is even. The proof writes n = k + k and gives the witness 2k^2, which is correct since (k+k)^2 = 2*(2k^2). I only needed a quick look at the code.",
+     "ms": 35000
+    },
+    {
+     "id": "half-cast",
+     "condition": "plain",
+     "position": 3,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The claim is an equality (n/2 + n/2 = n), but the Lean statement uses ≤. Also n / 2 on naturals is floor division, so for odd n the sum is n - 1 and the equality is false. The code proves the weaker inequality, not the claim as stated.",
+     "ms": 90000
+    },
+    {
+     "id": "two-ab",
+     "condition": "plain",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "The statement is 2ab ≤ a^2 + b^2 for all real a, b, which matches the claim. The hint (a-b)^2 ≥ 0 expands to exactly this inequality, so nlinarith closes it.",
+     "ms": 25000
+    }
+   ],
+   "after": {
+    "trustAfter": 4,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Warnings about hypotheses and definitions"
+    ],
+    "missing": "On Q93 the 'nothing suspicious' label could be taken as a proof of correctness when it only describes the text, so that should be made clear. I would also like to see how Lean Lens treats casts and floor division, which a plain reading easily misses."
+   }
+  },
+  {
+   "id": "8fd3205f-e71b-4ffa-8347-046e457f3219",
+   "version": "sim-2026-12-07",
+   "group": "A",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:44:19.000Z",
+   "finishedAt": "2026-12-07T11:50:19.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Applied mathematics / PDE",
+    "lean": "Never heard of it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "euclid",
+     "condition": "plain",
+     "position": 1,
+     "answer": "yes",
+     "confidence": 3,
+     "reason": "The theorem says for every n there is p with n ≤ p and p prime, which is the claim. I can't follow the proof lines, but the Euclid-style idea of n! + 1 is familiar. I'm assuming it compiles.",
+     "ms": 90000
+    },
+    {
+     "id": "off-by-one",
+     "condition": "plain",
+     "position": 2,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The claim and the comment say strictly fewer than c. The definition NeverOverflows uses len t ≤ c, and the proof is min_le_right, which only gives ≤. So the code proves a weaker statement than the one claimed.",
+     "ms": 75000
+    },
+    {
+     "id": "half-cast",
+     "condition": "lens",
+     "position": 3,
+     "answer": "no",
+     "confidence": 5,
+     "reason": "The claim is an equality, n/2 + n/2 = n. The code and the Lean Lens statement both have ≤. Also n/2 is natural-number division that rounds down, so for odd n the two halves sum to less than n.",
+     "ms": 45000
+    },
+    {
+     "id": "even-square",
+     "condition": "lens",
+     "position": 4,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "The Lean Lens reading matches the claim: n is an integer, n is even, so n^2 is even. The proof writes n = 2k and gives 2k^2 as the witness, which is the standard argument.",
+     "ms": 30000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 5,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Places to check (common traps)"
+    ],
+    "missing": "I can't read Lean, so I couldn't tell whether the proofs themselves are valid. I could only compare the statement to the claim. I'd also want to see what NeverOverflows-type definitions mean written out, and not only on the plain-code pages."
+   }
+  },
+  {
+   "id": "be8b5429-4ade-4ff1-81bb-1bb382feab9f",
+   "version": "sim-2026-12-07",
+   "group": "B",
+   "source": "ai-simulation",
+   "startedAt": "2026-12-07T11:44:56.000Z",
+   "finishedAt": "2026-12-07T11:50:16.000Z",
+   "about": {
+    "role": "Master's student",
+    "field": "Graph theory",
+    "lean": "Heard of it",
+    "trustBefore": 4
+   },
+   "items": [
+    {
+     "id": "even-square",
+     "condition": "lens",
+     "position": 1,
+     "answer": "yes",
+     "confidence": 5,
+     "reason": "Lens's reading matches the claim exactly: n is an integer, n is even, so n^2 is even. The short proof (write n = 2k, then n^2 = 2*(2k^2)) is the standard argument.",
+     "ms": 25000
+    },
+    {
+     "id": "gauss-range",
+     "condition": "lens",
+     "position": 2,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The claim is 1+...+n = n(n+1)/2. The code sums over range n, which is 0..n-1, and states n(n-1)/2. That is a different statement: it is the sum up to n-1. Lens's note on ranges starting at 0 points at this.",
+     "ms": 45000
+    },
+    {
+     "id": "odd-sum",
+     "condition": "plain",
+     "position": 3,
+     "answer": "yes",
+     "confidence": 4,
+     "reason": "range n is 0..n-1, so 2i+1 gives 1, 3, ..., 2n-1, which matches the claim. The induction step adds 2k+1 to k^2 and gets (k+1)^2, which is the usual argument. I can't read the tactics in detail, but the statement looks right.",
+     "ms": 70000
+    },
+    {
+     "id": "dense-integers",
+     "condition": "plain",
+     "position": 4,
+     "answer": "no",
+     "confidence": 4,
+     "reason": "The definition of IsDense requires a<b and b<a at once, which is never true. So the condition is vacuous and any set passes. The proof just derives a contradiction from those two hypotheses. It does not show the integers are dense (they aren't), so the definition is wrong.",
+     "ms": 60000
+    }
+   ],
+   "after": {
+    "trustAfter": 3,
+    "easier": 4,
+    "wouldUse": 4,
+    "helped": [
+     "Mathematical statement beside the code",
+     "Places to check (common traps)"
+    ],
+    "missing": "I couldn't tell how much to trust the 'Nothing suspicious' label, and I still had to read the code myself. Showing the definitions in plain math would have saved time. The plain-code proofs gave me nothing to compare against."
+   }
+  }
+ ]
+}
