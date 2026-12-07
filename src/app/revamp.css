@@ -280,6 +280,10 @@ body::after {
 .outline-item.tone-positive .outline-dot { background: #22a35a; box-shadow: 0 0 0 2px rgba(34, 163, 90, 0.18); }
 .outline-item.tone-negative .outline-dot { background: #e5484d; box-shadow: 0 0 0 2px rgba(229, 72, 77, 0.2); }
 .outline-item.tone-warning .outline-dot { background: #f5a524; box-shadow: 0 0 0 2px rgba(245, 165, 36, 0.2); }
+/* The declaration being read in the file view: a quiet rail, lighter than the current page's fill. */
+.sidebar .outline-item.reading { background: rgba(255, 255, 255, 0.72); box-shadow: inset 2px 0 0 var(--blue), 0 0 0 1px rgba(16, 24, 40, 0.05); }
+.outline-item.reading .outline-dot { transform: scale(1.25); }
+.outline-dot { transition: transform 160ms ease; }
 .outline-kind { margin-left: auto; flex: none; font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); opacity: 0.8; }
 .sidebar .nav-item { border-radius: 10px; transition: background 140ms ease, box-shadow 140ms ease; }
 .sidebar .nav-item:hover { background: rgba(255, 255, 255, 0.7); box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.04); }

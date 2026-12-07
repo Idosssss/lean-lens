@@ -10,7 +10,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 - **Paper.** A whole file as a mathematics paper: definitions, then each result stated in LaTeX with its proof written out in words (induction cases, the facts each step uses, the lemmas cited), and a margin note wherever Lean's trust differs from what the text shows.
 - **Map.** Which declarations in a file use which, coloured by status.
 - **Copy LaTeX.** Any translated statement copies as a `theorem` (or `definition`) environment, ready for a paper.
-- **Keyboard.** `⌘K` jumps to any file or theorem, `[` and `]` step through a file's results, `?` lists every shortcut.
+- **Keyboard.** `⌘K` jumps to any file or theorem, `[` and `]` step through a file's results, `j` and `k` move between declarations while reading a file (the sidebar marks the one on screen), `?` lists every shortcut.
 - **Names and symbols explain themselves.** Names link to their definitions (in the repository or a Mathlib search); about 90 tactics and symbols (`omega`, `have`, `↑`, `∑`…) show a plain-language meaning on hover.
 
 **Judge**

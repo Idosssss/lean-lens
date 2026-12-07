@@ -14,6 +14,7 @@ import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
 import { AiPolish } from "./AiTools";
 import { track } from "@/lib/track";
+import { setReading } from "@/lib/reading";
 
 export interface ReaderCard {
   fullName: string;
@@ -191,6 +192,53 @@ export function FileReader({
   }, [cards, lines.length]);
 
   const activeCard = active === null ? null : cards[active];
+
+  // Reader tools: the sidebar's outline follows the declaration being read, and j / k step to the
+  // next or previous one. Both work in either layout, from the cards' positions on screen.
+  useEffect(() => {
+    if (!boxEl) return;
+    const cardEls = () => [...boxEl.querySelectorAll<HTMLElement>("[data-card]")];
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const els = cardEls();
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      // At the very end the last cards can never reach the reading line: take the last one in view.
+      // A few pixels of slack: a jump lands a card on the line give or take rounding.
+      const i = lastAbove(els, atEnd ? window.innerHeight - 40 : readingLine() + SLACK);
+      setReading(i >= 0 ? (cards[Number(els[i].dataset.card)]?.fullName ?? null) : null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== "j" && e.key !== "k") || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const els = cardEls();
+      if (els.length === 0) return;
+      const y = readingLine();
+      const i = lastAbove(els, y + SLACK);
+      // k from the middle of a declaration goes back to its start; from its start, to the one before.
+      const midway = i >= 0 && els[i].getBoundingClientRect().top < y - SLACK;
+      const to = Math.max(0, Math.min(els.length - 1, e.key === "j" ? i + 1 : midway ? i : i - 1));
+      e.preventDefault();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: els[to].getBoundingClientRect().top + window.scrollY - y, behavior: reduce ? "auto" : "smooth" });
+      setActive(Number(els[to].dataset.card));
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("keydown", onKey);
+      setReading(null);
+    };
+  }, [boxEl, cards, wide]);
 
   const statusOfLine = (n: number) => {
     const i = owners[n];
@@ -441,6 +489,29 @@ function fileHeaderEnd(text: string): number {
     break;
   }
   return end >= 8 ? end : 0;
+}
+
+/** Pixels a card may sit below the reading line and still count as being read. */
+const SLACK = 14;
+
+/** Where the eye reads: below the sticky header and toolbar, about a third of the way down. */
+function readingLine(): number {
+  return Math.max(150, Math.min(window.innerHeight * 0.3, 260));
+}
+
+/** The last element whose top is at or above y (window coordinates), or -1. Cards run top to bottom. */
+function lastAbove(els: HTMLElement[], y: number): number {
+  let lo = 0;
+  let hi = els.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (els[mid].getBoundingClientRect().top <= y) {
+      found = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
 }
 
 function isMarked(marked: { from: number; to: number } | null | undefined, n: number) {

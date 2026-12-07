@@ -13,6 +13,13 @@ const groups = (MAC: boolean): { title: string; keys: [string[], string][] }[] =
     ],
   },
   {
+    title: "Reading a file",
+    keys: [
+      [["j"], "Next declaration"],
+      [["k"], "Previous declaration"],
+    ],
+  },
+  {
     title: "On a theorem",
     keys: [
       [["["], "Previous declaration in the file"],

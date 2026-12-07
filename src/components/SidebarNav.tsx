@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useReading } from "@/lib/reading";
 import { FileTree } from "./FileTree";
 import { FileIcon } from "./icons";
 
@@ -36,6 +37,20 @@ export function SidebarNav({
   currentDecl: string | null;
 }) {
   const [q, setQ] = useState("");
+  // On a file's reader, the declaration on screen; the outline marks it and keeps it in view.
+  const reading = useReading();
+  const outlineRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = outlineRef.current;
+    if (!nav || !reading || currentDecl) return;
+    const el = nav.querySelector<HTMLElement>(`[data-decl="${CSS.escape(reading)}"]`);
+    if (!el) return;
+    // Scroll only the outline's own box, never the page.
+    const box = nav.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.top < box.top) nav.scrollTop -= box.top - r.top + 6;
+    else if (r.bottom > box.bottom) nav.scrollTop += r.bottom - box.bottom + 6;
+  }, [reading, currentDecl]);
   const query = q.trim().toLowerCase();
   const files = useMemo(() => (query ? paths.filter((p) => p.toLowerCase().includes(query)).slice(0, 60) : null), [paths, query]);
   const decls = useMemo(
@@ -72,13 +87,14 @@ export function SidebarNav({
           <div className="nav-label">
             In this file <span className="num">{decls.length}</span>
           </div>
-          <nav className="side-outline" aria-label="Declarations in this file">
+          <nav className="side-outline" aria-label="Declarations in this file" ref={outlineRef}>
             {decls.length === 0 && <p className="side-empty">No declaration matches.</p>}
             {decls.map((d) => (
               <Link
                 key={d.fullName + d.line}
                 href={d.href}
-                className={`nav-item outline-item tone-${d.tone}`}
+                data-decl={d.fullName}
+                className={`nav-item outline-item tone-${d.tone}${!currentDecl && d.fullName === reading ? " reading" : ""}`}
                 aria-current={d.fullName === currentDecl ? "page" : undefined}
                 title={`${d.fullName} · line ${d.line}`}
               >
