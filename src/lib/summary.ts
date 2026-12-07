@@ -20,11 +20,17 @@ const PROP = new Set(["theorem", "lemma"]);
  */
 export async function repoSummaryAt(owner: string, repo: string, sha: string, paths: { path: string; sha: string }[], hasReport: boolean): Promise<RepoSummary> {
   "use cache: remote";
-  cacheLife("max");
-  if (paths.length > FULL_READ_LIMIT) return { files: paths.length, decls: null, sorries: null, proved: null };
+  if (paths.length > FULL_READ_LIMIT) {
+    cacheLife("max");
+    return { files: paths.length, decls: null, sorries: null, proved: null };
+  }
   let decls = 0;
   let sorries = 0;
-  const files = await Promise.all(paths.map((p) => getParsedFile(owner, repo, sha, p.path).catch(() => null)));
+  let failed = false;
+  const files = await Promise.all(paths.map((p) => getParsedFile(owner, repo, sha, p.path).catch(() => ((failed = true), null))));
+  // A commit never changes, but a file that could not be read this time would be missing for good.
+  if (failed) cacheLife("minutes");
+  else cacheLife("max");
   for (const f of files) {
     if (!f) continue;
     for (const d of f.parsed.decls) {

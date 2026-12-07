@@ -67,9 +67,14 @@ export function looksLikeLean(q: string): boolean {
   return /^[\p{L}_][\p{L}\p{N}_.']*$/u.test(q.trim()) || /[→∀∃_⊢↑∣]|\?\w/.test(q);
 }
 
-export async function searchLemmas(q: string): Promise<SearchResult> {
+export function searchLemmas(q: string): Promise<SearchResult> {
+  // Raised when entries cached by an older version must not be served (2: failures cached for days).
+  return searchAt(q, 2);
+}
+
+async function searchAt(q: string, revision: number): Promise<SearchResult> {
   "use cache: remote";
-  cacheLife("days");
+  void revision; // only part of the cache key
   const errors: string[] = [];
   const jobs: Promise<LemmaHit[]>[] = [leanSearch(q).catch((e) => (errors.push(String(e.message ?? e)), []))];
   if (looksLikeLean(q)) jobs.unshift(loogle(q).catch((e) => (errors.push(String(e.message ?? e)), [])));
@@ -82,6 +87,9 @@ export async function searchLemmas(q: string): Promise<SearchResult> {
       seen.add(h.name);
       hits.push(h);
     }
+  // A service that failed must not leave its empty answer cached for days: try again in a minute.
+  if (errors.length) cacheLife("minutes");
+  else cacheLife("days");
   return { hits, errors };
 }
 

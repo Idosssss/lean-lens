@@ -12,7 +12,9 @@ export async function GET(request: Request) {
   }
   try {
     const index = await repoIndex(owner, repo, sha);
-    return Response.json(index, { headers: { "Cache-Control": "public, s-maxage=31536000, stale-while-revalidate=86400" } });
+    // A commit never changes, so a complete index is kept a year; one with unread files only a minute.
+    const cache = index.incomplete ? "public, s-maxage=60" : "public, s-maxage=31536000, stale-while-revalidate=86400";
+    return Response.json(index, { headers: { "Cache-Control": cache } });
   } catch (e) {
     const gh = githubErrorOf(e);
     return Response.json({ error: gh?.message ?? "Could not list the repository." }, { status: gh?.kind === "not_found" ? 404 : 502 });

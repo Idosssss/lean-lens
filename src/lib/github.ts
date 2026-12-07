@@ -23,6 +23,31 @@ export class GitHubError extends Error {
   }
 }
 
+/**
+ * What a cached GitHub call hands back. Cached functions never throw: in a production build an
+ * error escaping a "use cache" scope fails the page's Suspense boundary even when the caller
+ * catches it (a missing repository showed "Something went wrong" instead of "Repository not
+ * found"). So the failure is returned as a value, and thrown again outside the cache.
+ */
+export type Fetched<T> = { ok: true; value: T } | { ok: false; kind: GitHubErrorKind; message: string };
+
+export function fetchedError(e: unknown): Fetched<never> {
+  const gh = githubErrorOf(e);
+  if (gh) return { ok: false, ...gh };
+  return { ok: false, kind: "other", message: e instanceof Error ? e.message : String(e) };
+}
+
+export function unwrap<T>(r: Fetched<T>): T {
+  if (r.ok) return r.value;
+  throw new GitHubError(r.message, r.kind);
+}
+
+/** One cache lifetime per call: a failure is retried soon, a missing repository a little later. */
+function failureLife(kind: GitHubErrorKind): void {
+  if (kind === "not_found" || kind === "too_large") cacheLife("minutes");
+  else cacheLife("seconds");
+}
+
 export function githubErrorOf(e: unknown): { kind: GitHubErrorKind; message: string } | null {
   const m = e instanceof Error ? /^GH:(not_found|rate_limited|too_large|other):([\s\S]*)$/.exec(e.message) : null;
   return m ? { kind: m[1] as GitHubErrorKind, message: m[2] } : null;
@@ -63,33 +88,56 @@ export interface RepoInfo {
 }
 
 export async function getRepoInfo(owner: string, repo: string): Promise<RepoInfo> {
+  return unwrap(await repoInfoCached(owner, repo));
+}
+
+async function repoInfoCached(owner: string, repo: string): Promise<Fetched<RepoInfo>> {
   "use cache: remote";
-  cacheLife("hours");
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: apiHeaders() });
-  if (!res.ok) throw await apiError(res, `${owner}/${repo}`);
-  const j = await res.json();
-  return {
-    owner: j.owner?.login ?? owner,
-    repo: j.name ?? repo,
-    defaultBranch: j.default_branch,
-    description: j.description ?? null,
-    stars: j.stargazers_count ?? 0,
-    htmlUrl: j.html_url,
-  };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: apiHeaders() });
+    if (!res.ok) throw await apiError(res, `${owner}/${repo}`);
+    const j = await res.json();
+    cacheLife("hours");
+    return {
+      ok: true,
+      value: {
+        owner: j.owner?.login ?? owner,
+        repo: j.name ?? repo,
+        defaultBranch: j.default_branch,
+        description: j.description ?? null,
+        stars: j.stargazers_count ?? 0,
+        htmlUrl: j.html_url,
+      },
+    };
+  } catch (e) {
+    const r = fetchedError(e);
+    failureLife(r.ok ? "other" : r.kind);
+    return r;
+  }
 }
 
 /** Branch, tag or commit → full commit SHA. Branches move, so this is cached for minutes only. */
 export async function resolveCommit(owner: string, repo: string, ref: string): Promise<string> {
+  return unwrap(await commitCached(owner, repo, ref));
+}
+
+async function commitCached(owner: string, repo: string, ref: string): Promise<Fetched<string>> {
   "use cache: remote";
-  cacheLife("minutes");
-  const res = await fetch(
-    `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(ref)}`,
-    { headers: apiHeaders("application/vnd.github.sha") },
-  );
-  if (!res.ok) throw await apiError(res, `the ref “${ref}”`);
-  const sha = (await res.text()).trim();
-  if (!/^[0-9a-f]{40}$/.test(sha)) throw new GitHubError(`Could not resolve “${ref}” to a commit.`, "other");
-  return sha;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(ref)}`,
+      { headers: apiHeaders("application/vnd.github.sha") },
+    );
+    if (!res.ok) throw await apiError(res, `the ref “${ref}”`);
+    const sha = (await res.text()).trim();
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new GitHubError(`Could not resolve “${ref}” to a commit.`, "other");
+    cacheLife("minutes");
+    return { ok: true, value: sha };
+  } catch (e) {
+    const r = fetchedError(e);
+    failureLife(r.ok ? "other" : r.kind);
+    return r;
+  }
 }
 
 export interface ReportCommit {
@@ -109,13 +157,17 @@ export interface ReportCommit {
  */
 export async function getReportCommit(owner: string, repo: string, sha: string): Promise<ReportCommit | null> {
   "use cache: remote";
-  cacheLife("max");
   try {
     const res = await fetch(
       `https://api.github.com/repos/${owner}/${repo}/commits?path=${encodeURIComponent(".lean-lens/report.json")}&sha=${sha}&per_page=1`,
       { headers: apiHeaders() },
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      // Rate limited or GitHub unwell: not an answer about this commit, so asked again soon.
+      cacheLife("minutes");
+      return null;
+    }
+    cacheLife("max");
     const [c] = (await res.json()) as {
       html_url: string;
       author: { login: string; type: string } | null;
@@ -131,6 +183,7 @@ export async function getReportCommit(owner: string, repo: string, sha: string):
       url: c.html_url,
     };
   } catch {
+    cacheLife("minutes");
     return null;
   }
 }
@@ -152,8 +205,23 @@ export interface RepoTree {
 
 /** The whole tree at a commit. A commit never changes, so this is cached for good. */
 export async function getTree(owner: string, repo: string, sha: string): Promise<RepoTree> {
+  return unwrap(await treeCached(owner, repo, sha));
+}
+
+async function treeCached(owner: string, repo: string, sha: string): Promise<Fetched<RepoTree>> {
   "use cache: remote";
-  cacheLife("max");
+  try {
+    const tree = await readTree(owner, repo, sha);
+    cacheLife("max");
+    return { ok: true, value: tree };
+  } catch (e) {
+    const r = fetchedError(e);
+    failureLife(r.ok ? "other" : r.kind);
+    return r;
+  }
+}
+
+async function readTree(owner: string, repo: string, sha: string): Promise<RepoTree> {
   const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${sha}?recursive=1`, {
     headers: apiHeaders(),
   });
@@ -170,7 +238,8 @@ export async function getTree(owner: string, repo: string, sha: string): Promise
   const report = blobs.find((t) => t.path === ".lean-lens/report.json");
   let toolchain: string | null = null;
   if (blobs.some((t) => t.path === "lean-toolchain")) {
-    toolchain = (await getRawFile(owner, repo, sha, "lean-toolchain"))?.trim() || null;
+    const r = await rawFileCached(owner, repo, sha, "lean-toolchain");
+    toolchain = (r.ok ? r.value?.trim() : null) || null;
   }
   return {
     leanFiles,
@@ -184,18 +253,35 @@ const MAX_FILE_BYTES = 1_500_000;
 
 /** File text at a commit, from the raw host (no API quota). Cached for good. */
 export async function getRawFile(owner: string, repo: string, sha: string, path: string): Promise<string | null> {
+  return unwrap(await rawFileCached(owner, repo, sha, path));
+}
+
+/** The same, as a value: for other cached functions, which must not throw (see `Fetched`). */
+export async function rawFileCached(owner: string, repo: string, sha: string, path: string): Promise<Fetched<string | null>> {
   "use cache: remote";
-  cacheLife("max");
   const url = `https://raw.githubusercontent.com/${owner}/${repo}/${sha}/${path
     .split("/")
     .map(encodeURIComponent)
     .join("/")}`;
-  const res = await fetch(url, { headers: { "User-Agent": "lean-lens" } });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new GitHubError(`Could not read ${path} (${res.status}).`, "other");
-  const text = await res.text();
-  if (text.length > MAX_FILE_BYTES) throw new GitHubError(`${path} is over 1.5 MB; Lean Lens skips files that large.`, "too_large");
-  return text;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": "lean-lens" } });
+    if (res.status === 404) {
+      cacheLife("max"); // absent at this commit, for good
+      return { ok: true, value: null };
+    }
+    if (!res.ok) throw new GitHubError(`Could not read ${path} (${res.status}).`, "other");
+    const text = await res.text();
+    if (text.length > MAX_FILE_BYTES) {
+      cacheLife("max");
+      return { ok: false, kind: "too_large", message: `${path} is over 1.5 MB; Lean Lens skips files that large.` };
+    }
+    cacheLife("max");
+    return { ok: true, value: text };
+  } catch (e) {
+    const r = fetchedError(e);
+    failureLife(r.ok ? "other" : r.kind);
+    return r;
+  }
 }
 
 export function githubBlobUrl(owner: string, repo: string, sha: string, path: string, line?: number): string {

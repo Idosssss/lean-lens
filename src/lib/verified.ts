@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { getRawFile, type RepoTree } from "./github";
+import { rawFileCached, type RepoTree } from "./github";
 import leanProjectReport from "@/data/verified/idosssss__lean_project.json";
 import mathlibReport from "@/data/verified/leanprover-community__mathlib4.json";
 import cslibReport from "@/data/verified/leanprover__cslib.json";
@@ -102,8 +102,14 @@ export async function getVerifiedReport(
 
 async function readRepoReport(owner: string, repo: string, sha: string): Promise<VerifiedReport | null> {
   "use cache: remote";
+  const r = await rawFileCached(owner, repo, sha, ".lean-lens/report.json");
+  // Never thrown from a cached function (see `Fetched` in github.ts); a failed read is retried soon.
+  if (!r.ok && r.kind !== "too_large") {
+    cacheLife("seconds");
+    return null;
+  }
   cacheLife("max");
-  const text = await getRawFile(owner, repo, sha, ".lean-lens/report.json");
+  const text = r.ok ? r.value : null;
   if (!text) return null;
   try {
     const j = JSON.parse(text);

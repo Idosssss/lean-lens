@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { getRawFile, getReportCommit, getRepoInfo, getTree, resolveCommit, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
+import { fetchedError, rawFileCached, unwrap, getReportCommit, getRepoInfo, getTree, resolveCommit, type Fetched, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
 import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile, type ScopedCommand } from "./lean/parse";
 import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
 
@@ -12,17 +12,28 @@ import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFil
  */
 const PARSER_REVISION = 3;
 
-export function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
-  return parsedFileAt(owner, repo, sha, path, PARSER_REVISION);
+export async function getParsedFile(owner: string, repo: string, sha: string, path: string): Promise<{ text: string; parsed: ParsedFile } | null> {
+  return unwrap(await parsedFileAt(owner, repo, sha, path, PARSER_REVISION));
 }
 
-async function parsedFileAt(owner: string, repo: string, sha: string, path: string, revision: number): Promise<{ text: string; parsed: ParsedFile } | null> {
+type Parsed = { text: string; parsed: ParsedFile } | null;
+
+async function parsedFileAt(owner: string, repo: string, sha: string, path: string, revision: number): Promise<Fetched<Parsed>> {
   "use cache: remote";
-  cacheLife("max");
   void revision; // only part of the cache key
-  const text = await getRawFile(owner, repo, sha, path);
-  if (text === null) return null;
-  return { text, parsed: parseLean(text) };
+  // A failed read is handed back as a value, never thrown, and kept only briefly (see `Fetched`).
+  const r = await rawFileCached(owner, repo, sha, path);
+  if (!r.ok) {
+    if (r.kind === "too_large") cacheLife("max");
+    else cacheLife("seconds");
+    return r;
+  }
+  cacheLife("max");
+  try {
+    return { ok: true, value: r.value === null ? null : { text: r.value, parsed: parseLean(r.value) } };
+  } catch (e) {
+    return fetchedError(e);
+  }
 }
 
 export interface RepoSnapshot {

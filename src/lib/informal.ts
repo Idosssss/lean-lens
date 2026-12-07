@@ -22,14 +22,14 @@ export function hasInformal(owner: string, repo: string): boolean {
   return owner === "leanprover-community" && repo === "mathlib4";
 }
 
-async function batch(names: string[]): Promise<Record<string, Informal>> {
+async function batch(names: string[]): Promise<Record<string, Informal> | null> {
   const res = await fetch("https://leansearch.net/search", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...UA },
     body: JSON.stringify({ query: names, num_results: 3 }),
     signal: AbortSignal.timeout(12000),
   });
-  if (!res.ok) return {};
+  if (!res.ok) return null;
   const data = (await res.json()) as { result: Record<string, unknown> }[][];
   const out: Record<string, Informal> = {};
   names.forEach((name, i) => {
@@ -43,18 +43,30 @@ async function batch(names: string[]): Promise<Record<string, Informal>> {
 }
 
 /** Informal statements for these exact names; names LeanSearch does not know are simply absent. */
-export async function informalFor(names: string[]): Promise<Record<string, Informal>> {
+export function informalFor(names: string[]): Promise<Record<string, Informal>> {
+  // Raised when entries cached by an older version must not be served (2: empty answers cached during an outage).
+  return informalAt(names, 2);
+}
+
+async function informalAt(names: string[], revision: number): Promise<Record<string, Informal>> {
   "use cache: remote";
-  cacheLife("weeks");
+  void revision; // only part of the cache key
   const unique = [...new Set(names)].filter((n) => n && !n.startsWith("example@")).slice(0, 120);
   const chunks: string[][] = [];
   for (let i = 0; i < unique.length; i += BATCH) chunks.push(unique.slice(i, i + BATCH));
   const out: Record<string, Informal> = {};
+  let failed = false;
   // A few at a time, to be polite to a free service.
   for (let i = 0; i < chunks.length; i += 3) {
-    const parts = await Promise.all(chunks.slice(i, i + 3).map((c) => batch(c).catch(() => ({}))));
-    for (const p of parts) Object.assign(out, p);
+    const parts = await Promise.all(chunks.slice(i, i + 3).map((c) => batch(c).catch(() => null)));
+    for (const p of parts) {
+      if (p) Object.assign(out, p);
+      else failed = true;
+    }
   }
+  // Kept for weeks only when LeanSearch answered every batch; after an outage, asked again soon.
+  if (failed) cacheLife("minutes");
+  else cacheLife("weeks");
   return out;
 }
 
