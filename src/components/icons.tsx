@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 /** One outline icon set, 16px, 1.5 stroke, grey by default. */
 
 type P = { size?: number; className?: string };
@@ -18,20 +20,25 @@ const base = (size: number) => ({
  * "proves", on a blue tile in the manner of an iOS app icon.
  */
 export function Mark({ size = 28 }: P) {
+  // The mark appears in the header and the footer: shared gradient ids would make one depend on
+  // the other (a hidden first copy blanks the second in some browsers), so each copy has its own.
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const bg = `ll-bg-${id}`;
+  const sheen = `ll-sheen-${id}`;
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <defs>
-        <linearGradient id="ll-mark-bg" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={bg} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#3F9DFF" />
           <stop offset="1" stopColor="#0055D4" />
         </linearGradient>
-        <linearGradient id="ll-mark-sheen" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={sheen} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
           <stop offset="0.5" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="8.5" fill="url(#ll-mark-bg)" />
-      <rect width="32" height="32" rx="8.5" fill="url(#ll-mark-sheen)" />
+      <rect width="32" height="32" rx="8.5" fill={`url(#${bg})`} />
+      <rect width="32" height="32" rx="8.5" fill={`url(#${sheen})`} />
       <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="none" stroke="#fff" strokeOpacity="0.16" />
       <circle cx="14" cy="14" r="7.6" fill="#fff" fillOpacity="0.12" stroke="#fff" strokeWidth="2.3" />
       <path d="M19.7 19.7 L25.2 25.2" stroke="#fff" strokeWidth="3" strokeLinecap="round" />

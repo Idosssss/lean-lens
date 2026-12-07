@@ -66,9 +66,9 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
   const [out, setOut] = useState<{ result: CheckResult; by: string } | { failure: Failure } | null>(null);
 
   return (
-    <section className="card" aria-labelledby="check-h">
+    <section className="card" aria-labelledby="intent-h">
       <div className="card-head">
-        <h2 id="check-h">Does it say what you mean?</h2>
+        <h2 id="intent-h">Does it say what you mean?</h2>
         <span className="note">Write the theorem as in a paper; LaTeX is fine</span>
       </div>
       <div className="card-body">
