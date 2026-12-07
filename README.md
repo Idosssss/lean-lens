@@ -7,7 +7,10 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 **Read**
 - **Whole file, side by side.** The mathematics on the left, the full Lean file on the right. Each result's card sits level with its code; a line joins them, and pointing at either side highlights both. On a phone, each card sits above its code.
 - **One theorem.** The statement in LaTeX beside the Lean, piece by piece (point at a hypothesis to find it in the code), then a proof sketch beside the proof.
+- **Paper.** A whole file as a mathematics paper: definitions, then each result stated in LaTeX with its proof written out in words (induction cases, the facts each step uses, the lemmas cited), and a margin note wherever Lean's trust differs from what the text shows.
 - **Map.** Which declarations in a file use which, coloured by status.
+- **Copy LaTeX.** Any translated statement copies as a `theorem` (or `definition`) environment, ready for a paper.
+- **Keyboard.** `⌘K` jumps to any file or theorem, `[` and `]` step through a file's results, `?` lists every shortcut.
 - **Names and symbols explain themselves.** Names link to their definitions (in the repository or a Mathlib search); about 90 tactics and symbols (`omega`, `have`, `↑`, `∑`…) show a plain-language meaning on hover.
 
 **Judge**
@@ -18,7 +21,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 - **Ask about any line.** Click a line number to ask what it does.
 
 **Find**
-- **Find a lemma** from plain language (LeanSearch) or a Lean name or pattern (Loogle), each result with an informal statement and a link to read it with explanations. Names Mathlib generates with `@[to_additive]` open the declaration they come from.
+- **Find a lemma** from plain language (LeanSearch) or a Lean name or pattern (Loogle), each result with an informal statement and a link to read it with explanations. Names Mathlib generates with `@[to_additive]` open the declaration they come from. When LeanSearch is down, a question in words falls back to Loogle name matches, and says so.
 
 **Keep** (with Google sign-in)
 - Save repositories, files and theorems, with private notes.
