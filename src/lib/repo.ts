@@ -34,9 +34,12 @@ export interface RepoSnapshot {
 }
 
 export async function loadRepo(owner: string, repo: string, ref?: string): Promise<RepoSnapshot> {
-  const info = await getRepoInfo(owner, repo);
+  // With a ref in the address, the commit is looked up alongside the repository's details.
+  // A full commit SHA (every link Lean Lens makes carries one) needs no lookup at all.
+  const pinned = ref && /^[0-9a-f]{40}$/.test(ref) ? ref : null;
+  const [info, early] = await Promise.all([getRepoInfo(owner, repo), pinned ? Promise.resolve(pinned) : ref ? resolveCommit(owner, repo, ref) : Promise.resolve(null)]);
   const useRef = ref || info.defaultBranch;
-  const sha = await resolveCommit(info.owner, info.repo, useRef);
+  const sha = early ?? (await resolveCommit(info.owner, info.repo, useRef));
   const tree = await getTree(info.owner, info.repo, sha);
   const found = await getVerifiedReport(info.owner, info.repo, sha, tree);
   const committed = found?.source === "repository" ? await getReportCommit(info.owner, info.repo, sha) : null;

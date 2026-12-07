@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { getSaved, isWatching } from "@/app/actions";
 import { githubBlobUrl } from "@/lib/github";
 import { codeLinksWithInformal } from "@/lib/links-informal";
-import { hasInformal, informalFor } from "@/lib/informal";
+import { hasInformal, informalSoon } from "@/lib/informal";
 import { definitionText, ruleStatement } from "@/lib/lean/latex";
 import { hiddenAssumptions } from "@/lib/lean/hidden";
 import { statementTraps } from "@/lib/lean/traps";
@@ -279,6 +279,15 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
       })),
   );
 
+  // The Read view's extras, fetched together rather than one after the other.
+  const [informal, links] =
+    tab === "read"
+      ? await Promise.all([
+          hasInformal(info.owner, info.repo) ? informalSoon(rows.map((r) => r.d.fullName)) : Promise.resolve({}),
+          codeLinksWithInformal(snapshot, ctx, ctx.text),
+        ])
+      : [{}, {}];
+
   const finding =
     (parsed.stray ?? []).length > 0 && !verified
       ? `${rows.length} declarations, but the file has text that is not Lean, so it likely does not build.`
@@ -370,13 +379,13 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
           <FileReader
             tabs={tabsNav}
             moduleDoc={parsed.moduleDoc}
-            informal={hasInformal(info.owner, info.repo) ? await informalFor(rows.map((r) => r.d.fullName)) : {}}
+            informal={informal}
             owner={info.owner}
             repo={info.repo}
             sha={sha}
             path={file.path}
             text={ctx.text}
-            links={await codeLinksWithInformal(snapshot, ctx, ctx.text)}
+            links={links}
             marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
             setting={fileSetting(parsed)}
             cards={rows.map(({ d, s }): ReaderCard => ({
@@ -813,7 +822,7 @@ export async function DeclView({
   // Independent lookups, started together rather than one after another.
   const notesP = repoNotes(info.owner, info.repo, sha);
   const linksP = codeLinksWithInformal(snapshot, ctx, decl.source);
-  const informalP = hasInformal(info.owner, info.repo) ? informalFor([decl.fullName]) : Promise.resolve(null);
+  const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
   informalP.catch(() => {});
@@ -1300,7 +1309,7 @@ const PAPER_LABEL: Record<string, string> = {
 async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
   const { info, sha } = snapshot;
   const shown = rows.filter((r) => r.d.kind !== "example" || rows.length < 30);
-  const informal = hasInformal(info.owner, info.repo) ? await informalFor(shown.map((r) => r.d.fullName)) : {};
+  const informal = hasInformal(info.owner, info.repo) ? await informalSoon(shown.map((r) => r.d.fullName)) : {};
   const main = mainResults(ctx.parsed.decls);
   const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
   const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));

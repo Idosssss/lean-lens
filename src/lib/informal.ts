@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { after } from "next/server";
 
 /**
  * Informal statements of Mathlib declarations, written ahead of time by LeanSearch (leansearch.net)
@@ -55,4 +56,26 @@ export async function informalFor(names: string[]): Promise<Record<string, Infor
     for (const p of parts) Object.assign(out, p);
   }
   return out;
+}
+
+/**
+ * The same, but never holding a page up for long: LeanSearch is a free outside service and can take
+ * seconds. Waits at most `ms`; if the answer is not in by then the page goes on without it, and the
+ * request carries on after the response so the cache is filled for the next reader.
+ */
+export async function informalSoon(names: string[], ms = 1200): Promise<Record<string, Informal>> {
+  const pending = informalFor(names).catch(() => ({}) as Record<string, Informal>);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  const first = await Promise.race([pending, late]);
+  clearTimeout(timer);
+  if (first) return first;
+  try {
+    after(() => pending.then(() => undefined));
+  } catch {
+    /* outside a request (prerendering): nothing to keep alive */
+  }
+  return {};
 }

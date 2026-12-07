@@ -1,5 +1,5 @@
 import "server-only";
-import { informalFor } from "./informal";
+import { informalSoon } from "./informal";
 import { codeLinks, type CodeLink } from "./links";
 import type { FileContext, RepoSnapshot } from "./repo";
 
@@ -15,7 +15,7 @@ export async function codeLinksWithInformal(snapshot: RepoSnapshot, ctx: FileCon
     .map(([name]) => name)
     .slice(0, 60);
   if (!lib.length) return links;
-  const informal = await informalFor(lib).catch(() => ({}) as Record<string, { title: string; text: string }>);
+  const informal = await informalSoon(lib);
   for (const name of lib) {
     const hit = informal[name];
     if (!hit) continue;
