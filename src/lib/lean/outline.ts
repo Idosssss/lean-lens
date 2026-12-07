@@ -895,6 +895,20 @@ function calcText(u: Unit, first: string, st: State): string {
   return `We compute: ${pieces.join(", ")}.`;
 }
 
+/**
+ * A call's head and arguments. `f a <| by simp` passes a proof as the last argument and
+ * `f a <| g b` passes `g b`: everything after the pipe is one argument, not a run of words
+ * (which printed as an empty formula).
+ */
+function callWords(t: string): string[] {
+  const all = words(t);
+  const pipe = all.findIndex((w) => w === "<|" || w === "$");
+  if (pipe < 0) return all;
+  // A proof after a further pipe (`g b <| by simp`) is not part of the value.
+  const rest = all.slice(pipe + 1).join(" ").replace(/\s*(<\||\$)\s*by\b[\s\S]*$/, "");
+  return [...all.slice(0, pipe), ...(rest && !/^by\b/.test(rest) ? [`(${rest})`] : [])];
+}
+
 /** How to call a source of facts: a named fact, a lemma (with its plain-words statement), or a term. */
 function sourceWords(src: string, st: State): string {
   const t = unwrap(src);
@@ -902,7 +916,7 @@ function sourceWords(src: string, st: State): string {
   if (ih) return `the induction hypothesis for ${formula(ih)}`;
   const f = factOf(t, st);
   if (f) return sentence(f);
-  const [head, ...args] = words(t);
+  const [head, ...args] = callWords(t);
   const local = st.lookup?.(head.replace(/^@/, ""));
   const phrase = lemmaPhrase(head);
   const shown = args
@@ -923,7 +937,7 @@ function statementOf(src: string, st: State): string | null {
   const t = unwrap(src);
   const f = factOf(t, st);
   if (f) return f;
-  const [head, ...args] = words(t);
+  const [head, ...args] = callWords(t);
   const local = st.lookup?.(head.replace(/^@/, ""));
   if (!local) return null;
   const params = explicitBinders(local.binders).flatMap((b) => b.names);
