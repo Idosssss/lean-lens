@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** The tour's own flag: set once the reader finishes or skips it, so it never pops up again by itself. */
@@ -82,6 +82,10 @@ export function Tour() {
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  // The spotlight glides from one step's target to the next; while the page scrolls it follows
+  // the target exactly (a glide there made it trail behind, a few pixels off on a phone). The class
+  // is set on the element directly: it is presentation, not state worth a render.
+  const spotRef = useRef<HTMLDivElement>(null);
   const [cardH, setCardH] = useState(0);
 
   const start = useCallback(() => {
@@ -122,12 +126,21 @@ export function Tour() {
     const el = document.querySelector(step.sel);
     if (!el) return;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
+    const glideOn = requestAnimationFrame(() => spotRef.current?.classList.add("glide"));
+    const glide = setTimeout(() => spotRef.current?.classList.remove("glide"), 450);
     let frame = 0;
     const measure = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setRect(el.getBoundingClientRect()));
+      frame = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        // Same place: keep the old object, so React skips the render.
+        setRect((old) => (old && old.top === r.top && old.left === r.left && old.width === r.width && old.height === r.height ? old : r));
+      });
     };
     measure();
+    // A target can also move with no event at all (an element above it changing height while the
+    // page keeps its size); a cheap check a few times a second catches that.
+    const poll = setInterval(measure, 250);
     window.addEventListener("scroll", measure, true);
     window.addEventListener("resize", measure);
     // The target also moves without a scroll or resize event: content streaming in above it,
@@ -138,6 +151,9 @@ export function Tour() {
     ro.observe(document.documentElement);
     return () => {
       ro.disconnect();
+      clearTimeout(glide);
+      cancelAnimationFrame(glideOn);
+      clearInterval(poll);
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", measure, true);
       window.removeEventListener("resize", measure);
@@ -176,6 +192,7 @@ export function Tour() {
   return createPortal(
     <div className="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div
+        ref={spotRef}
         className="tour-spot"
         style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }}
         aria-hidden="true"
