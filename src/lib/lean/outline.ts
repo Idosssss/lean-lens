@@ -999,11 +999,25 @@ function destructure(ns: string[], stmt: string, st: State, o: { by?: string; wh
     claim = `there ${ex.vars.length > 1 ? "are" : "is"} ${who}${parts.length ? ` such that ${parts.map(sentence).join(" and ")}` : ""}`;
   } else if (ns.length === 2 && /∣/.test(stmt) && topSplit(stmt, "∣").length === 2) {
     // d ∣ e taken apart as ⟨k, hk⟩ means e = d * k.
-    const [d, e] = topSplit(stmt, "∣").map((x) => x.trim());
+    const [d0, e] = topSplit(stmt, "∣").map((x) => x.trim());
+    // 2^(p+2) - 1 ∣ s gives s = (2^(p+2) - 1) * k, not 2^(p+2) - 1 * k.
+    const d = topSplit(d0, "+").length > 1 || topSplit(d0, "-").length > 1 ? `(${d0})` : d0;
     const eq = `${e} = ${d} * ${ns[0]}`;
     if (keep(ns[1])) st.facts.set(ns[1], eq);
     else if (ns[1] === "rfl") applyRfl(eq, st);
-    claim = `${sentence(stmt)}, so ${formula(eq)} for some ${formula(ns[0])}`;
+    // `rcases hm with ⟨m, rfl⟩` reuses the name: Lean's new m is the quotient. Said as written it
+    // reads "m = 2m for some m", so the quotient gets a prime and the reuse is spelled out.
+    const reused = nameRe(ns[0]).test(`${d} ${e}`);
+    let q = ns[0];
+    if (reused) {
+      q = `${ns[0]}'`;
+      while (nameRe(q).test(`${d} ${e}`)) q += "'";
+    }
+    const said = reused ? `${e} = ${d} * ${q}` : eq;
+    const rename = reused ? `; from here on ${formula(ns[0])} stands for ${formula(q)}` : "";
+    // "By 2 ∣ m, 2 ∣ m, so …" says the fact twice: when the source is that very fact, start from it.
+    if (o.by && o.by.endsWith(sentence(stmt))) return `Since ${sentence(stmt)}, we have ${formula(said)} for some ${formula(q)}${rename}.`;
+    claim = `${sentence(stmt)}, so ${formula(said)} for some ${formula(q)}${rename}`;
   } else {
     const conj = topSplit(stmt, "∧");
     if (conj.length > 1 && conj.length === ns.length) conj.forEach((p, i) => (keep(ns[i]) ? st.facts.set(ns[i], p) : ns[i] === "rfl" && applyRfl(p, st)));
