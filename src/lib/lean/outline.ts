@@ -209,10 +209,34 @@ function unfoldGoal(g: string): string {
 
 /** Replaces whole-word occurrences of names: subst("p ∣ n", {n: "(m + 1)"}). */
 function subst(s: string, map: Record<string, string>): string {
-  let out = s;
+  let out = freshenBinders(s, Object.values(map).join(" "));
   for (const [k, v] of Object.entries(map)) {
     const re = new RegExp(`(?<![\\p{L}\\p{N}_.'])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "gu");
     out = out.replace(re, /^[\w.']+$/u.test(v) ? v : `(${v})`);
+  }
+  return out;
+}
+
+const nameRe = (n: string) => new RegExp(`(?<![\\p{L}\\p{N}_.'])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "gu");
+
+/**
+ * Renames the variables bound by ∃, ∀ or fun in `s` that also occur in `incoming`, so a value put
+ * into `s` is not captured: substituting a² + b² for m in "∃ a b, a² + b² = m" gives
+ * "∃ a' b', a'² + b'² = a² + b²", not a statement about the wrong a and b.
+ */
+function freshenBinders(s: string, incoming: string): string {
+  const free = new Set(incoming.match(/[\p{L}_][\p{L}\p{N}_']*/gu) ?? []);
+  let out = s;
+  // Last binder first: a rename only changes text after its binder, so earlier positions stay right.
+  for (const m of [...s.matchAll(/(?:∃|∀|\bfun\b|λ)\s*((?:[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*)+)/gu)].reverse()) {
+    const at = m.index ?? 0;
+    for (const n of m[1].trim().split(/\s+/)) {
+      if (!free.has(n)) continue;
+      let fresh = `${n}'`;
+      while (out.includes(fresh) || free.has(fresh)) fresh += "'";
+      // The binder's scope runs to the end of the string here: rename from the binder on.
+      out = out.slice(0, at) + out.slice(at).replace(nameRe(n), fresh);
+    }
   }
   return out;
 }
@@ -240,6 +264,10 @@ interface State {
   pending: Pending[];
   /** True while writing the last tactic of a block: a closer there finishes the goal, so it can say which. */
   last: boolean;
+  /** The `induction x with` (or `cases x with`) whose `| ctor args =>` alternatives follow. */
+  ind?: { v: string; goal: string | null; kind: "induction" | "cases" };
+  /** Induction hypotheses by name, with the value each one is about: ih ↦ k. */
+  ihFor?: Map<string, string>;
 }
 
 interface Pending {
@@ -702,7 +730,9 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
     }
     case "induction":
     case "induction'": {
-      const v = rest.split(/\s+/)[0];
+      // `induction n, h using Nat.le_induction`: the variable is the first name, without its comma.
+      const v = rest.split(/[\s,]+/)[0];
+      st.ind = { v, goal: st.goal, kind: "induction" };
       return { text: `We argue by induction on ${formula(v)}.` };
     }
     case "cases":
@@ -717,6 +747,7 @@ function write(u: Unit, st: State, termMode: boolean): Written | null {
         st.pending = cases(alts, ns.length === alts.length ? ns : [], st.goal);
         return { text: `Since ${sentence(f)}, we consider each case.` };
       }
+      if (/\bwith\s*$/.test(rest)) st.ind = { v, goal: st.goal, kind: "cases" };
       return { text: `We consider the cases for ${st.facts.has(v) ? `\`${v}\`` : formula(v)}.` };
     }
     case "by_contra":
@@ -859,6 +890,8 @@ function calcText(u: Unit, first: string, st: State): string {
 /** How to call a source of facts: a named fact, a lemma (with its plain-words statement), or a term. */
 function sourceWords(src: string, st: State): string {
   const t = unwrap(src);
+  const ih = st.ihFor?.get(t);
+  if (ih) return `the induction hypothesis for ${formula(ih)}`;
   const f = factOf(t, st);
   if (f) return sentence(f);
   const [head, ...args] = words(t);
@@ -1213,6 +1246,107 @@ const GENERIC = new Set(["Introduce a local definition.", "State an intermediate
  * The outline of a proof. `body` is the text after `:=`; `firstLine` is its line number in the file.
  * `ctx` (optional) gives the theorem and its file, so steps can name what they use.
  */
+/** `goal` with the variable `v` replaced by `e`, when the goal is known. */
+function substVar(goal: string | null, v: string, e: string): string | null {
+  return goal ? subst(goal, { [v]: e }) : null;
+}
+
+const isHyp = (a: string) => /^(ih|IH|h|H)/.test(a) || a === "_";
+
+/**
+ * How a paper names one case of an induction or case split: "Base case: n = 0",
+ * "Inductive step: …, assuming the statement for k". It also moves the goal into the case, and
+ * records each induction hypothesis as a fact, so the case's own steps read against them.
+ */
+function caseLabel(ctor: string, args: string[], st: State): string {
+  const ind = st.ind;
+  const name = ctor.replace(/^.*\./, "");
+  if (!ind) return `Case \`${name}\`.`;
+  const v = ind.v;
+  const terms = args.filter((a) => !isHyp(a));
+  const hyps = args.filter((a) => isHyp(a) && a !== "_");
+  const into = (e: string) => {
+    st.goal = substVar(ind.goal, v, e);
+  };
+  // The induction hypotheses come last (`succ n hmn ih`: hmn is a side condition, ih the hypothesis).
+  const assume = (xs: string[]) => {
+    const ihs = hyps.slice(-xs.length);
+    xs.forEach((x, i) => {
+      const h = ihs[i];
+      const f = substVar(ind.goal, v, x);
+      if (h && f) st.facts.set(h, f);
+      if (h) (st.ihFor ??= new Map()).set(h, x);
+    });
+    return xs.length ? `, assuming the statement for ${xs.map((x) => formula(x)).join(" and ")}` : "";
+  };
+  if (ind.kind === "induction") {
+    switch (name) {
+      case "zero":
+        into("0");
+        return `Base case: ${formula(`${v} = 0`)}.`;
+      case "base":
+      case "refl":
+        st.goal = null;
+        return "Base case.";
+      case "one":
+        into("1");
+        return `Case ${formula(`${v} = 1`)}.`;
+      case "succ": {
+        const k = terms[0];
+        if (!k || !hyps.length) {
+          st.goal = k ? substVar(ind.goal, v, `${k} + 1`) : null;
+          return `Inductive step: from ${formula(k ?? v)} to ${formula(`${k ?? v} + 1`)}.`;
+        }
+        assume([k]);
+        into(`${k} + 1`);
+        // Lean often reuses the name (`succ n ih`), so not "n = n + 1".
+        return `Inductive step: assuming the statement for ${formula(k)}, we prove it for ${formula(`${k} + 1`)}.`;
+      }
+      case "pred": {
+        // Induction on an integer: the step down, from −n to −n − 1.
+        const k = terms[0];
+        if (!k) {
+          st.goal = null;
+          return "Downward step.";
+        }
+        if (hyps.length) assume([`-${k}`]);
+        into(`-${k} - 1`);
+        return `Downward step: ${hyps.length ? `assuming the statement for ${formula(`-${k}`)}, we` : "we"} prove it for ${formula(`-${k} - 1`)}.`;
+      }
+      // Lists: said in words. The goal is not restated, since `x :: xs` inside it does not print as maths.
+      case "nil":
+        st.goal = null;
+        return `Base case: ${formula(v)} is the empty list.`;
+      case "cons": {
+        const [x = "a", xs = "l"] = terms;
+        const rest = assume([xs]);
+        st.goal = null;
+        return `Inductive step: ${formula(v)} has first element ${formula(x)} and the rest ${formula(xs)}${rest}.`;
+      }
+      case "prime":
+        if (terms[0]) into(terms[0]);
+        return `Case: ${formula(v)} is a prime${terms[0] ? ` ${formula(terms[0])}` : ""}.`;
+      case "mul":
+      case "add":
+        if (terms.length === 2) {
+          const op = name === "mul" ? "*" : "+";
+          const rest = assume(terms);
+          into(`${terms[0]} ${op} ${terms[1]}`);
+          // Not "n = m n": the case's own names can reuse the induction variable's.
+          return `Case of a ${name === "mul" ? "product" : "sum"} ${formula(`${terms[0]} ${op} ${terms[1]}`)}${rest}.`;
+        }
+    }
+    // An eliminator this does not know: only hypotheses named ih… are taken as induction hypotheses.
+    const ihs = hyps.filter((h) => /^(ih|IH)/.test(h));
+    st.goal = null;
+    return `Case \`${name}\`${terms.length ? ` (with ${terms.map((t) => formula(t)).join(", ")})` : ""}${ihs.length ? ", using the induction hypothesis" : ""}.`;
+  }
+  st.goal = ind.goal;
+  if (name === "inl") return "First case.";
+  if (name === "inr") return "Second case.";
+  return `Case \`${name}\`${terms.length ? ` (with ${terms.map((t) => formula(t)).join(", ")})` : ""}.`;
+}
+
 export function proofOutline(body: string, firstLine: number, uses: string[] = [], ctx: ProseContext = {}): OutlineStep[] {
   const st: State = { facts: new Map(), goal: ctx.decl?.type?.trim() || null, lookup: ctx.lookup, pending: [], last: false };
   for (const b of explicitBinders(ctx.decl?.binders ?? "")) for (const n of b.names) if (/^h|^H/.test(n)) st.facts.set(n, b.type);
@@ -1229,6 +1363,25 @@ export function proofOutline(body: string, firstLine: number, uses: string[] = [
     for (let i = 0; i < us.length; i++) {
       const u = us[i];
       if (steps.length >= 80) return;
+      const alt = /^(?:\||case\s)\s*([\p{L}_][\p{L}\p{N}_'.]*)((?:\s+[^\s=]+)*)\s*=>\s*([\s\S]*)$/u.exec(u.text);
+      if (alt) {
+        const args = alt[2].trim().split(/\s+/).filter(Boolean);
+        const queued = st.pending.shift();
+        let label: string;
+        if (queued) {
+          st.goal = queued.goal;
+          if (queued.fact) st.facts.set(queued.fact[0], queued.fact[1]);
+          label = queued.label ?? `Case \`${alt[1]}\`.`;
+        } else label = caseLabel(alt[1], args, st);
+        steps.push({ line: u.line, depth: Math.min(u.depth, 4), text: label, kind: "step" });
+        const inline = alt[3].trim();
+        const inner: Unit[] = inline ? [{ line: u.line, depth: u.depth + 1, text: inline, children: [] }, ...u.children] : u.children;
+        const outer = st.ind;
+        walk(inner, depth + 1);
+        st.ind = outer;
+        st.goal = outer?.goal ?? null;
+        continue;
+      }
       // A `·` case takes the next goal Lean queued for it, and says what it is.
       let rest: Pending[] | null = null;
       // `by_cases h : P` then `· case one` then the second case written without a bullet: it is the next goal.

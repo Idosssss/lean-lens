@@ -1133,6 +1133,8 @@ function supBase(s: string): string {
   if (typeof s !== "string") return s;
   if (/^\\left\(.*\\right\)$/.test(s)) return s;
   if (/^\\sqrt\{.*\}$/.test(s)) return `\\left(${s}\\right)`;
+  // a' squared is {a'}^{2}, as in print; brackets would read as a product.
+  if (/^[\p{L}\\{}\w]+'+$/u.test(s) && !s.includes("^")) return `{${s}}`;
   let depth = 0;
   for (let i = s.length - 1; i >= 0; i--) {
     const ch = s[i];

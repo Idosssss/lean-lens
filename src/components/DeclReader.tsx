@@ -369,7 +369,6 @@ export function DeclReader({
                   ) : (
                     <SignInButton className="btn-text">Sign in and add an AI key</SignInButton>
                   )}
-                  .
                 </p>
               )}
               {state.phase === "error" && (

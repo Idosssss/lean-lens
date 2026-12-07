@@ -42,6 +42,13 @@ export function SidebarNav({
     () => (outline ? (query ? outline.filter((d) => d.fullName.toLowerCase().includes(query)) : outline) : null),
     [outline, query],
   );
+  // Two declarations can share a last name (Nat.sum_four_squares, Prime.sum_four_squares):
+  // those get their namespace in front, so the list never shows the same entry twice.
+  const repeated = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const d of outline ?? []) seen.set(short(d.fullName), (seen.get(short(d.fullName)) ?? 0) + 1);
+    return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [outline]);
 
   return (
     <>
@@ -76,7 +83,10 @@ export function SidebarNav({
                 title={`${d.fullName} · line ${d.line}`}
               >
                 <span className="outline-dot" aria-hidden="true" />
-                <span className="label">{d.name.replace(/^.*\./, "")}</span>
+                <span className="label">
+                  {repeated.has(short(d.fullName)) && <span className="outline-ns">{owner(d.fullName)}</span>}
+                  {short(d.fullName)}
+                </span>
                 <span className="outline-kind">{KIND_SHORT[d.kind] ?? d.kind}</span>
               </Link>
             ))}
@@ -108,4 +118,14 @@ export function SidebarNav({
       </div>
     </>
   );
+}
+
+function short(fullName: string): string {
+  return fullName.replace(/^.*\./, "");
+}
+
+/** The namespace just above a name, with its dot: `Nat.` for `Nat.sum_four_squares`. */
+function owner(fullName: string): string {
+  const parts = fullName.split(".");
+  return parts.length > 1 ? `${parts[parts.length - 2]}.` : "";
 }

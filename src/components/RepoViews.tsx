@@ -12,6 +12,7 @@ import type { GuideFinding, GuidePoint } from "./GuidedCheck";
 import { repoNotes, type DeclNotes } from "@/lib/notes";
 import { WORKED } from "@/data/worked";
 import { proofOutline } from "@/lib/lean/outline";
+import { DeclKeys } from "@/components/DeclKeys";
 import { PaperView } from "./PaperView";
 import { mainResults, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
 import { recordTranslations } from "@/lib/gaps";
@@ -948,22 +949,26 @@ export async function DeclView({
               </div>
             </section>
           )}
-          <nav className="card" aria-label="Neighbouring declarations" style={{ padding: "12px var(--pad)", display: "flex", justifyContent: "space-between", gap: 12 }}>
+          <nav className="decl-pager" aria-label="Neighbouring declarations">
+            <DeclKeys prev={prev ? fileHref(snapshot, file.path, prev.fullName) : null} next={next ? fileHref(snapshot, file.path, next.fullName) : null} />
             {prev ? (
-              <Link href={fileHref(snapshot, file.path, prev.fullName)} style={{ minWidth: 0 }}>
-                <div className="muted" style={{ fontSize: 12 }}>Previous</div>
-                <div className="decl-name">{prev.name}</div>
+              <Link href={fileHref(snapshot, file.path, prev.fullName)} className="pager-link" title="Previous declaration ( [ )">
+                <span className="pager-dir"><kbd>[</kbd> Previous</span>
+                <span className="decl-name">{prev.name}</span>
               </Link>
             ) : (
-              <span />
+              <span className="pager-link is-empty"><span className="pager-dir">First in the file</span></span>
             )}
+            <span className="pager-pos num" aria-label={`Declaration ${idx + 1} of ${parsed.decls.length}`}>
+              {idx + 1}/{parsed.decls.length}
+            </span>
             {next ? (
-              <Link href={fileHref(snapshot, file.path, next.fullName)} style={{ textAlign: "right", minWidth: 0 }}>
-                <div className="muted" style={{ fontSize: 12 }}>Next</div>
-                <div className="decl-name">{next.name}</div>
+              <Link href={fileHref(snapshot, file.path, next.fullName)} className="pager-link is-next" title="Next declaration ( ] )">
+                <span className="pager-dir">Next <kbd>]</kbd></span>
+                <span className="decl-name">{next.name}</span>
               </Link>
             ) : (
-              <span />
+              <span className="pager-link is-next is-empty"><span className="pager-dir">Last in the file</span></span>
             )}
           </nav>
             </>
