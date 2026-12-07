@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccountButton } from "./AccountButton";
 import { CommandPalette, type PaletteRepo } from "./CommandPalette";
+import { ShortcutsButton, ShortcutsHelp } from "./ShortcutsHelp";
 import { CloseIcon, Mark, MenuIcon, SidebarIcon } from "./icons";
 
 /** The pages a visitor looks for first; on narrow screens they move into the menu. */
@@ -128,6 +129,7 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
         </div>
       </header>
       <CommandPalette repo={repo} />
+      <ShortcutsHelp />
       {sidebar ? (
         <div className="shell">
           <aside
@@ -162,6 +164,7 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
               <a href="https://github.com/Idosssss/lean-lens" target="_blank" rel="noreferrer">
                 Source
               </a>
+              <ShortcutsButton className="foot-link-btn">Keyboard shortcuts</ShortcutsButton>
             </nav>
           </footer>
         </>

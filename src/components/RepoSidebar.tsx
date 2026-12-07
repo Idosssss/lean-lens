@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShortcutsButton } from "./ShortcutsHelp";
 import type { RepoSnapshot } from "@/lib/repo";
 import { SidebarNav, type OutlineItem } from "./SidebarNav";
 import { BookIcon, GitHubIcon } from "./icons";
@@ -67,6 +68,10 @@ export function RepoSidebar({
           <BookIcon />
           <span className="label">How trust works</span>
         </Link>
+        <ShortcutsButton className="nav-item">
+          <span className="side-kbd" aria-hidden="true">?</span>
+          <span className="label">Keyboard shortcuts</span>
+        </ShortcutsButton>
       </div>
     </>
   );
