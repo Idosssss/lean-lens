@@ -14,6 +14,7 @@ import { AiPolish, AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
 import { GuidedCheck, type GuideFinding, type GuidePoint } from "./GuidedCheck";
 import { Inline } from "./Doc";
 import { LeanCode, type CodeRange } from "./LeanCode";
+import { CopyTex } from "./CopyTex";
 import { MathText } from "./MathText";
 import { AiWait } from "./Progress";
 import { SignInButton } from "./SignIn";
@@ -307,7 +308,10 @@ export function DeclReader({
         </div>
         <div className="reader">
           <section aria-label="In mathematics">
-            <h3>In mathematics</h3>
+            <div className="reader-h">
+              <h3>In mathematics</h3>
+              {rules.statement && !/\\texttt/.test(rules.statement) && <CopyTex statement={rules.statement} name={decl.fullName} kind={decl.kind} />}
+            </div>
             <p className="statement" style={{ margin: 0 }}>
               <MathText text={rules.statement || "This declaration has no statement to translate."} />
             </p>
