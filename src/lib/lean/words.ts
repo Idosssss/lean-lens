@@ -1,0 +1,869 @@
+/**
+ * Statements in plain English, by rules, with no AI.
+ *
+ * The rule translator (latex.ts) turns a statement into a formula, which a reader still has to
+ * decode: what is C(a)? what is natDegree? This file says the same thing as a sentence — "the
+ * derivative of any constant polynomial is zero" — and keeps formulas only for the small pieces a
+ * sentence would make worse ($n + 1$, $X^n$). Library names it mentions are marked as links,
+ * ⟦label|Name⟧, which the reader turns into a link with the name's meaning on hover.
+ *
+ * When too much would have to stay a formula, it gives up (returns null) rather than print a
+ * sentence that is half code: the card then shows the formula alone, as before.
+ */
+
+import {
+  CLASSES,
+  PRED,
+  SKIP_CLASSES,
+  TYPE_WORDS,
+  article,
+  ident,
+  isTypeLike,
+  looksLikeProp,
+  parseTerm,
+  splitBinders,
+  splitReceiver,
+  termLatex,
+  type TermNode as Node,
+} from "./latex";
+import { VOCAB, vocabEntry, type Entry } from "./vocab";
+
+export interface PlainReading {
+  /** English with $…$ for small formulas and ⟦label|Name⟧ for library names. */
+  text: string;
+  /** Library and repository names the statement uses, as written in the source. */
+  uses: string[];
+}
+
+interface W {
+  /** Variables bound by the statement (binders, ∀, ∃, fun, big operators). */
+  vars: Set<string>;
+  /** Variables used once whose only use reads better as "any …": "any constant polynomial". */
+  once: Set<string>;
+  /** Variables said as "any …" inside the sentence, so the opening need not introduce them. */
+  absorbed: Set<string>;
+  uses: Set<string>;
+  /** Formula characters printed because no words fit: too many and the sentence is not plain. */
+  mathDebt: number;
+  /** Pieces with no rule at all. */
+  unknown: number;
+}
+
+const link = (label: string, name: string) => `⟦${label}|${name}⟧`;
+const m = (latex: string) => `$${latex}$`;
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/* ---------------- Small formulas stay formulas ---------------- */
+
+/** n + 1, X^n, 2a, f(x): pieces whose formula is shorter and clearer than words for them. */
+function tiny(n: Node, w: W, depth = 0): boolean {
+  if (depth > 3) return false;
+  const inner = see(n);
+  if (inner !== n) return !(inner.k === "id" && w.once.has(inner.v)) && tiny(inner, w, depth);
+  switch (n.k) {
+    case "num":
+      return n.v.length <= 4;
+    case "id":
+      return isVar(n.v, w) || n.v === "X" || n.v === "π" || n.v === "Real.pi";
+    case "bin":
+      return ["+", "-", "*", "^", "/"].includes(n.op) && tiny(n.l, w, depth + 1) && tiny(n.r, w, depth + 1);
+    case "un":
+      return (n.op === "-" || n.op === "↑") && tiny(n.e, w, depth + 1);
+    case "cast":
+      return tiny(n.e, w, depth + 1);
+    case "app":
+      // f(x), a(n): a variable applied to small arguments.
+      return n.f.k === "id" && isVar(n.f.v, w) && n.args.length <= 2 && n.args.every((a) => tiny(a, w, depth + 2));
+    case "post":
+      return n.op === "!" && tiny(n.e, w, depth + 1);
+  }
+  return false;
+}
+
+/** A tree of only arithmetic on variables and numbers: always clearer as a formula than as words. */
+function arithOnly(n: Node, w: W): boolean {
+  const inner = see(n);
+  if (inner !== n) return !(inner.k === "id" && w.once.has(inner.v)) && arithOnly(inner, w);
+  switch (n.k) {
+    case "num":
+      return true;
+    case "id":
+      return isVar(n.v, w) || n.v === "X";
+    case "bin":
+      return ["+", "-", "*", "^", "/", "%", "•"].includes(n.op) && arithOnly(n.l, w) && arithOnly(n.r, w);
+    case "un":
+      return n.op === "-" && arithOnly(n.e, w);
+    case "wrap":
+      return n.l === "\\left(" && arithOnly(n.e, w);
+    case "app":
+      return n.f.k === "id" && isVar(n.f.v, w) && n.args.every((a) => arithOnly(a, w));
+    case "post":
+      return n.op === "!" && arithOnly(n.e, w);
+  }
+  return false;
+}
+
+function isVar(v: string, w: W): boolean {
+  if (w.vars.has(v)) return true;
+  if (vocabEntry(v) || v === "X" || v === "C" || v === "π") return false;
+  // One letter (x, x₁, x'), or a short lowercase name like xy or hx: a variable of the section.
+  return /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(v) || /^[a-z]{2,3}[₀-₉']*$/.test(v);
+}
+
+/**
+ * What a reader sees in a small formula: the constant polynomial C a is just a, and a cast ↑n is n.
+ * A paper writes aX^n; Lean has to write C a * X ^ n.
+ */
+function see(n: Node): Node {
+  if (n.k === "app" && n.f.k === "id" && /^(Polynomial\.)?C$/.test(n.f.v) && n.args.length === 1) return n.args[0];
+  if (n.k === "app" && n.f.k === "id" && CASTS.test(n.f.v) && n.args.length === 1) return n.args[0];
+  if (n.k === "cast" || (n.k === "un" && n.op === "↑")) return n.e;
+  return n;
+}
+
+function strip(n: Node): Node {
+  const s = see(n);
+  if (s !== n) return strip(s);
+  switch (n.k) {
+    case "bin": {
+      const l = strip(n.l);
+      // (-1)^n keeps its brackets once the cast around -1 is gone.
+      const base = n.op === "^" && (l.k === "un" || l.k === "bin") ? ({ k: "wrap", l: "\\left(", r: "\\right)", e: l } as Node) : l;
+      return { ...n, l: base, r: strip(n.r) };
+    }
+    case "un":
+    case "post":
+    case "wrap":
+      return { ...n, e: strip(n.e) };
+    case "app":
+      return { ...n, args: n.args.map(strip) };
+  }
+  return n;
+}
+
+function latexOf(n: Node): string {
+  return termLatex(strip(n)).latex;
+}
+
+/** A formula for a piece no words fit: counted, so a sentence that is mostly formula is dropped. */
+function fallback(n: Node, w: W): string {
+  const { latex, clean } = termLatex(n);
+  if (!clean) w.unknown++;
+  w.mathDebt += latex.replace(/\\[a-zA-Z]+|[{}\s]/g, "").length;
+  return m(latex);
+}
+
+/* ---------------- Terms as noun phrases ---------------- */
+
+/** The head name and arguments of an application, with dot notation undone: p.natDegree → natDegree(p). */
+function headOf(n: Node): { name: string; args: Node[]; dot: boolean } | null {
+  if (n.k === "id") {
+    const r = splitReceiver(n.v);
+    if (r && !vocabEntry(n.v)) return { name: r.field, args: [{ k: "id", v: r.recv }], dot: true };
+    return null;
+  }
+  if (n.k !== "app" || n.f.k !== "id") return null;
+  let name = n.f.v;
+  let args = n.args;
+  let dot = false;
+  if (name.startsWith(".")) {
+    name = name.slice(1);
+    dot = true;
+  } else if (!vocabEntry(name) && !PRED[name]) {
+    const r = splitReceiver(name);
+    if (r) {
+      name = r.field;
+      args = [{ k: "id", v: r.recv }, ...args];
+      dot = true;
+    }
+  }
+  return { name, args, dot };
+}
+
+/** With dot notation the receiver comes first; put it back where the function takes it. */
+function ordered(e: Entry, args: Node[], dot: boolean): Node[] {
+  let shown = e.drop ? args.slice(e.drop) : args;
+  if (dot && e.recv && shown.length > e.recv) {
+    const [r0, ...rest] = shown;
+    shown = [...rest.slice(0, e.recv), r0, ...rest.slice(e.recv)];
+  }
+  return shown;
+}
+
+const CASTS = /^(Nat\.cast|Int\.cast|Rat\.cast|NNReal\.toReal|ENNReal\.ofReal|Real\.toNNReal|ofNat|OfNat\.ofNat|Nat\.cast_ofNat|toReal|coe|Subtype\.val|val|↑)$/;
+
+function noun(n: Node, w: W): string {
+  // "any constant polynomial" wins over the small formula $a$.
+  const hd = headOf(n);
+  const anyOf = hd && vocabEntry(hd.name)?.any && hd.args.length === 1 && hd.args[0].k === "id" && w.once.has(hd.args[0].v);
+  if (!anyOf && tiny(n, w)) return m(latexOf(n));
+  if (!anyOf && n.k === "bin" && arithOnly(n, w)) {
+    const tex = latexOf(n);
+    w.mathDebt += Math.max(0, tex.replace(/\\[a-zA-Z]+|[{}\s]/g, "").length - 10);
+    return m(tex);
+  }
+  switch (n.k) {
+    case "num":
+      return Number(n.v) <= 10 ? NUMBER_WORDS[Number(n.v)] : m(n.v);
+    case "id": {
+      if (isVar(n.v, w)) return m(ident(n.v));
+      const field = headOf(n);
+      if (field) return applied(field.name, field.args, w, n, true);
+      const e = vocabEntry(n.v);
+      // exp, Real.log as functions in their own right: "the exponential function".
+      if (e?.fn) {
+        w.uses.add(n.v);
+        return e.fn((label) => link(label, n.v));
+      }
+      if (e && e.say && e.arity === 0) {
+        w.uses.add(n.v);
+        return e.say([], [], (label) => link(label, n.v));
+      }
+      // Proof syntax and lemma names inside a statement (by simp, Nat.succ_injective.injOn) are not plain.
+      if (/^(by|fun|simp|rfl|decide|show|from|this)$/.test(n.v) || /_/.test(n.v.replace(/^.*\./, "")) || n.v.split(".").length > 2) {
+        w.unknown++;
+        return fallback(n, w);
+      }
+      if (n.v === "∅") return "the empty set";
+      if (n.v === "univ" || n.v === "Set.univ" || n.v === "Finset.univ") return "the whole space";
+      if (TYPE_WORDS[n.v]) return `the ${TYPE_WORDS[n.v][1]}`;
+      // A name defined elsewhere (often in this repository): a link, with its meaning on hover.
+      if (/^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(n.v)) {
+        w.uses.add(n.v);
+        return link(n.v.replace(/^.*\./, ""), n.v);
+      }
+      return fallback(n, w);
+    }
+    case "app": {
+      const h = headOf(n);
+      if (h) return applied(h.name, h.args, w, n, h.dot);
+      return fallback(n, w);
+    }
+    case "bin":
+      return arith(n, w);
+    case "un":
+      if (n.op === "↑") return noun(n.e, w);
+      if (n.op === "-") return `minus ${noun(n.e, w)}`;
+      return fallback(n, w);
+    case "cast":
+      return noun(n.e, w);
+    case "post":
+      if (n.op === "!") return `${noun(n.e, w)} factorial`;
+      if (n.op === "⁻¹") return `the inverse of ${noun(n.e, w)}`;
+      if (n.op === "ᶜ") return `the complement of ${noun(n.e, w)}`;
+      return fallback(n, w);
+    case "wrap": {
+      if (n.l === "\\left|") return `the absolute value of ${noun(n.e, w)}`;
+      if (n.l === "\\lVert") return `the norm of ${noun(n.e, w)}`;
+      if (n.l === "\\lfloor") return `${noun(n.e, w)} rounded down`;
+      if (n.l === "\\lceil") return `${noun(n.e, w)} rounded up`;
+      return fallback(n, w);
+    }
+    case "big":
+      return big(n, w);
+    case "setb": {
+      w.vars.add(n.v);
+      return `the set of all ${m(ident(n.v))} such that ${claim(n.body, w)}`;
+    }
+    case "setl":
+      if (!n.items.length) return "the empty set";
+      // {d ∈ s | P d} read as a list by the parser: not something to put in words.
+      if (n.items.some((x) => x.k === "bin" && x.op === "∈")) {
+        w.unknown++;
+        return fallback(n, w);
+      }
+      return n.items.length === 1 ? `the set containing only ${noun(n.items[0], w)}` : `the set of ${list(n.items.map((x) => noun(x, w)))}`;
+    case "bind":
+      if (n.q === "λ") {
+        for (const v of n.vars) w.vars.add(v);
+        return `the function sending ${m(n.vars.map(ident).join(", "))} to ${noun(n.body, w)}`;
+      }
+      return fallback(n, w);
+  }
+  return fallback(n, w);
+}
+
+/** requiredAction → "required action", RequestBatch → "request batch": a name as words. */
+function nameWords(name: string): string {
+  const base = name.replace(/^.*\./, "");
+  const parts = base.match(/[A-Z]{2,}(?![a-z])|[A-Z]?[a-z]+|\d+/g);
+  if (!parts || parts.join("") !== base.replace(/[_']/g, "")) return base;
+  return parts.map((x) => (/^[A-Z]{2,}$/.test(x) ? x : x.toLowerCase())).join(" ");
+}
+
+/** An application of a named function: the vocabulary's words, or the name as a link. */
+function applied(name: string, args: Node[], w: W, whole: Node, dot = false): string {
+  if (name === "iterate:" && args.length >= 2) {
+    const [f, times, ...rest] = args;
+    const fh = f.k === "id" ? f.v : "";
+    const k = ordinal(times, w);
+    if (/(^|\.)derivative$|(^|\.)deriv$/.test(fh)) {
+      w.uses.add(fh);
+      return rest.length ? `the ${k} ${link("derivative", fh)} of ${noun(rest[0], w)}` : `the ${k} ${link("derivative", fh)}`;
+    }
+    return `${noun(f, w)} applied ${times.k === "num" ? `${NUMBER_WORDS[Number(times.v)] ?? times.v} times` : `${m(latexOf(times))} times`}${rest.length ? ` to ${noun(rest[0], w)}` : ""}`;
+  }
+  // x.1, x.2, p.fst: components of a pair.
+  if (/^(1|2|fst|snd|Prod\.fst|Prod\.snd)$/.test(name) && args.length === 1) {
+    const first = /^(1|fst|Prod\.fst)$/.test(name);
+    return `the ${first ? "first" : "second"} component of ${noun(args[0], w)}`;
+  }
+  if (/^\d+$/.test(name)) {
+    w.unknown++;
+    return fallback(whole, w);
+  }
+  if (CASTS.test(name) || CASTS.test(name.replace(/^.*\./, ""))) return args.length ? noun(args[args.length - 1], w) : fallback(whole, w);
+  if (name === "ite" && args.length === 3) return `(${noun(args[1], w)} if ${claim(args[0], w)}, otherwise ${noun(args[2], w)})`;
+
+  // s.sum f, ∑ written as a function: read as the big operator it is.
+  const bigName = /^(Finset\.)?(sum|prod)$/.exec(name);
+  if (bigName && args.length === 2 && args[1].k === "bind" && args[1].q === "λ" && args[1].vars.length === 1) {
+    const f = args[1];
+    return big({ k: "big", op: bigName[2] === "sum" ? "∑" : "∏", v: f.vars[0], dom: { op: "∈", e: args[0] }, body: f.body }, w);
+  }
+  // p.sum fun n a => …: a sum over the terms a·Xⁿ of a polynomial.
+  if (name === "sum" && args.length === 2 && args[1].k === "bind" && args[1].q === "λ" && args[1].vars.length === 2) {
+    const [nv, av] = args[1].vars;
+    w.vars.add(nv);
+    w.vars.add(av);
+    w.uses.add("Polynomial.sum");
+    return `the ${link("sum", "Polynomial.sum")} of ${noun(args[1].body, w)} over the terms ${m(`${ident(av)}X^{${ident(nv)}}`)} of ${noun(args[0], w)}`;
+  }
+  const e0 = vocabEntry(name);
+  const e = e0 && e0.arity === 0 && args.length ? undefined : e0;
+  if (e?.say) {
+    const shown = ordered(e, args, dot);
+    const need = e.arity ?? 1;
+    const max = e.max ?? need;
+    if (shown.length >= need) {
+      w.uses.add(name);
+      // "any constant polynomial": the only use of a variable, as the argument of a noun with an "any" form.
+      if (e.any && shown.length === 1 && shown[0].k === "id" && w.once.has(shown[0].v)) {
+        w.absorbed.add(shown[0].v);
+        return e.any((label) => link(label, name));
+      }
+      const extra = shown.slice(max);
+      const said = e.say(shown.slice(0, max).map((a) => noun(a, w)), shown, (label) => link(label, name));
+      return extra.length ? `${said} applied to ${list(extra.map((a) => noun(a, w)))}` : said;
+    }
+  }
+  // f x with f a variable: f(x) when small, words otherwise.
+  if (isVar(name, w)) {
+    if (args.every((a) => tiny(a, w))) return m(`${ident(name)}(${args.map(latexOf).join(", ")})`);
+    return `${m(ident(name))} applied to ${list(args.map((a) => noun(a, w)))}`;
+  }
+  // r.owner, (runBatch xs r).owner: a field of something, "the owner of r".
+  if (dot && !e && args.length === 1 && /^\p{Ll}/u.test(name)) {
+    w.uses.add(name);
+    return `the ${link(nameWords(name), name)} of ${noun(args[0], w)}`;
+  }
+  // A definition the vocabulary does not know: its name, linked, applied to the arguments.
+  w.uses.add(name);
+  if (!e) w.mathDebt += 2;
+  const label = link(name.replace(/^.*\./, ""), name);
+  if (!args.length) return label;
+  if (args.every((a) => tiny(a, w))) return `${label}${m(`(${args.map(latexOf).join(", ")})`)}`;
+  return `${label} applied to ${list(args.map((a) => noun(a, w)))}`;
+}
+
+function ordinal(n: Node, w: W): string {
+  if (n.k === "num") {
+    const k = Number(n.v);
+    return k === 1 ? "first" : k === 2 ? "second" : k === 3 ? "third" : `${k}th`;
+  }
+  if (!tiny(n, w)) w.mathDebt += 4;
+  return m(n.k === "id" ? latexOf(n) : `(${latexOf(n)})`) + "-th";
+}
+
+/** Long operands read as "the sum of A and B"; short ones as "A plus B". */
+function arith(n: Extract<Node, { k: "bin" }>, w: W): string {
+  const l = () => noun(n.l, w);
+  const r = () => noun(n.r, w);
+  const long = (s: string) => s.replace(/\$[^$]*\$/g, "x").split(" ").length > 3;
+  const pair = (op: string, sum: string) => {
+    const a = l();
+    const b = r();
+    return long(a) || long(b) ? `the ${sum} of ${a} and ${b}` : `${a} ${op} ${b}`;
+  };
+  switch (n.op) {
+    case "+":
+      return pair("plus", "sum");
+    case "-":
+      return pair("minus", "difference");
+    case "*":
+      return pair("times", "product");
+    case "/":
+      return `${l()} divided by ${r()}`;
+    case "%":
+      return `the remainder of ${l()} divided by ${r()}`;
+    case "^":
+      if (n.r.k === "num" && n.r.v === "2") return `the square of ${l()}`;
+      if (n.r.k === "num" && n.r.v === "3") return `the cube of ${l()}`;
+      return `${l()} to the power ${r()}`;
+    case "•":
+      return `${l()} times ${r()}`;
+    case "∪":
+      return `the union of ${l()} and ${r()}`;
+    case "∩":
+      return `the intersection of ${l()} and ${r()}`;
+    case "\\":
+      return `${l()} without the elements of ${r()}`;
+    case "∘":
+      return `${l()} after ${r()}`;
+    case "×ˢ":
+      return `the pairs with first part in ${l()} and second part in ${r()}`;
+    case "''":
+      return `the image of ${r()} under ${l()}`;
+    case "⁻¹'":
+      return `the preimage of ${r()} under ${l()}`;
+    case "++":
+      return `${l()} followed by ${r()}`;
+    case "⊔":
+      return `the join of ${l()} and ${r()}`;
+    case "⊓":
+      return `the meet of ${l()} and ${r()}`;
+  }
+  return fallback(n, w);
+}
+
+function big(n: Extract<Node, { k: "big" }>, w: W): string {
+  if (n.v) w.vars.add(n.v);
+  const what: Record<string, string> = { "∑": "sum", "∏": "product", "⋃": "union", "⋂": "intersection", "∑'": "sum", "∏'": "product", "⨆": "supremum", "⨅": "infimum", "∫": "integral" };
+  const word = what[n.op];
+  if (!word) return fallback(n, w);
+  const body = noun(n.body, w);
+  const v = n.v && n.v !== "_" ? m(ident(n.v)) : "";
+  let over = "";
+  if (n.op === "∫" && n.dom && n.hi) over = ` from ${noun(n.dom.e, w)} to ${noun(n.hi, w)}`;
+  else if (n.dom?.op === "∈") over = ` over all ${v} in ${noun(n.dom.e, w)}`;
+  else if (n.dom?.op === "<") over = ` over all ${v} below ${noun(n.dom.e, w)}`;
+  else if (n.dom?.op === "≤") over = ` over all ${v} up to ${noun(n.dom.e, w)}`;
+  else if (v) over = ` over all ${v}`;
+  else if (n.ty) over = ` over ${noun(n.ty, w)}`;
+  if (n.op === "∑'" || n.op === "∏'") over += " (an infinite series)";
+  return `the ${word} of ${body}${over}`;
+}
+
+function list(xs: string[], last = "and"): string {
+  if (xs.length <= 1) return xs.join("");
+  // Items that contain their own "and"/"or" are kept apart with a comma before the last one.
+  const busy = xs.some((x) => / (and|or|implies) /.test(x.replace(/\$[^$]*\$/g, "x")));
+  return `${xs.slice(0, -1).join(", ")}${busy ? "," : ""} ${last} ${xs[xs.length - 1]}`;
+}
+
+/* ---------------- Propositions as sentences ---------------- */
+
+const REL_WORDS: Record<string, string> = {
+  "≠": "is not equal to", "<": "is less than", ">": "is greater than", "≤": "is at most", "≥": "is at least",
+  "∣": "divides", "∈": "is in", "∉": "is not in", "⊆": "is contained in", "⊂": "is strictly contained in", "≃": "is equivalent to",
+};
+
+/** Is this a short noun: zero, one, $p$ (so "X is zero" reads better than "X equals zero")? */
+function shortNoun(s: string): boolean {
+  return /^(zero|one|two|three|\$[^$]{1,12}\$)$/.test(s);
+}
+
+function claim(n: Node, w: W): string {
+  switch (n.k) {
+    case "id": {
+      if (n.v === "True") return "this always holds";
+      if (n.v === "False") return "a contradiction follows";
+      const p = predicate(n, w);
+      if (p) return p;
+      break;
+    }
+    case "un":
+      if (n.op === "¬") {
+        const e = n.e;
+        if (e.k === "bin" && e.op === "=") return relation({ ...e, op: "≠" }, w);
+        if (e.k === "bin" && e.op === "∣") return `${noun(e.l, w)} does not divide ${noun(e.r, w)}`;
+        if (e.k === "bin" && e.op === "∈") return `${noun(e.l, w)} is not in ${noun(e.r, w)}`;
+        if (e.k === "bin" && ["<", "≤", ">", "≥"].includes(e.op)) return relation({ ...e, op: { "<": "≥", "≤": ">", ">": "≤", "≥": "<" }[e.op]! }, w);
+        const p = predicate(e, w, true);
+        if (p) return p;
+        const eh = headOf(e);
+        if (eh && e.k === "app" && !isVar(eh.name, w) && /^\p{Lu}[\p{L}\p{N}']*$/u.test(eh.name.replace(/^.*\./, ""))) {
+          w.uses.add(eh.name);
+          return `${link(eh.name.replace(/^.*\./, ""), eh.name)} does not hold for ${list(eh.args.map((a) => noun(a, w)))}`;
+        }
+        if (e.k === "bind" && e.q === "∃") return `there is no ${claim(e, w).replace(/^there (is|are) (an? )?/, "")}`;
+        return `it is not true that ${claim(e, w)}`;
+      }
+      break;
+    case "bin": {
+      if (n.op === "∧") return list(conj(n).map((x) => claim(x, w)));
+      if (n.op === "∨") {
+        const [a, b] = [n.l, n.r].map((x) => claim(x, w));
+        return / and /.test(`${a} ${b}`.replace(/\$[^$]*\$/g, "x")) ? `either ${a}, or ${b}` : `${a} or ${b}`;
+      }
+      if (n.op === "↔" && n.r.k === "id" && n.r.v === "True") return `${claim(n.l, w)}, always`;
+      if (n.op === "↔") return `${claim(n.l, w)} exactly when ${claim(n.r, w)}`;
+      if (n.op === "→") return `if ${claim(n.l, w)}, then ${claim(n.r, w)}`;
+      if (n.op === "MOD") {
+        const eq = n.l;
+        if (eq.k === "bin" && eq.op === "≡") return `${noun(eq.l, w)} and ${noun(eq.r, w)} leave the same remainder when divided by ${noun(n.r, w)}`;
+      }
+      return relation(n, w);
+    }
+    case "bind": {
+      if (n.q === "λ") break;
+      for (const v of n.vars) w.vars.add(v);
+      const vs = n.vars.filter((v) => v !== "_");
+      const who = n.bound
+        ? m(`${vs.map(ident).join(", ")} ${n.bound.op === "∈" ? "\\in" : n.bound.op === ">" ? ">" : n.bound.op === "<" ? "<" : n.bound.op === "≤" ? "\\le" : n.bound.op === "≥" ? "\\ge" : n.bound.op} ${latexOf(n.bound.e)}`)
+        : typedNames(vs, n.ty, w);
+      if (n.q === "∀") return `for every ${who}, ${claim(n.body, w)}`;
+      if (n.q === "∃") {
+        const art = n.bound ? "some" : vs.length > 1 ? "" : article(who.replace(/\$/g, ""));
+        return `there ${vs.length > 1 ? "are" : "is"} ${art} ${who} such that ${claim(n.body, w)}`.replace(/ {2,}/g, " ");
+      }
+      if (n.q === "∃!") return `there is exactly one ${who} such that ${claim(n.body, w)}`;
+      break;
+    }
+    case "app": {
+      const p = predicate(n, w);
+      if (p) return p;
+      // A property defined elsewhere (Allowed u a r): its name, linked, and what it is about.
+      const h = headOf(n);
+      if (h && !isVar(h.name, w) && /^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(h.name) && !/_/.test(h.name)) {
+        w.uses.add(h.name);
+        w.mathDebt += 1;
+        return `${link(h.name.replace(/^.*\./, ""), h.name)} holds for ${list(h.args.map((a) => noun(a, w)))}`;
+      }
+      break;
+    }
+  }
+  return fallback(n, w);
+}
+
+function conj(n: Node): Node[] {
+  return n.k === "bin" && n.op === "∧" ? [...conj(n.l), ...conj(n.r)] : [n];
+}
+
+function relation(n: Extract<Node, { k: "bin" }>, w: W): string {
+  // a + b = b + a: an equation between small terms is clearest as itself.
+  if (["=", "≠", "<", "≤", ">", "≥"].includes(n.op) && tiny(n.l, w) && tiny(n.r, w)) return m(latexOf(n));
+  const isZero = (x: Node) => x.k === "num" && x.v === "0";
+  if (n.op === "=" && isZero(n.r)) return `${noun(n.l, w)} is zero`;
+  if (n.op === "≠" && isZero(n.r)) return `${noun(n.l, w)} is not zero`;
+  if (n.op === "<" && isZero(n.l)) return `${noun(n.r, w)} is positive`;
+  if (n.op === "≤" && isZero(n.l)) return `${noun(n.r, w)} is not negative`;
+  if (n.op === ">" && isZero(n.r)) return `${noun(n.l, w)} is positive`;
+  if (n.op === "<" && isZero(n.r)) return `${noun(n.l, w)} is negative`;
+  if (n.op === "=") {
+    const l = noun(n.l, w);
+    const r = noun(n.r, w);
+    return `${l} ${shortNoun(r) ? "is" : "equals"} ${r}`;
+  }
+  if (n.op === "∈") {
+    const set = n.r;
+    const h = headOf(set);
+    // n ∈ p.support: "n is in the support of p"; x ∈ p.roots: "x is a root of p".
+    const me = h ? vocabEntry(h.name) : undefined;
+    if (h && me?.member) {
+      w.uses.add(h.name);
+      return me.member(noun(n.l, w), ordered(me, h.args, h.dot).map((a) => noun(a, w)), (label) => link(label, h.name));
+    }
+  }
+  const words = REL_WORDS[n.op];
+  if (words) return `${noun(n.l, w)} ${words} ${noun(n.r, w)}`;
+  return fallback(n, w);
+}
+
+/** 𝓝 a → "a", atTop → "infinity": where a limit goes. */
+function filterTo(n: Node, w: W): string {
+  const h = headOf(n);
+  if (n.k === "id" && /^(Filter\.)?atTop$/.test(n.v)) return "infinity";
+  if (n.k === "id" && /^(Filter\.)?atBot$/.test(n.v)) return "minus infinity";
+  if (h && /^(𝓝|nhds)$/.test(h.name) && h.args.length === 1) return noun(h.args[0], w);
+  if (h && /^(𝓝\[[^\]]*\]|nhdsWithin)$/.test(h.name) && h.args.length >= 1) return `${noun(h.args[0], w)} (within a set)`;
+  w.mathDebt += 3;
+  return `the filter ${noun(n, w)}`;
+}
+
+/** Tendsto f l₁ l₂: "f(x) tends to a as x approaches b". */
+function limit(args: Node[], w: W): string {
+  const [f, from, to] = args;
+  const where = (() => {
+    if (from.k === "id" && /^(Filter\.)?atTop$/.test(from.v)) return "as its argument goes to infinity";
+    if (from.k === "id" && /^(Filter\.)?atBot$/.test(from.v)) return "as its argument goes to minus infinity";
+    const h = headOf(from);
+    if (h && /^(𝓝|nhds)$/.test(h.name) && h.args.length === 1) return `as its argument approaches ${noun(h.args[0], w)}`;
+    return `along ${filterTo(from, w)}`;
+  })();
+  w.uses.add("Filter.Tendsto");
+  return `${noun(f, w)} ${link("tends to", "Filter.Tendsto")} ${filterTo(to, w)} ${where}`;
+}
+
+/** p.Prime, Continuous f, Coprime a b, IsRoot p x: a property in words. */
+function predicate(n: Node, w: W, negated = false): string | null {
+  const h = headOf(n);
+  if (!h) return null;
+  if (/^(Filter\.)?Tendsto$/.test(h.name) && h.args.length === 3) {
+    const said = limit(h.args, w);
+    return negated ? `it is not true that ${said}` : said;
+  }
+  const e = vocabEntry(h.name);
+  if (e?.claim) {
+    const args = ordered(e, h.args, h.dot);
+    if (args.length >= (e.arity ?? 1)) {
+      w.uses.add(h.name);
+      const said = e.claim(args.map((a) => noun(a, w)), args, (label) => link(label, h.name));
+      return negated ? `it is not true that ${said}` : said;
+    }
+  }
+  const words = PRED[h.name] ?? PRED[h.name.replace(/^.*\./, "")];
+  const subject = h.args.filter((a) => !(a.k === "id" && /^(ℝ|ℂ|ℚ|𝕜|𝕂)$/.test(a.v)));
+  if (words && subject.length >= 1) {
+    w.uses.add(h.name);
+    const who = list(subject.map((a) => noun(a, w)));
+    const many = subject.length > 1;
+    return `${who} ${many ? "are" : "is"}${negated ? " not" : ""} ${link(words, h.name)}`;
+  }
+  return null;
+}
+
+/** "natural number $n$", "polynomials $f$ and $g$", "element $s$ of $S$". */
+function typedNames(vs: string[], ty: Node | undefined, w: W): string {
+  const names = list(vs.map((v) => m(ident(v))));
+  const kind = ty ? typeNoun(ty, vs.length > 1, w) : null;
+  if (!kind) return ty ? `${names} in ${noun(ty, w)}` : names;
+  const split = /^(.+?) ((?:of|over|from|to|below|modulo|on) .+)$/.exec(kind);
+  return split ? `${split[1]} ${names} ${split[2]}` : `${kind} ${names}`;
+}
+
+function typeNoun(ty: Node, many: boolean, w: W): string | null {
+  const s = (one: string, more: string) => (many ? more : one);
+  if (ty.k === "id") {
+    if (TYPE_WORDS[ty.v]) return TYPE_WORDS[ty.v][many ? 1 : 0];
+    if (isVar(ty.v, w) || /^[A-Zα-ωΑ-Ω][₀-₉']*$/.test(ty.v)) return s(`element`, `elements`) + ` of ${m(ident(ty.v))}`;
+    // A type defined in the repository (Resource, RequestBatch): its name as a noun, linked.
+    if (/^[A-Z][a-z]+[A-Za-z0-9]*$/.test(ty.v.replace(/^.*\./, "")) && !TYPE_WORDS[ty.v]) {
+      w.uses.add(ty.v);
+      const words = nameWords(ty.v);
+      return link(many ? words.replace(/(s|x|ch|sh)$/, "$1e").replace(/y$/, "ie") + "s" : words, ty.v);
+    }
+    return null;
+  }
+  if (ty.k === "app" && ty.f.k === "id") {
+    const head = ty.f.v.replace(/^.*\./, "");
+    if (head === "Polynomial") return s("polynomial", "polynomials");
+    if (head === "Finset") return s("finite set", "finite sets");
+    if (head === "Set") return s("set", "sets");
+    if (head === "List") return s("list", "lists");
+    if (head === "Multiset") return s("multiset", "multisets");
+    if (head === "Matrix") return s("matrix", "matrices");
+    if (head === "Fin" && ty.args[0]) return `${s("number", "numbers")} below ${noun(ty.args[0], w)}`;
+    if (head === "ZMod" && ty.args[0]) return `${s("integer", "integers")} modulo ${noun(ty.args[0], w)}`;
+    if (head === "Subgroup") return s("subgroup", "subgroups");
+    if (head === "Ideal") return s("ideal", "ideals");
+    if (head === "Submodule") return s("submodule", "submodules");
+    if (head === "Filter") return s("filter", "filters");
+    if (head === "Measure") return s("measure", "measures");
+    if (head === "SimpleGraph") return `${s("graph", "graphs")} on ${noun(ty.args[0], w)}`;
+    if (head === "Walk" && ty.args.length === 3) return `${s("walk", "walks")} from ${noun(ty.args[1], w)} to ${noun(ty.args[2], w)} in ${noun(ty.args[0], w)}`;
+  }
+  if (ty.k === "bin" && ty.op === "→") {
+    if (ty.r.k === "id" && ty.r.v === "Prop") return s("property", "properties");
+    const word = (t: Node) => {
+      const k = typeNoun(t, true, w);
+      if (!k || /^elements of /.test(k)) return t.k === "id" ? m(ident(t.v)) : null;
+      return k;
+    };
+    const from = word(ty.l);
+    const to = word(ty.r);
+    if (from && to && ty.l.k === "id" && ty.r.k === "id") return `${s("function", "functions")} from ${from} to ${to}`;
+    return `${s("function", "functions")}${to ? ` to ${to}` : ""}`;
+  }
+  return null;
+}
+
+/* ---------------- Whole statements ---------------- */
+
+/** How many times each name occurs in a tree. */
+function countNames(n: Node, into: Map<string, number>) {
+  const add = (v: string) => into.set(v, (into.get(v) ?? 0) + 1);
+  const walk = (x: Node | undefined) => {
+    if (!x) return;
+    switch (x.k) {
+      case "id": {
+        add(x.v);
+        const r = splitReceiver(x.v);
+        if (r) add(r.recv);
+        return;
+      }
+      case "app":
+        walk(x.f);
+        x.args.forEach(walk);
+        return;
+      case "bin":
+        walk(x.l);
+        walk(x.r);
+        return;
+      case "un":
+      case "post":
+      case "cast":
+      case "wrap":
+        walk(x.e);
+        return;
+      case "bind":
+        walk(x.ty);
+        walk(x.bound?.e);
+        walk(x.body);
+        return;
+      case "big":
+        walk(x.dom?.e);
+        walk(x.ty);
+        walk(x.body);
+        walk(x.hi);
+        return;
+      case "setb":
+        walk(x.ty);
+        walk(x.body);
+        return;
+      case "setl":
+      case "tuple":
+        x.items.forEach(walk);
+        return;
+    }
+  };
+  walk(n);
+}
+
+/** The most formula one sentence may carry before it stops being plain. */
+const MAX_DEBT = 14;
+
+/**
+ * A theorem's statement as one plain sentence: "For any polynomials $f$ and $g$, the derivative of
+ * $f + g$ equals the derivative of $f$ plus the derivative of $g$." Null when it would not be plain.
+ */
+export function plainStatement(kind: string, binders: string, type: string): PlainReading | null {
+  if (!["theorem", "lemma", "example"].includes(kind) || !type.trim()) return null;
+  const concl = parseTerm(type);
+  if (!concl || !concl.complete) return null;
+  // `example : Resource` builds a value; it states nothing.
+  if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v)) return null;
+  const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+
+  const groups: { names: string[]; ty: Node | undefined }[] = [];
+  const hyps: Node[] = [];
+  const conditions: string[] = [];
+  for (const b of splitBinders(binders)) {
+    if (b.open === "[") {
+      // [Fact p.Prime]: an assumption written as an instance.
+      const fact = /^(?:\w+\s*:\s*)?Fact\s+(.+)$/.exec(b.type);
+      if (fact) {
+        const h = parseTerm(fact[1].replace(/^\((.*)\)$/, "$1"));
+        if (!h || !h.complete) return null;
+        hyps.push(h.tree);
+        continue;
+      }
+      // Structure on a type: only properties a reader must check ("of characteristic zero") are said.
+      const mm = /^([\w.]+)\s+([^\s]+)$/.exec(b.type);
+      const cls = mm?.[1].replace(/^.*\./, "") ?? "";
+      const words = CLASSES[cls];
+      if (mm && words && !SKIP_CLASSES.test(cls) && !/^(a|an) /.test(words)) conditions.push(`${m(ident(mm[2]))} is ${words}`);
+      continue;
+    }
+    if (!b.names.length || isTypeLike(b.type)) continue;
+    const named = b.names.every((x) => /^h|^H|^_/.test(x));
+    const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
+    // (fs : AnalyticOn ℂ f s): a property, whatever the name of its proof.
+    const headName = /^([\w.]+)/.exec(b.type)?.[1] ?? "";
+    const isClaim = !!vocabEntry(headName)?.claim || /^(Filter\.)?Tendsto$/.test(headName);
+    if (named || isClaim || (!arrowsOnly && looksLikeProp(b.type))) {
+      const h = parseTerm(b.type);
+      if (!h || !h.complete) return null;
+      hyps.push(h.tree);
+      continue;
+    }
+    for (const x of b.names) w.vars.add(x);
+    const t = b.type ? parseTerm(b.type) : null;
+    groups.push({ names: b.names, ty: t?.complete ? t.tree : undefined });
+  }
+
+  // A variable used once, with no condition on it, can read as "any …".
+  const counts = new Map<string, number>();
+  countNames(concl.tree, counts);
+  for (const h of hyps) countNames(h, counts);
+  for (const g of groups) for (const x of g.names) if ((counts.get(x) ?? 0) === 1) w.once.add(x);
+
+  // ↑(m * n) = ↑m * ↑n: about the conversion between number types, which the words do not show.
+  if (concl.tree.k === "bin" && concl.tree.op === "=" && latexOf(concl.tree.l) === latexOf(concl.tree.r)) return null;
+  const said = claim(concl.tree, w);
+  // A hypothesis that is itself an implication reads "A implies B", so the sentence keeps one "if … then".
+  const hyp = (h: Node) => (h.k === "bin" && h.op === "→" ? `${claim(h.l, w)} implies ${claim(h.r, w)}` : claim(h, w));
+  const ifs = [...conditions, ...hyps.map(hyp)];
+  if (w.unknown > 0 || w.mathDebt > MAX_DEBT) return null;
+
+  // (n : ℕ) (m : ℕ) reads as "natural numbers n and m", not "natural number n and natural number m".
+  const merged: { names: string[]; ty: Node | undefined; key: string }[] = [];
+  for (const g of groups) {
+    const names = g.names.filter((x) => !w.absorbed.has(x));
+    if (!names.length) continue;
+    const key = g.ty ? latexOf(g.ty) : "";
+    const last = merged[merged.length - 1];
+    if (last && last.key === key && key) last.names.push(...names);
+    else merged.push({ names, ty: g.ty, key });
+  }
+  const intro = merged.map((g) => typedNames(g.names, g.ty, w));
+  let text = "";
+  if (intro.length) text += `For any ${list(intro)}, `;
+  if (ifs.length) text += `if ${list(ifs)}, then `;
+  text += said;
+  text = text.charAt(0).toUpperCase() + text.slice(1);
+  if (!/[.?!]$/.test(text)) text += ".";
+  return { text: tidy(text), uses: [...w.uses] };
+}
+
+/**
+ * A definition in plain words: what it takes and gives, and its value when that is short.
+ * "Takes a polynomial $p$ and gives a polynomial." Null when nothing plain can be said.
+ */
+export function plainDefinition(kind: string, name: string, binders: string, type: string, body: string): PlainReading | null {
+  if (kind !== "def" && kind !== "abbrev") return null;
+  const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  const inputs: string[] = [];
+  const argNames: string[] = [];
+  for (const b of splitBinders(binders)) {
+    if (b.open !== "(" || !b.names.length || isTypeLike(b.type)) continue;
+    const t = b.type ? parseTerm(b.type) : null;
+    for (const x of b.names) w.vars.add(x);
+    argNames.push(...b.names);
+    inputs.push(typedNames(b.names, t?.complete ? t.tree : undefined, w));
+  }
+  const short = name.replace(/^.*\./, "");
+  const value = body.replace(/^\s*:=\s*/, "").trim();
+  if (value && !/^by\b|\bmatch\b|\n\s*\||^fun\b.*\bmatch\b/.test(value) && value.length <= 200) {
+    const v = parseTerm(value);
+    if (v?.complete) {
+      const before = w.mathDebt;
+      const said = /[=<>≤≥∣∧∨¬∀∃↔]/.test(value) && looksLikeProp(value) ? claim(v.tree, w) : noun(v.tree, w);
+      if (w.unknown === 0 && w.mathDebt - before <= MAX_DEBT) {
+        const call = argNames.length ? m(`\\mathrm{${short.replace(/_/g, "\\_")}}(${argNames.map(ident).join(", ")})`) : `${m(`\\mathrm{${short.replace(/_/g, "\\_")}}`)}`;
+        const prop = looksLikeProp(value) && /[=<>≤≥∣∧∨¬∀∃↔]/.test(value);
+        const lead = inputs.length ? `For ${list(inputs)}, ` : "";
+        return { text: tidy(`${lead}${call} ${prop ? "holds when" : "is"} ${said}.`.replace(/^./, (c) => c.toUpperCase())), uses: [...w.uses] };
+      }
+    }
+  }
+  const t = type ? parseTerm(type) : null;
+  const out = t?.complete ? typeNoun(t.tree, false, w) : null;
+  if (!inputs.length && !out) return null;
+  const gives = out ? `gives ${article(out)} ${out}` : "gives a value";
+  return { text: tidy(inputs.length ? `Takes ${list(inputs.map((x) => `${article(x.replace(/\$/g, ""))} ${x}`))} and ${gives}.` : `${gives.charAt(0).toUpperCase()}${gives.slice(1)}.`), uses: [...w.uses] };
+}
+
+function tidy(s: string): string {
+  return s.replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/\ba an\b/g, "an").trim();
+}
+
+/** The meaning of a library name for a hover card, and where its documentation is. */
+export function nameInfo(name: string): { full: string; gloss: string } | null {
+  const e = vocabEntry(name);
+  if (!e?.gloss) return null;
+  return { full: e.full ?? name, gloss: e.gloss };
+}
+
+export type { Entry };
+export { VOCAB };

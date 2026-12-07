@@ -19,6 +19,7 @@ import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
+import { cardReading } from "@/lib/card-reading";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
@@ -281,12 +282,16 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
       })),
   );
 
+  // Each card's plain reading, and the names they mention (linked and explained on hover).
+  const readings = new Map(tab === "read" ? rows.map(({ d }) => [d.fullName, cardReading(d)] as const) : []);
+  const mentioned = [...new Set([...readings.values()].flatMap((r) => r.uses))];
+
   // The Read view's extras, fetched together rather than one after the other.
   const [informal, links] =
     tab === "read"
       ? await Promise.all([
           hasInformal(info.owner, info.repo) ? informalSoon(rows.map((r) => r.d.fullName)) : Promise.resolve({}),
-          codeLinksWithInformal(snapshot, ctx, ctx.text),
+          codeLinksWithInformal(snapshot, ctx, ctx.text, mentioned),
         ])
       : [{}, {}];
 
@@ -400,6 +405,9 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
               status: { label: s.label, tone: s.tone, source: s.source },
               fallback: d.doc ? firstSentence(d.doc, 220) : d.type ? d.type.replace(/\s+/g, " ").slice(0, 220) : "",
               math: ruleStatement(d.kind, d.name, d.binders, d.type).statement,
+              words: readings.get(d.fullName)?.words ?? null,
+              wordsFrom: readings.get(d.fullName)?.source ?? null,
+              uses: readings.get(d.fullName)?.uses ?? [],
             }))}
           />
         )}

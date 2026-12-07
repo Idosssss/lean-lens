@@ -10,7 +10,7 @@ import { MathText } from "./MathText";
  * in <body> (a portal): the glass cards around the code have backdrop-filter, which would otherwise make
  * the card, not the screen, the frame its position is measured from.
  */
-export function CodeTip({ children }: { children: ReactNode }) {
+export function CodeTip({ children, className }: { children: ReactNode; className?: string }) {
   const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
   const current = useRef<Element | null>(null);
 
@@ -27,7 +27,7 @@ export function CodeTip({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="tip-host"
+      className={className ? `tip-host ${className}` : "tip-host"}
       onMouseOver={(e) => show(e.target)}
       onFocus={(e) => show(e.target)}
       onMouseLeave={() => {

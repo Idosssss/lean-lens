@@ -1,0 +1,63 @@
+import Link from "next/link";
+import type { CodeLink } from "@/lib/links";
+import { Inline } from "./Doc";
+
+/**
+ * A plain reading: English with $…$ formulas, where library and repository names are written
+ * ⟦label|Name⟧. Each becomes a link (to the definition in this repository, or to Mathlib's
+ * documentation) whose meaning shows on hover through the surrounding CodeTip.
+ */
+export function Words({ text, links }: { text: string; links: Record<string, CodeLink> }) {
+  const parts = text.split(/(⟦[^⟧]*⟧)/);
+  return (
+    <>
+      {parts.map((p, i) => {
+        const m = /^⟦([^|⟧]*)\|([^⟧]*)⟧$/.exec(p);
+        if (!m) return p ? <Inline key={i} text={p} /> : null;
+        const [, label, name] = m;
+        const l = links[name] ?? links[name.replace(/^.*\./, "")];
+        const shown = <Inline text={label} />;
+        if (!l) return <span key={i}>{shown}</span>;
+        return /^https?:/.test(l.href) ? (
+          <a key={i} href={l.href} target="_blank" rel="noreferrer" className={`w-link w-${l.kind}`} data-tip={l.tip}>
+            {shown}
+          </a>
+        ) : (
+          <Link key={i} href={l.href} className={`w-link w-${l.kind}`} data-tip={l.tip}>
+            {shown}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** The names a statement uses, as small links with their meaning on hover. */
+export function UsedNames({ names, links }: { names: string[]; links: Record<string, CodeLink> }) {
+  const seen = new Set<string>();
+  const shown = names
+    .map((n) => ({ n, l: links[n] ?? links[n.replace(/^.*\./, "")] }))
+    .filter(({ l }) => {
+      if (!l || seen.has(l.href)) return false;
+      seen.add(l.href);
+      return true;
+    })
+    .slice(0, 6);
+  if (!shown.length) return null;
+  return (
+    <div className="w-uses">
+      <span className="w-uses-label">Uses</span>
+      {shown.map(({ n, l }) =>
+        /^https?:/.test(l!.href) ? (
+          <a key={n} href={l!.href} target="_blank" rel="noreferrer" className={`w-chip w-${l!.kind}`} data-tip={l!.tip}>
+            {n.replace(/^.*\./, "")}
+          </a>
+        ) : (
+          <Link key={n} href={l!.href} className={`w-chip w-${l!.kind}`} data-tip={l!.tip}>
+            {n.replace(/^.*\./, "")}
+          </Link>
+        ),
+      )}
+    </div>
+  );
+}

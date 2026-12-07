@@ -54,6 +54,12 @@ function tokenize(text: string): Tok[] {
       i += 5;
       continue;
     }
+    // f^[n]: f iterated n times (derivative^[k] is the k-th derivative). One token, so `[n]` is not a list.
+    if (c === "^" && src[i + 1] === "[") {
+      out.push({ t: "op", v: "^[" });
+      i += 2;
+      continue;
+    }
     // R[X]: the polynomial ring, written right after a name.
     if (c === "[" && from(i, i + 3) === "[X]" && i > 0 && !/\s/.test(src[i - 1]) && out.length && out[out.length - 1].t === "id") {
       out.push({ t: "op", v: "[X]" });
@@ -260,6 +266,13 @@ class Parser {
         this.i++;
         const f = this.next().v;
         lhs = { k: "app", f: { k: "id", v: `.${f}` }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "^[" && minBp <= 100) {
+        this.i++;
+        const times = this.expr(0);
+        this.eat("]");
+        lhs = { k: "app", f: { k: "id", v: "iterate:" }, args: [lhs, times] };
         continue;
       }
       if (t.t === "op" && t.v === "[X]") {
@@ -973,6 +986,11 @@ const FN: Record<string, (a: string[]) => string> = {
   "Complex.log": (a) => `\\log ${p(a[0])}`, "Complex.sin": (a) => `\\sin ${p(a[0])}`, "Complex.cos": (a) => `\\cos ${p(a[0])}`,
   log: (a) => `\\log ${p(a[0])}`, sin: (a) => `\\sin ${p(a[0])}`, cos: (a) => `\\cos ${p(a[0])}`, tan: (a) => `\\tan ${p(a[0])}`,
   "Finset.prod": (a) => `\\prod_{${a[0]}} ${a[1] ?? ""}`, finrank: (a) => `\\dim_{${a[0]}} ${a[1]}`, "Module.finrank": (a) => `\\dim_{${a[0]}} ${a[1]}`,
+  // f^[n] x: the n-th derivative is p^{(n)}; any other map is composed with itself n times.
+  "iterate:": (a) =>
+    /derivative|deriv\b/.test(a[0])
+      ? a.length > 2 ? `${supBase(p(a[2]))}^{(${a[1]})}` : `\\mathrm{D}^{${a[1]}}`
+      : `${supBase(a[0])}^{\\circ ${a[1]}}${a.length > 2 ? `(${a.slice(2).join(", ")})` : ""}`,
   "Polynomial.derivative": (a) => `${p(a[0])}'`, derivative: (a) => `${p(a[0])}'`, "Matrix.trace": (a) => `\\operatorname{tr} ${p(a[0])}`,
   "Matrix.transpose": (a) => `${p(a[0])}^{T}`, inner: (a) => `\\langle ${a.slice(-2).join(", ")} \\rangle`, 
    "Cardinal.mk": (a) => `\\#${p(a[0])}`, "Nat.primeCounting": (a) => `\\pi(${a[0]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
@@ -2064,3 +2082,29 @@ export function definitionText(kind: string, name: string, binders: string, body
   }
   return "";
 }
+
+/* ---------------- Shared with the plain-words reader (words.ts) ---------------- */
+
+export type TermNode = Node;
+
+/** A Lean term parsed into the tree the printer uses; `complete` is false when some of it was not read. */
+export function parseTerm(src: string): { tree: Node; complete: boolean } | null {
+  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
+  if (!toks.length) return null;
+  try {
+    const parser = new Parser(toks);
+    const tree = parser.expr(0);
+    return { tree, complete: parser.done() && parser.unknown === 0 };
+  } catch {
+    return null;
+  }
+}
+
+/** A tree printed as LaTeX (no dollar signs), and whether every piece of it had a rule. */
+export function termLatex(n: Node): { latex: string; clean: boolean } {
+  const c: Ctx = { unknown: 0, misses: new Set() };
+  const latex = print(n, c);
+  return { latex, clean: c.unknown === 0 };
+}
+
+export { PRED, TYPE_WORDS, CLASSES, SKIP_CLASSES, splitBinders, splitReceiver, article, isTypeLike, looksLikeProp, dropField, ident };

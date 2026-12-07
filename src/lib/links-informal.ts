@@ -8,8 +8,8 @@ import type { FileContext, RepoSnapshot } from "./repo";
  * LeanSearch knows (`Finset.sum_comm` → "Commutativity of Double Sums: …"). One cached batch per
  * page; names it does not know keep the plain tooltip.
  */
-export async function codeLinksWithInformal(snapshot: RepoSnapshot, ctx: FileContext, text: string): Promise<Record<string, CodeLink>> {
-  const links = codeLinks(snapshot, ctx, text);
+export async function codeLinksWithInformal(snapshot: RepoSnapshot, ctx: FileContext, text: string, extra: string[] = []): Promise<Record<string, CodeLink>> {
+  const links = codeLinks(snapshot, ctx, text, extra);
   const lib = Object.entries(links)
     .filter(([name, l]) => l.kind === "lib" && name.includes("."))
     .map(([name]) => name)

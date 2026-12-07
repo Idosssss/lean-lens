@@ -2,13 +2,14 @@
 
 import { SignInButton } from "./SignIn";
 import Link from "next/link";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
 import { segmentLines } from "@/lib/lean/highlight";
 import type { CodeLink } from "@/lib/links";
 import { CodeTip } from "./CodeTip";
 import { renderSegment } from "./LeanCode";
 import { MathText } from "./MathText";
+import { UsedNames, Words } from "./Words";
 import { Doc, Inline } from "./Doc";
 import { byline } from "@/lib/ai/byline";
 import { AiWait } from "./Progress";
@@ -27,6 +28,11 @@ export interface ReaderCard {
   fallback: string;
   /** The statement translated by rules (no AI). */
   math: string;
+  /** The statement in plain words: the author's doc comment, or the rules' reading. */
+  words?: string | null;
+  wordsFrom?: "doc" | "rules" | null;
+  /** Names the statement uses, linked with their meaning. */
+  uses?: string[];
 }
 
 type AiState =
@@ -39,7 +45,6 @@ type AiState =
 const GUTTER = 48;
 const GAP = 10;
 /** Height of a card shrunk to one line because its neighbours are close in the code. */
-const COMPACT_H = 58;
 
 /** Lines named in the address fragment, as GitHub writes them: #L12 or #L12-L20. */
 function useHashLines(): { from: number; to: number } | null {
@@ -381,6 +386,19 @@ export function FileReader({
           {c.kind} · line {c.startLine}
         </div>
         {informal[c.fullName]?.title && <div className="fr-card-informal">{informal[c.fullName].title}</div>}
+        {c.words && !ex ? (
+          <>
+            <p className={`fr-card-words${c.wordsFrom === "doc" ? " from-doc" : ""}`}>
+              {c.wordsFrom === "doc" ? <Inline text={c.words} /> : <Words text={c.words} links={links} />}
+            </p>
+            {(informal[c.fullName]?.text || c.math) && (
+              <div className="fr-card-formula">
+                <span className="fr-card-formula-label">In symbols</span>
+                <MathText text={informal[c.fullName]?.text ?? c.math} />
+              </div>
+            )}
+          </>
+        ) : (
         <div className="fr-card-text">
           {ex ? (
             <span className="fade-in" style={{ display: "block" }}>
@@ -394,6 +412,8 @@ export function FileReader({
             <Inline text={c.fallback} />
           )}
         </div>
+        )}
+        {c.uses && c.uses.length > 0 && <UsedNames names={c.uses} links={links} />}
         {ex?.caution && (
           <div className="fr-caution">
             <MathText text={ex.caution} />
@@ -582,6 +602,10 @@ function SideBySide({
   const wrap = useRef<HTMLDivElement>(null);
   const codeRef = useRef<HTMLDivElement>(null);
   const [layout, setLayout] = useState<{ tops: number[]; anchors: number[]; compact: boolean[]; height: number } | null>(null);
+  // Room opened in the code before a declaration, so every card is read whole beside its code
+  // instead of shrinking to its name when declarations sit close together.
+  const [gaps, setGaps] = useState<number[]>([]);
+  const gapsRef = useRef<number[]>([]);
 
   const measure = useCallback(() => {
     const code = codeRef.current;
@@ -589,24 +613,38 @@ function SideBySide({
     if (!code || !box) return;
     const cardEls = box.querySelectorAll<HTMLElement>("[data-card]");
     const base = code.getBoundingClientRect().top;
-    const anchors = cards.map((c) => {
+    const measured = cards.map((c) => {
       const line = code.querySelector<HTMLElement>(`[data-line="${c.startLine}"]`);
       return line ? line.getBoundingClientRect().top - base + line.offsetHeight / 2 : 0;
     });
+    // Where each line would be with no room opened: the measured place, less the room above it.
+    const old = gapsRef.current;
+    let before = 0;
+    const natural = measured.map((y, i) => {
+      before += old[i] ?? 0;
+      return y - before;
+    });
     const tops: number[] = [];
-    const compact: boolean[] = [];
+    const anchors: number[] = [];
+    const next: number[] = [];
+    let shift = 0;
     let floor = 0;
     cards.forEach((_, i) => {
-      const top = Math.max(anchors[i] - 18, floor);
-      // scrollHeight is the full card even while it is shown shrunk, so opening a card never moves the others.
-      const full = cardEls[i]?.scrollHeight ?? 80;
-      const room = i + 1 < cards.length ? anchors[i + 1] - 18 - top - GAP : Infinity;
-      const shrink = full > room && room < full - 12;
+      const want = natural[i] + shift - 18;
+      const gap = i > 0 ? Math.max(0, Math.ceil(floor - want)) : 0;
+      shift += gap;
+      next.push(gap);
+      const top = Math.max(natural[i] + shift - 18, floor);
       tops.push(top);
-      compact.push(shrink);
-      floor = top + (shrink ? COMPACT_H : full) + GAP;
+      anchors.push(natural[i] + shift);
+      floor = top + (cardEls[i]?.scrollHeight ?? 80) + GAP;
     });
-    setLayout({ tops, anchors, compact, height: Math.max(code.offsetHeight, floor) });
+    const changed = next.length !== old.length || next.some((g, i) => Math.abs(g - (old[i] ?? 0)) > 1);
+    if (changed) {
+      gapsRef.current = next;
+      setGaps(next);
+    }
+    setLayout({ tops, anchors, compact: cards.map(() => false), height: Math.max(code.offsetHeight + (changed ? shift - before : 0), floor) });
   }, [cards]);
 
   useLayoutEffect(() => {
@@ -619,8 +657,11 @@ function SideBySide({
     return () => ro.disconnect();
   }, [measure]);
 
+  const gapAt = useMemo(() => new Map(cards.map((c, i) => [c.startLine, gaps[i] ?? 0] as const)), [cards, gaps]);
+
   return (
     <div className={`fr-grid${measured ? "" : " measuring"}`} ref={wrap} style={{ minHeight: layout?.height }}>
+      <CodeTip className="fr-cards-host">
       <div className="fr-cards" style={{ height: layout?.height }}>
         {cards.map((c, i) =>
           renderCard(
@@ -631,6 +672,7 @@ function SideBySide({
           ),
         )}
       </div>
+      </CodeTip>
       <svg className="fr-wires" width={GUTTER} height={layout?.height ?? 0} aria-hidden="true">
         {layout &&
           cards.map((c, i) => {
@@ -653,7 +695,10 @@ function SideBySide({
             const n = i + 1;
             const own = owners[n];
             const inActive = !!activeCard && n >= activeCard.startLine && n <= activeCard.endLine;
+            const room = gapAt.get(n);
             return (
+              <Fragment key={i}>
+              {room ? <div className="fr-room" style={{ height: room }} aria-hidden="true" /> : null}
               <CodeLine
                 key={i}
                 n={n}
@@ -664,6 +709,7 @@ function SideBySide({
                 own={own}
                 onOwner={setActive}
               />
+              </Fragment>
             );
           })}
         </div>

@@ -1,6 +1,26 @@
 import { firstSentence } from "./status";
 import { isName, tokenize } from "./lean/highlight";
 import { resolveToken, type FileContext, type RepoSnapshot } from "./repo";
+import { definitionText, ruleStatement } from "./lean/latex";
+import { nameInfo, plainDefinition, plainStatement } from "./lean/words";
+import type { Decl } from "./lean/parse";
+
+/** Mathlib's documentation page for a name (the site's search redirects to the entry). */
+export function mathlibDocsUrl(fullName: string): string {
+  return `https://leanprover-community.github.io/mathlib4_docs/find/?pattern=${encodeURIComponent(fullName)}#doc`;
+}
+
+/** What a declaration of this repository says, for its hover card: its doc, or a plain reading, or its formula. */
+function repoMeaning(d: Decl | undefined): string {
+  if (!d) return "";
+  const doc = firstSentence(d.doc, 160);
+  if (doc) return doc;
+  const body = d.source.slice(d.bodyOffset);
+  const plain = ["theorem", "lemma"].includes(d.kind) ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
+  if (plain) return plain.text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1");
+  const rule = d.kind === "def" || d.kind === "abbrev" ? definitionText(d.kind, d.name, d.binders, body) : ruleStatement(d.kind, d.name, d.binders, d.type).statement;
+  return rule.length < 220 && !/\\texttt/.test(rule) ? rule : "";
+}
 
 export interface CodeLink {
   href: string;
@@ -16,18 +36,25 @@ const LIB_LEMMA = /^[a-z][a-z0-9]*(_[a-zA-Z0-9']+){1,}$/; // dvd_factorial, minF
  * Turn names in a piece of Lean into links: definitions from this repository open in Lean Lens,
  * other library names open the lemma search. Spelling-based, like the rest of the text checks.
  */
-export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string): Record<string, CodeLink> {
+export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string, extra: string[] = []): Record<string, CodeLink> {
   const base = `/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`;
   const namespaces = [...new Set(["", ...ctx.parsed.decls.map((d) => d.namespace)])];
-  const docs = new Map<string, string | null>();
-  for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) docs.set(d.fullName, d.doc);
+  const decls = new Map<string, Decl>();
+  for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) decls.set(d.fullName, d);
 
   const out: Record<string, CodeLink> = {};
   const seen = new Set<string>();
+  // Names in the code, then names the plain readings mention (C, X, d: short ones too, since the
+  // readings already know they are not variables).
+  const words: string[] = [];
   for (const t of tokenize(text)) {
     if (!isName(t.cls)) continue;
     const word = text.slice(t.start, t.end).replace(/\.+$/, "");
-    if (seen.has(word) || word.length < 2) continue;
+    if (word.length >= 2) words.push(word);
+  }
+  words.push(...extra);
+  for (const word of words) {
+    if (seen.has(word)) continue;
     seen.add(word);
 
     let hit = null;
@@ -36,12 +63,17 @@ export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string
       if (hit) break;
     }
     if (hit) {
-      const doc = firstSentence(docs.get(hit.fullName), 120);
+      const meaning = repoMeaning(decls.get(hit.fullName));
       out[word] = {
         kind: "repo",
         href: `${base}&file=${encodeURIComponent(hit.path)}&decl=${encodeURIComponent(hit.fullName)}`,
-        tip: `${hit.kind} ${hit.fullName}, defined in this repository${doc ? `: ${doc}` : ""}. Click to open.`,
+        tip: `\`${hit.fullName}\`, a ${hit.kind} in this repository (${hit.path.replace(/^.*\//, "")}, line ${hit.line})${meaning ? `. ${meaning.replace(/\.$/, "")}` : ""}. Click to open it.`,
       };
+      continue;
+    }
+    const known = nameInfo(word);
+    if (known) {
+      out[word] = { kind: "lib", href: mathlibDocsUrl(known.full), tip: `\`${known.full}\` (Mathlib). ${known.gloss} Click for its documentation.` };
     } else if (LIB_DOTTED.test(word) || (LIB_LEMMA.test(word) && word.length >= 9)) {
       out[word] = { kind: "lib", href: `/search?q=${encodeURIComponent(word)}`, tip: `${word}: from Mathlib or Lean's library. Click to look it up.` };
     }
