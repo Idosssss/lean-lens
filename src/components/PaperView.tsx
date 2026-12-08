@@ -1,26 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { FileExplanation } from "@/lib/ai/schemas";
+import { byline } from "@/lib/ai/byline";
+import type { CodeLink } from "@/lib/links";
 import type { PaperDoc, PaperEntry, PaperProof } from "@/lib/lean/paper";
+import { track } from "@/lib/track";
+import { AiPolish } from "./AiTools";
+import { CodeTip } from "./CodeTip";
 import { Doc, Inline } from "./Doc";
 import { MathText } from "./MathText";
+import { AiWait } from "./Progress";
+import { SignInButton } from "./SignIn";
+import { Words } from "./Words";
+
+type Address = { owner: string; repo: string; sha: string; path: string };
+type AiState =
+  | { phase: "loading" }
+  | { phase: "idle"; provider: string }
+  | { phase: "ready"; data: FileExplanation; by: string }
+  | { phase: "off"; signedIn: boolean }
+  | { phase: "error"; message: string };
+type AiNote = FileExplanation["decls"][number];
 
 /**
- * A file as a paper: the authors' sections, numbered statements, proofs written out as
- * paragraphs with references to earlier results, ready to print or to download as LaTeX.
- * Statements come from Mathlib's descriptions and the rule-based translation; no AI.
+ * A file as a paper, written for someone new to Lean: every result says what it means in plain
+ * words first, with its formula underneath; proofs are paragraphs with references to earlier
+ * results; names link to their definitions. Made by rules and from Mathlib. AI notes (an overview,
+ * short readings of long statements, likely misreadings) are optional, from the reader's own key,
+ * and shared with the Read view's explanation, so a file explained once costs nothing here.
  */
-export function PaperView({ doc }: { doc: PaperDoc }) {
+export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Record<string, CodeLink>; address: Address }) {
   const [proofs, setProofs] = useState(true);
   const entries = doc.blocks.flatMap((b) => (b.k === "entry" ? [b.entry] : []));
   const headings = doc.blocks.flatMap((b) => (b.k === "heading" && b.level === 2 ? [b] : []));
   const proved = entries.filter((e) => e.proof && e.proof.paras.length > 0).length;
+  const ai = usePaperAi(address);
+  const notes = useMemo(() => {
+    const m = new Map<string, AiNote>();
+    if (ai.state.phase === "ready") for (const d of ai.state.data.decls) m.set(d.name, d);
+    return m;
+  }, [ai.state]);
+
+  const intro = doc.abstract ? splitIntro(doc.abstract) : null;
 
   return (
     <section className="card paper-card" aria-label="Paper view">
       <div className="paper-actions">
         <span className="paper-meta">
-          {entries.length} statements{headings.length > 1 ? ` in ${headings.length} sections` : ""} · {proved} proofs in words · made by rules, without AI
+          {entries.length} statements{headings.length > 1 ? ` in ${headings.length} sections` : ""} · {proved} proofs in words
         </span>
         <div className="paper-tools">
           <div className="seg" role="group" aria-label="Proofs">
@@ -40,131 +69,293 @@ export function PaperView({ doc }: { doc: PaperDoc }) {
         </div>
       </div>
 
-      <article className="paper">
-        <header className="paper-head">
-          <h1>
-            <Inline text={doc.title} />
-          </h1>
-          <p className="paper-sub">{doc.subtitle}</p>
-        </header>
+      {ai.state.phase === "idle" && (
+        <div className="paper-ai">
+          <AiPolish provider={ai.state.provider} adds="an overview of the file, a one-line summary of each long statement, and the misreadings to watch for" onRun={ai.run} />
+        </div>
+      )}
+      {ai.state.phase === "loading" && ai.attempt > 0 && (
+        <div className="paper-ai">
+          <AiWait
+            compact
+            title={`Writing notes for ${entries.length} statements`}
+            steps={["Reading the whole file", "Asking your AI model", "Summing up each statement", "Placing the notes in the paper"]}
+            expected={Math.min(60, 12 + Math.round(entries.length * 0.6))}
+            hint="The paper is complete without them; read on while they arrive."
+          />
+        </div>
+      )}
+      {ai.state.phase === "error" && (
+        <p className="paper-ai paper-ai-msg">
+          {ai.state.message}{" "}
+          <button type="button" className="btn-text" onClick={ai.run}>
+            Try again
+          </button>
+        </p>
+      )}
 
-        {doc.abstract && (
-          <div className="paper-abstract">
-            <div className="paper-abstract-label">Abstract</div>
-            <Doc text={doc.abstract} max={1800} />
-          </div>
-        )}
+      <CodeTip>
+        <article className="paper">
+          <header className="paper-head">
+            <h1>
+              <Inline text={doc.title} />
+            </h1>
+            <p className="paper-sub">{doc.subtitle}</p>
+          </header>
 
-        {doc.mainResults.length > 0 && (
-          <p className="paper-mains">
-            <span className="paper-mains-label">Main results.</span>{" "}
-            {doc.mainResults.map((m, i) => (
-              <span key={m.num}>
-                {i > 0 && (i === doc.mainResults.length - 1 ? " and " : ", ")}
-                <a href={`#paper-${m.num}`} className="paper-ref">
-                  {m.label} {m.num}
-                </a>{" "}
-                (<Inline text={m.title} />)
-              </span>
-            ))}
-            .
+          <p className="paper-howto">
+            Each result is written in <strong>plain words</strong> first, with its formula underneath. Blue words are links: point at one to see what
+            it means, click it to open its definition.
+            {ai.state.phase === "off" && (
+              <>
+                {" "}
+                For AI notes as well,{" "}
+                {ai.state.signedIn ? <Link href="/account">add an AI key</Link> : <SignInButton className="btn-text">sign in and add an AI key</SignInButton>}.
+              </>
+            )}
           </p>
-        )}
 
-        {headings.length > 1 && (
-          <nav className="paper-toc" aria-label="Contents">
-            <div className="paper-toc-label">Contents</div>
-            <ol>
-              {headings.map((h) => (
-                <li key={h.id}>
-                  <a href={`#${h.id}`}>
-                    <Inline text={h.text} />
-                  </a>
-                </li>
+          {ai.state.phase === "ready" && (
+            <div className="paper-overview">
+              <div className="paper-overview-label">Overview</div>
+              <p>
+                <MathText text={ai.state.data.summary} />
+              </p>
+              <div className="paper-ai-by">Written by {ai.state.by} from the source. It explains; it does not check.</div>
+            </div>
+          )}
+
+          {intro && (
+            <div className="paper-abstract">
+              <div className="paper-abstract-label">{doc.mainResults.length || headings.length ? "Introduction" : "The author's introduction"}</div>
+              <Doc text={intro.lead} />
+              {intro.rest && (
+                <details className="paper-more">
+                  <summary>Read the rest of the introduction</summary>
+                  <Doc text={intro.rest} />
+                </details>
+              )}
+            </div>
+          )}
+
+          {doc.mainResults.length > 0 && (
+            <p className="paper-mains">
+              <span className="paper-mains-label">Main results.</span>{" "}
+              {doc.mainResults.map((m, i) => (
+                <span key={m.num}>
+                  {i > 0 && (i === doc.mainResults.length - 1 ? " and " : ", ")}
+                  <a href={`#paper-${m.num}`} className="paper-ref">
+                    {m.label} {m.num}
+                  </a>{" "}
+                  (<Inline text={m.title} />)
+                </span>
               ))}
-            </ol>
-          </nav>
-        )}
+              .
+            </p>
+          )}
 
-        {doc.blocks.map((b, i) => {
-          if (b.k === "heading")
-            return b.level === 2 ? (
-              <h2 key={i} id={b.id} className="paper-h2">
-                <Inline text={b.text} />
-              </h2>
-            ) : (
-              <h3 key={i} id={b.id} className="paper-h3">
-                <Inline text={b.text} />
-              </h3>
-            );
-          if (b.k === "prose")
-            return (
-              <div key={i} className="paper-prose">
-                <Doc text={b.text} max={1400} />
-              </div>
-            );
-          return <Entry key={i} e={b.entry} showProof={proofs} />;
-        })}
-      </article>
+          {headings.length > 1 && (
+            <nav className="paper-toc" aria-label="Contents">
+              <div className="paper-toc-label">Contents</div>
+              <ol>
+                {headings.map((h) => (
+                  <li key={h.id}>
+                    <a href={`#${h.id}`}>
+                      <Inline text={h.text} />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          {doc.blocks.map((b, i) => {
+            if (b.k === "heading")
+              return b.level === 2 ? (
+                <h2 key={i} id={b.id} className="paper-h2">
+                  <Inline text={b.text} />
+                </h2>
+              ) : (
+                <h3 key={i} id={b.id} className="paper-h3">
+                  <Inline text={b.text} />
+                </h3>
+              );
+            if (b.k === "prose")
+              return (
+                <div key={i} className="paper-prose">
+                  <Doc text={b.text} max={1400} />
+                </div>
+              );
+            return <Entry key={i} e={b.entry} showProof={proofs} links={links} note={notes.get(b.entry.name)} />;
+          })}
+        </article>
+      </CodeTip>
     </section>
   );
 }
 
-function Entry({ e, showProof }: { e: PaperEntry; showProof: boolean }) {
-  const isResult = e.label === "Theorem" || e.label === "Lemma";
+/** The Read view's AI explanation of this file: looked up for free first, written only when asked. */
+function usePaperAi({ owner, repo, sha, path }: Address) {
+  const [attempt, setAttempt] = useState(0);
+  const key = `${owner}/${repo}@${sha}:${path}~${attempt}`;
+  const [got, setGot] = useState<{ key: string; value: AiState } | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const done = (value: AiState) => setGot({ key, value });
+    const qs = new URLSearchParams({ owner, repo, sha, path, ...(attempt === 0 ? { cached: "1" } : {}) });
+    if (attempt > 0) track("explain", `/${owner}/${repo}?path=${encodeURIComponent(path)}&view=paper`);
+    fetch(`/api/explain-file?${qs}`, { signal: ctrl.signal })
+      .then(async (res) => {
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
+        else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
+        else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
+        else done({ phase: "error", message: j.error ?? `The AI notes failed (${res.status}).` });
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") done({ phase: "error", message: "Could not reach the server." });
+      });
+    return () => ctrl.abort();
+  }, [owner, repo, sha, path, key, attempt]);
+  const state: AiState = got && got.key === key ? got.value : { phase: "loading" };
+  return { state, attempt, run: () => setAttempt((a) => a + 1) };
+}
+
+/** The first paragraphs of a long introduction, and the rest to open on request. */
+function splitIntro(text: string): { lead: string; rest: string | null } {
+  const paras = text.replace(/\r/g, "").split(/\n\s*\n/);
+  let n = 0;
+  let len = 0;
+  while (n < paras.length && (n === 0 || len + paras[n].length < 520)) len += paras[n++].length;
+  const rest = paras.slice(n).join("\n\n").trim();
+  return { lead: paras.slice(0, n).join("\n\n"), rest: rest || null };
+}
+
+/** `lemma` names that have a link become links, keeping their code look. */
+function linkCode(text: string, links: Record<string, CodeLink>): string {
+  return text
+    .split(/(⟦[^⟧]*⟧)/)
+    .map((part, i) => (i % 2 ? part : part.replace(/`([^`\s]+)`/g, (m, n: string) => (links[n] || links[n.replace(/^.*\./, "")] ? `⟦\`${n.replace(/^.*\./, "")}\`|${n}⟧` : m))))
+    .join("");
+}
+
+/** Formulas longer than this (counted without LaTeX commands) fold away under the words. */
+const LONG_FORMULA = 200;
+
+function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolean; links: Record<string, CodeLink>; note?: AiNote }) {
+  const isResult = ["Theorem", "Lemma", "Example"].includes(e.label);
   const lean = e.statusSource === "Lean";
   const gap = /gap|axiom|admit/i.test(e.status) || (/sorry/i.test(e.status) && !/^no sorry/i.test(e.status));
   const tone = gap ? "warn" : lean && /proved/i.test(e.status) ? "ok" : "plain";
+  const short = e.name.replace(/^.*\./, "");
+  const words = e.words?.trim() || null;
+  const formula = e.statement.trim();
+  const sameAsWords = !!words && formula.replace(/\s+/g, "") === words.replace(/\s+/g, "");
+  const length = formula.replace(/\\[a-zA-Z]+|[{}$]/g, "").length;
+  const listed = !!words && words.includes("\n");
+  // Definitions say it all in words; a theorem's formula stays in view unless it is long.
+  const fold = !!words && (!isResult || listed || length > LONG_FORMULA);
+  // A one-line AI summary helps where the words themselves are long; where they are missing, it is the reading.
+  const aiShort = note?.statement && (!words || listed || words.length > 260) ? note.statement : null;
+
   return (
     <div className={`paper-entry${e.main ? " is-main" : ""}`} id={`paper-${e.num}`}>
-      <p>
-        <strong className="paper-label">
+      <div className="pe-head">
+        <span className="pe-label">
           {e.label} {e.num}
-        </strong>
-        {e.title && (
-          <span className="paper-title">
-            {" "}
-            (<Inline text={e.title} />)
-          </span>
-        )}
-        <strong>.</strong>{" "}
-        <span className={isResult ? "paper-stmt" : undefined}>
-          <MathText text={e.statement} />
         </span>
-      </p>
+        {e.title ? (
+          <span className="pe-title">
+            <Inline text={e.title} />
+          </span>
+        ) : (
+          <code className="pe-name">{short}</code>
+        )}
+        <span className="pe-meta">
+          {e.main && <span className="paper-main-tag">Main result</span>}
+          {(isResult || tone === "warn") && (
+            <span className={`paper-status ${tone}`} title={lean ? "From Lean's report" : "Read from the text; Lean has not been run here"}>
+              {e.status}
+            </span>
+          )}
+          <a className="paper-lean" href={e.href} title="Open this declaration with its code">
+            {e.title && <code>{short}</code>} line {e.line} →
+          </a>
+        </span>
+      </div>
+
+      {aiShort && (
+        <p className="pe-short">
+          <span className="pe-short-label">{words ? "In short" : "In words"}</span> <MathText text={aiShort} />
+          <span className="pe-ai-tag">AI</span>
+        </p>
+      )}
+
+      {words && (
+        <p className={`pe-words${listed ? " is-listed" : ""}`}>
+          <Words text={linkCode(words, links)} links={links} />
+        </p>
+      )}
+
+      {formula && !sameAsWords &&
+        (fold ? (
+          <details className="pe-formula fold">
+            <summary>In symbols</summary>
+            <div className="pe-formula-body">
+              <MathText text={formula} />
+            </div>
+          </details>
+        ) : (
+          <div className={`pe-formula${words || aiShort ? "" : " alone"}`}>
+            {(words || aiShort) && <span className="pe-formula-label">In symbols</span>}
+            <div className="pe-formula-body">
+              <MathText text={formula} />
+            </div>
+          </div>
+        ))}
+
+      {note?.caution && (
+        <p className="pe-caution">
+          <span className="pe-caution-label">Watch out</span> <MathText text={note.caution} />
+          <span className="pe-ai-tag">AI</span>
+        </p>
+      )}
+
       {e.remark && (
         <p className="paper-remark">
           <span className="paper-remark-label">The author&apos;s comment.</span> <Inline text={e.remark} />
         </p>
       )}
-      <p className="paper-margin">
-        <span className={`paper-status ${tone}`} title={lean ? "From Lean's report" : "Read from the text; Lean has not been run here"}>
-          {e.status}
-        </span>
-        {e.main && <span className="paper-main-tag">Main result</span>}
-        <a className="paper-lean" href={e.href}>
-          <code>{e.name.replace(/^.*\./, "")}</code> · line {e.line}
-        </a>
-      </p>
-      {showProof && e.proof && <Proof p={e.proof} href={e.href} />}
+
+      {showProof && e.proof && <Proof p={e.proof} href={e.href} links={links} />}
     </div>
   );
 }
 
-function Proof({ p, href }: { p: PaperProof; href: string }) {
+function Proof({ p, href, links }: { p: PaperProof; href: string; links: Record<string, CodeLink> }) {
   if (p.paras.length === 0 && !p.gap) return null;
+  // Only `sorry`: say so once, as the exercise it usually is.
+  if (p.paras.length === 0)
+    return (
+      <div className="paper-proof is-missing">
+        <p className="paper-proof-p">
+          <em className="paper-proof-label">Proof.</em> Not written yet. The file leaves it as <code>sorry</code>, Lean&apos;s placeholder for a missing proof.
+        </p>
+      </div>
+    );
+  const done = !p.gap && !p.more;
   return (
     <div className="paper-proof">
       {p.paras.map((para, i) => (
         <p key={i} className={`paper-proof-p d${para.depth}`}>
           {i === 0 && <em className="paper-proof-label">Proof. </em>}
-          <Inline text={para.text} />
-          {i === p.paras.length - 1 && !p.more && <span className="paper-qed" aria-label="end of proof"> ∎</span>}
+          <Words text={linkCode(para.text, links)} links={links} />
+          {i === p.paras.length - 1 && done && <span className="paper-qed" aria-label="end of proof"> ∎</span>}
         </p>
       ))}
       {(p.routine > 0 || p.more > 0 || p.gap) && (
         <p className="paper-proof-note">
-          {p.gap && <span className="warn">This proof has a gap: a step is left as sorry. </span>}
+          {p.gap && <span className="warn">Unfinished: a step is left as sorry. </span>}
           {p.more > 0 && (
             <>
               {p.more} further steps are on <a href={href}>the theorem page</a>.{" "}
@@ -180,7 +371,9 @@ function Proof({ p, href }: { p: PaperProof; href: string }) {
 /* ---------------- LaTeX ---------------- */
 
 /** Escape LaTeX's special characters in prose, leaving $…$ math untouched; `code` becomes \texttt. */
-function texText(s: string): string {
+function texText(raw: string): string {
+  // Linked names (⟦label|Name⟧) print as their label.
+  const s = raw.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1");
   return s
     .split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g)
     .map((part, i) => {
@@ -200,6 +393,21 @@ function texText(s: string): string {
         .replace(/@@BULLET@@/g, "\\par\\noindent\\textbullet\\ ");
     })
     .join("");
+}
+
+/** A plain reading for LaTeX: its "• " lines become an itemize list. */
+function texWords(words: string): string {
+  const out: string[] = [];
+  let open = false;
+  for (const line of words.split("\n")) {
+    const item = line.startsWith("• ");
+    if (item && !open) out.push("\\begin{itemize}");
+    if (!item && open) out.push("\\end{itemize}");
+    open = item;
+    out.push(item ? `\\item ${texText(line.slice(2))}` : texText(line));
+  }
+  if (open) out.push("\\end{itemize}");
+  return out.join("\n");
 }
 
 const ENV: Record<string, string> = { Theorem: "theorem", Lemma: "lemma", Example: "example", Definition: "definition", Structure: "definition", Class: "definition", Inductive: "definition", Instance: "remark", Axiom: "axiom" };
@@ -256,7 +464,7 @@ export function toLatex(doc: PaperDoc): string {
       const head = e.title ? `[${texText(e.title)}]` : "";
       const remark = e.remark ? `\n\n\\noindent\\textit{The author's comment.} ${texText(e.remark)}` : "";
       const leanName = texText(e.name.replace(/^.*\./, ""));
-      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texProof(e.proof)}\n`;
+      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${e.words ? `${texWords(e.words)}\n\n\\noindent\\textit{In symbols.} ${texText(e.statement)}` : texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texProof(e.proof)}\n`;
     })
     .join("\n");
   const mains = doc.mainResults.length

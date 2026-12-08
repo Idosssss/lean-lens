@@ -56,6 +56,15 @@ const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "sev
 /* ---------------- Small formulas stay formulas ---------------- */
 
 /** n + 1, X^n, 2a, f(x): pieces whose formula is shorter and clearer than words for them. */
+/** An argument that reads well inside a call: tiny, or a repository function of tiny arguments (enqueue(s)). */
+function callArg(n: Node, w: W, depth = 0): boolean {
+  if (tiny(n, w)) return true;
+  if (depth > 1) return false;
+  if (n.k !== "app" || n.f.k !== "id" || n.args.length > 3) return false;
+  const name = n.f.v;
+  return !isVar(name, w) && !vocabEntry(name) && /^[\p{Ll}][\p{L}\p{N}']*$/u.test(name.replace(/^.*\./, "")) && n.args.every((a) => callArg(a, w, depth + 1));
+}
+
 function tiny(n: Node, w: W, depth = 0): boolean {
   if (depth > 3) return false;
   const inner = see(n);
@@ -357,14 +366,16 @@ function applied(name: string, args: Node[], w: W, whole: Node, dot = false): st
   // r.owner, (runBatch xs r).owner: a field of something, "the owner of r".
   if (dot && !e && args.length === 1 && /^\p{Ll}/u.test(name)) {
     w.uses.add(name);
-    return `the ${link(nameWords(name), name)} of ${noun(args[0], w)}`;
+    const words = nameWords(name);
+    // "the queued value of s": a participle alone is not a noun.
+    return `the ${link(words, name)}${/^\p{L}+ed$/u.test(words) ? " value" : ""} of ${noun(args[0], w)}`;
   }
   // A definition the vocabulary does not know: its name, linked, applied to the arguments.
   w.uses.add(name);
   if (!e) w.mathDebt += 2;
   const label = link(name.replace(/^.*\./, ""), name);
   if (!args.length) return label;
-  if (args.every((a) => tiny(a, w))) return `${label}${m(`(${args.map(latexOf).join(", ")})`)}`;
+  if (args.every((a) => callArg(a, w))) return `${label}${m(`(${args.map(latexOf).join(", ")})`)}`;
   return `${label} applied to ${list(args.map((a) => noun(a, w)))}`;
 }
 
@@ -538,7 +549,10 @@ function claim(n: Node, w: W): string {
       if (h && !isVar(h.name, w) && /^[\p{L}_][\p{L}\p{N}_'.]*$/u.test(h.name) && !/_/.test(h.name)) {
         w.uses.add(h.name);
         w.mathDebt += 1;
-        return `${link(h.name.replace(/^.*\./, ""), h.name)} holds for ${list(h.args.map((a) => noun(a, w)))}`;
+        const label = link(h.name.replace(/^.*\./, ""), h.name);
+        // Safe(capacity, s) holds: short arguments read best as the call itself.
+        if (h.args.every((a) => callArg(a, w))) return `${label}${m(`(${h.args.map(latexOf).join(", ")})`)} holds`;
+        return `${label} holds for ${list(h.args.map((a) => noun(a, w)))}`;
       }
       break;
     }
@@ -689,6 +703,12 @@ function typeNoun(ty: Node, many: boolean, w: W): string | null {
     if (head === "Filter") return s("filter", "filters");
     if (head === "Measure") return s("measure", "measures");
     if (head === "SimpleGraph") return `${s("graph", "graphs")} on ${noun(ty.args[0], w)}`;
+    if (head === "LTS" && ty.args.length === 2) {
+      w.uses.add("Cslib.LTS");
+      const states = typeNoun(ty.args[0], true, w) ?? noun(ty.args[0], w);
+      const labels = typeNoun(ty.args[1], true, w) ?? noun(ty.args[1], w);
+      return `${link(s("labelled transition system", "labelled transition systems"), "Cslib.LTS")} whose states are ${states} and whose labels are ${labels}`;
+    }
     if (head === "Walk" && ty.args.length === 3) return `${s("walk", "walks")} from ${noun(ty.args[1], w)} to ${noun(ty.args[2], w)} in ${noun(ty.args[0], w)}`;
   }
   if (ty.k === "bin" && ty.op === "→") {
@@ -891,13 +911,17 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
   if (kind !== "def" && kind !== "abbrev") return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   const inputs: string[] = [];
+  const leads: string[] = [];
   const argNames: string[] = [];
   for (const b of splitBinders(binders)) {
     if (b.open !== "(" || !b.names.length || isTypeLike(b.type)) continue;
     const t = b.type ? parseTerm(b.type) : null;
     for (const x of b.names) w.vars.add(x);
     argNames.push(...b.names);
-    inputs.push(typedNames(b.names, t?.complete ? t.tree : undefined, w));
+    const said = typedNames(b.names, t?.complete ? t.tree : undefined, w);
+    inputs.push(said);
+    // "For a buffer $s$" but "For natural numbers $n$ and $a$".
+    leads.push(b.names.length === 1 ? `${article(said.replace(/\$/g, ""))} ${said}` : said);
   }
   const short = name.replace(/^.*\./, "");
   const value = body.replace(/^\s*:=\s*/, "").trim();
@@ -909,16 +933,80 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
       if (w.unknown === 0 && w.mathDebt - before <= MAX_DEBT) {
         const call = argNames.length ? m(`\\mathrm{${short.replace(/_/g, "\\_")}}(${argNames.map(ident).join(", ")})`) : `${m(`\\mathrm{${short.replace(/_/g, "\\_")}}`)}`;
         const prop = looksLikeProp(value) && /[=<>≤≥∣∧∨¬∀∃↔]/.test(value);
-        const lead = inputs.length ? `For ${list(inputs)}, ` : "";
+        const lead = leads.length ? `For ${list(leads)}, ` : "";
         return { text: tidy(`${lead}${call} ${prop ? "holds when" : "is"} ${said}.`.replace(/^./, (c) => c.toUpperCase())), uses: [...w.uses] };
       }
     }
   }
   const t = type ? parseTerm(type) : null;
+  const lead = leads.length ? `For ${list(leads)}, ` : "";
+  const call = argNames.length ? m(`\\mathrm{${short.replace(/_/g, "\\_")}}(${argNames.map(ident).join(", ")})`) : m(`\\mathrm{${short.replace(/_/g, "\\_")}}`);
+  // A record built field by field: `{ s with queued := s.queued + 1 }`, or a `where` body.
+  const rec = recordParts(value);
+  if (rec) {
+    const before = w.unknown;
+    const changes = rec.fields.map(([f, e]) => fieldPhrase(f, e, rec.base, w));
+    if (changes.every(Boolean) && w.unknown === before) {
+      const kind = (t?.complete ? typeNoun(t.tree, false, w) : null) ?? "structure";
+      // "the labelled transition system whose states are …, whose labels are …, and whose steps are …"
+      const tr = rec.fields.length === 1 && rec.fields[0][0] === "Tr";
+      const what = rec.base
+        ? `${m(ident(rec.base))} with ${list(changes as string[])}`
+        : tr
+          ? `the ${kind.replace(/ and whose labels/, ", whose labels")}, and ${changes[0]}`
+          : `the ${kind} where ${list(changes as string[])}`;
+      return { text: tidy(`${lead}${call} is ${what}.`.replace(/^./, (c) => c.toUpperCase())), uses: [...w.uses] };
+    }
+  }
   const out = t?.complete ? typeNoun(t.tree, false, w) : null;
   if (!inputs.length && !out) return null;
   const gives = out ? `gives ${article(out)} ${out}` : "gives a value";
   return { text: tidy(inputs.length ? `Takes ${list(inputs.map((x) => `${article(x.replace(/\$/g, ""))} ${x}`))} and ${gives}.` : `${gives.charAt(0).toUpperCase()}${gives.slice(1)}.`), uses: [...w.uses] };
+}
+
+/** `{ s with f := e, … }`, or a `where` body (`f := e` per line): the base and the fields set. */
+function recordParts(value: string): { base: string | null; fields: [string, string][] } | null {
+  const upd = /^\{\s*([\w.']+)\s+with\s+([\s\S]*)\}$/.exec(value);
+  const inner = upd ? upd[2] : /^[\w']+\s*:=/.test(value) ? value : null;
+  if (inner === null) return null;
+  let pieces: string[];
+  if (upd) {
+    pieces = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < inner.length; i++) {
+      const c = inner[i];
+      if ("([{⟨".includes(c)) depth++;
+      else if (")]}⟩".includes(c)) depth--;
+      else if (c === "," && depth === 0) {
+        pieces.push(inner.slice(start, i));
+        start = i + 1;
+      }
+    }
+    pieces.push(inner.slice(start));
+  } else pieces = inner.split(/\n(?=\s*[\w']+\s*:=)/);
+  const fields: [string, string][] = [];
+  for (const piece of pieces.map((x) => x.trim()).filter(Boolean)) {
+    const f = /^([\w']+)\s*:=\s*([\s\S]+)$/.exec(piece);
+    if (!f) return null;
+    fields.push([f[1], f[2].replace(/\s+/g, " ").trim()]);
+  }
+  return fields.length && fields.length <= 6 ? { base: upd ? upd[1] : null, fields } : null;
+}
+
+/** One field of a record in words: "queued increased by 1", "the steps those allowed by RouterStep(…)". */
+function fieldPhrase(f: string, e: string, base: string | null, w: W): string | null {
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (base) {
+    const step = new RegExp(`^${esc(base)}\\.${esc(f)}\\s*([+-])\\s*(.+)$`).exec(e);
+    const k = step ? parseTerm(step[2]) : null;
+    if (step && k?.complete) return `${link(f, f)} ${step[1] === "+" ? "increased" : "decreased"} by ${noun(k.tree, w)}`;
+  }
+  const t = parseTerm(e);
+  if (!t?.complete) return null;
+  // The step relation of a transition system: which steps it allows.
+  if (f === "Tr") return `whose steps are those given by ${noun(t.tree, w)}`;
+  return `${link(f, f)} is ${noun(t.tree, w)}`;
 }
 
 function tidy(s: string): string {

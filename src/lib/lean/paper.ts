@@ -33,7 +33,11 @@ export interface PaperEntry {
   title: string | null;
   /** The rest of the author's comment, shown before the statement as a paper's connecting text. */
   remark: string | null;
+  /** The statement in symbols ("Let n be a natural number. Then …"), shown under the words. */
   statement: string;
+  /** The statement in plain words, with ⟦label|Name⟧ links: Mathlib's description or the rules' reading. */
+  words: string | null;
+  wordsBy: "mathlib" | "rules" | null;
   status: string;
   statusSource: string;
   /** One of the file's main results: a theorem nothing else in the file uses. */
@@ -152,8 +156,10 @@ export function proofProse(steps: OutlineStep[], refs: Map<string, { num: number
     if (prev && prev.depth === s.depth) prev.text += ` ${text}`;
     else paras.push({ depth: Math.min(s.depth, 3), text });
   }
+  // A proof that is only `sorry` has nothing to say beyond "not written yet"; the view says that once.
+  if (gap && paras.length === 1 && /^This step is not proved/.test(paras[0].text)) paras.length = 0;
   // A proof does not open with "Hence" or "Then": there is nothing before it to follow from.
-  if (paras[0]) paras[0].text = paras[0].text.replace(/^(Hence|Then|So|Thus),?\s+(\$)/, "We have $2").replace(/^(Hence|Then|So|Thus),?\s+(\p{Ll})/u, (_, __, c: string) => c.toUpperCase());
+  if (paras[0]) paras[0].text = paras[0].text.replace(/^(Hence|Then|So|Thus),?\s+(\$)/, "We have $2").replace(/^(Hence|Then|So|Thus),?\s+(?=⟦)/, "").replace(/^(Hence|Then|So|Thus),?\s+(\p{Ll})/u, (_, __, c: string) => c.toUpperCase());
   return { paras, routine, more, gap };
 }
 

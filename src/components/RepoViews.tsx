@@ -20,7 +20,7 @@ import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
-import { plainDefinition, plainStatement } from "@/lib/lean/words";
+import { mathlibDocsUrl, plainDefinition, plainStatement } from "@/lib/lean/words";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
@@ -1331,6 +1331,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
   const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
   const base = `/${info.owner}/${info.repo}?ref=${sha}&file=${encodeURIComponent(ctx.file.path)}`;
 
+  // Names the plain readings and proofs mention, linked and explained on hover.
+  const mentioned = new Set<string>();
   // Numbers first, so a proof can refer to any result of the file, earlier or later.
   const refs = new Map<string, { num: number; label: string }>();
   shown.forEach(({ d }, i) => {
@@ -1344,6 +1346,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     const isProp = ["theorem", "lemma", "example"].includes(d.kind);
     const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
     const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
+    const plain = isProp ? (d.type ? plainStatement(d.kind, d.binders, d.type) : null) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
+    for (const u of plain?.uses ?? []) mentioned.add(u);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
     const fromDoc = titleAndRemark(d.doc);
     const uses = d.bodyTokens.filter((t) => refs.has(t)).map((t) => lookup(t)?.fullName ?? t);
@@ -1355,7 +1359,9 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       line: d.startLine,
       title: informal[d.fullName]?.title ?? fromDoc.title,
       remark: informal[d.fullName] ? null : fromDoc.remark,
-      statement: informal[d.fullName]?.text ?? (isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : "")),
+      statement: isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : ""),
+      words: informal[d.fullName]?.text ?? plain?.text ?? null,
+      wordsBy: informal[d.fullName] ? "mathlib" : plain ? "rules" : null,
       status: s.label,
       statusSource: s.source,
       main: main.has(d.fullName),
@@ -1384,7 +1390,15 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     blocks,
     mainResults: entries.filter((e) => e.main).map((e) => ({ num: e.num, label: e.label, title: e.title ?? e.name.replace(/^.*\./, "") })),
   };
-  return <PaperView doc={doc} />;
+  // Lemmas a proof cites from elsewhere (`stepL`) are linked too.
+  const cited = new Set<string>();
+  for (const e of entries) for (const para of e.proof?.paras ?? []) for (const m of para.text.matchAll(/`([^`\s]+)`/g)) cited.add(m[1]);
+  const links = { ...(await codeLinksWithInformal(snapshot, ctx, ctx.text, [...mentioned, ...cited])) };
+  // Library lemmas named the Mathlib way (map_zero, mul_comm) that nothing else resolved: a search in its documentation.
+  for (const n of cited)
+    if (!links[n] && !links[n.replace(/^.*\./, "")] && /^[\p{Ll}][\p{L}\p{N}'.]*_[\p{L}\p{N}_'.]+$/u.test(n))
+      links[n] = { href: mathlibDocsUrl(n), kind: "lib", tip: `\`${n}\`, a lemma from the library that this step uses. Click to look it up in Mathlib's documentation.` };
+  return <PaperView doc={doc} links={links} address={{ owner: info.owner, repo: info.repo, sha, path: ctx.file.path }} />;
 }
 
 const REPO_MAP_LIMIT = 150;
