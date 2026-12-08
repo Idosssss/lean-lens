@@ -3,7 +3,9 @@
  * statements, proofs as connected paragraphs with "by Lemma 3" references, and the file's main
  * results named at the top. Everything here comes from rules and from the file; no AI.
  */
+import type { Caution } from "./cautions";
 import type { OutlineStep } from "./outline";
+import type { FileOverview } from "./overview";
 
 export interface PaperProofPara {
   /** 0 for the main argument, 1 inside a case or a claim, and so on. */
@@ -38,6 +40,8 @@ export interface PaperEntry {
   /** The statement in plain words, with ⟦label|Name⟧ links: Mathlib's description or the rules' reading. */
   words: string | null;
   wordsBy: "mathlib" | "rules" | null;
+  /** Where a reader could be misled, found by rules. */
+  cautions: Caution[];
   status: string;
   statusSource: string;
   /** One of the file's main results: a theorem nothing else in the file uses. */
@@ -59,6 +63,8 @@ export interface PaperDoc {
   blocks: PaperBlock[];
   /** Numbers and names of the main results, for the summary under the abstract. */
   mainResults: { num: number; label: string; title: string }[];
+  /** What the file defines, proves, leaves open and builds on, and the tactics it uses (rules, no AI). */
+  overview: FileOverview;
 }
 
 /* ---------------- The file header ---------------- */

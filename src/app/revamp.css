@@ -252,6 +252,19 @@ body::after {
   font: 13.5px/1.55 var(--font-sans, -apple-system, system-ui, sans-serif); color: #3d4655; hyphens: manual;
 }
 .paper-howto strong { font-weight: 600; color: #15171a; }
+.paper-facts { margin: 0 0 30px; padding: 16px 20px; border-radius: 14px; background: #f4f8f5; box-shadow: 0 0 0 1px rgba(18, 112, 63, 0.08) inset; font-size: 16px; line-height: 1.65; }
+.paper-facts p { margin: 0 0 6px; }
+.paper-tactics { margin-top: 8px; }
+.paper-tactics dl { margin: 0; display: grid; gap: 8px; }
+.paper-tactics dt { display: flex; align-items: baseline; gap: 8px; font-weight: 600; }
+.paper-tactics dd { margin: 2px 0 0; font-size: 15px; color: #3d4148; }
+.paper-tactic-n { font: 12px/1.4 var(--font-sans, -apple-system, system-ui, sans-serif); color: #6a6f78; font-weight: 400; }
+.pe-caution + .pe-caution { margin-top: 8px; }
+.pe-caution.is-serious { background: #fdecea; color: #8a1c12; }
+.pe-caution.is-note { background: #f3f5f8; color: #3d4655; }
+.misread-sub { font-size: 13px; font-weight: 500; color: var(--dim); margin: 18px 0 6px; }
+.symbol-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.symbol-list code { font-size: 15px; }
 .paper-overview { margin: 0 0 30px; padding: 16px 20px; border-radius: 14px; background: #f5f7fa; box-shadow: 0 0 0 1px rgba(16, 24, 40, 0.05) inset; }
 .paper-overview p { margin: 0; }
 .paper-overview-label { font-variant: small-caps; letter-spacing: 0.06em; font-weight: 600; margin-bottom: 4px; }

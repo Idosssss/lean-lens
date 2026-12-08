@@ -8,6 +8,8 @@ import { hasInformal, informalSoon } from "@/lib/informal";
 import { definitionText, ruleStatement } from "@/lib/lean/latex";
 import { hiddenAssumptions } from "@/lib/lean/hidden";
 import { statementTraps } from "@/lib/lean/traps";
+import { cautions, definitionTypes, structureFields } from "@/lib/lean/cautions";
+import { fileOverview, symbolsIn } from "@/lib/lean/overview";
 import type { GuideFinding, GuidePoint } from "./GuidedCheck";
 import { repoNotes, type DeclNotes } from "@/lib/notes";
 import { WORKED } from "@/data/worked";
@@ -848,6 +850,12 @@ export async function DeclView({
   const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName), { decl, lookup }) : [];
   const informal = (await informalP)?.[decl.fullName] ?? null;
+  // Where a reader could be misled, and the symbols to know, found by rules for every reader.
+  const isPropDecl = ["theorem", "lemma", "example"].includes(decl.kind);
+  const misread = {
+    cautions: cautions(decl.binders, decl.type, isPropDecl ? "" : decl.source.slice(decl.bodyOffset), { fields: structureFields(nearby), returns: definitionTypes(nearby) }),
+    symbols: symbolsIn(`${decl.binders} ${decl.type}`),
+  };
 
   return (
     <>
@@ -901,6 +909,7 @@ export async function DeclView({
           informal={informal}
           doc={decl.doc}
           plain={plain?.text ?? null}
+          misread={misread}
           links={await linksP}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}
@@ -1333,6 +1342,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
 
   // Names the plain readings and proofs mention, linked and explained on hover.
   const mentioned = new Set<string>();
+  const fieldTypes = structureFields(nearby);
+  const returnTypes = definitionTypes(nearby);
   // Numbers first, so a proof can refer to any result of the file, earlier or later.
   const refs = new Map<string, { num: number; label: string }>();
   shown.forEach(({ d }, i) => {
@@ -1362,6 +1373,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       statement: isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : ""),
       words: informal[d.fullName]?.text ?? plain?.text ?? null,
       wordsBy: informal[d.fullName] ? "mathlib" : plain ? "rules" : null,
+      cautions: cautions(d.binders, d.type, isProp ? "" : body, { fields: fieldTypes, returns: returnTypes }),
       status: s.label,
       statusSource: s.source,
       main: main.has(d.fullName),
@@ -1389,6 +1401,12 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     abstract: header.abstract,
     blocks,
     mainResults: entries.filter((e) => e.main).map((e) => ({ num: e.num, label: e.label, title: e.title ?? e.name.replace(/^.*\./, "") })),
+    overview: fileOverview({
+      decls: ctx.parsed.decls,
+      gaps: new Set(rows.filter(({ s }) => /sorry|admit|gap/i.test(s.label) && !/^no sorry/i.test(s.label)).map(({ d }) => d.fullName)),
+      imports: ctx.parsed.imports,
+      local: new Set(ctx.imported.map((i) => i.module)),
+    }),
   };
   // Lemmas a proof cites from elsewhere (`stepL`) are linked too.
   const cited = new Set<string>();

@@ -6,6 +6,7 @@ import type { Explanation } from "@/lib/ai/schemas";
 import { byline } from "@/lib/ai/byline";
 import { locate } from "@/lib/lean/highlight";
 import type { RuleStatement } from "@/lib/lean/latex";
+import type { Caution } from "@/lib/lean/cautions";
 import type { OutlineStep } from "@/lib/lean/outline";
 import type { DeclNotes } from "@/lib/notes";
 import { WORKED_BY, type WorkedExample } from "@/data/worked";
@@ -194,6 +195,7 @@ export function DeclReader({
   informal,
   doc,
   plain,
+  misread,
   guide,
   notes,
   worked,
@@ -217,6 +219,8 @@ export function DeclReader({
   doc: string | null;
   /** The statement in plain words, by rules, with ⟦label|Name⟧ links. */
   plain?: string | null;
+  /** Where a reader could be misled and the symbols to know, found by rules (no AI). */
+  misread?: { cautions: Caution[]; symbols: { sym: string; meaning: string }[] };
   /** The statement point by point, for the comparison without AI. */
   guide?: { points: GuidePoint[]; findings: GuideFinding[] };
   /** Notes people wrote in the repository's .lean-lens/notes.json, with their author. */
@@ -517,46 +521,72 @@ export function DeclReader({
           {worked && <WorkedCard worked={worked} />}
           {notes && <AuthorNotes notes={notes} />}
 
-          {ex && (ex.warnings.length > 0 || ex.notation.length > 0) && (
-            <section className="card fade-in" aria-labelledby="misread-h">
-              <div className="card-head">
-                <h2 id="misread-h">Where a reader could be misled</h2>
-                <span className="note">From the AI notes; check each against the source</span>
-              </div>
-              <div className="card-body">
-                {ex.warnings.map((w, k) => (
-                  <div className="warning-row" key={k}>
-                    <span className={`pill ${w.severity === "serious" ? "pill-negative" : w.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>
-                      {TOPIC_LABEL[w.topic] ?? w.topic}
-                    </span>
-                    <div style={{ marginTop: 6 }}>
-                      <MathText text={w.message} />
-                    </div>
-                    {w.lean && (
-                      <div style={{ marginTop: 4 }}>
-                        <code className="chip">{w.lean}</code>
+          {(() => {
+            // Rules first (every reader sees them); the AI notes add what the rules did not cover.
+            const ruled = misread?.cautions ?? [];
+            const aiWarnings = (ex?.warnings ?? []).filter((w) => !ruled.some((c) => c.topic === w.topic));
+            const ruledSymbols = misread?.symbols ?? [];
+            const aiNotation = (ex?.notation ?? []).filter((n) => !ruledSymbols.some((r) => r.sym === n.lean.trim()));
+            if (!ruled.length && !aiWarnings.length && !ruledSymbols.length && !aiNotation.length) return null;
+            return (
+              <section className="card fade-in" aria-labelledby="misread-h">
+                <div className="card-head">
+                  <h2 id="misread-h">{ruled.length || aiWarnings.length ? "Where a reader could be misled" : "Symbols in this statement"}</h2>
+                  <span className="note">{aiWarnings.length || aiNotation.length ? "From rules and the AI notes; check each against the source" : "Found by rules, no AI"}</span>
+                </div>
+                <div className="card-body">
+                  {ruled.map((c, k) => (
+                    <div className="warning-row" key={`r${k}`}>
+                      <span className={`pill ${c.severity === "serious" ? "pill-negative" : c.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>{c.title}</span>
+                      <div style={{ marginTop: 6 }}>
+                        <MathText text={c.message} />
                       </div>
-                    )}
-                  </div>
-                ))}
-                {ex.notation.length > 0 && (
-                  <>
-                    <h3 style={{ fontSize: 13, fontWeight: 500, color: "var(--dim)", margin: "18px 0 6px" }}>Notation</h3>
-                    <ul className="list-plain">
-                      {ex.notation.map((n, k) => (
-                        <li key={k} style={{ display: "grid", gridTemplateColumns: "minmax(0, 160px) minmax(0, 1fr)", gap: 12 }}>
-                          <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
-                          <span>
-                            <MathText text={n.meaning} />
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            </section>
-          )}
+                    </div>
+                  ))}
+                  {aiWarnings.map((w, k) => (
+                    <div className="warning-row" key={`a${k}`}>
+                      <span className={`pill ${w.severity === "serious" ? "pill-negative" : w.severity === "caution" ? "pill-warning" : "pill-neutral"}`}>
+                        {TOPIC_LABEL[w.topic] ?? w.topic}
+                      </span>
+                      <span className="pe-ai-tag">AI</span>
+                      <div style={{ marginTop: 6 }}>
+                        <MathText text={w.message} />
+                      </div>
+                      {w.lean && (
+                        <div style={{ marginTop: 4 }}>
+                          <code className="chip">{w.lean}</code>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {(ruledSymbols.length > 0 || aiNotation.length > 0) && (
+                    <>
+                      {(ruled.length > 0 || aiWarnings.length > 0) && <h3 className="misread-sub">Symbols and notation</h3>}
+                      <ul className="list-plain symbol-list">
+                        {ruledSymbols.map((n) => (
+                          <li key={n.sym}>
+                            <code>{n.sym}</code>
+                            <span>
+                              <MathText text={n.meaning} />
+                            </span>
+                          </li>
+                        ))}
+                        {aiNotation.map((n, k) => (
+                          <li key={`a${k}`}>
+                            <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
+                            <span>
+                              <MathText text={n.meaning} />
+                              <span className="pe-ai-tag">AI</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              </section>
+            );
+          })()}
           {/* What the statement depends on comes before the optional checks. */}
           {below}
           <h2 className="check-yourself" id="check-h">

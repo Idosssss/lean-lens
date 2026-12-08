@@ -683,7 +683,7 @@ function typeNoun(ty: Node, many: boolean, w: W): string | null {
     if (/^[A-Z][a-z]+[A-Za-z0-9]*$/.test(ty.v.replace(/^.*\./, "")) && !TYPE_WORDS[ty.v]) {
       w.uses.add(ty.v);
       const words = nameWords(ty.v);
-      return link(many ? words.replace(/(s|x|ch|sh)$/, "$1e").replace(/y$/, "ie") + "s" : words, ty.v);
+      return link(many && !/(ices|ies|ses)$/.test(words) ? words.replace(/(s|x|ch|sh)$/, "$1e").replace(/y$/, "ie") + "s" : words, ty.v);
     }
     return null;
   }
@@ -713,15 +713,32 @@ function typeNoun(ty: Node, many: boolean, w: W): string | null {
   }
   if (ty.k === "bin" && ty.op === "→") {
     if (ty.r.k === "id" && ty.r.v === "Prop") return s("property", "properties");
+    // A → A → Prop: a relation on A.
+    if (ty.r.k === "bin" && ty.r.op === "→" && ty.r.r.k === "id" && ty.r.r.v === "Prop" && latexOf(ty.l) === latexOf(ty.r.l))
+      return `${s("relation", "relations")} on ${typeNoun(ty.l, true, w) ?? m(latexOf(ty.l))}`;
     const word = (t: Node) => {
       const k = typeNoun(t, true, w);
       if (!k || /^elements of /.test(k)) return t.k === "id" ? m(ident(t.v)) : null;
       return k;
     };
-    const from = word(ty.l);
-    const to = word(ty.r);
-    if (from && to && ty.l.k === "id" && ty.r.k === "id") return `${s("function", "functions")} from ${from} to ${to}`;
-    return `${s("function", "functions")}${to ? ` to ${to}` : ""}`;
+    if (ty.l.k === "id" && ty.r.k === "id") {
+      const from = word(ty.l);
+      const to = word(ty.r);
+      if (from && to) return `${s("function", "functions")} from ${from} to ${to}`;
+    }
+    // A → B → R: every argument named, "a function taking a state and a label to a state".
+    const chain: Node[] = [];
+    let cur: Node = ty;
+    while (cur.k === "bin" && cur.op === "→") {
+      chain.push(cur.l);
+      cur = cur.r;
+    }
+    const one = (t: Node) => {
+      const k = typeNoun(t, false, w);
+      return k ? `${article(k.replace(/\$/g, ""))} ${k}` : m(latexOf(t));
+    };
+    if (cur.k === "id" && cur.v === "Prop") return `${s("relation", "relations")} between ${list(chain.map(one))}`;
+    return `${s("function", "functions")} taking ${list(chain.map(one))} to ${one(cur)}`;
   }
   return null;
 }
@@ -908,6 +925,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
  * "Takes a polynomial $p$ and gives a polynomial." Null when nothing plain can be said.
  */
 export function plainDefinition(kind: string, name: string, binders: string, type: string, body: string): PlainReading | null {
+  if (kind === "structure" || kind === "class") return plainStructure(kind, name, body);
+  if (kind === "inductive") return plainInductive(name, binders, type, body);
   if (kind !== "def" && kind !== "abbrev") return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   const inputs: string[] = [];
@@ -962,6 +981,123 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
   if (!inputs.length && !out) return null;
   const gives = out ? `gives ${article(out)} ${out}` : "gives a value";
   return { text: tidy(inputs.length ? `Takes ${list(inputs.map((x) => `${article(x.replace(/\$/g, ""))} ${x}`))} and ${gives}.` : `${gives.charAt(0).toUpperCase()}${gives.slice(1)}.`), uses: [...w.uses] };
+}
+
+const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+
+/** A structure in words: "A buffer has three fields: `queued`, `forwarded` and `received`, each a natural number." */
+function plainStructure(kind: string, name: string, body: string): PlainReading | null {
+  const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  const fields: { names: string[]; what: string }[] = [];
+  for (const line of body.replace(/^\s*where\b/, "").split("\n")) {
+    const t = line.trim();
+    if (!t || /^(deriving|extends|--|\/-)/.test(t) || /^[\w']+\s*::$/.test(t)) continue;
+    const f = /^\(?([\p{L}_][\p{L}\p{N}_' ]*?)\s*:\s*([^:=]+?)\)?\s*(:=.*)?$/u.exec(t);
+    // A field with its own arguments (`trans {w} (h : …) : …`) is a lemma inside the structure: too much for a line.
+    if (!f || /[({[⦃]/.test(t.slice(1, t.indexOf(":")))) return null;
+    const ty = parseTerm(f[2]);
+    if (!ty?.complete) return null;
+    // A type first (Vertices → Vertices → Prop is a relation, not a fact); a proposition is a proof of it.
+    const what = typeNoun(ty.tree, false, w) ?? (looksLikeProp(f[2]) ? `a proof that ${claim(ty.tree, w)}` : null);
+    if (!what) return null;
+    const names = f[1].trim().replace(/^(protected|private)\s+/, "").split(/\s+/);
+    // `total s μ : ∃ s', lts.Tr s μ s'`: the later names are arguments of one field, not fields.
+    if (names.slice(1).some((x) => new RegExp(`(?<![\\p{L}\\p{N}_'])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(f[2]))) return null;
+    const last = fields[fields.length - 1];
+    if (last && last.what === what) last.names.push(...names);
+    else fields.push({ names, what });
+  }
+  const total = fields.reduce((k, f) => k + f.names.length, 0);
+  if (!total || total > 8 || w.unknown > 0) return null;
+  const code = (xs: string[]) => list(xs.map((x) => `\`${x}\``));
+  const a = (what: string) => (/^a proof\b/.test(what) ? what : `${article(what.replace(/\$/g, ""))} ${what}`);
+  const parts = fields.map((f) => (f.names.length > 1 ? `${code(f.names)}, each ${a(f.what)}` : `${code(f.names)}, ${a(f.what)}`));
+  const noun = link(nameWords(name), name);
+  w.uses.add(name);
+  const what = kind === "class" ? `${article(nameWords(name))} ${noun} structure on a type` : `${article(nameWords(name))} ${noun}`;
+  const said = fields.length === 1 ? parts[0] : parts.join("; ");
+  return { text: tidy(`${what.replace(/^./, (c) => c.toUpperCase())} has ${total === 1 ? "one field" : `${COUNT_WORDS[total]} fields`}: ${said}.`), uses: [...w.uses] };
+}
+
+/**
+ * An inductive type in words. A list of plain values reads "An event is one of: `arrive` or `transmit`";
+ * a relation reads by its rules: "`RouterStep` holds by one of two rules: `receive`, when …; or `send`, when …".
+ */
+function plainInductive(name: string, binders: string, type: string, body: string): PlainReading | null {
+  const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  // Parameters that are properties (Permit : ℕ → Prop): `Permit flow` in a rule is a condition.
+  const props = new Set<string>();
+  for (const b of splitBinders(binders)) for (const x of b.names) {
+    w.vars.add(x);
+    if (/(^|→)\s*Prop\s*$/.test(b.type ?? "")) props.add(x);
+  }
+  const short0 = name.replace(/^.*\./, "");
+  // A hypothesis: a proposition, a property parameter applied, a step of a system, a recursive use, or a name like h or ih.
+  const isCondition = (t: string, names: string[]) => {
+    const head = t.trim().split(/\s+/)[0].replace(/^\(/, "");
+    return looksLikeProp(t) || props.has(head) || head === short0 || head.endsWith(`.${short0}`) || /\.(Tr|MTr)\b/.test(t) || names.every((x) => /^(h|ih|hyp)/.test(x));
+  };
+  // Rules often use variables Lean binds automatically (s1, μ, s'): short lowercase names are variables.
+  for (const t of body.matchAll(/(?<![\p{L}\p{N}_'.])([a-zα-ω][a-zα-ω]?[\p{N}₀-₉']*)(?![\p{L}\p{N}_'.])/gu)) w.vars.add(t[1]);
+  const cases = body
+    .replace(/^\s*where\b/, "")
+    .split(/\n\s*\|/)
+    .map((c) => c.replace(/^\s*\|?\s*/, "").replace(/\n\s*deriving[\s\S]*$/, "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (!cases.length || cases.length > 8) return null;
+  const short = name.replace(/^.*\./, "");
+  const heads = cases.map((c) => /^([\p{L}_][\p{L}\p{N}_']*)/u.exec(c)?.[1] ?? "");
+  if (heads.some((h) => !h)) return null;
+  // Plain values, no arguments: an enumeration.
+  if (cases.every((c, i) => c === heads[i])) {
+    w.uses.add(name);
+    const noun = link(nameWords(name), name);
+    return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} is one of: ${list(heads.map((h) => `\`${h}\``), "or")}.`), uses: [...w.uses] };
+  }
+  // A relation (its type ends in Prop): when each rule applies.
+  if (/Prop\s*$/.test(type.trim())) {
+    const rules: string[] = [];
+    for (let i = 0; i < cases.length; i++) {
+      const rest = cases[i].slice(heads[i].length);
+      const groups = /^\s*((?:[({⦃][^(){}]*(?:\([^()]*\)[^(){}]*)*[)}⦄]\s*)*)/.exec(rest)?.[1] ?? "";
+      const conds: string[] = [];
+      let unread = false;
+      for (const b of splitBinders(groups)) {
+        if (b.type && isCondition(b.type, b.names)) {
+          const t = parseTerm(b.type);
+          if (t?.complete) conds.push(claim(t.tree, w));
+          else unread = true;
+        } else for (const x of b.names) w.vars.add(x);
+      }
+      // Conditions written as arrows after the colon: `| here : s ∈ Q → MustReach lts Q s`.
+      const after = rest.slice(groups.length).trim();
+      if (after.startsWith(":")) {
+        const t = parseTerm(after.slice(1));
+        // Conditions too involved to read: name the rule and say no more about it.
+        if (!t?.complete) {
+          rules.push(`\`${heads[i]}\``);
+          continue;
+        }
+        let cur = t.tree;
+        while (cur.k === "bin" && cur.op === "→") {
+          conds.push(claim(cur.l, w));
+          cur = cur.r;
+        }
+      }
+      if (unread) {
+        rules.push(`\`${heads[i]}\``);
+        continue;
+      }
+      rules.push(conds.length ? `\`${heads[i]}\`, when ${list(conds)}` : `\`${heads[i]}\`, with no condition`);
+    }
+    if (w.unknown > 0 || w.mathDebt > 3 * MAX_DEBT) return null;
+    const many = rules.length > 1;
+    return {
+      text: tidy(`\`${short}\` holds by ${many ? `one of ${COUNT_WORDS[rules.length] ?? rules.length} rules` : "one rule"}: ${many ? `${rules.slice(0, -1).join("; ")}; or ${rules[rules.length - 1]}` : rules[0]}.`),
+      uses: [...w.uses],
+    };
+  }
+  return null;
 }
 
 /** `{ s with f := e, … }`, or a `where` body (`f := e` per line): the base and the fields set. */

@@ -115,6 +115,20 @@ export const GLOSSARY: Record<string, string> = {
   "∃!": "There exists exactly one.",
   "⊆": "Subset (not necessarily proper).",
   "ᶜ": "Complement of a set.",
+  "∈": "Is an element of: `x ∈ s` is $x \\in s$.",
+  "∉": "Is not an element of.",
+  "∩": "Intersection of two sets.",
+  "∪": "Union of two sets.",
+  "∅": "The empty set.",
+  "×": "Pairs: `A × B` is the type of pairs $(a, b)$ with $a \\in A$ and $b \\in B$.",
+  "≡": "Congruence: `a ≡ b [MOD n]` means $n$ divides $a - b$.",
+  "⌊": "Floor: the largest integer at most the number.",
+  "⌈": "Ceiling: the smallest integer at least the number.",
+  ℕ: "The natural numbers $0, 1, 2, \\dots$ In Lean they start at $0$, and subtraction stops at $0$.",
+  ℤ: "The integers $\\dots, -1, 0, 1, \\dots$ Division of integers rounds down.",
+  ℚ: "The rational numbers.",
+  ℝ: "The real numbers.",
+  ℂ: "The complex numbers.",
 };
 
 export const GLOSSARY_SYMBOLS = Object.keys(GLOSSARY).filter((k) => !/^[\p{L}_]/u.test(k));

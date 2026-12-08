@@ -115,9 +115,42 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
             )}
           </p>
 
+          {(doc.overview.sentences.length > 0 || doc.overview.tactics.length > 0) && (
+            <section className="paper-facts" aria-label="What is in this file">
+              <div className="paper-overview-label">What is in this file</div>
+              {doc.overview.sentences.map((t, i) => (
+                <p key={i}>
+                  <Words text={t} links={links} />
+                </p>
+              ))}
+              {doc.overview.tactics.length > 0 && (
+                <details className="paper-more paper-tactics">
+                  <summary>
+                    The {doc.overview.tactics.length} tactics its proofs use, and what each does
+                  </summary>
+                  <dl>
+                    {doc.overview.tactics.map((t) => (
+                      <div key={t.name}>
+                        <dt>
+                          <code>{t.name}</code>
+                          <span className="paper-tactic-n">
+                            {t.proofs} {t.proofs === 1 ? "proof" : "proofs"}
+                          </span>
+                        </dt>
+                        <dd>
+                          <MathText text={t.meaning} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              )}
+            </section>
+          )}
+
           {ai.state.phase === "ready" && (
             <div className="paper-overview">
-              <div className="paper-overview-label">Overview</div>
+              <div className="paper-overview-label">Overview <span className="pe-ai-tag">AI</span></div>
               <p>
                 <MathText text={ai.state.data.summary} />
               </p>
@@ -314,6 +347,11 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
           </div>
         ))}
 
+      {e.cautions.map((c, i) => (
+        <p key={i} className={`pe-caution${c.severity === "serious" ? " is-serious" : c.severity === "note" ? " is-note" : ""}`}>
+          <span className="pe-caution-label">{c.title}</span> <MathText text={c.message} />
+        </p>
+      ))}
       {note?.caution && (
         <p className="pe-caution">
           <span className="pe-caution-label">Watch out</span> <MathText text={note.caution} />
