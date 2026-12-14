@@ -442,8 +442,8 @@ class Parser {
       if (t.t === "op" && t.v === "." && this.peek(1)?.t === "id") {
         // (expr).field
         this.i++;
-        const f = this.next().v;
-        lhs = { k: "app", f: { k: "id", v: `.${f}` }, args: [lhs] };
+        // (M * M).trace.re: one field after another, each applied to what came before.
+        for (const f of this.next().v.split(".")) if (f) lhs = { k: "app", f: { k: "id", v: `.${f}` }, args: [lhs] };
         continue;
       }
       if (t.t === "op" && t.v === "^[" && minBp <= 100) {
@@ -1500,6 +1500,16 @@ const FN: Record<string, (a: string[]) => string> = {
     /derivative|deriv\b/.test(a[0])
       ? a.length > 2 ? `${supBase(p(a[2]))}^{(${a[1]})}` : `\\mathrm{D}^{${a[1]}}`
       : `${supBase(a[0])}^{\\circ ${a[1]}}${a.length > 2 ? `(${a.slice(2).join(", ")})` : ""}`,
+  "Module.Finite": (a) => `${a[1]} \\text{ is a finitely generated } ${a[0]}\\text{-module}`,
+  "Module.Free": (a) => `${a[1]} \\text{ is a free } ${a[0]}\\text{-module}`,
+  "Module.Projective": (a) => `${a[1]} \\text{ is a projective } ${a[0]}\\text{-module}`,
+  FiniteDimensional: (a) => `${a[1]} \\text{ is finite-dimensional over } ${a[0]}`,
+  "Matrix.IsHermitian": (a) => `${a[0]} = ${supBase(a[0])}^{*}`,
+  "Matrix.IsSymm": (a) => `${a[0]} = ${supBase(a[0])}^{T}`,
+  IsSymm: (a) => `${a[0]} = ${supBase(a[0])}^{T}`,
+  IsHermitian: (a) => `${a[0]} = ${supBase(a[0])}^{*}`, PosDef: (a) => `${a[0]} \\succ 0`, PosSemidef: (a) => `${a[0]} \\succeq 0`,
+  "Matrix.PosDef": (a) => `${a[0]} \\succ 0`,
+  "Matrix.PosSemidef": (a) => `${a[0]} \\succeq 0`,
   "Polynomial.derivative": (a) => `${p(a[0])}'`, derivative: (a) => `${p(a[0])}'`, "Matrix.trace": (a) => `\\operatorname{tr} ${p(a[0])}`,
   "Matrix.transpose": (a) => `${p(a[0])}^{T}`, inner: (a) => `\\langle ${a.slice(-2).join(", ")} \\rangle`, 
    "Cardinal.mk": (a) => `\\#${p(a[0])}`, "Nat.primeCounting": (a) => `\\pi(${a[0]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
@@ -1915,7 +1925,8 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
       return `${fp} ${sym} ${gp} \\text{ eventually}${as.replace(/^\\text\{ as /, "\\text{ as ")}`;
     }
     const short = name.replace(/^.*\./, "");
-    const pred = PRED[name] ?? PRED[short];
+    // Module.Finite R M has its own wording; the short name's ("finite") is for Set.Finite and kin.
+    const pred = FN[name] ? undefined : PRED[name] ?? PRED[short];
     // "a unit", "an isomorphism": said of one thing. Two subjects there means the arguments were
     // misread (Γ(X, U) is one object), so the plain form is safer than "Γ and (X, U) are a ring".
     const singular = !!pred && /^an? /.test(pred) && dropField(args).length > 1;
@@ -2450,6 +2461,20 @@ function article(name: string): string {
  * A theorem's statement in the style of a paper: “Let n ∈ ℕ. Assume 0 < n. Then …”.
  * Binders become variables, structures and hypotheses; the type after the colon is the conclusion.
  */
+/**
+ * (H : FacetPresentation P) … H.toPolytope.carrier: a name like a proof's that the statement takes
+ * apart by its fields is an object. A proof is taken apart only by its logical pieces (H.1, H.le, H.mp).
+ */
+export function usedAsData(name: string, statement: string, type = ""): boolean {
+  if (/^(?:[\w]+\.)*(?:Is|Has)[A-Z]/.test(type.trim()) || looksLikeProp(type)) return false;
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const mm of statement.matchAll(new RegExp(`(?<![\\w.'])${esc}\\.([A-Za-z_][\\w']*)`, "gu"))) {
+    if (mm[1].includes("_")) continue; // H.isClosed_compl: a lemma applied to a proof
+    if (!/^(1|2|le|lt|ge|gt|ne|symm|trans|mp|mpr|out|elim|left|right|resolve_left|resolve_right|some|choose|choose_spec|exists|of_\w+|not\w*|imp|antisymm|mono|bot|top|eq|ne'|le'|lt'|subset|trans_le|trans_lt|pos|nonneg|ne_zero)$/.test(mm[1])) return true;
+  }
+  return false;
+}
+
 export function ruleStatement(kind: string, name: string, binders: string, type: string): RuleStatement {
   const parts: StatementPart[] = [];
   let unknown = 0;
@@ -2533,7 +2558,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       types.push(...b.names);
       continue;
     }
-    const named = b.names.every((n) => /^h|^H|^_/.test(n)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim());
+    const named = b.names.every((n) => /^h|^H|^_/.test(n)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim()) && !b.names.some((n) => usedAsData(n, type, b.type));
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
     const family = named ? null : familyType(b.type);
     if (family) {

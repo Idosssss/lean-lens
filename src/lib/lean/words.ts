@@ -25,6 +25,7 @@ import {
   splitBinders,
   splitReceiver,
   termLatex,
+  usedAsData,
   type TermNode as Node,
 } from "./latex";
 import { VOCAB, vocabEntry, type Entry } from "./vocab";
@@ -131,7 +132,8 @@ function isVar(v: string, w: W): boolean {
   if (w.vars.has(v)) return true;
   if (vocabEntry(v) || v === "X" || v === "C" || v === "π") return false;
   // One letter (x, x₁, x'), or a short lowercase name like xy or hx: a variable of the section.
-  return /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(v) || /^[a-z]{2,3}[₀-₉']*$/.test(v);
+  // n1, xs2: a short lowercase name with a number is numbered like a variable, not named like a definition.
+  return /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(v) || /^[a-z]{2,3}[₀-₉']*$/.test(v) || /^[a-z]{1,3}\d+'*$/.test(v);
 }
 
 /**
@@ -969,7 +971,7 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     }
     if (!b.names.length || isTypeLike(b.type)) continue;
     // (h : ℚ), (H : Finset α): a name like a proof's, with a type that is no claim.
-    const named = b.names.every((x) => /^h|^H|^_/.test(x)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim());
+    const named = b.names.every((x) => /^h|^H|^_/.test(x)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim()) && !b.names.some((x) => usedAsData(x, type, b.type));
     // {hs} or (hμ): a proof Lean finds itself, or an object whose type it infers. Nothing to say about a proof.
     if (!b.type.trim()) {
       if (!named) for (const x of b.names) w.vars.add(x);
