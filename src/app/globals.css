@@ -237,6 +237,22 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .w-item { display: block; position: relative; padding-left: 18px; margin-top: 4px; }
 .w-item::before { content: ""; position: absolute; left: 3px; top: 0.62em; width: 6px; height: 6px; border-radius: 2px; background: color-mix(in oklab, var(--accent, #2f6fde) 55%, transparent); }
 .w-item + .w-line { margin-top: 8px; }
+/* A formula displayed on its own line in a reading. On a narrow screen a long one scrolls sideways:
+   a thin scrollbar shows it can, and the edge it continues past fades while there is more to see. */
+.w-line .katex-display {
+  margin: 10px 0 6px;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--accent, #2f6fde) 35%, transparent) transparent;
+}
+@property --w-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes w-fade-out { from { --w-fade: 32px; } to { --w-fade: 0px; } }
+@supports (animation-timeline: scroll()) {
+  .w-line .katex-display {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--w-fade)), transparent);
+    animation: w-fade-out linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
 .pr-plain { margin: 0 0 14px; font-size: 16.5px; line-height: 1.55; color: var(--ink, #15171a); text-wrap: pretty; }
 .pr-plain .pr-label { display: block; margin-bottom: 3px; }
 .parts-label { display: block; margin: 14px 0 2px; }

@@ -14,7 +14,8 @@ function repoMeaning(d: Decl | undefined): string {
   if (doc) return doc;
   const body = d.source.slice(d.bodyOffset);
   const plain = ["theorem", "lemma"].includes(d.kind) ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
-  if (plain) return plain.text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1");
+  // A hover card is one paragraph: a displayed formula (\n$$…$$) is set inline there.
+  if (plain) return plain.text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/\n?\$\$([\s\S]+?)\$\$/g, " $$$1$").replace(/\n• /g, " • ").replace(/\n/g, " ");
   const rule = d.kind === "def" || d.kind === "abbrev" ? definitionText(d.kind, d.name, d.binders, body) : ruleStatement(d.kind, d.name, d.binders, d.type).statement;
   return rule.length < 220 && !/\\texttt/.test(rule) ? rule : "";
 }

@@ -154,7 +154,8 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
                 {steps.map((s, i) => (
                   <li key={i} {...hover(STEP_BASE + i)} data-kind={s.kind} style={{ paddingLeft: 10 + s.depth * 16 }}>
                     <span className="pr-text">
-                      <MathText text={s.text} />
+                      {/* Step texts name library facts as ⟦label|Name⟧, like the plain reading. */}
+                      <Words text={s.text} links={links} />
                     </span>
                     {s.kind === "automation" && <span className="pr-tag">automatic</span>}
                     {s.kind === "missing" && <span className="pr-tag pr-tag-bad">not proved</span>}

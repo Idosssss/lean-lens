@@ -33,6 +33,12 @@ export interface PlainReading {
   text: string;
   /** Library and repository names the statement uses, as written in the source. */
   uses: string[];
+  /**
+   * The conclusion is set as a displayed formula after the words ("For any …, we have" then
+   * $$…$$), as a paper sets an identity: the statement is too much formula for one sentence, but
+   * every piece of the formula was understood.
+   */
+  display?: boolean;
 }
 
 interface W {
@@ -229,7 +235,7 @@ function noun(n: Node, w: W): string {
         return e.say([], [], (label) => link(label, n.v));
       }
       // Proof syntax and lemma names inside a statement (by simp, Nat.succ_injective.injOn) are not plain.
-      if (/^(by|fun|simp|rfl|decide|show|from|this)$/.test(n.v) || /_/.test(n.v.replace(/^.*\./, "")) || n.v.split(".").length > 2) {
+      if (/^(by|fun|simp|rfl|decide|show|from|this)$/.test(n.v) || /_/.test(n.v) || /^\p{Ll}[^.]*\.(\d+|not|mp|mpr|symm|trans|le|lt|ne)$/u.test(n.v)) {
         w.unknown++;
         return fallback(n, w);
       }
@@ -272,7 +278,7 @@ function noun(n: Node, w: W): string {
       return big(n, w);
     case "setb": {
       w.vars.add(n.v);
-      return `the set of all ${m(ident(n.v))} such that ${claim(n.body, w)}`;
+      return `the set of all ${m(n.mem && n.ty ? `${ident(n.v)} \\in ${latexOf(n.ty)}` : ident(n.v))} such that ${claim(n.body, w)}`;
     }
     case "setl":
       // [arrive, transmit]: a list is read in its order.
@@ -304,6 +310,8 @@ function nameWords(name: string): string {
 
 /** An application of a named function: the vocabulary's words, or the name as a link. */
 function applied(name: string, args: Node[], w: W, whole: Node, dot = false): string {
+  // Forms the parser builds (cases, list entries, field adjunction) read best as their formula.
+  if (name === "match:" || name === "index:" || name === "adjoin:") return fallback(whole, w);
   if (name === "iterate:" && args.length >= 2) {
     const [f, times, ...rest] = args;
     const fh = f.k === "id" ? f.v : "";
@@ -319,6 +327,8 @@ function applied(name: string, args: Node[], w: W, whole: Node, dot = false): st
     const first = /^(1|fst|Prod\.fst)$/.test(name);
     return `the ${first ? "first" : "second"} component of ${noun(args[0], w)}`;
   }
+  // (mixedEmbedding K x).1 w: a component that is itself a function, applied. The formula says it.
+  if (/^(1|2|fst|snd)$/.test(name) && args.length > 1) return fallback(whole, w);
   if (/^\d+$/.test(name)) {
     w.unknown++;
     return fallback(whole, w);
@@ -332,13 +342,14 @@ function applied(name: string, args: Node[], w: W, whole: Node, dot = false): st
     const f = args[1];
     return big({ k: "big", op: bigName[2] === "sum" ? "∑" : "∏", v: f.vars[0], dom: { op: "∈", e: args[0] }, body: f.body }, w);
   }
-  // p.sum fun n a => …: a sum over the terms a·Xⁿ of a polynomial.
+  // p.sum fun n a => …: a sum over the support of a polynomial (a the coefficient of Xⁿ) or of a
+  // finitely supported function (a its value at n). Both are "over the support, with a the value at n".
   if (name === "sum" && args.length === 2 && args[1].k === "bind" && args[1].q === "λ" && args[1].vars.length === 2) {
     const [nv, av] = args[1].vars;
     w.vars.add(nv);
     w.vars.add(av);
-    w.uses.add("Polynomial.sum");
-    return `the ${link("sum", "Polynomial.sum")} of ${noun(args[1].body, w)} over the terms ${m(`${ident(av)}X^{${ident(nv)}}`)} of ${noun(args[0], w)}`;
+    w.uses.add("Finsupp.sum");
+    return `the ${link("sum", "Finsupp.sum")} of ${noun(args[1].body, w)} over all ${m(ident(nv))} in the support of ${noun(args[0], w)}, where ${m(ident(av))} is its value at ${m(ident(nv))}`;
   }
   const e0 = vocabEntry(name);
   const e = e0 && e0.arity === 0 && args.length ? undefined : e0;
@@ -531,6 +542,11 @@ function claim(n: Node, w: W): string {
         ? m(`${vs.map(ident).join(", ")} ${n.bound.op === "∈" ? "\\in" : n.bound.op === ">" ? ">" : n.bound.op === "<" ? "<" : n.bound.op === "≤" ? "\\le" : n.bound.op === "≥" ? "\\ge" : n.bound.op} ${latexOf(n.bound.e)}`)
         : typedNames(vs, n.ty, w);
       if (n.q === "∀") return `for every ${who}, ${claim(n.body, w)}`;
+      if (n.q === "∀ᵐ" || n.q === "∃ᵐ") {
+        const wrt = n.bound?.op === "∂" ? ` (for the measure ${m(latexOf(n.bound.e))})` : "";
+        const lead = n.q === "∀ᵐ" ? "for almost every" : "for a set of positive measure of";
+        return `${lead} ${m(vs.map(ident).join(", "))}${wrt}, ${claim(n.body, w)}`;
+      }
       if (n.q === "∃") {
         const art = n.bound ? "some" : vs.length > 1 ? "" : article(who.replace(/\$/g, ""));
         return `there ${vs.length > 1 ? "are" : "is"} ${art} ${who} such that ${claim(n.body, w)}`.replace(/ {2,}/g, " ");
@@ -586,7 +602,8 @@ function relation(n: Extract<Node, { k: "bin" }>, w: W): string {
     const me = h ? vocabEntry(h.name) : undefined;
     if (h && me?.member) {
       w.uses.add(h.name);
-      return me.member(noun(n.l, w), ordered(me, h.args, h.dot).map((a) => noun(a, w)), (label) => link(label, h.name));
+      const raw = ordered(me, h.args, h.dot);
+      return me.member(noun(n.l, w), raw.map((a) => noun(a, w)), (label) => link(label, h.name), raw);
     }
   }
   const words = REL_WORDS[n.op];
@@ -670,8 +687,42 @@ function typedNames(vs: string[], ty: Node | undefined, w: W): string {
   const names = list(vs.map((v) => m(ident(v))));
   const kind = ty ? typeNoun(ty, vs.length > 1, w) : null;
   if (!kind) return ty ? `${names} in ${noun(ty, w)}` : names;
-  const split = /^(.+?) ((?:of|over|from|to|below|modulo|on) .+)$/.exec(kind);
-  return split ? `${split[1]} ${names} ${split[2]}` : `${kind} ${names}`;
+  // The names go before the first "of"/"on"… that is in the words, never inside a formula.
+  for (const mm of kind.matchAll(/ (?:of|over|from|to|below|modulo|on) /g)) {
+    const head = kind.slice(0, mm.index);
+    if ((head.match(/\$/g)?.length ?? 0) % 2 === 0) return `${head} ${names} ${kind.slice(mm.index + 1)}`;
+  }
+  return `${kind} ${names}`;
+}
+
+/**
+ * Proofs given as arguments (`clift f hM hN`, `foo h.le`) are not part of what a statement says,
+ * just as implicit arguments are not: they are left out of the tree the words are made from.
+ */
+function dropProofs(n: Node, proofs: Set<string>): Node {
+  if (!proofs.size) return n;
+  // A lemma name (snake_case, as Mathlib names theorems) left with no arguments is a proof as well.
+  const isProof = (a: Node): boolean =>
+    (a.k === "id" && (proofs.has(a.v.split(".")[0]) || /^(?:[A-Z][\w']*\.)*[a-z][\w']*_[\w'.]*$/.test(a.v))) ||
+    (a.k === "app" && a.f.k === "id" && a.f.v.startsWith(".") && a.args.length === 1 && isProof(a.args[0]));
+  const isNode = (v: unknown): v is Node => !!v && typeof v === "object" && "k" in v;
+  const walk = (x: Node): Node => {
+    const out: Record<string, unknown> = {};
+    // The proofs inside are dropped first, so `(lemma_name.2 h)` shrinks to `lemma_name.2`, a proof itself.
+    for (const [key, val] of Object.entries(x)) {
+      if (Array.isArray(val)) out[key] = val.map((v) => (isNode(v) ? walk(v) : v));
+      else if (isNode(val)) out[key] = walk(val);
+      else if (val && typeof val === "object") out[key] = Object.fromEntries(Object.entries(val).map(([k2, v2]) => [k2, isNode(v2) ? walk(v2) : v2]));
+      else out[key] = val;
+    }
+    const y = out as Node;
+    if (y.k === "app" && !(y.f.k === "id" && y.f.v.startsWith("."))) {
+      const args = y.args.filter((a) => !isProof(a));
+      if (args.length !== y.args.length) return args.length ? { ...y, args } : y.f;
+    }
+    return y;
+  };
+  return walk(n);
 }
 
 function typeNoun(ty: Node, many: boolean, w: W): string | null {
@@ -807,11 +858,23 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   const concl = parseTerm(type);
   if (!concl || !concl.complete) return null;
   // `example : Resource` builds a value; it states nothing.
-  if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v)) return null;
+  // `I.IsPrime` and `Mᵀ.PosDef` are claims about a variable, not types.
+  const declared = new Set(splitBinders(binders).flatMap((b) => b.names));
+  // A one-letter name (C.Pointed, G.IsAcyclic) is a variable too, even when the section declared it.
+  const fieldOfVar = (v: string) => {
+    if (!v.includes(".")) return false;
+    const owner = v.slice(0, v.indexOf(".")).replace(/[ᵀᴴ]$/u, "");
+    return declared.has(owner) || /^\p{L}[₀-₉']*$/u.test(owner);
+  };
+  // `Q` alone, for a proposition Q the theorem takes, is a claim: "Q holds".
+  const named = concl.tree.k === "id" && (declared.has(concl.tree.v) || fieldOfVar(concl.tree.v));
+  if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v) && !named) return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
 
   const groups: { names: string[]; ty: Node | undefined }[] = [];
   const hyps: Node[] = [];
+  /** Names of the hypotheses' proofs: arguments to leave out of what is said. */
+  const proofs = new Set<string>();
   const conditions: string[] = [];
   for (const b of splitBinders(binders)) {
     if (b.open === "[") {
@@ -832,6 +895,12 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     }
     if (!b.names.length || isTypeLike(b.type)) continue;
     const named = b.names.every((x) => /^h|^H|^_/.test(x));
+    // {hs} or (hμ): a proof Lean finds itself, or an object whose type it infers. Nothing to say about a proof.
+    if (!b.type.trim()) {
+      if (!named) for (const x of b.names) w.vars.add(x);
+      else for (const x of b.names) proofs.add(x);
+      continue;
+    }
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
     // (fs : AnalyticOn ℂ f s): a property, whatever the name of its proof.
     const headName = /^([\w.]+)/.exec(b.type)?.[1] ?? "";
@@ -840,6 +909,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
       const h = parseTerm(b.type);
       if (!h || !h.complete) return null;
       hyps.push(h.tree);
+      // Only names that surely stand for proofs are dropped from arguments: `H₁ : SimpleGraph V` is a graph.
+      if (isClaim || looksLikeProp(b.type) || b.names.every((x) => /^h/.test(x))) for (const x of b.names) proofs.add(x);
       continue;
     }
     for (const x of b.names) w.vars.add(x);
@@ -847,6 +918,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     groups.push({ names: b.names, ty: t?.complete ? t.tree : undefined });
   }
 
+  concl.tree = dropProofs(concl.tree, proofs);
+  for (let k = 0; k < hyps.length; k++) hyps[k] = dropProofs(hyps[k], proofs);
   // A variable used once, with no condition on it, can read as "any …".
   const counts = new Map<string, number>();
   countNames(concl.tree, counts);
@@ -854,7 +927,10 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   for (const g of groups) for (const x of g.names) if ((counts.get(x) ?? 0) === 1) w.once.add(x);
 
   // ↑(m * n) = ↑m * ↑n: about the conversion between number types, which the words do not show.
-  if (concl.tree.k === "bin" && concl.tree.op === "=" && latexOf(concl.tree.l) === latexOf(concl.tree.r)) return null;
+  // Shown with the conversions marked, the two sides differ: that difference is the whole statement.
+  const eq = concl.tree.k === "bin" && concl.tree.op === "=" ? concl.tree : null;
+  const castsOnly = !!eq && latexOf(eq.l) === latexOf(eq.r);
+  if (eq && castsOnly && termLatex(eq.l, true).latex === termLatex(eq.r, true).latex) return null;
   // Three or more conclusions are listed one per line rather than run together with "and".
   const parts = conj(concl.tree);
   const saidParts = parts.length >= 3 ? parts.map((x) => claim(x, w)) : null;
@@ -889,7 +965,9 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   const rules = hyps.filter((h) => h.k === "bind" || (h.k === "bin" && h.op === "→")).length;
   const listed = !!saidParts || ifs.length >= 4 || rules > 0 || (ifs.length >= 2 && ifs.join(" ").replace(/\$[^$]*\$/g, "xx").length > (ifs.length === 2 ? 130 : 90));
   const room = listed ? MAX_DEBT + 3 * Math.max(0, ifs.length + (saidParts?.length ?? 1) - 3) : MAX_DEBT;
-  if (w.unknown > 0 || w.mathDebt > room) return null;
+  if (w.unknown > 0) return null;
+  // The objects' own formulas ("$f$ in $W \longrightarrow X$") are not counted against the sentence.
+  const debt = w.mathDebt;
 
   // (n : ℕ) (m : ℕ) reads as "natural numbers n and m", not "natural number n and natural number m".
   const merged: { names: string[]; ty: Node | undefined; key: string }[] = [];
@@ -903,6 +981,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   }
   const intro = merged.map((g) => typedNames(g.names, g.ty, w));
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (castsOnly) return displayed(concl.tree, intro, ifs, w, true);
+  if (debt > room) return displayed(concl.tree, intro, ifs, w);
   if (listed) {
     // "For any …, suppose" / bullets / "Then" / bullets: one fact per line.
     const items = (xs: string[]) => xs.map((x) => `\n• ${cap(x)}`).join("");
@@ -918,6 +998,23 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   text = cap(text);
   if (!/[.?!]$/.test(text)) text += ".";
   return { text: tidy(text), uses: [...w.uses] };
+}
+
+/**
+ * A statement that is mostly formula, set the way a paper sets an identity: the objects and the
+ * hypotheses in words, then the conclusion as a displayed formula. Only when the formula was read
+ * completely (no piece left as code); otherwise there is no plain reading.
+ */
+function displayed(concl: Node, intro: string[], ifs: string[], w: W, casts = false): PlainReading | null {
+  const f = casts ? termLatex(concl, true) : termLatex(strip(concl));
+  if (!f.clean || !f.latex.trim() || w.unknown > 0) return null;
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  let lead = intro.length ? `For any ${list(intro)}` : "";
+  if (ifs.length >= 2) lead += `${lead ? ", suppose:" : "Suppose:"}${ifs.map((x) => `\n• ${cap(x)}`).join("")}\nThen`;
+  else if (ifs.length === 1) lead += `${lead ? ", if" : "If"} ${ifs[0]}, then`;
+  else lead += lead ? ", we have" : "We have";
+  const note = casts ? "\nHere $\\uparrow$ marks Lean's conversion of a value to another type (a bundled map to a function, a number to a larger number system)." : "";
+  return { text: tidy(`${lead}\n$$${f.latex}$$${note}`), uses: [...w.uses], display: true };
 }
 
 /**

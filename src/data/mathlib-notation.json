@@ -1,0 +1,1230 @@
+{
+ "commit": "458aada7e6978fced20719fb308bc2623832819e",
+ "mined": 212,
+ "ops": {
+  "#": {
+   "prec": 90,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Finset.slice",
+   "prefix": true
+  },
+  "$>": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Functor.mapConstRev"
+  },
+  "%ₘ": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "&": {
+   "prec": 1023,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "FirstOrder.Language.Term.var"
+  },
+  "&&&": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Prod.mk"
+  },
+  "''": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "*>": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "SeqRight.seqRight"
+  },
+  "*ᵖ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Pullback"
+  },
+  "*ᵥ": {
+   "prec": 73,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Matrix.mulVec"
+  },
+  "+": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "++ₛ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "+ᵥ": {
+   "prec": 65,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "HVAdd.hVAdd"
+  },
+  "-ᵥ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "VSub.vsub"
+  },
+  "-ₒ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "_root_.AddOreLocalization.oreSub"
+  },
+  "/ₒ": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "/ₘ": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "/ₚ": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "/ₛ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "SDiv.sdiv"
+  },
+  "::": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  ":::": {
+   "prec": 67,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "::ᵣ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "::ᵥ": {
+   "prec": 67,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Vector.cons"
+  },
+  "::ₘ": {
+   "prec": 67,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Multiset.cons"
+  },
+  "::ₛ": {
+   "prec": 67,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "<$$>": {
+   "prec": 100,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MvFunctor.map"
+  },
+  "<$>": {
+   "prec": 100,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Functor.map"
+  },
+  "<*": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "SeqLeft.seqLeft"
+  },
+  "<*>": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Seq.seq"
+  },
+  "<+": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "List.Sublist"
+  },
+  "<+:": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "List.IsPrefix"
+  },
+  "<+ᵥ": {
+   "prec": 73,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "AddOpposite.op"
+  },
+  "<:+": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "List.IsSuffix"
+  },
+  "<:+:": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "List.IsInfix"
+  },
+  "<|>": {
+   "prec": 20,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "OrElse.orElse"
+  },
+  "<ᵥ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ValuativeRel.vlt"
+  },
+  "<•": {
+   "prec": 73,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MulOpposite.op"
+  },
+  "='": {
+   "prec": 88,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "FirstOrder.Language.Term.bdEqual"
+  },
+  "=ᵥ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ValuativeRel.veq"
+  },
+  "=ₐₛ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "X"
+  },
+  "=≫": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  ">>": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "AndThen.andThen"
+  },
+  ">>=": {
+   "prec": 55,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Bind.bind"
+  },
+  "\\\\\\\\": {
+   "prec": 74,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Finset.diffs"
+  },
+  "^<": {
+   "prec": 80,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "^^": {
+   "prec": 30,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "_*": {
+   "prec": 80,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Functor.obj"
+  },
+  "|_": {
+   "prec": 80,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "TopCat.Presheaf.restrictOpen"
+  },
+  "|_ₕ": {
+   "prec": 80,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "TopCat.Presheaf.restrict"
+  },
+  "~": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Equiv",
+   "prefix": true
+  },
+  "~>": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Promises"
+  },
+  "×ˢ": {
+   "prec": 82,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "SProd.sprod"
+  },
+  "×ₖ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ProbabilityTheory.Kernel.prod"
+  },
+  "×ₘ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Prod.mkHom"
+  },
+  "†": {
+   "prec": 1023,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ProbabilityTheory.posterior",
+   "postfix": true
+  },
+  "•": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "•>": {
+   "prec": 74,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "′": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "postfix": true
+  },
+  "⁄": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⁺": {
+   "prec": 90,
+   "assoc": "r",
+   "kind": "infix",
+   "postfix": true
+  },
+  "⁺ᵐ": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "postfix",
+   "name": "OneLePart.oneLePart"
+  },
+  "⁻": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "postfix",
+   "name": "NegPart.negPart"
+  },
+  "⁻ᵐ": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "postfix",
+   "name": "LeOnePart.leOnePart"
+  },
+  "₊": {
+   "prec": 90,
+   "assoc": "r",
+   "kind": "infix",
+   "postfix": true
+  },
+  "→*": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidHom"
+  },
+  "→*₀": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidWithZeroHom"
+  },
+  "→+": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "AddMonoidHom"
+  },
+  "→+*": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "RingHom"
+  },
+  "→.": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "PFun"
+  },
+  "→₀": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Finsupp"
+  },
+  "→ₐ": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "AlgHom"
+  },
+  "→ₙₐ": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "NonUnitalAlgHom"
+  },
+  "→⋆*": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "StarMonoidHom"
+  },
+  "→⋆ₐ": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "StarAlgHom"
+  },
+  "→⋆ₙₐ": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "NonUnitalStarAlgHom"
+  },
+  "→◃": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "ShelfHom"
+  },
+  "↓∩": {
+   "prec": 67,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "↘": {
+   "prec": 90,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "CategoryTheory.over"
+  },
+  "↪": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Embedding"
+  },
+  "↾": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matroid.restrict"
+  },
+  "↿": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "HasUncurry.uncurry"
+  },
+  "⇒": {
+   "prec": 40,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "LiftFun"
+  },
+  "⇔": {
+   "prec": 61,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "FirstOrder.Language.BoundedFormula.iff"
+  },
+  "⇨": {
+   "prec": 60,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⇨ᵣ": {
+   "prec": 60,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⇨ₗ": {
+   "prec": 60,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "∀'": {
+   "prec": 110,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "FirstOrder.Language.BoundedFormula.all"
+  },
+  "∂": {
+   "prec": 120,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "Coheyting.boundary"
+  },
+  "∃'": {
+   "prec": 110,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "FirstOrder.Language.BoundedFormula.ex"
+  },
+  "∆": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "∗": {
+   "prec": 30,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Coprod",
+   "postfix": true
+  },
+  "∗ₘ": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MeasureTheory.Measure.mconv"
+  },
+  "∘'": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Function.dcomp"
+  },
+  "∘ₖ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ProbabilityTheory.Kernel.comp"
+  },
+  "∘ₛₗ": {
+   "prec": 90,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "∙": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "∙₊": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "√": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "Real.sqrt"
+  },
+  "∣_": {
+   "prec": 85,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "∣ᵣ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "RightDvd"
+  },
+  "∥": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "AffineSubspace.Parallel"
+  },
+  "∥ₖ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ProbabilityTheory.Kernel.parallelComp"
+  },
+  "∫": {
+   "prec": 75,
+   "assoc": "l",
+   "kind": "prefix",
+   "name": "Grothendieck"
+  },
+  "∼": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Similar",
+   "prefix": true
+  },
+  "≀ᵣ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "RegularWreathProduct"
+  },
+  "≃": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Equiv"
+  },
+  "≃*": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MulEquiv"
+  },
+  "≃+": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "AddEquiv"
+  },
+  "≃+*": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "RingEquiv"
+  },
+  "≃.": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "PEquiv"
+  },
+  "≃ᵐ": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasurableEquiv"
+  },
+  "≃ᵢ": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "IsometryEquiv"
+  },
+  "≃ᵤ": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "UniformEquiv"
+  },
+  "≃ₕ": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ContinuousMap.HomotopyEquiv"
+  },
+  "≃ₜ": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Homeomorph"
+  },
+  "≃⋆*": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "StarMulEquiv"
+  },
+  "≃⋆+*": {
+   "prec": 25,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "StarRingEquiv"
+  },
+  "≃⋆ₐ": {
+   "prec": 25,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "StarAlgEquiv"
+  },
+  "≅": {
+   "prec": 10,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Iso"
+  },
+  "≌": {
+   "prec": 10,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Bicategory.Equivalence"
+  },
+  "≤ᵥ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ValuativeRel.vle"
+  },
+  "≤₀": {
+   "prec": 1000,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ManyOneReducible"
+  },
+  "≤₁": {
+   "prec": 1000,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "OneOneReducible"
+  },
+  "≤ₐₛ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "X"
+  },
+  "≪": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.Measure.AbsolutelyContinuous"
+  },
+  "≪ᵥ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.VectorMeasure.AbsolutelyContinuous"
+  },
+  "≪≫": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Iso.trans"
+  },
+  "≪⊗≫": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "≫": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "CategoryStruct.comp"
+  },
+  "≫=": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "≫ᵥ": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "≫ₕ": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⊑": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "SimpleGraph.IsContained"
+  },
+  "⊕ᵥ": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Sum.elim"
+  },
+  "⊗": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalCategoryStruct.tensorObj"
+  },
+  "⊗'": {
+   "prec": 45,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "TypeVec.prod.map"
+  },
+  "⊗ᵢ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⊗ₖ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matrix.kroneckerMap"
+  },
+  "⊗ₖₜ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matrix.kroneckerMap"
+  },
+  "⊗ₘ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalCategoryStruct.tensorHom"
+  },
+  "⊗ₜ": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⊗≫": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⊙": {
+   "prec": 100,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matrix.hadamard"
+  },
+  "⊙ᵣ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalRightActionStruct.actionObj"
+  },
+  "⊙ᵣₘ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalRightActionStruct.actionHom"
+  },
+  "⊙ₗ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalLeftActionStruct.actionObj"
+  },
+  "⊙ₗₘ": {
+   "prec": 70,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalLeftActionStruct.actionHom"
+  },
+  "⊚": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "TypeVec.comp"
+  },
+  "⊛": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⊛⥤": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "DayFunctor"
+  },
+  "⊞": {
+   "prec": 20,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⊠": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⊡": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "CategoricalPullback"
+  },
+  "⊣": {
+   "prec": 15,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Adjunction"
+  },
+  "⊣₂": {
+   "prec": 15,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ParametrizedAdjunction"
+  },
+  "⊨": {
+   "prec": 51,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Sentence.Realize"
+  },
+  "⊴": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "SimpleGraph.IsIndContained"
+  },
+  "⊴ᵣ": {
+   "prec": 81,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalRightActionStruct.actionHomRight"
+  },
+  "⊴ₗ": {
+   "prec": 81,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalLeftActionStruct.actionHomRight"
+  },
+  "⊵ᵣ": {
+   "prec": 81,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalRightActionStruct.actionHomLeft"
+  },
+  "⊵ₗ": {
+   "prec": 81,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "MonoidalLeftActionStruct.actionHomLeft"
+  },
+  "⊻": {
+   "prec": 74,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "HasSups.sups"
+  },
+  "⊼": {
+   "prec": 75,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "HasInfs.infs"
+  },
+  "⋀": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "HSpace.hmul"
+  },
+  "⋂₀": {
+   "prec": 110,
+   "assoc": "l",
+   "kind": "prefix"
+  },
+  "⋃₀": {
+   "prec": 110,
+   "assoc": "l",
+   "kind": "prefix"
+  },
+  "⋆": {
+   "prec": 67,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⋆ᵣ": {
+   "prec": 67,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "⋆ₗ": {
+   "prec": 67,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.lconvolution"
+  },
+  "⋆ₘₗ": {
+   "prec": 67,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.mlconvolution"
+  },
+  "⋆⟂": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "IsStarOrtho"
+  },
+  "⋈": {
+   "prec": 65,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⋔": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⋖": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "CovBy"
+  },
+  "⋙": {
+   "prec": 80,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "BasedFunctor.comp"
+  },
+  "⌈/⌉": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "CeilDiv.ceilDiv"
+  },
+  "⌊/⌋": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "FloorDiv.floorDiv"
+  },
+  "⍟": {
+   "prec": 70,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "LSeries.convolution"
+  },
+  "□": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "△": {
+   "prec": 65,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "BinaryTree.node"
+  },
+  "▷": {
+   "prec": 81,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Bicategory.whiskerRight"
+  },
+  "▷ᵢ": {
+   "prec": 82,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "◁": {
+   "prec": 81,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Bicategory.whiskerLeft"
+  },
+  "◁ᵢ": {
+   "prec": 82,
+   "assoc": "r",
+   "kind": "infix"
+  },
+  "◃": {
+   "prec": 65,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Shelf.act"
+  },
+  "○": {
+   "prec": 62,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "◫": {
+   "prec": 80,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "✶": {
+   "prec": 1024,
+   "assoc": "l",
+   "kind": "postfix",
+   "name": "Matroid.dual"
+  },
+  "⟂": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Submodule.IsOrtho"
+  },
+  "⟂ᵢ": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "ProbabilityTheory.IndepFun"
+  },
+  "⟂ᵥ": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.VectorMeasure.MutuallySingular"
+  },
+  "⟂ₘ": {
+   "prec": 60,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "MeasureTheory.Measure.MutuallySingular"
+  },
+  "⟶": {
+   "prec": 10,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Quiver.Hom"
+  },
+  "⟹": {
+   "prec": 20,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⤏": {
+   "prec": 10,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Scheme.RationalMap"
+  },
+  "⤞": {
+   "prec": 50,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "DinatTrans"
+  },
+  "⤳": {
+   "prec": 300,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Specializes"
+  },
+  "⥤": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Functor"
+  },
+  "⥤+": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "AdditiveFunctor"
+  },
+  "⥤ᵖ": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "Pseudofunctor"
+  },
+  "⥤ᵣ": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "RightExactFunctor"
+  },
+  "⥤ₑ": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "ExactFunctor"
+  },
+  "⥤ₗ": {
+   "prec": 26,
+   "assoc": "r",
+   "kind": "infix",
+   "name": "LeftExactFunctor"
+  },
+  "⧸": {
+   "prec": 35,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "HasQuotient.Quotient"
+  },
+  "⧸ₐ": {
+   "prec": 10,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Action.FintypeCat.ofMulAction"
+  },
+  "⨯": {
+   "prec": 20,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⨯₃": {
+   "prec": 74,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⨿": {
+   "prec": 20,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "⩿": {
+   "prec": 50,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "WCovBy"
+  },
+  "⬝ᵥ": {
+   "prec": 72,
+   "assoc": "l",
+   "kind": "infix"
+  },
+  "／": {
+   "prec": 75,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matroid.contract"
+  },
+  "＼": {
+   "prec": 75,
+   "assoc": "l",
+   "kind": "infix",
+   "name": "Matroid.delete"
+  },
+  "￢": {
+   "prec": 72,
+   "assoc": "l",
+   "kind": "prefix"
+  }
+ }
+}

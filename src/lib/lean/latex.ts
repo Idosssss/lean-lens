@@ -9,7 +9,13 @@
 
 /* ---------------- Tokens ---------------- */
 
-type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string };
+import MINED from "@/data/mathlib-notation.json";
+
+/** `pre`: an operator written against the term after it (`↿f`), so it applies to that term. */
+type Tok = { t: "id" | "num" | "op" | "open" | "close" | "str"; v: string; pre?: boolean; post?: boolean };
+
+/** Symbols that are terms (`·`, `∅`, `⊤`) or that close one (`⁻¹`, `ᶜ`): after them an operator sits between or after, never before. */
+const TERM_OPS = new Set(["·", "∅", "⊤", "⊥", "∞", "⁻¹", "ᶜ", "!", "⁺", "†", "′"]);
 
 /** Operators after which a new term starts, so `.name` there is a leading-dot name, not a field. */
 const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=>", "∘", ":", "↔", "∧", "∨", "¬"]);
@@ -17,7 +23,7 @@ const STARTS_TERM = new Set([",", "<|", "|>", ":=", "=", "≠", "→", "↦", "=
 const OPS = [
   "++", "←", "→", "↔", "↦", "=>", "<|", "|>", ":=", "∘", "≤", "≥", "≠", "<", ">", "=", "∣", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∩", "∪", "\\",
   "∧", "∨", "¬", "+", "-", "*ᵥ", "ᵥ*", "*", "/", "%", "^", "•", "×ˢ", "×", "!", "↑", "⁻¹", "ᶜ", "''", "⁻¹'", ",", ":", "|", "‖", "⌊", "⌋", "⌈", "⌉", "⟦", "⟧",
-  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "∫", "∂", "#", "@", "..", ".",
+  "⊓", "⊔", "∑ᶠ", "∏ᶠ", "∀ᶠ", "∃ᶠ", "∀ᵐ", "∃ᵐ", "∀", "∃!", "∃", "∑", "∏", "⋃₀", "⋂₀", "⋃", "⋂", "⨆", "⨅", "λ", "⟪", "⟫", "†", "//", "↥", "⇑", "√", "·", "'", "≡", "∅", "⊤", "⊥", "∞", "⁺", "≃", "≅", "∑'", "∏'", "∫⁻", "∫", "∂", "#", "@", "..", ".",
 ];
 
 /**
@@ -123,19 +129,55 @@ function tokenize(text: string): Tok[] {
       i += n;
       continue;
     }
+    // ℕ∞ (naturals with infinity) and ℕ∞ω (with a further top): one name each.
+    if (c === "ℕ" && src[i + 1] === "∞") {
+      const n = src[i + 2] === "ω" ? 3 : 2;
+      out.push({ t: "id", v: from(i, i + n) });
+      i += n;
+      continue;
+    }
     if (c === "λ" && !ID_PART.test(src[i + 1] ?? "")) {
       out.push({ t: "op", v: "λ" });
       i++;
       continue;
     }
     const prev = out[out.length - 1];
-    if (c === "." && ID_START.test(src[i + 1] ?? "") && (!prev || prev.t === "open" || (prev.t === "op" && STARTS_TERM.has(prev.v)))) {
+    if (c === "." && ID_START.test(src[i + 1] ?? "") && (!prev || prev.t === "open" || (prev.t === "op" && (STARTS_TERM.has(prev.v) || (!prev.post && !TERM_OPS.has(prev.v) && prev.v !== "."))))) {
       i++;
       continue;
     }
     // (x i)ᶜ: a complement after a bracket. ᶜ is a letter to Unicode, so it would start a name.
     if (c === "ᶜ" && prev?.t === "close") {
       out.push({ t: "op", v: "ᶜ" });
+      i++;
+      continue;
+    }
+    // 𝟙 X (the identity morphism) and 𝟙_ C (the tensor unit): names, though 𝟙 is a digit to Unicode.
+    if (c === "𝟙" || c === "𝟭") {
+      const unit = c === "𝟙" && src[i + 1] === "_";
+      out.push({ t: "id", v: unit ? "𝟙_" : c });
+      i += unit ? 2 : 1;
+      continue;
+    }
+    // C(X, Y), C₀(X, Y), C_c(X, Y) (continuous maps) and 𝓘(𝕜, E) (a model with corners): a name written
+    // against its bracket, which Mathlib reserves for these notations.
+    const tight = c === "C" || c === "𝓘" ? /^(C|C₀|C_c|Cᵇ|𝓘)\(/u.exec(from(i, i + 5)) : null;
+    if (tight && (i === 0 || !ID_PART.test(src[i - 1]))) {
+      out.push({ t: "id", v: `${tight[1]}(` });
+      i += Array.from(tight[1]).length;
+      continue;
+    }
+    // ∠ A B C: the angle at B, written as a function of three points.
+    if (c === "∠") {
+      out.push({ t: "id", v: "∠" });
+      i++;
+      continue;
+    }
+    // l[i], l[i]?, l[i]!: an entry of a list or array, `[` written right against what it indexes.
+    // Only after a lower-case name or a bracket: ℍ[R,c₁,c₂] and MeasurableSet[m] are notations of their own.
+    const indexed = out[out.length - 1];
+    if (c === "[" && i > 0 && !/\s/.test(src[i - 1]) && indexed && ((indexed.t === "id" && /^\p{Ll}/u.test(indexed.v.replace(/^.*\./, ""))) || indexed.t === "close") && from(i, i + 3) !== "[X]") {
+      out.push({ t: "op", v: "[idx" });
       i++;
       continue;
     }
@@ -175,14 +217,50 @@ function tokenize(text: string): Tok[] {
       i++;
       continue;
     }
-    const op = OPS_LONGEST.find((o) => matchesAt(o.cps, i));
-    if (op) {
-      out.push({ t: "op", v: op.op });
-      i += op.cps.length;
+    /**
+     * Where a symbol stands decides its role. Where a term is expected (at the start, after `(` or
+     * after another operator) it applies to what follows: `¬□φ`, `(⨁ f)`. Written against the term
+     * before it with no term right after, it applies to that term: `a⫠`, `l∗`. Spaced before and
+     * tight after (`Continuous ↿f`) it applies to what follows. Otherwise it sits between two terms.
+     */
+    const fixity = (end: number): "pre" | "post" | "in" => {
+      const prev = out[out.length - 1];
+      const before = i === 0 ? " " : src[i - 1];
+      const after = src[end] ?? " ";
+      const termNext = ID_START.test(after) || /[\p{N}([{⟨]/u.test(after);
+      const termPrev = !!prev && (prev.t === "id" || prev.t === "num" || prev.t === "close" || !!prev.post || TERM_OPS.has(prev.v));
+      if (!termPrev && !/[)\]}⟩,]/.test(after)) return "pre";
+      if (termPrev && before !== " " && !termNext) return "post";
+      if (before === " " && termNext && after !== "(") return "pre";
+      return "in";
+    };
+    // A mined operator longer than any built-in one that starts here: `<+:` rather than `<`, `↓∩` rather than `↓`.
+    const mined = NOTATION_LONGEST.find((o) => o.cps[0] === c && matchesAt(o.cps, i));
+    if (mined && !OPS_LONGEST.some((o) => o.cps.length >= mined.cps.length && matchesAt(o.cps, i))) {
+      const n = NOTATION[mined.op];
+      const f = fixity(i + mined.cps.length);
+      const pre = f === "pre" && (n.kind === "prefix" || !!n.prefix || !ID_START.test(src[i + mined.cps.length] ?? " ") || out.length === 0 || out[out.length - 1].t !== "id");
+      const post = f === "post" && (n.kind === "postfix" || !!n.postfix);
+      out.push(pre ? { t: "op", v: mined.op, pre } : post ? { t: "op", v: mined.op, post } : { t: "op", v: mined.op });
+      i += mined.cps.length;
       continue;
     }
-    out.push({ t: "op", v: c });
-    i++;
+    const op = OPS_LONGEST.find((o) => matchesAt(o.cps, i));
+    if (op) {
+      // `≃ₜ`, `→ᵤ`: a decorated version of a known symbol is one operator, with what it decorates.
+      const deco = !NO_DECO.has(op.op) && DECO.test(src[i + op.cps.length] ?? "") ? decoration(src, i + op.cps.length) : 0;
+      out.push({ t: "op", v: from(i, i + op.cps.length + deco) });
+      i += op.cps.length + deco;
+      continue;
+    }
+    // A symbol we have no rule for. Keep its subscripts with it (`⊗ₘ` is one operator), and note
+    // when it is written against the next term with a space before it (`Continuous ↿f`): then it
+    // applies to that term rather than sitting between two.
+    let j = i + 1;
+    if (/[\p{Sm}\p{So}]/u.test(c)) j += decoration(src, j);
+    const f = /[\p{Sm}\p{So}]/u.test(c) ? fixity(j) : "in";
+    out.push(f === "pre" ? { t: "op", v: from(i, j), pre: true } : f === "post" ? { t: "op", v: from(i, j), post: true } : { t: "op", v: from(i, j) });
+    i = j;
   }
   return out;
 }
@@ -198,7 +276,7 @@ type Node =
   | { k: "post"; op: string; e: Node }
   | { k: "bind"; q: string; vars: string[]; ty?: Node; bound?: { op: string; e: Node }; body: Node }
   | { k: "big"; op: string; v: string; dom?: { op: string; e: Node }; ty?: Node; body: Node; hi?: Node; meas?: Node }
-  | { k: "setb"; v: string; ty?: Node; body: Node }
+  | { k: "setb"; v: string; ty?: Node; body: Node; mem?: boolean }
   | { k: "setl"; items: Node[]; list?: boolean }
   | { k: "tuple"; items: Node[] }
   | { k: "wrap"; l: string; r: string; e: Node }
@@ -242,7 +320,7 @@ class Parser {
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
     "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"], "×ˢ": [82, "r"],
     "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "*ᵥ": [73, "r"], "ᵥ*": [73, "l"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
-    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"],
+    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"], "▸": [75, "r"],
   };
 
   expr(minBp = 0): Node {
@@ -254,6 +332,33 @@ class Parser {
         // (x + y).1: a component
         this.i++;
         lhs = { k: "app", f: { k: "id", v: `.${this.next().v}` }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "[idx" && minBp <= 100) {
+        // l[i] (and l[i]? or l[i]! or l[i]'h, which differ only in what happens out of range)
+        this.i++;
+        const at = this.expr(0);
+        this.eat("]");
+        if (this.isOp("?") || this.isOp("!")) this.i++;
+        else if (this.isOp("'") && this.peek(1) && this.peek(1)!.t !== "op") {
+          this.i++;
+          this.atom();
+        }
+        lhs = { k: "app", f: { k: "id", v: "index:" }, args: [lhs, at] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "⟮" && minBp <= 100) {
+        // F⟮α, β⟯: the field F with α and β adjoined
+        this.i++;
+        const items: Node[] = [this.expr(0)];
+        while (this.eat(",")) items.push(this.expr(0));
+        this.eat("⟯");
+        lhs = { k: "app", f: { k: "id", v: "adjoin:" }, args: [lhs, ...items] };
+        continue;
+      }
+      if (t.t === "op" && t.post) {
+        this.i++;
+        lhs = { k: "post", op: t.v, e: lhs };
         continue;
       }
       if (t.t === "op" && (t.v === "!" || t.v === "⁻¹" || t.v === "ᶜ" || t.v === "⁺" || t.v === "†")) {
@@ -312,7 +417,7 @@ class Parser {
         lhs = { k: "bin", op: "MOD", l: lhs, r: m };
         continue;
       }
-      const inf = t.t === "op" ? Parser.INFIX[t.v] : undefined;
+      const inf = t.t === "op" && !t.pre && !t.post ? infixOf(t.v) : undefined;
       if (inf) {
         const [bp, assoc] = inf;
         if (bp < minBp) break;
@@ -323,16 +428,19 @@ class Parser {
       }
       // Application by juxtaposition: f x y
       const trailingFun = t.t === "id" && t.v === "fun";
-      if ((this.startsAtom() || trailingFun) && minBp <= 100) {
+      if ((this.startsAtom() || trailingFun || this.isOp("..")) && minBp <= 100) {
         const args: Node[] = [];
         // Postfix operators bind tighter than application: HasSum f (1 - r)⁻¹ inverts 1 - r, not HasSum f.
-        while (this.startsAtom()) args.push(this.postfixed(this.atom()));
+        while (this.startsAtom() || this.isOp("..")) {
+          if (this.skipNamedArg() || this.skipProofArg()) continue;
+          args.push(this.postfixed(this.atom()));
+        }
         // Monotone fun x => f x: a function written last needs no brackets in Lean.
         if (this.peek()?.t === "id" && this.peek()!.v === "fun") {
           this.i++;
           args.push(this.lambda());
         }
-        lhs = lhs.k === "app" ? { ...lhs, args: [...lhs.args, ...args] } : { k: "app", f: lhs, args };
+        if (args.length) lhs = lhs.k === "app" ? { ...lhs, args: [...lhs.args, ...args] } : { k: "app", f: lhs, args };
         continue;
       }
       break;
@@ -340,8 +448,52 @@ class Parser {
     return lhs;
   }
 
+  /**
+   * `(Q := Q)`, `(R := ℝ)`: an argument given by name. It fixes what Lean could not infer and is
+   * not part of the mathematics, so it is read past, like an implicit argument.
+   */
+  skipNamedArg(): boolean {
+    if (!(this.isOp("(") && this.peek(1)?.t === "id" && this.isOp(":=", 2))) return false;
+    let depth = 0;
+    for (;;) {
+      const t = this.next();
+      if (!t) return true;
+      if (t.t === "open") depth++;
+      else if (t.t === "close" && --depth === 0) return true;
+    }
+  }
+
+  /**
+   * Arguments that are proofs, not objects: `_` (the argument Lean fills in), a lemma name such as
+   * `le_sup_left` (Mathlib names theorems in snake_case and definitions in camelCase), and `(by simp)`.
+   * Like implicit arguments they are left out of the formula a reader sees.
+   */
+  skipProofArg(): boolean {
+    const t = this.peek();
+    if (!t) return false;
+    // `f ..`: every remaining argument left for Lean to fill in.
+    if (this.isOp("..")) {
+      this.i++;
+      return true;
+    }
+    if (t.t === "id" && (t.v === "_" || /^(?:[A-Z][\w']*\.)*[a-z][a-z0-9']*(?:_[\w']+)+$/.test(t.v)) && !this.isOp(".", 1)) {
+      this.i++;
+      return true;
+    }
+    if (this.isOp("(") && this.peek(1)?.t === "id" && this.peek(1)!.v === "by") {
+      let depth = 0;
+      for (;;) {
+        const u = this.next();
+        if (!u) return true;
+        if (u.t === "open") depth++;
+        else if (u.t === "close" && --depth === 0) return true;
+      }
+    }
+    return false;
+  }
+
   postfixed(e: Node): Node {
-    for (let t = this.peek(); t?.t === "op" && ["⁻¹", "ᶜ", "!", "⁺", "†"].includes(t.v); t = this.peek()) {
+    for (let t = this.peek(); t?.t === "op" && (t.post || ["⁻¹", "ᶜ", "!", "⁺", "†"].includes(t.v)); t = this.peek()) {
       this.i++;
       e = { k: "post", op: t.v, e };
     }
@@ -356,7 +508,8 @@ class Parser {
     if (t.t === "op") {
       if (t.v === "‖" && this.bars[this.bars.length - 1] === "‖") return false;
       if (t.v === "|") return this.bars[this.bars.length - 1] !== "|"; // log |x|: a bar opens an argument unless one is open
-      return ["↑", "↥", "⇑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "⟦", "#", "⟪", "@", "⋂₀", "⋃₀"].includes(t.v);
+      if (t.pre) return true;
+      return ["↑", "↥", "⇑", "√", "∅", "⊤", "⊥", "∞", "·", "‖", "⌊", "⌈", "⟦", "#", "⟪", "⁅", "@", "⋂₀", "⋃₀"].includes(t.v);
     }
     return false;
   }
@@ -365,7 +518,8 @@ class Parser {
     const t = this.peek();
     if (!t) return { k: "raw", v: "" };
     if (t.t === "op") {
-      if (t.v === "¬") {
+      if (t.v === "¬" || t.v === "!") {
+        // !b is the negation of a boolean
         this.i++;
         return { k: "un", op: "¬", e: this.expr(40) };
       }
@@ -382,7 +536,7 @@ class Parser {
         this.i++;
         return this.lambda();
       }
-      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ", "∫"].includes(t.v)) return this.bigop();
+      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ", "∫", "∫⁻"].includes(t.v)) return this.bigop();
       if (t.v === "|") {
         this.i++;
         this.bars.push("|");
@@ -391,12 +545,47 @@ class Parser {
         this.eat("|");
         return { k: "wrap", l: "\\left|", r: "\\right|", e };
       }
-      if (t.v === "∀ᶠ" || t.v === "∃ᶠ") return this.binder();
+      if (t.v === "∀ᶠ" || t.v === "∃ᶠ" || t.v === "∀ᵐ" || t.v === "∃ᵐ") return this.binder();
       if (["⨆", "⨅"].includes(t.v)) return this.bigop();
     }
     if (t.t === "id" && t.v === "fun") {
       this.i++;
       return this.lambda();
+    }
+    // match e with | p₁ => r₁ | p₂ => r₂: a definition by cases on the value of e.
+    if (t.t === "id" && t.v === "match") {
+      this.i++;
+      const on = this.expr(0);
+      if (!(this.peek()?.t === "id" && this.peek()!.v === "with")) {
+        this.unknown++;
+        return on;
+      }
+      this.i++;
+      const arms: Node[] = [];
+      this.bars.push("|");
+      while (this.eat("|")) {
+        const pat = this.expr(0);
+        if (!this.eat("=>")) {
+          this.unknown++;
+          break;
+        }
+        arms.push(pat, this.expr(0));
+      }
+      this.bars.pop();
+      return { k: "app", f: { k: "id", v: "match:" }, args: [on, ...arms] };
+    }
+    // (haveI := A; x ≤ y): an instance set up for the term after `;`, which is what is said.
+    if (t.t === "id" && /^(haveI|letI)$/.test(t.v)) {
+      const save = this.i;
+      let depth = 0;
+      while (!this.done()) {
+        const u = this.next();
+        if (u.t === "open") depth++;
+        else if (u.t === "close") depth--;
+        else if (depth === 0 && u.t === "op" && u.v === ";") return this.expr(0);
+        if (depth < 0) break;
+      }
+      this.i = save;
     }
     if (t.t === "id" && t.v === "if") {
       // if c then a else b (and the dependent form, if h : c then …)
@@ -421,10 +610,17 @@ class Parser {
     if (!t) return { k: "raw", v: "" };
     if (t.t === "num") return { k: "num", v: t.v };
     if (t.t === "str") return { k: "raw", v: t.v };
+    if (t.t === "id" && t.v.endsWith("(") && this.isOp("(")) {
+      // C(X, Y): the bracket holds the notation's arguments.
+      this.i++;
+      const g = this.group("(");
+      return { k: "app", f: { k: "id", v: t.v }, args: g.k === "tuple" ? g.items : [g] };
+    }
     if (t.t === "id") return { k: "id", v: t.v };
     if (t.t === "op") {
       if (t.v === "↑" || t.v === "↥" || t.v === "⇑") return { k: "un", op: "↑", e: this.atom() };
       if (t.v === "@") return this.atom(); // explicit arguments read the same on paper
+      if (t.pre) return { k: "un", op: t.v, e: this.atom() };
       if (t.v === "⋂₀" || t.v === "⋃₀") return { k: "app", f: { k: "id", v: t.v }, args: [this.atom()] };
       if (t.v === "⟪") {
         // ⟪x, y⟫ (inner product), possibly with the field after it: ⟪x, y⟫_ℝ
@@ -433,6 +629,14 @@ class Parser {
         this.eat("⟫");
         if (this.peek()?.t === "id" && /^_/.test(this.peek()!.v)) this.i++;
         return { k: "wrap", l: "\\langle", r: "\\rangle", e: { k: "tuple", items } };
+      }
+      if (t.v === "∂") return { k: "un", op: "∂", e: this.atom() };
+      if (t.v === "⁅") {
+        // ⁅x, y⁆: the Lie bracket
+        const items: Node[] = [this.expr(0)];
+        while (this.eat(",")) items.push(this.expr(0));
+        this.eat("⁆");
+        return { k: "wrap", l: "[", r: "]", e: { k: "tuple", items } };
       }
       if (t.v === "√") return { k: "app", f: { k: "id", v: "Real.sqrt" }, args: [this.atom()] };
       if (t.v === "#") return { k: "app", f: { k: "id", v: "Finset.card" }, args: [this.atom()] };
@@ -499,10 +703,12 @@ class Parser {
     if (open === "{") {
       // {x | P}, {x : T | P}, {a, b, c}
       const save = this.i;
-      if (this.peek()?.t === "id" && (this.isOp("|", 1) || this.isOp(":", 1))) {
+      if (this.peek()?.t === "id" && (this.isOp("|", 1) || this.isOp(":", 1) || this.isOp("∈", 1))) {
         const v = this.next().v;
         let ty: Node | undefined;
-        if (this.eat(":")) {
+        // {x ∈ s | P}: the elements of s with P, printed \{x \in s \mid P\} like the typed form.
+        const mem = this.isOp("∈");
+        if (this.eat(":") || this.eat("∈")) {
           // { p : α × α | … }: the bar ends the type; it does not open |…|.
           this.bars.push("|");
           ty = this.expr(4);
@@ -511,6 +717,7 @@ class Parser {
         if (this.eat("|")) {
           const body = this.expr(0);
           this.eat("}");
+          if (mem) return { k: "setb", v, ty, body, mem };
           return { k: "setb", v, ty, body };
         }
         this.i = save;
@@ -520,7 +727,8 @@ class Parser {
     if (!this.eat(close)) {
       for (;;) {
         const e = this.expr(0);
-        if (this.eat(":")) {
+        // (x :) asks Lean to elaborate x on its own; (x : T) views x as a T.
+        if (this.eat(":") && !this.isOp(close)) {
           const ty = this.expr(0);
           items.push({ k: "cast", e, ty });
         } else items.push(e);
@@ -556,6 +764,12 @@ class Parser {
     const groups: { vars: string[]; ty?: Node; cond?: boolean }[] = [];
     while (!this.done() && !this.isOp(",")) {
       const t = this.peek();
+      if (t.t === "op" && t.v === "∂" && (q === "∀ᵐ" || q === "∃ᵐ")) {
+        // ∀ᵐ x ∂μ, P: almost every x, for the measure μ
+        this.i++;
+        bound = { op: "∂", e: this.atom() };
+        continue;
+      }
       if (t.t === "id" && t.v === "in") {
         // ∀ᶠ x in l, P
         this.i++;
@@ -630,7 +844,9 @@ class Parser {
 
   /** ∑ i ∈ s, f i · ∑ i in s, f i · ∑ i : Fin n, f i · ∑ i, f i */
   bigop(): Node {
-    const op = this.next().v;
+    const written = this.next().v;
+    // ∫⁻ (the integral of a function with values in [0, ∞]) is written ∫ on paper.
+    const op = written === "∫⁻" ? "∫" : written;
     if (this.peek()?.t === "open" && this.peek()?.v === "[") {
       let d = 0;
       while (!this.done()) {
@@ -647,6 +863,16 @@ class Parser {
       if (this.peek()?.t === "id") v = this.next().v;
       if (this.eat(":")) ty = this.expr(0);
       this.eat(")");
+    }
+    // ∏' (b) (c), f ⟨b, c⟩ and ⨆ (i) (j), s i j: one operator over several variables, read as nested ones.
+    const more: { v: string; ty?: Node }[] = [];
+    while (this.isOp("(") && this.peek(1)?.t === "id" && this.peek(1)!.v !== "_" && (this.isOp(")", 2) || this.isOp(":", 2))) {
+      this.i++;
+      const mv = this.next().v;
+      let mty: Node | undefined;
+      if (this.eat(":")) mty = this.expr(0);
+      this.eat(")");
+      more.push({ v: mv, ty: mty });
     }
     if (this.isOp("∈") || (this.peek()?.t === "id" && this.peek()?.v === "in")) {
       this.i++;
@@ -668,7 +894,9 @@ class Parser {
       // ∂Bin(n, p): a measure given by a function applied right after it.
       if (this.peek()?.t === "open" && this.peek()!.v === "(") meas = { k: "app", f: meas, args: [this.atom()] };
     }
-    return { k: "big", op, v, dom, ty, body, hi, meas };
+    let inner: Node = body;
+    for (const g of [...more].reverse()) inner = { k: "big", op, v: g.v, ty: g.ty, body: inner };
+    return { k: "big", op, v, dom, ty, body: inner, hi, meas };
   }
 }
 
@@ -677,7 +905,7 @@ class Parser {
 const TYPES: Record<string, string> = {
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
-  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
+  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
 };
 
 const GREEK: Record<string, string> = {
@@ -686,13 +914,93 @@ const GREEK: Record<string, string> = {
   Γ: "\\Gamma", Δ: "\\Delta", Θ: "\\Theta", Λ: "\\Lambda", Ξ: "\\Xi", Π: "\\Pi", Σ: "\\Sigma", Φ: "\\Phi", Ψ: "\\Psi", Ω: "\\Omega", ℙ: "\\mathbb{P}", "𝓝": "\\mathcal{N}",
 };
 
-const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m" };
+const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m", ₗ: "l", ₚ: "p", ₛ: "s", ₜ: "t", ₒ: "o", ₓ: "x", ₕ: "h", ᵥ: "v", ᵣ: "r", ᵤ: "u", ᵒ: "o", ᵖ: "p", ˢ: "s", ᵐ: "m" };
 
 const REL: Record<string, string> = {
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
   "⊂": "\\subsetneq", "⊇": "\\supseteq", "⊓": "\\sqcap", "⊔": "\\sqcup", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
   "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "×ˢ": "\\times", "∘": "\\circ", "•": "\\cdot", "*ᵥ": "\\,", "ᵥ*": "\\,", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
 };
+
+/**
+ * Operators the parser has no rule for. Libraries keep adding symbols (`≫` for composition,
+ * `⊻` for pointwise suprema, `□` for a graph product), and one unknown symbol used to make the
+ * whole statement unreadable. Now any symbol between two terms is read as an operator and printed
+ * exactly as Lean writes it, the way a paper would; NOTATION (mined from Mathlib's own `infix` and
+ * `notation` commands) gives its precedence and what it stands for, when the library declares it.
+ */
+const SYMBOL_OP = /^[\p{Sm}\p{So}\p{Pd}<>~|:+*&\-]+$/u;
+const DECO = /[ₐ-ₜᵢ-ᵪ₀-₉ᵒᵖˢᵐ]/u;
+/** Tokens a subscript never decorates: punctuation, and marks that are not operators. */
+const NO_DECO = new Set([",", ":", "'", "''", ".", "..", "@", "#", "!", "|", "‖", "(", "λ", "·", "∑", "∏", "⋃", "⋂", "∀", "∃"]);
+/** How many characters after an operator decorate it: subscripts (`⊗ₜ`), then a ring written against it (`⊗[R]`). */
+/** How many characters after `at` decorate an operator: subscripts, then a short `[R]`. `src` is by code point. */
+function decoration(src: readonly string[], at: number): number {
+  let j = at;
+  while (j < src.length && DECO.test(src[j])) j++;
+  if (src[j] === "[") {
+    const k = src.indexOf("]", j);
+    if (k > j && k - j < 24 && !src.slice(j + 1, k).includes("[")) j = k + 1;
+  }
+  return j - at;
+}
+/** `⊗ₜ[R]` → the symbol `⊗`, its subscripts `ₜ` and its ring `R`. */
+function splitOp(op: string): { base: string; sub: string; ring: string } {
+  const m = /^(.+?)([ₐ-ₜᵢ-ᵪ₀-₉ᵒᵖˢᵐ]*)(?:\[([^\]]*)\])?$/u.exec(op);
+  return m ? { base: m[1], sub: m[2], ring: m[3] ?? "" } : { base: op, sub: "", ring: "" };
+}
+type Notation = { prec: number; assoc: "l" | "r"; kind?: string; name?: string; prefix?: boolean; postfix?: boolean };
+/** Mathlib's operators, mined from its own `infix` and `notation` commands (scripts/mine-mathlib.mjs). */
+const NOTATION: Record<string, Notation> = (MINED as { ops: Record<string, Notation> }).ops;
+/** Mined operators of two or more characters, longest first, so `<+:` is read whole. */
+const NOTATION_LONGEST = Object.keys(NOTATION)
+  .filter((k) => Array.from(k).length > 1 && !OPS.includes(k))
+  .map((op) => ({ op, cps: Array.from(op) }))
+  .sort((a, b) => b.cps.length - a.cps.length);
+export function notationOf(op: string): Notation | undefined {
+  return NOTATION[op];
+}
+function infixOf(op: string): [number, "l" | "r"] | undefined {
+  const known = Parser.INFIX[op];
+  if (known) return known;
+  const parts = splitOp(op);
+  if (parts.base !== op && !NOTATION[op]) return infixOf(parts.base) ?? (SYMBOL_OP.test(parts.base) ? [60, "l"] : undefined);
+  const n = NOTATION[op];
+  if (n && n.kind !== "prefix" && n.kind !== "postfix") return [Math.max(4, Math.min(n.prec, 95)), n.assoc];
+  // Not one of ours and not a prefix like ¬ or ∑: an operator of middling strength.
+  return SYMBOL_OP.test(op) && !OPS.includes(op) ? [60, "l"] : undefined;
+}
+/**
+ * A symbol set in \\text{…}: TeX's special characters spelled out. No `$` may appear, since the
+ * reading marks its formulas with `$`.
+ */
+const TEXT_ESC: Record<string, string> = {
+  "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", $: "\\textdollar{}", "&": "\\&", "#": "\\#", "%": "\\%", _: "\\_", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}",
+};
+function textSafe(sym: string): string {
+  return sym.replace(/[\\{}$&#%_^~]/g, (ch) => TEXT_ESC[ch]);
+}
+/** Symbols written after a term, as superscripts. */
+const POST_TEX: Record<string, string> = { "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" };
+/** The LaTeX for an operator symbol: a KaTeX command when there is one with the same glyph. */
+const UNI_OP: Record<string, string> = {
+  "◇": "\\Diamond", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⊨": "\\models", "⇓": "\\Downarrow", "⊩": "\\Vdash", "⊧": "\\models", "⟂": "\\perp", "⨁": "\\bigoplus", "▷": "\\triangleright", "◁": "\\triangleleft", "≫": "\\gg", "⋙": "\\ggg", "≪": "\\ll", "⊻": "\\veebar", "⊼": "\\barwedge", "□": "\\square", "○": "\\circ", "⊗": "\\otimes",
+  "⊕": "\\oplus", "⊞": "\\boxplus", "⊠": "\\boxtimes", "⊙": "\\odot", "⋆": "\\star", "∗": "\\ast", "∔": "\\dotplus", "⟶": "\\longrightarrow",
+  "⊣": "\\dashv", "⊢": "\\vdash", "⋖": "\\lessdot", "⋗": "\\gtrdot", "≺": "\\prec", "≻": "\\succ", "≼": "\\preceq", "≽": "\\succeq",
+  "⊏": "\\sqsubset", "⊐": "\\sqsupset", "⊑": "\\sqsubseteq", "⊒": "\\sqsupseteq", "∆": "\\triangle", "∖": "\\setminus", "⊥": "\\perp", "∥": "\\parallel",
+  "≅": "\\cong", "≈": "\\approx", "∼": "\\sim", "≍": "\\asymp", "⊎": "\\uplus", "⋊": "\\rtimes", "⋉": "\\ltimes", "⬝": "\\cdot", "⇒": "\\Rightarrow",
+  "⟹": "\\Longrightarrow", "→": "\\to", "/": "/", "*": "\\ast", "+": "+", "•": "\\bullet", "≃": "\\simeq", "↪": "\\hookrightarrow", "↠": "\\twoheadrightarrow", "⥤": "\\Rightarrow", "≌": "\\simeq", "≤": "\\le", "⊴": "\\trianglelefteq",
+};
+function opTex(op: string): string {
+  const { base, sub, ring } = splitOp(op);
+  if (base !== op) {
+    const inner = (REL[base] ?? opTex(base)).replace(/^\\mathbin\{(.*)\}$/, "$1");
+    const marks = [Array.from(sub).map((ch) => SUB[ch] ?? ch).join(""), ring ? leanToLatex(ring).latex : ""].filter(Boolean);
+    return `\\mathbin{${inner}_{${marks.join(", ")}}}`;
+  }
+  if (UNI_OP[op]) return `\\mathbin{${UNI_OP[op]}}`;
+  return `\\mathbin{\\text{${textSafe(op)}}}`;
+}
 
 /**
  * Relations between the states of transition systems (CSLib), by their Lean notation.
@@ -774,6 +1082,23 @@ const PRED: Record<string, string> = {
 
 /** Functions with standard notation. */
 const FN: Record<string, (a: string[]) => string> = {
+  "index:": (a) => `{${a[0]}}_{${a[1]}}`,
+  "C(": (a) => `C(${a.join(", ")})`,
+  "C₀(": (a) => `C_0(${a.join(", ")})`,
+  "C_c(": (a) => `C_c(${a.join(", ")})`,
+  "Cᵇ(": (a) => `C_b(${a.join(", ")})`,
+  "𝓘(": (a) => `\\mathcal{I}(${a.join(", ")})`,
+  "match:": (a) => {
+    const rows: string[] = [];
+    for (let k = 1; k + 1 < a.length; k += 2) rows.push(`${a[k + 1]} & \\text{if } ${a[0]} = ${a[k]}`);
+    return `\\begin{cases} ${rows.join(" \\\\ ")} \\end{cases}`;
+  },
+  "adjoin:": (a) => `${a[0]}(${a.slice(1).join(", ")})`,
+  "∠": (a) => `\\angle ${a.join("\\,")}`,
+  // The unitors and the associator of a monoidal category: λ_ X, ρ_ X, α_ X Y Z.
+  "λ_": (a) => `\\lambda_{${a.join(", ")}}`,
+  "ρ_": (a) => `\\rho_{${a.join(", ")}}`,
+  "α_": (a) => `\\alpha_{${a.join(", ")}}`,
   // Order theory and relations. [IsTrans α r] and Std.Refl r inside a statement: the relation is the last argument.
   ...Object.fromEntries(
     (
@@ -1030,6 +1355,8 @@ const SUP_SUFFIX: [string, string][] = [
 
 function ident(v: string): string {
   if (TYPES[v]) return TYPES[v];
+  if (v === "𝟙" || v === "𝟙_") return "\\mathbb{1}";
+  if (v === "λ_" || v === "ρ_" || v === "α_") return { "λ_": "\\lambda", "ρ_": "\\rho", "α_": "\\alpha" }[v]!;
   const suffix = SUP_SUFFIX.find(([s]) => v.length > s.length && v.endsWith(s));
   if (suffix) return `${supBase(ident(v.slice(0, -suffix[0].length)))}^{${suffix[1]}}`;
   const base = v.replace(/^.*\./, ""); // drop namespaces in display
@@ -1054,6 +1381,8 @@ function ident(v: string): string {
 
 interface Ctx {
   unknown: number;
+  /** Show Lean's conversions (↑x, (x : T)) instead of hiding them as paper does. */
+  casts?: boolean;
   /** Names and symbols the rules had no translation for: candidates for new rules. */
   misses: Set<string>;
 }
@@ -1089,16 +1418,20 @@ function print(n: Node, c: Ctx, prec = 0): string {
       }
       return ident(n.v);
     case "un":
-      if (n.op === "↑") return print(n.e, c, prec); // casts are invisible on paper
+      if (n.op === "↑") return c.casts ? `{\\uparrow}${print(n.e, c, 95)}` : print(n.e, c, prec); // casts are invisible on paper
       if (n.op === "¬") return `\\neg ${print(n.e, c, 90)}`;
+      if (n.op !== "-") return `${opTex(n.op).replace(/^\\mathbin/, "\\mathop")}${print(n.e, c, 95)}`;
       return `-${print(n.e, c, 90)}`;
     case "post":
       if (n.op === "!") return `${print(n.e, c, 95)}!`;
       if (n.op === "⁻¹") return `${supBase(print(n.e, c, 95))}^{-1}`;
       if (n.op === "ᶜ") return `${supBase(print(n.e, c, 95))}^{c}`;
       if (n.op === "†") return `\\overline{${print(n.e, c)}}`;
-      return `${print(n.e, c, 95)}^{+}`;
+      if (n.op === "⁺") return `${print(n.e, c, 95)}^{+}`;
+      // Any other symbol written after a term (l∗, a⫠, f′) is set as a superscript.
+      return `${supBase(print(n.e, c, 95))}^{${POST_TEX[n.op] ?? UNI_OP[n.op] ?? `\\text{${textSafe(n.op)}}`}}`;
     case "cast":
+      if (c.casts) return `(${print(n.e, c)} : ${print(n.ty, c)})`;
       return print(n.e, c, prec); // (x : ℝ) is x, seen as a real number
     case "wrap":
       return `${n.l} ${n.e.k === "tuple" ? n.e.items.map((x) => print(x, c)).join(", ") : print(n.e, c)} ${n.r}`;
@@ -1131,6 +1464,12 @@ function print(n: Node, c: Ctx, prec = 0): string {
         const out = `\\text{${eventually(n.q, n.bound?.e)} }${vs}${nearPoint(n.bound?.e, c, n.q)},\\ ${print(n.body, c)}`;
         return prec > 0 ? `\\left(${out}\\right)` : out;
       }
+      if (n.q === "∀ᵐ" || n.q === "∃ᵐ") {
+        const vs = n.vars.map(ident).join(", ");
+        const wrt = n.bound ? ` \\text{ (for } ${print(n.bound.e, c)}\\text{)}` : "";
+        const out = `\\text{${n.q === "∀ᵐ" ? "for almost every" : "for a non-null set of"} }${vs}${wrt},\\ ${print(n.body, c)}`;
+        return prec > 0 ? `\\left(${out}\\right)` : out;
+      }
       const sym = n.q === "∀" ? "\\forall" : n.q === "∃!" ? "\\exists!" : "\\exists";
       const vs = n.vars.filter((v) => v !== "_").map(ident).join(", ");
       const fnType = n.ty?.k === "bin" && n.ty.op === "→";
@@ -1145,7 +1484,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
       return prec > 0 ? `\\left(${out}\\right)` : out;
     }
     case "bin": {
-      const bp = Parser.INFIX[n.op]?.[0] ?? 50;
+      const bp = infixOf(n.op)?.[0] ?? 50;
       let out: string;
       if (n.op === "→") out = `${print(n.l, c, bp + 1)} \\implies ${print(n.r, c, bp)}`;
       else if (n.op === "^") out = `${supBase(print(n.l, c, 96))}^{${print(n.r, c)}}`;
@@ -1164,10 +1503,15 @@ function print(n: Node, c: Ctx, prec = 0): string {
           : /\\[a-zA-Z]+$/.test(l) ? " " : "";
         out = `${l}${gap}${r}`;
       }
+      else if (n.op === "▸") return print(n.r, c, prec); // h ▸ e is e, moved along an equation: bookkeeping
       else if (n.op === "<|") out = print(n.l.k === "app" ? { ...n.l, args: [...n.l.args, n.r] } : { k: "app", f: n.l, args: [n.r] }, c, prec);
       else if (n.op === "MOD") out = `${print(n.l, c, 6)} \\pmod{${print(n.r, c)}}`;
       else if (n.op === "|>") out = print({ k: "app", f: n.r, args: [n.l] }, c, prec);
-      else out = `${print(n.l, c, bp)} ${REL[n.op] ?? n.op} ${print(n.r, c, bp + 1)}`;
+      else {
+        // `f ≫ g ≫ h` groups to the right: only a left side of the same strength needs brackets.
+        const right = infixOf(n.op)?.[1] === "r";
+        out = `${print(n.l, c, right ? bp + 1 : bp)} ${REL[n.op] ?? opTex(n.op)} ${print(n.r, c, right ? bp : bp + 1)}`;
+      }
       // A fraction or a power raised to a power needs brackets: (a/b)², (aᵇ)ᶜ.
       return prec > bp && ((n.op !== "/" && n.op !== "^") || prec >= 96) ? `\\left(${out}\\right)` : out;
     }
@@ -1577,6 +1921,10 @@ function prose(n: Node, c: Ctx): string {
       if (n.q === "∀ᶠ" || n.q === "∃ᶠ") {
         const near = nearPoint(n.bound?.e, c, n.q);
         return `${eventually(n.q, n.bound?.e)} $${n.vars.map(ident).join(", ")}${near}$, ${prose(n.body, c)}`;
+      }
+      if (n.q === "∀ᵐ" || n.q === "∃ᵐ") {
+        const wrt = n.bound ? ` (for the measure $${print(n.bound.e, c)}$)` : "";
+        return `${n.q === "∀ᵐ" ? "for almost every" : "for a set of positive measure of"} $${n.vars.map(ident).join(", ")}$${wrt}, ${prose(n.body, c)}`;
       }
       // Nested binders of one kind read as one: ∃ a, ∃ b, P → "there are a and b such that P".
       let body = n.body;
@@ -2101,8 +2449,8 @@ export function parseTerm(src: string): { tree: Node; complete: boolean } | null
 }
 
 /** A tree printed as LaTeX (no dollar signs), and whether every piece of it had a rule. */
-export function termLatex(n: Node): { latex: string; clean: boolean } {
-  const c: Ctx = { unknown: 0, misses: new Set() };
+export function termLatex(n: Node, casts = false): { latex: string; clean: boolean } {
+  const c: Ctx = { unknown: 0, misses: new Set(), casts };
   const latex = print(n, c);
   return { latex, clean: c.unknown === 0 };
 }
