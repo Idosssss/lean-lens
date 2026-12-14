@@ -159,6 +159,41 @@ function tokenize(text: string): Tok[] {
       i += unit ? 2 : 1;
       continue;
     }
+    // Mathlib's notation for calculus on manifolds: CMDiffAt[s] n f x, MDiff f, mfderiv% f x, T% σ.
+    // A `[`-form keeps its bracket for the parser; `T%` (a section seen as a map) is read past.
+    const geo = /^(CMDiffAt|CMDiff|MDiffAt|MDiff|mfderiv|HasMFDerivAt|tangentMap|UniqueMDiffAt|UniqueMDiff|TangentSpace|T)(\[|%)/.exec(from(i, i + 16));
+    if (geo && (i === 0 || !ID_PART.test(src[i - 1])) && (geo[2] === "%" ? geo[1] !== "UniqueMDiff" && geo[1] !== "UniqueMDiffAt" && !/^C?MDiff/.test(geo[1]) : !["TangentSpace", "T"].includes(geo[1]))) {
+      if (geo[1] === "T") i += 2;
+      else if (geo[2] === "%") {
+        out.push({ t: "id", v: `${geo[1]}%` });
+        i += geo[0].length;
+      } else {
+        out.push({ t: "id", v: `${geo[1]}[` });
+        i += geo[1].length;
+      }
+      continue;
+    }
+    // r on f (Function.onFun): the relation r between the values of f. A word, so only between two terms.
+    if (c === "o" && from(i, i + 3) === "on " && i > 0 && src[i - 1] === " ") {
+      const before = out[out.length - 1];
+      const next = src[i + 3] ?? " ";
+      if (before && (before.t === "id" || before.t === "close") && (ID_START.test(next) || next === "(")) {
+        out.push({ t: "op", v: "on" });
+        i += 2;
+        continue;
+      }
+    }
+    // X⟦n⟧ (an object shifted n times) and f⟦n⟧' (a morphism shifted): `⟦` written against what it shifts.
+    if (c === "⟦" && i > 0 && !/\s/.test(src[i - 1]) && out.length && ["id", "close", "num"].includes(out[out.length - 1].t)) {
+      out.push({ t: "op", v: "⟦shift" });
+      i++;
+      continue;
+    }
+    if (c === "⟧" && src[i + 1] === "'") {
+      out.push({ t: "op", v: "⟧'" });
+      i += 2;
+      continue;
+    }
     // C(X, Y), C₀(X, Y), C_c(X, Y) (continuous maps) and 𝓘(𝕜, E) (a model with corners): a name written
     // against its bracket, which Mathlib reserves for these notations.
     const tight = c === "C" || c === "𝓘" ? /^(C|C₀|C_c|Cᵇ|𝓘)\(/u.exec(from(i, i + 5)) : null;
@@ -176,7 +211,7 @@ function tokenize(text: string): Tok[] {
     // l[i], l[i]?, l[i]!: an entry of a list or array, `[` written right against what it indexes.
     // Only after a lower-case name or a bracket: ℍ[R,c₁,c₂] and MeasurableSet[m] are notations of their own.
     const indexed = out[out.length - 1];
-    if (c === "[" && i > 0 && !/\s/.test(src[i - 1]) && indexed && ((indexed.t === "id" && /^\p{Ll}/u.test(indexed.v.replace(/^.*\./, ""))) || indexed.t === "close") && from(i, i + 3) !== "[X]") {
+    if (c === "[" && i > 0 && !/\s/.test(src[i - 1]) && indexed && ((indexed.t === "id" && !indexed.v.endsWith("[") && /^\p{Ll}/u.test(indexed.v.replace(/^.*\./, ""))) || indexed.t === "close") && from(i, i + 3) !== "[X]") {
       out.push({ t: "op", v: "[idx" });
       i++;
       continue;
@@ -320,7 +355,7 @@ class Parser {
     "∈": [50, "l"], "∉": [50, "l"], "⊆": [50, "l"], "⊂": [50, "l"], "⊇": [50, "l"], "≡": [50, "l"], "≃": [50, "l"],
     "∪": [65, "l"], "∩": [70, "l"], "\\": [70, "l"], "+": [65, "l"], "-": [65, "l"], "×": [72, "r"], "×ˢ": [82, "r"],
     "*": [70, "l"], "/": [70, "l"], "%": [70, "l"], "•": [73, "r"], "*ᵥ": [73, "r"], "ᵥ*": [73, "l"], "∘": [90, "r"], "^": [75, "r"], "''": [80, "l"], "⁻¹'": [80, "l"],
-    "<|": [3, "r"], "|>": [3, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"], "▸": [75, "r"],
+    "<|": [3, "r"], "|>": [3, "l"], on: [4, "l"], "++": [65, "l"], "⊓": [69, "l"], "⊔": [68, "l"], "▸": [75, "r"],
   };
 
   expr(minBp = 0): Node {
@@ -332,6 +367,10 @@ class Parser {
         // (x + y).1: a component
         this.i++;
         lhs = { k: "app", f: { k: "id", v: `.${this.next().v}` }, args: [lhs] };
+        continue;
+      }
+      if (t.t === "op" && t.v === "⟦shift" && minBp <= 100) {
+        lhs = this.postfixed(lhs);
         continue;
       }
       if (t.t === "op" && t.v === "[idx" && minBp <= 100) {
@@ -440,7 +479,7 @@ class Parser {
           this.i++;
           args.push(this.lambda());
         }
-        if (args.length) lhs = lhs.k === "app" ? { ...lhs, args: [...lhs.args, ...args] } : { k: "app", f: lhs, args };
+        if (args.length) lhs = diffGeo(lhs.k === "app" ? { ...lhs, args: [...lhs.args, ...args] } : { k: "app", f: lhs, args });
         continue;
       }
       break;
@@ -493,8 +532,15 @@ class Parser {
   }
 
   postfixed(e: Node): Node {
-    for (let t = this.peek(); t?.t === "op" && (t.post || ["⁻¹", "ᶜ", "!", "⁺", "†"].includes(t.v)); t = this.peek()) {
+    for (let t = this.peek(); t?.t === "op" && (t.post || ["⁻¹", "ᶜ", "!", "⁺", "†", "⟦shift"].includes(t.v)); t = this.peek()) {
       this.i++;
+      if (t.v === "⟦shift") {
+        // X⟦n⟧ and f⟦n⟧': the shift by n, of an object or of a morphism. Both are written X[n] on paper.
+        const n = this.expr(0);
+        if (!this.eat("⟧'")) this.eat("⟧");
+        e = { k: "app", f: { k: "id", v: "CategoryTheory.shift" }, args: [e, n] };
+        continue;
+      }
       e = { k: "post", op: t.v, e };
     }
     return e;
@@ -615,6 +661,12 @@ class Parser {
       this.i++;
       const g = this.group("(");
       return { k: "app", f: { k: "id", v: t.v }, args: g.k === "tuple" ? g.items : [g] };
+    }
+    if (t.t === "id" && t.v.endsWith("[") && this.isOp("[")) {
+      this.i++;
+      const within = this.expr(0);
+      this.eat("]");
+      return diffGeo({ k: "app", f: { k: "id", v: t.v }, args: [within] });
     }
     if (t.t === "id") return { k: "id", v: t.v };
     if (t.t === "op") {
@@ -1161,6 +1213,25 @@ const FN: Record<string, (a: string[]) => string> = {
   MemLp: (a) => `${a[0]} \\in L^{${a[1]}}${a[2] ? `(${a[2]})` : ""}`,
   "ENNReal.ofReal": (a) => a[0],
   HasStrictFDerivAt: (a) => `${p(a[0])} \\text{ has strict derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  "CategoryTheory.shift": (a) => `${p(a[0])}[${a[1]}]`,
+  // Calculus on manifolds. The models with corners I, J come first and are not shown.
+  MDifferentiable: (a) => `${a[a.length - 1]} \\text{ is differentiable}`,
+  MDifferentiableAt: (a) => `${a[a.length - 2]} \\text{ is differentiable at } ${a[a.length - 1]}`,
+  MDifferentiableOn: (a) => `${a[a.length - 2]} \\text{ is differentiable on } ${a[a.length - 1]}`,
+  MDifferentiableWithinAt: (a) => `${a[a.length - 3]} \\text{ is differentiable at } ${a[a.length - 1]} \\text{ within } ${a[a.length - 2]}`,
+  ContMDiff: (a) => `${a[a.length - 1]} \\text{ is } C^{${a[a.length - 2]}}`,
+  ContMDiffAt: (a) => `${a[a.length - 2]} \\text{ is } C^{${a[a.length - 3]}} \\text{ at } ${a[a.length - 1]}`,
+  ContMDiffOn: (a) => `${a[a.length - 2]} \\text{ is } C^{${a[a.length - 3]}} \\text{ on } ${a[a.length - 1]}`,
+  ContMDiffWithinAt: (a) => `${a[a.length - 3]} \\text{ is } C^{${a[a.length - 4]}} \\text{ at } ${a[a.length - 1]} \\text{ within } ${a[a.length - 2]}`,
+  mfderiv: (a) => `D${p(a[a.length - 2])}(${a[a.length - 1]})`,
+  mfderivWithin: (a) => `D_{${a[a.length - 2]}}${p(a[a.length - 3])}(${a[a.length - 1]})`,
+  HasMFDerivAt: (a) => `${a[a.length - 3]} \\text{ has derivative } ${a[a.length - 1]} \\text{ at } ${a[a.length - 2]}`,
+  HasMFDerivWithinAt: (a) => `${a[a.length - 4]} \\text{ has derivative } ${a[a.length - 1]} \\text{ at } ${a[a.length - 2]} \\text{ within } ${a[a.length - 3]}`,
+  TangentSpace: (a) => `T_{${a[a.length - 1]}}M`,
+  tangentMap: (a) => `T${p(a[a.length - 1])}`,
+  tangentMapWithin: (a) => `T_{${a[a.length - 1]}}${p(a[a.length - 2])}`,
+  UniqueMDiffOn: (a) => `${a[a.length - 1]} \\text{ has unique derivatives}`,
+  UniqueMDiffWithinAt: (a) => `${a[a.length - 2]} \\text{ has unique derivatives at } ${a[a.length - 1]}`,
   ContDiffWithinAt: (a) => `${a[2]} \\text{ is } C^{${a[1]}} \\text{ at } ${a[4]} \\text{ within } ${a[3]}`,
   HasAntitoneBasis: (a) => `${a[0]} \\text{ has the decreasing basis } ${a[1]}`,
   "MonoidHom.range": (a) => `\\operatorname{range}(${a[0]})`, "AddMonoidHom.range": (a) => `\\operatorname{range}(${a[0]})`,
@@ -1489,7 +1560,14 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.op === "→") out = `${print(n.l, c, bp + 1)} \\implies ${print(n.r, c, bp)}`;
       else if (n.op === "^") out = `${supBase(print(n.l, c, 96))}^{${print(n.r, c)}}`;
       else if (n.op === "/") out = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
-      else if (n.op === "''" && n.l.k === "bind" && n.l.q === "λ" && n.l.vars.length === 1)
+      else if (n.op === "on") {
+        // r on f relates a and b when r relates f a and f b.
+        const f = print(n.r, c, 95);
+        const at = n.r.k === "id" ? `${f}(\\cdot)` : `(${f})(\\cdot)`;
+        const dot = (x: Node) => x.k === "id" && x.v === "·";
+        // (· < ·) on f: the two dots become f(·), giving f(·) < f(·).
+        out = n.l.k === "bin" && dot(n.l.l) && dot(n.l.r) ? print(n.l, c).split("\\cdot").join(at) : `${print(n.l, c, 95)}(${at}, ${at})`;
+      } else if (n.op === "''" && n.l.k === "bind" && n.l.q === "λ" && n.l.vars.length === 1)
         // (fun b => b * a) '' s is the set { b·a | b ∈ s }
         out = `\\{ ${print(n.l.body, c)} \\mid ${ident(n.l.vars[0])} \\in ${print(n.r, c)} \\}`;
       else if (n.op === "''") out = `${print(n.l, c, 95)}(${print(n.r, c)})`;
@@ -1518,6 +1596,43 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "app":
       return printApp(n, c, prec);
   }
+}
+
+/**
+ * Mathlib's notation for calculus on manifolds (Geometry/Manifold/Notation.lean) written as the
+ * function it stands for. The notation leaves out the two models with corners I, J; they are put
+ * back as `_` so that `ContMDiffWithinAt I J n f s x` and `CMDiffAt[s] n f x` read alike.
+ * Each entry: the function, how many models it takes, and where each written argument goes.
+ */
+const DIFF_GEO: Record<string, [string, number, number[]]> = {
+  MDiff: ["MDifferentiable", 2, [0]],
+  MDiffAt: ["MDifferentiableAt", 2, [0, 1]],
+  CMDiff: ["ContMDiff", 2, [0, 1]],
+  CMDiffAt: ["ContMDiffAt", 2, [0, 1, 2]],
+  "mfderiv%": ["mfderiv", 2, [0, 1]],
+  "HasMFDerivAt%": ["HasMFDerivAt", 2, [0, 1, 2]],
+  "TangentSpace%": ["TangentSpace", 1, [0]],
+  "tangentMap%": ["tangentMap", 2, [0]],
+  // [s] comes first in the notation and after f in the function: MDiffAt[s] f x is MDifferentiableWithinAt I J f s x.
+  "MDiff[": ["MDifferentiableOn", 2, [1, 0]],
+  "MDiffAt[": ["MDifferentiableWithinAt", 2, [1, 0, 2]],
+  "CMDiff[": ["ContMDiffOn", 2, [1, 2, 0]],
+  "CMDiffAt[": ["ContMDiffWithinAt", 2, [1, 2, 0, 3]],
+  "mfderiv[": ["mfderivWithin", 2, [1, 0, 2]],
+  "HasMFDerivAt[": ["HasMFDerivWithinAt", 2, [1, 0, 2, 3]],
+  "tangentMap[": ["tangentMapWithin", 2, [1, 0]],
+  "UniqueMDiff[": ["UniqueMDiffOn", 1, [0]],
+  "UniqueMDiffAt[": ["UniqueMDiffWithinAt", 1, [0, 1]],
+};
+
+function diffGeo(n: Node): Node {
+  if (n.k !== "app" || n.f.k !== "id") return n;
+  const d = DIFF_GEO[n.f.v];
+  if (!d || n.args.length < d[2].length) return n;
+  const [name, models, order] = d;
+  const placed = order.map((k) => n.args[k]);
+  const models_ = Array.from({ length: models }, (): Node => ({ k: "id", v: "_" }));
+  return { k: "app", f: { k: "id", v: name }, args: [...models_, ...placed, ...n.args.slice(order.length)] };
 }
 
 /** Where a limit goes: 𝓝 a is a, 𝓝[>] a is a⁺, 𝓝[<] a is a⁻, atTop is ∞. */
@@ -2168,6 +2283,37 @@ function looksLikeProp(type: string): boolean {
 
 const PROP_HINT = /[=≠<>≤≥∣∈∉⊆↔→∧∨¬∀∃]|^(Nat\.)?Prime\b|\.(Prime|Infinite|Finite|Nonempty)\b|^(Even|Odd|Continuous|Injective|Surjective|Monotone|Tendsto|IsOpen|IsClosed|IsCompact|Irrational|Summable|Differentiable|Squarefree)\b/;
 
+/** Types an indexed family is often made of: (s : ∀ i, Finset (ι i)) is a finite set for each i. */
+const FAMILY_HEADS = new Set(["List", "Set", "Finset", "Multiset", "Option", "Array", "Fin", "Matrix", "Polynomial", "Submodule", "Subgroup", "Ideal", "Filter", "Measure", "Type", "ℝ", "ℕ", "ℤ", "ℚ", "ℂ"]);
+
+/**
+ * (x : ∀ i, π i) and (l : ∀ a, List (σ a)) declare a family of objects, one for each i: not a claim
+ * about every i. What follows the comma tells them apart. A family has a type there (a Greek or
+ * capital letter applied to the bound name, or a known type such as List or Finset), with no
+ * relation or connective in it. P and Q are left out: they usually name properties.
+ * Returns the bound names and the type of each member, or null for a claim.
+ */
+function familyType(type: string): { vars: string[]; body: string } | null {
+  const m = /^\s*∀\s*([^,]+),\s*(.+)$/u.exec(type);
+  if (!m) return null;
+  const body = m[2].trim();
+  if (/[=≠<>≤≥∣∈∉⊆↔∧∨¬∃∀]/.test(body)) return null;
+  // E i → F i is a family of maps; IsOpen U → C U is a rule about every U.
+  if (/→/.test(body) && body.split("→").some((piece) => looksLikeProp(piece.replace(/→/g, "")) || /^\s*\(?\s*[a-zPQ]\w*\s/.test(piece) && !/^\s*\(?\s*Fin\b/.test(piece))) return null;
+  const head = (/^\(?\s*([\p{L}][\p{L}\p{N}_.'₀-₉]*)/u.exec(body)?.[1] ?? "").replace(/^.*\./, "");
+  if (head in PRED || PROP_HEADS.has(head)) return null;
+  const letter = head.replace(/[₀-₉']+$/, "");
+  if (!FAMILY_HEADS.has(head) && !(head in TYPE_WORDS) && !/^[α-ωΑ-Ω]$|^[A-OR-Z]$/u.test(letter)) return null;
+  const vars = m[1]
+    .replace(/\(([^:()]+):[^()]*\)/g, " $1 ")
+    .replace(/:.*$/, "")
+    .replace(/[{}()⦃⦄\[\]]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return vars.length ? { vars, body } : null;
+}
+
 function isTypeLike(type: string): boolean {
   return /^(Type|Sort)\b|^Type\*|^Sort\*/.test(type);
 }
@@ -2267,6 +2413,25 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
     }
     const named = b.names.every((n) => /^h|^H|^_/.test(n));
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
+    const family = named ? null : familyType(b.type);
+    if (family) {
+      // "l be a family such that l(a) is a list of elements of σ(a) for every a"
+      const at = (n: string) => `${leanToLatex(n).latex}(${family.vars.map((v) => leanToLatex(v).latex).join(", ")})`;
+      const each = b.names.map(at).join(", ");
+      const many = b.names.length > 1;
+      const fnoun = nounType(family.body, many);
+      const setOf = /^(Set|Finset)\s+(.+)$/.exec(family.body);
+      const member = fnoun
+        ? `$${each}$ ${many ? "are" : "is"} ${fnoun}`
+        : setOf
+          ? `$${each}$ ${many ? "are" : "is"} ${many ? "" : "a "}${setOf[1] === "Finset" ? "finite " : ""}${many ? "subsets" : "subset"} of $${tr(setOf[2])}$`
+          : /→/.test(family.body)
+            ? `$${each} : ${tr(family.body).replace(/\\implies/g, "\\to")}$`
+            : `$${each} \\in ${tr(family.body)}$`;
+      const vs = b.names.map((n) => leanToLatex(n).latex).join(", ");
+      parts.push({ role: "variable", lean: b.text, math: `$${vs}$ be ${many ? "families" : "a family"} such that ${member} for every $${family.vars.map((v) => leanToLatex(v).latex).join(", ")}$` });
+      continue;
+    }
     const isProp = named || (!arrowsOnly && looksLikeProp(b.type));
     if (isProp) parts.push({ role: "hypothesis", lean: b.text, math: trProse(b.type) });
     else {
@@ -2455,4 +2620,4 @@ export function termLatex(n: Node, casts = false): { latex: string; clean: boole
   return { latex, clean: c.unknown === 0 };
 }
 
-export { PRED, TYPE_WORDS, CLASSES, SKIP_CLASSES, splitBinders, splitReceiver, article, isTypeLike, looksLikeProp, dropField, ident };
+export { familyType, PRED, TYPE_WORDS, CLASSES, SKIP_CLASSES, splitBinders, splitReceiver, article, isTypeLike, looksLikeProp, dropField, ident };

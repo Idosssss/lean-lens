@@ -17,6 +17,7 @@ import {
   SKIP_CLASSES,
   TYPE_WORDS,
   article,
+  familyType,
   ident,
   isTypeLike,
   looksLikeProp,
@@ -118,6 +119,14 @@ function arithOnly(n: Node, w: W): boolean {
   return false;
 }
 
+/**
+ * The library meaning of a name, unless the theorem declares a variable of that name: in
+ * (C : Set α → Prop), C U is "C holds for U", not the constant polynomial U.
+ */
+function entryFor(name: string, w: W): Entry | undefined {
+  return w.vars.has(name) ? undefined : vocabEntry(name);
+}
+
 function isVar(v: string, w: W): boolean {
   if (w.vars.has(v)) return true;
   if (vocabEntry(v) || v === "X" || v === "C" || v === "π") return false;
@@ -129,8 +138,14 @@ function isVar(v: string, w: W): boolean {
  * What a reader sees in a small formula: the constant polynomial C a is just a, and a cast ↑n is n.
  * A paper writes aX^n; Lean has to write C a * X ^ n.
  */
+/**
+ * The variables of the statement being read. A reading runs start to finish without interruption, so
+ * the formula printer can consult them: C a is a constant polynomial only when the theorem has no C of its own.
+ */
+let statementVars: Set<string> = new Set();
+
 function see(n: Node): Node {
-  if (n.k === "app" && n.f.k === "id" && /^(Polynomial\.)?C$/.test(n.f.v) && n.args.length === 1) return n.args[0];
+  if (n.k === "app" && n.f.k === "id" && (n.f.v === "Polynomial.C" || (n.f.v === "C" && !statementVars.has("C"))) && n.args.length === 1) return n.args[0];
   if (n.k === "app" && n.f.k === "id" && CASTS.test(n.f.v) && n.args.length === 1) return n.args[0];
   if (n.k === "cast" || (n.k === "un" && n.op === "↑")) return n.e;
   return n;
@@ -210,7 +225,7 @@ const CASTS = /^(Nat\.cast|Int\.cast|Rat\.cast|NNReal\.toReal|ENNReal\.ofReal|Re
 function noun(n: Node, w: W): string {
   // "any constant polynomial" wins over the small formula $a$.
   const hd = headOf(n);
-  const anyOf = hd && vocabEntry(hd.name)?.any && hd.args.length === 1 && hd.args[0].k === "id" && w.once.has(hd.args[0].v);
+  const anyOf = hd && entryFor(hd.name, w)?.any && hd.args.length === 1 && hd.args[0].k === "id" && w.once.has(hd.args[0].v);
   if (!anyOf && tiny(n, w)) return m(latexOf(n));
   if (!anyOf && n.k === "bin" && arithOnly(n, w)) {
     const tex = latexOf(n);
@@ -224,7 +239,7 @@ function noun(n: Node, w: W): string {
       if (isVar(n.v, w)) return m(ident(n.v));
       const field = headOf(n);
       if (field) return applied(field.name, field.args, w, n, true);
-      const e = vocabEntry(n.v);
+      const e = entryFor(n.v, w);
       // exp, Real.log as functions in their own right: "the exponential function".
       if (e?.fn) {
         w.uses.add(n.v);
@@ -351,7 +366,7 @@ function applied(name: string, args: Node[], w: W, whole: Node, dot = false): st
     w.uses.add("Finsupp.sum");
     return `the ${link("sum", "Finsupp.sum")} of ${noun(args[1].body, w)} over all ${m(ident(nv))} in the support of ${noun(args[0], w)}, where ${m(ident(av))} is its value at ${m(ident(nv))}`;
   }
-  const e0 = vocabEntry(name);
+  const e0 = entryFor(name, w);
   const e = e0 && e0.arity === 0 && args.length ? undefined : e0;
   if (e?.say) {
     const shown = ordered(e, args, dot);
@@ -599,7 +614,7 @@ function relation(n: Extract<Node, { k: "bin" }>, w: W): string {
     const set = n.r;
     const h = headOf(set);
     // n ∈ p.support: "n is in the support of p"; x ∈ p.roots: "x is a root of p".
-    const me = h ? vocabEntry(h.name) : undefined;
+    const me = h ? entryFor(h.name, w) : undefined;
     if (h && me?.member) {
       w.uses.add(h.name);
       const raw = ordered(me, h.args, h.dot);
@@ -662,7 +677,23 @@ function predicate(n: Node, w: W, negated = false): string | null {
     const said = limit(h.args, w);
     return negated ? `it is not true that ${said}` : said;
   }
-  const e = vocabEntry(h.name);
+  // Pairwise (Disjoint on f): the sets f(i) are pairwise disjoint; with fun n ↦ [n, n + 1): those intervals.
+  const on = h.args[0];
+  if (/^Pairwise$/.test(h.name) && h.args.length === 1 && on.k === "bin" && on.op === "on" && on.l.k === "id") {
+    const rel = on.l.v === "Disjoint" ? "disjoint" : null;
+    if (rel) {
+      w.uses.add("Pairwise");
+      const f = on.r;
+      const members =
+        f.k === "bind" && f.q === "λ" && f.vars.length === 1
+          ? `${m(latexOf(f.body))}, for all ${m(ident(f.vars[0]))},`
+          : f.k === "id"
+            ? `${m(`${ident(f.v)}(i)`)}`
+            : null;
+      if (members) return `${negated ? "not all of " : ""}the sets ${members} are ${link("pairwise disjoint", "Pairwise")}`;
+    }
+  }
+  const e = entryFor(h.name, w);
   if (e?.claim) {
     const args = ordered(e, h.args, h.dot);
     if (args.length >= (e.arity ?? 1)) {
@@ -671,7 +702,7 @@ function predicate(n: Node, w: W, negated = false): string | null {
       return negated ? negate(said) : said;
     }
   }
-  const words = PRED[h.name] ?? PRED[h.name.replace(/^.*\./, "")];
+  const words = w.vars.has(h.name) ? undefined : PRED[h.name] ?? PRED[h.name.replace(/^.*\./, "")];
   const subject = h.args.filter((a) => !(a.k === "id" && /^(ℝ|ℂ|ℚ|𝕜|𝕂)$/.test(a.v)));
   if (words && subject.length >= 1) {
     w.uses.add(h.name);
@@ -761,6 +792,13 @@ function typeNoun(ty: Node, many: boolean, w: W): string | null {
       return `${link(s("labelled transition system", "labelled transition systems"), "Cslib.LTS")} whose states are ${states} and whose labels are ${labels}`;
     }
     if (head === "Walk" && ty.args.length === 3) return `${s("walk", "walks")} from ${noun(ty.args[1], w)} to ${noun(ty.args[2], w)} in ${noun(ty.args[0], w)}`;
+  }
+  // ∀ i, π i: a family with one member for each i, "an i-indexed family of …".
+  if (ty.k === "bind" && ty.q === "∀" && !ty.bound && !(ty.body.k === "bin" && ty.body.op !== "→") && ty.body.k !== "bind") {
+    const each = list(ty.vars.filter((v) => v !== "_").map((v) => m(ident(v))));
+    const inner = typeNoun(ty.body, true, w);
+    if (!inner && !(ty.body.k === "app" || ty.body.k === "id")) return null;
+    return `${each}-indexed ${s("family", "families")} of ${inner ?? `elements of ${m(latexOf(ty.body))}`}`;
   }
   if (ty.k === "bin" && ty.op === "→") {
     if (ty.r.k === "id" && ty.r.v === "Prop") return s("property", "properties");
@@ -870,6 +908,7 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   const named = concl.tree.k === "id" && (declared.has(concl.tree.v) || fieldOfVar(concl.tree.v));
   if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v) && !named) return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  statementVars = w.vars;
 
   const groups: { names: string[]; ty: Node | undefined }[] = [];
   const hyps: Node[] = [];
@@ -905,7 +944,9 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     // (fs : AnalyticOn ℂ f s): a property, whatever the name of its proof.
     const headName = /^([\w.]+)/.exec(b.type)?.[1] ?? "";
     const isClaim = !!vocabEntry(headName)?.claim || /^(Filter\.)?Tendsto$/.test(headName);
-    if (named || isClaim || (!arrowsOnly && looksLikeProp(b.type))) {
+    // (x : ∀ i, π i): a family of objects, one for each i, not a claim about every i.
+    const family = !named && !!familyType(b.type);
+    if (!family && (named || isClaim || (!arrowsOnly && looksLikeProp(b.type)))) {
       const h = parseTerm(b.type);
       if (!h || !h.complete) return null;
       hyps.push(h.tree);
@@ -950,7 +991,9 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   const hyp = (h: Node): string => {
     if (h.k === "bin" && h.op === "→") {
       const { ps, last } = premises(h);
-      return ps.length === 1 ? `${claim(ps[0], w)} implies ${claim(last, w)}` : `${list(ps.map((x) => claim(x, w)))} together imply ${claim(last, w)}`;
+      // "p implies q", not "p holds implies q holds": the verb already says the claims are claims.
+      const bare = (x: Node) => claim(x, w).replace(/ holds$/, "");
+      return ps.length === 1 ? `${bare(ps[0])} implies ${bare(last)}` : `${list(ps.map(bare))} together imply ${bare(last)}`;
     }
     if (h.k === "bind" && h.q === "∀" && !h.bound && h.body.k === "bin" && h.body.op === "→") {
       for (const v of h.vars) w.vars.add(v);
@@ -1026,6 +1069,7 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
   if (kind === "inductive") return plainInductive(name, binders, type, body);
   if (kind !== "def" && kind !== "abbrev") return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  statementVars = w.vars;
   const inputs: string[] = [];
   const leads: string[] = [];
   const argNames: string[] = [];
@@ -1085,6 +1129,7 @@ const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"
 /** A structure in words: "A buffer has three fields: `queued`, `forwarded` and `received`, each a natural number." */
 function plainStructure(kind: string, name: string, body: string): PlainReading | null {
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  statementVars = w.vars;
   const fields: { names: string[]; what: string }[] = [];
   for (const line of body.replace(/^\s*where\b/, "").split("\n")) {
     const t = line.trim();
@@ -1122,6 +1167,7 @@ function plainStructure(kind: string, name: string, body: string): PlainReading 
  */
 function plainInductive(name: string, binders: string, type: string, body: string): PlainReading | null {
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  statementVars = w.vars;
   // Parameters that are properties (Permit : ℕ → Prop): `Permit flow` in a rule is a condition.
   const props = new Set<string>();
   for (const b of splitBinders(binders)) for (const x of b.names) {
@@ -1254,6 +1300,7 @@ export function plainClaim(src: string, vars: Iterable<string> = []): PlainReadi
   const t = parseTerm(src);
   if (!t || !t.complete) return null;
   const w: W = { vars: new Set(vars), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
+  statementVars = w.vars;
   const said = claim(t.tree, w);
   if (w.unknown > 0 || w.mathDebt > 8 || !said || said.includes("\n")) return null;
   return { text: tidy(said), uses: [...w.uses] };
