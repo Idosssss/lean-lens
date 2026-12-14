@@ -317,6 +317,11 @@ const SHORT = new Map<string, Entry>();
 for (const [k, e] of Object.entries(VOCAB)) if (!k.includes(".")) SHORT.set(k, e);
 
 /** The entry for a name as written: exact, then its last part (Polynomial.derivative → derivative). */
+let namespaces: Set<string> | null = null;
+/** Finset, Nat, Polynomial…: the namespaces the vocabulary has entries in, worked out once. */
+const LIBRARY_NAMESPACES = (): Set<string> =>
+  (namespaces ??= new Set(Object.keys(VOCAB).filter((k) => /^\p{Lu}[\w]*\./u.test(k)).map((k) => k.slice(0, k.indexOf(".")))));
+
 export function vocabEntry(name: string): Entry | undefined {
   const n = name.replace(/^@/, "").replace(/^_root_\./, "");
   if (Object.prototype.hasOwnProperty.call(VOCAB, n)) return VOCAB[n];
@@ -325,6 +330,20 @@ export function vocabEntry(name: string): Entry | undefined {
   if (last !== n && /^\p{Lu}[\p{L}\p{N}_]+\./u.test(n) && SHORT.has(last)) {
     // Real.sqrt and Nat.sqrt differ: a namespaced name only borrows the short entry when no namespaced one exists.
     return SHORT.get(last);
+  }
+  // Lean 3 (mathlib before the port): finset.range, power_series.mk, nat.prime, polynomial.nat_degree.
+  // Namespaces became UpperCamelCase; functions lowerCamelCase; properties UpperCamelCase.
+  const lean3 = /^((?:[a-z][a-z0-9]*(?:_[a-z0-9]+)*\.)+)([a-z][\w']*)$/.exec(n);
+  if (lean3 && lean3[1].split(".")[0].length >= 3) {
+    const camel = (w: string) => w.replace(/_([a-z0-9])/g, (_m, c: string) => c.toUpperCase());
+    const ns = lean3[1].split(".").filter(Boolean).map((w) => camel(w).replace(/^./, (c) => c.toUpperCase())).join(".");
+    const fn = camel(lean3[2]);
+    // Only under a namespace the library has: sub_vars.card is a variable's field, not SubVars.card.
+    if (LIBRARY_NAMESPACES().has(ns.split(".")[0]))
+      for (const cand of [`${ns}.${fn}`, `${ns}.${fn.replace(/^./, (c) => c.toUpperCase())}`]) {
+        const hit = vocabEntry(cand);
+        if (hit) return hit;
+      }
   }
   return undefined;
 }

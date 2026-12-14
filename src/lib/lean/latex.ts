@@ -982,7 +982,19 @@ class Parser {
   lambda(): Node {
     const vars: string[] = [];
     let ty: Node | undefined;
-    while (!this.done() && !this.isOp("=>") && !this.isOp("↦")) {
+    // Lean 3 wrote λ x, body: the comma ends the binders as => does in Lean 4. Only when no => follows,
+    // so Lean 4's fun (a, b) => and fun ⟨a, b⟩ => keep their commas.
+    let arrow = false;
+    for (let j = this.i, depth = 0; j < this.toks.length && depth >= 0; j++) {
+      const t = this.toks[j];
+      if (t.t === "open" || (t.t === "op" && t.v === "⟨")) depth++;
+      else if (t.t === "close" || (t.t === "op" && t.v === "⟩")) depth--;
+      else if (depth === 0 && t.t === "op" && (t.v === "=>" || t.v === "↦")) {
+        arrow = true;
+        break;
+      }
+    }
+    while (!this.done() && !this.isOp("=>") && !this.isOp("↦") && (arrow || !this.isOp(","))) {
       const t = this.next();
       if (t.t === "id") vars.push(t.v);
       else if (t.t === "op" && t.v === ":") ty = this.expr(4);
@@ -992,7 +1004,7 @@ class Parser {
         this.eat(")");
       }
     }
-    if (!this.eat("=>")) this.eat("↦");
+    if (!this.eat("=>") && !this.eat("↦")) this.eat(",");
     return { k: "bind", q: "λ", vars, ty, body: this.expr(0) };
   }
 
@@ -1810,12 +1822,16 @@ function nearPoint(l: Node | undefined, c: Ctx, q = "∀ᶠ"): string {
 }
 
 /** `p.Prime`, `A.card`, `hx.1`: a variable followed by a field. Namespaces (Nat, Real, Set…) are capitalised words. */
+const LEAN3_NAMESPACES = /^(nat|int|rat|real|complex|finset|set|list|multiset|polynomial|power_series|mv_polynomial|zmod|padic_int|padic|function|filter|measure_theory|matrix|module|submodule|ideal|subgroup|equiv|fin|finsupp|is_unit|algebra|ring_hom|linear_map)$/;
+
 function splitReceiver(name: string): { recv: string; field: string } | null {
   // poly.fs, where the statement also has a variable fs: the field of poly, not fs applied to poly.
   if (localNames.has(name.slice(name.lastIndexOf(".") + 1)) && !localNames.has(name)) return null;
   const dot = name.indexOf(".");
   if (dot <= 0) return null;
   const first = name.slice(0, dot);
+  // Lean 3's library namespaces were lowercase (nat.prime, finset.range): a library name, not a variable's field.
+  if (LEAN3_NAMESPACES.test(first) && !localNames.has(first)) return null;
   const receiverLike = /^[\p{L}][₀-₉'ᵢ-ᵪ]*$/u.test(first) || /^\p{Ll}/u.test(first);
   if (!receiverLike) return null;
   // A chain (lts.reverse.MTr): the receiver is everything before the last link, read in turn.
