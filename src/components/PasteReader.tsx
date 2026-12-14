@@ -49,7 +49,7 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
     [a.isProp, d],
   );
   // The IR statement (after the IR Tool): the structure in words, every relation a formula.
-  const ir = useMemo(() => (a.isProp ? irWords(d.kind, d.binders, d.type) : null), [a.isProp, d]);
+  const ir = useMemo(() => (a.isProp ? irWords(d.kind, d.binders, d.type, a.variables) : null), [a.isProp, d, a.variables]);
   const [reading, setReading] = useState<"words" | "ir">("words");
   const showIr = !!ir && (reading === "ir" || !words);
   const plain = showIr ? ir : words;

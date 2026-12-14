@@ -36,6 +36,8 @@ export interface AuditedDecl {
   /** Definitions of the paste it relies on, nearest first. */
   relies: AuditedDecl[];
   findings: Finding[];
+  /** The file's `variable` commands in scope here, which Lean adds to the statement when it uses them. */
+  variables: string[];
 }
 
 export interface PasteAudit {
@@ -357,6 +359,7 @@ export function auditPaste(src: string): PasteAudit {
       hidden: [...d.binders.matchAll(/\[([^[\]]+)\]/g)].map((m) => ({ code: `[${m[1]}]`, note: describeInstance(`[${m[1]}]`).note })),
       relies: [],
       findings,
+      variables: parsed.variables.filter((v) => v.line < d.startLine && v.scope.every((id, i) => d.scope[i] === id)).map((v) => v.text),
     });
   }
 

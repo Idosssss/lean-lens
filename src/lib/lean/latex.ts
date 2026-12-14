@@ -1751,7 +1751,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
         const r = print(n.r, c, bp + 1);
         const l = print(n.l, c, bp);
         // 2·2⁻¹ must not read "22", and \varepsilon followed by r must not become the command \varepsilonr.
-        const gap = /\d\}*$/.test(l) && /^[\d.]/.test(r) ? " \\cdot "
+        // A number after anything else is a factor, not a subscript: ε · 3^{d+1}, not ε3^{d+1}.
+        const gap = /^[\d.]/.test(r) && n.l.k !== "num" ? " \\cdot "
+          : /\d\}*$/.test(l) && /^[\d.]/.test(r) ? " \\cdot "
           : (n.r.k === "id" && n.l.k !== "num") || /^\\(mathrm|operatorname)/.test(r) ? "\\,"
           : /\\[a-zA-Z]+$/.test(l) ? " " : "";
         out = `${l}${gap}${r}`;
