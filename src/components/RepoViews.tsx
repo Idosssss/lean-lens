@@ -26,6 +26,7 @@ import { mathlibDocsUrl, plainDefinition, plainStatement } from "@/lib/lean/word
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
+import { Words } from "./Words";
 import { FileFinder } from "./FileFinder";
 import { ExternalIcon, StatusMark } from "./icons";
 import { DepMap, type MapNode } from "./DepMap";
@@ -838,7 +839,19 @@ export async function DeclView({
   const plain = ["theorem", "lemma", "example"].includes(decl.kind)
     ? plainStatement(decl.kind, decl.binders, decl.type)
     : plainDefinition(decl.kind, decl.name, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset));
-  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, plain?.uses ?? []);
+  // The definitions to audit, read the same way, so a reader can check each says what its name promises.
+  const auditReadings = new Map<string, { words: string | null; formula: string; uses: string[] }>();
+  for (const r of analysis.readFirst) {
+    const src = sourceDecls.get(r.decl.fullName);
+    if (!src) continue;
+    const body = src.source.slice(src.bodyOffset);
+    const words = plainDefinition(src.kind, src.name, src.binders, src.type ?? "", body);
+    // The formula is the definition itself for a def; for a structure or inductive the words already list it.
+    const formula = !words || src.kind === "def" || src.kind === "abbrev" ? definitionText(src.kind, src.fullName, src.binders, body) : "";
+    auditReadings.set(r.decl.fullName, { words: words?.text ?? null, formula, uses: [...(words?.uses ?? [])] });
+  }
+  const auditUses = [...auditReadings.values()].flatMap((a) => a.uses);
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...auditUses]);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
@@ -857,6 +870,7 @@ export async function DeclView({
     symbols: symbolsIn(`${decl.binders} ${decl.type}`),
   };
 
+  const auditLinks = await linksP;
   return (
     <>
       <Crumbs snapshot={snapshot} path={file.path} decl={decl.fullName} />
@@ -910,7 +924,7 @@ export async function DeclView({
           doc={decl.doc}
           plain={plain?.text ?? null}
           misread={misread}
-          links={await linksP}
+          links={auditLinks}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
           owner={info.owner}
           repo={info.repo}
@@ -1049,13 +1063,22 @@ export async function DeclView({
                         ) : null;
                       })()}
                       {(() => {
-                        const src = sourceDecls.get(r.decl.fullName);
-                        const text = src ? definitionText(src.kind, src.fullName, src.binders, src.source.slice(src.bodyOffset)) : "";
-                        return text ? (
-                          <div className="def-math">
-                            <Inline text={text} />
-                          </div>
-                        ) : null;
+                        const a = auditReadings.get(r.decl.fullName);
+                        if (!a) return null;
+                        return (
+                          <>
+                            {a.words && (
+                              <div className="def-words">
+                                <Words text={a.words} links={auditLinks} />
+                              </div>
+                            )}
+                            {a.formula && (
+                              <div className="def-math">
+                                <Inline text={a.formula} />
+                              </div>
+                            )}
+                          </>
+                        );
                       })()}
                     </li>
                   ))}

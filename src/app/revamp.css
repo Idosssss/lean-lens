@@ -457,3 +457,7 @@ dialog.shortcuts[open] { animation: shortcuts-in 180ms cubic-bezier(0.2, 0.8, 0.
   transition: background 140ms ease, box-shadow 140ms ease;
 }
 .copy-tex:hover { background: #fff; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(10, 102, 230, 0.25), 0 4px 10px -6px rgba(10, 102, 230, 0.4); }
+
+/* Definitions to audit: the plain reading sits above the formula. */
+.def-words { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--ink, inherit); max-width: 62ch; }
+.def-words + .def-math { margin-top: 8px; }
