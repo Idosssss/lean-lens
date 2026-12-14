@@ -27,7 +27,8 @@ import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclB
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { Words } from "./Words";
-import { FileFinder } from "./FileFinder";
+import { FileFinder, type RemoteFiles } from "./FileFinder";
+import { REMOTE_FILE_LIMIT, buildDirs, levelOf, soleFolder, type Level } from "@/lib/filetree";
 import { ExternalIcon, StatusMark } from "./icons";
 import { DepMap, type MapNode } from "./DepMap";
 import { FileReader, type ReaderCard } from "./FileReader";
@@ -163,6 +164,16 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
     verified: !!verifiedFileFor(report?.report, f.path, f.sha),
   }));
   const covered = files.filter((f) => f.verified).length;
+  // A large repository's list goes to the browser folder by folder: the top level now, the rest as opened.
+  const remoteFiles: RemoteFiles | null = (() => {
+    if (files.length <= REMOTE_FILE_LIMIT) return null;
+    const root = buildDirs(files);
+    const top = levelOf(root, "")!;
+    const levels: Record<string, Level> = { "": top };
+    const only = soleFolder(top);
+    if (only) levels[only] = levelOf(root, only)!;
+    return { owner: info.owner, repo: info.repo, total: files.length, levels };
+  })();
   const reportLine = report
     ? `Lean's report covers ${covered} of ${files.length} files at this commit.`
     : "There is no report from Lean, so every label here comes from reading the text.";
@@ -248,7 +259,12 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
               <MainResults snapshot={snapshot} />
             </Suspense>
             <section className="card" aria-labelledby="files-h">
-              <FileFinder files={files} base={`/${info.owner}/${info.repo}`} sha={sha} />
+              <FileFinder
+                files={remoteFiles ? [] : files}
+                base={`/${info.owner}/${info.repo}`}
+                sha={sha}
+                remote={remoteFiles ?? undefined}
+              />
             </section>
             <Suspense fallback={null}>
               <RepoMap snapshot={snapshot} />

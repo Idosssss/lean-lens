@@ -556,7 +556,7 @@ class Parser {
       this.i++;
       return true;
     }
-    if (t.t === "id" && (t.v === "_" || /^(?:[A-Z][\w']*\.)*[a-z][a-z0-9']*(?:_[\w']+)+$/.test(t.v)) && !this.isOp(".", 1)) {
+    if (t.t === "id" && (t.v === "_" || localProofs.has(t.v) || /^(?:[A-Z][\w']*\.)*[a-z][a-z0-9']*(?:_[\w']+)+$/.test(t.v)) && !this.isOp(".", 1)) {
       this.i++;
       return true;
     }
@@ -1609,6 +1609,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
       {
         const r = splitReceiver(n.v);
         if (r) return printApp({ k: "app", f: { k: "id", v: `.${r.field}` }, args: [{ k: "id", v: r.recv }] }, c, prec);
+        // poly.fs beside a variable fs: written in full, so the two are not confused.
+        const dot = n.v.lastIndexOf(".");
+        if (dot > 0 && localNames.has(n.v.slice(dot + 1)) && /^\p{Ll}/u.test(n.v)) return `${ident(n.v.slice(0, dot))}.${ident(n.v.slice(dot + 1))}`;
       }
       return ident(n.v);
     case "un":
@@ -1808,6 +1811,8 @@ function nearPoint(l: Node | undefined, c: Ctx, q = "∀ᶠ"): string {
 
 /** `p.Prime`, `A.card`, `hx.1`: a variable followed by a field. Namespaces (Nat, Real, Set…) are capitalised words. */
 function splitReceiver(name: string): { recv: string; field: string } | null {
+  // poly.fs, where the statement also has a variable fs: the field of poly, not fs applied to poly.
+  if (localNames.has(name.slice(name.lastIndexOf(".") + 1)) && !localNames.has(name)) return null;
   const dot = name.indexOf(".");
   if (dot <= 0) return null;
   const first = name.slice(0, dot);
@@ -2475,7 +2480,32 @@ export function usedAsData(name: string, statement: string, type = ""): boolean 
   return false;
 }
 
+/**
+ * The names the statement being read declares. A reading runs start to finish without interruption,
+ * so the parser and printer can consult them: `NAE hm` drops the proof hm, and `poly.fs`, where fs is
+ * also a variable, is the field fs of poly, not the function fs applied to poly.
+ */
+let localNames: Set<string> = new Set();
+let localProofs: Set<string> = new Set();
+export function setStatementNames(names: Set<string>, proofs: Set<string> = new Set()): void {
+  localNames = names;
+  localProofs = proofs;
+}
+
+/** The binders whose names stand for proofs: (hm : m ≥ 3), (hP : is_symmetricB P). */
+export function proofBinders(binders: string, type: string): Set<string> {
+  const out = new Set<string>();
+  for (const b of splitBinders(binders)) {
+    if (b.open === "[" || !b.names.length || !b.names.every((n) => /^h/.test(n))) continue;
+    if (b.type.trim() in TYPE_WORDS || isTypeLike(b.type) || b.names.some((n) => usedAsData(n, type, b.type))) continue;
+    if (/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim())) continue;
+    for (const n of b.names) out.add(n);
+  }
+  return out;
+}
+
 export function ruleStatement(kind: string, name: string, binders: string, type: string): RuleStatement {
+  setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type));
   const parts: StatementPart[] = [];
   let unknown = 0;
   let total = 0;

@@ -90,7 +90,8 @@ export interface FileContext {
   index: Map<string, IndexedDecl>;
 }
 
-const MAX_IMPORTS = 12;
+/** Files read to resolve names: the direct imports and theirs, nearest first. Each is cached per commit. */
+const MAX_IMPORTS = 40;
 
 export async function loadFileContext(snapshot: RepoSnapshot, path: string): Promise<FileContext | null> {
   const { info, sha, tree } = snapshot;
@@ -99,19 +100,35 @@ export async function loadFileContext(snapshot: RepoSnapshot, path: string): Pro
   const main = await getParsedFile(info.owner, info.repo, sha, path);
   if (!main) return null;
 
+  // The repository's files this one imports, and the files those import in turn: a definition three
+  // imports away (NAE.lean → … → Boolean.lean) is still this repository's, not another library's.
+  // Read level by level, nearest first, each level at once, up to a budget.
   const imported: FileContext["imported"] = [];
   const external: string[] = [];
-  const inRepo = main.parsed.imports
-    .map((m) => ({ module: m, file: moduleFile(tree, m) }))
-    .filter((x) => {
-      if (!x.file) external.push(x.module);
-      return !!x.file;
-    })
-    .slice(0, MAX_IMPORTS);
-  const loaded = await Promise.all(
-    inRepo.map(async (x) => ({ module: x.module, path: x.file!.path, res: await getParsedFile(info.owner, info.repo, sha, x.file!.path) })),
-  );
-  for (const l of loaded) if (l.res) imported.push({ module: l.module, path: l.path, parsed: l.res.parsed });
+  const seen = new Set<string>([path]);
+  let level = main.parsed.imports;
+  for (let depth = 0; level.length && imported.length < MAX_IMPORTS; depth++) {
+    const wave: { module: string; path: string }[] = [];
+    for (const m of level) {
+      const f = moduleFile(tree, m);
+      if (!f) {
+        if (depth === 0) external.push(m);
+        continue;
+      }
+      if (seen.has(f.path)) continue;
+      seen.add(f.path);
+      wave.push({ module: m, path: f.path });
+    }
+    const loaded = await Promise.all(
+      wave.slice(0, MAX_IMPORTS - imported.length).map(async (x) => ({ ...x, res: await getParsedFile(info.owner, info.repo, sha, x.path).catch(() => null) })),
+    );
+    level = [];
+    for (const l of loaded)
+      if (l.res) {
+        imported.push({ module: l.module, path: l.path, parsed: l.res.parsed });
+        level.push(...l.res.parsed.imports);
+      }
+  }
 
   const index = new Map<string, IndexedDecl>();
   const add = (p: string, parsed: ParsedFile) => {
@@ -171,6 +188,8 @@ export function resolveToken(token: string, namespace: string, opens: string[], 
 const CORE_NAMES = new Set([
   "Prop", "Type", "Sort", "True", "False", "Nat", "Int", "Bool", "List", "Fin", "Unit", "Option", "Eq", "Ne",
   "Iff", "And", "Or", "Not", "Exists", "Function", "Decidable", "Inhabited", "Nonempty", "Subtype", "Prod", "Sum",
+  // The number systems, written as Mathlib writes them: everyone knows them, there is nothing to look up.
+  "ℕ", "ℤ", "ℚ", "ℝ", "ℂ", "String", "Char", "Float",
 ]);
 
 /** Names bound by binders or `variable`s: these are the statement's own variables, not definitions. */

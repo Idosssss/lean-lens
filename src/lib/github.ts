@@ -214,7 +214,8 @@ async function treeCached(owner: string, repo: string, sha: string): Promise<Fet
   "use cache: remote";
   try {
     const tree = await readTree(owner, repo, sha);
-    cacheLife("max");
+    // A list still cut short (GitHub's hourly limit stopped its completion) is tried again later.
+    cacheLife(tree.truncated ? "hours" : "max");
     return { ok: true, value: tree };
   } catch (e) {
     const r = fetchedError(e);
@@ -223,15 +224,67 @@ async function treeCached(owner: string, repo: string, sha: string): Promise<Fet
   }
 }
 
-async function readTree(owner: string, repo: string, sha: string): Promise<RepoTree> {
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${sha}?recursive=1`, {
+type TreeEntry = { path: string; type: string; sha: string; size?: number };
+
+async function treeListing(owner: string, repo: string, sha: string, recursive: boolean): Promise<{ truncated: boolean; tree: TreeEntry[] }> {
+  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${sha}${recursive ? "?recursive=1" : ""}`, {
     headers: apiHeaders(),
   });
   if (!res.ok) throw await apiError(res, "the file list");
-  const j = (await res.json()) as {
-    truncated: boolean;
-    tree: { path: string; type: string; sha: string; size?: number }[];
+  return (await res.json()) as { truncated: boolean; tree: TreeEntry[] };
+}
+
+/** Requests spent completing one cut-short listing. Each is cached with the commit, so this is paid once. */
+const TREE_BUDGET = 60;
+/** Folders that never hold a project's own Lean files. */
+const SKIP_DIRS = /^(\.lake|\.git|\.github|node_modules|\.cache|build)$/;
+
+/**
+ * GitHub cuts a recursive listing short at about 100,000 entries (openai/math has 211,642 Lean
+ * files). What was cut is recovered folder by folder: a folder's own listing, then each subfolder's
+ * recursive listing, splitting again where a subfolder is too large itself. Within a budget of
+ * requests; past it, the entries the first listing did give are kept.
+ */
+async function completeTree(owner: string, repo: string, rootSha: string, partial: TreeEntry[]): Promise<{ entries: TreeEntry[]; truncated: boolean }> {
+  let budget = TREE_BUDGET;
+  let gaveUp = false;
+  const out: TreeEntry[] = [];
+  const walk = async (prefix: string, sha: string): Promise<void> => {
+    if (budget-- <= 0) return void (gaveUp = true);
+    const level = await treeListing(owner, repo, sha, false);
+    const dirs: TreeEntry[] = [];
+    for (const t of level.tree) {
+      if (t.type === "blob") out.push({ ...t, path: prefix + t.path });
+      else if (t.type === "tree" && !SKIP_DIRS.test(t.path)) dirs.push(t);
+    }
+    await Promise.all(
+      dirs.map(async (d) => {
+        if (budget-- <= 0) return void (gaveUp = true);
+        const sub = await treeListing(owner, repo, d.sha, true);
+        if (!sub.truncated) {
+          for (const t of sub.tree) if (t.type === "blob") out.push({ ...t, path: `${prefix}${d.path}/${t.path}` });
+        } else await walk(`${prefix}${d.path}/`, d.sha);
+      }),
+    );
   };
+  try {
+    await walk("", rootSha);
+  } catch {
+    // A refused request (the hourly limit) leaves the rest as the first listing gave it.
+    gaveUp = true;
+  }
+  if (!gaveUp) return { entries: out, truncated: false };
+  const have = new Set(out.map((t) => t.path));
+  return { entries: [...out, ...partial.filter((t) => t.type === "blob" && !have.has(t.path))], truncated: true };
+}
+
+async function readTree(owner: string, repo: string, sha: string): Promise<RepoTree> {
+  const j = await treeListing(owner, repo, sha, true);
+  if (j.truncated) {
+    const done = await completeTree(owner, repo, sha, j.tree);
+    j.tree = done.entries;
+    j.truncated = done.truncated;
+  }
   const blobs = j.tree.filter((t) => t.type === "blob");
   const leanFiles = blobs
     .filter((t) => t.path.endsWith(".lean") && !t.path.startsWith(".lake/"))

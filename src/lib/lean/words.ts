@@ -24,6 +24,7 @@ import {
   parseTerm,
   splitBinders,
   splitReceiver,
+  setStatementNames,
   termLatex,
   usedAsData,
   type TermNode as Node,
@@ -225,6 +226,8 @@ function ordered(e: Entry, args: Node[], dot: boolean): Node[] {
 const CASTS = /^(Nat\.cast|Int\.cast|Rat\.cast|NNReal\.toReal|ENNReal\.ofReal|Real\.toNNReal|ofNat|OfNat\.ofNat|Nat\.cast_ofNat|toReal|coe|Subtype\.val|val|↑)$/;
 
 function noun(n: Node, w: W): string {
+  // poly.fs beside a variable fs: the formula says which fs is meant.
+  if (n.k === "id" && /^\p{Ll}[^.]*\./u.test(n.v) && w.vars.has(n.v.slice(n.v.lastIndexOf(".") + 1))) return m(latexOf(n));
   if (n.k === "app" && n.f.k === "id" && n.f.v === "let:" && n.args.length === 3 && n.args[0].k === "id") {
     const [x, v, body] = n.args as [Extract<Node, { k: "id" }>, Node, Node];
     w.vars.add(x.v);
@@ -410,7 +413,10 @@ function applied(name: string, args: Node[], w: W, whole: Node, dot = false): st
   const label = link(name.replace(/^.*\./, ""), name);
   if (!args.length) return label;
   if (args.every((a) => callArg(a, w))) return `${label}${m(`(${args.map(latexOf).join(", ")})`)}`;
-  return `${label} applied to ${list(args.map((a) => noun(a, w)))}`;
+  // "F applied to G applied to x and n" hides where G's arguments end; brackets do not.
+  const said = args.map((a) => noun(a, w));
+  if (said.some((x) => / applied to /.test(x))) return `${label}${m(`(${args.map(latexOf).join(", ")})`)}`;
+  return `${label} applied to ${list(said)}`;
 }
 
 function ordinal(n: Node, w: W): string {
@@ -747,9 +753,12 @@ function predicate(n: Node, w: W, negated = false): string | null {
 function typedNames(vs: string[], ty: Node | undefined, w: W): string {
   // G, G' : (Fin 39 → E) → ℝ: a function whose input is a function is clearer as its formula than as
   // "functions taking a function taking a number below 39 to an element of E to a real number".
-  if (ty && ty.k === "bin" && ty.op === "→" && ((ty.l.k === "bin" && ty.l.op === "→") || (ty.r.k === "bin" && ty.r.op === "→" && ty.r.r.k === "bin" && ty.r.r.op === "→"))) {
+  const arrow = (t: Node): t is Extract<Node, { k: "bin" }> => t.k === "bin" && t.op === "→";
+  const inputs: Node[] = [];
+  for (let t: Node | undefined = ty; t && arrow(t); t = t.r) inputs.push(t.l);
+  if (ty && (inputs.some(arrow) || inputs.length >= 3)) {
     const { latex, clean } = termLatex(ty);
-    if (clean) return m(`${vs.map(ident).join(", ")} : ${latex.replace(/\\implies/g, "\\to")}`);
+    if (clean) return `${vs.length > 1 ? "functions" : "function"} ${m(`${vs.map(ident).join(", ")} : ${latex.replace(/\\implies/g, "\\to")}`)}`;
   }
   const names = list(vs.map((v) => m(ident(v))));
   const kind = ty ? typeNoun(ty, vs.length > 1, w) : null;
@@ -946,6 +955,7 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v) && !named) return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
+  setStatementNames(w.vars);
 
   const groups: { names: string[]; ty: Node | undefined }[] = [];
   const hyps: Node[] = [];
@@ -1108,6 +1118,7 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
   if (kind !== "def" && kind !== "abbrev") return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
+  setStatementNames(w.vars);
   const inputs: string[] = [];
   const leads: string[] = [];
   const argNames: string[] = [];
@@ -1168,6 +1179,7 @@ const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven"
 function plainStructure(kind: string, name: string, body: string): PlainReading | null {
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
+  setStatementNames(w.vars);
   const fields: { names: string[]; what: string }[] = [];
   for (const line of body.replace(/^\s*where\b/, "").split("\n")) {
     const t = line.trim();
@@ -1206,6 +1218,7 @@ function plainStructure(kind: string, name: string, body: string): PlainReading 
 function plainInductive(name: string, binders: string, type: string, body: string): PlainReading | null {
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
+  setStatementNames(w.vars);
   // Parameters that are properties (Permit : ℕ → Prop): `Permit flow` in a rule is a condition.
   const props = new Set<string>();
   for (const b of splitBinders(binders)) for (const x of b.names) {
@@ -1339,6 +1352,7 @@ export function plainClaim(src: string, vars: Iterable<string> = []): PlainReadi
   if (!t || !t.complete) return null;
   const w: W = { vars: new Set(vars), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
+  setStatementNames(w.vars);
   const said = claim(t.tree, w);
   if (w.unknown > 0 || w.mathDebt > 8 || !said || said.includes("\n")) return null;
   return { text: tidy(said), uses: [...w.uses] };
