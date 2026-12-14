@@ -152,6 +152,9 @@ function tokenize(text: string): Tok[] {
     if (/[0-9]/.test(c)) {
       let j = i;
       while (j < src.length && /[0-9.]/.test(src[j]) && !(src[j] === "." && !/[0-9]/.test(src[j + 1] ?? ""))) j++;
+      // Scientific notation: 1.7788e-12 is one number, not 1.7788 · e − 12.
+      const exp = /^[eE][-+]?[0-9]+/.exec(from(j, Math.min(src.length, j + 8)));
+      if (exp && !ID_START.test(src[j + exp[0].length] ?? "")) j += exp[0].length;
       out.push({ t: "num", v: from(i, j) });
       i = j;
       continue;
@@ -161,6 +164,12 @@ function tokenize(text: string): Tok[] {
       const n = c === "ℝ" && src[i + 3] === "∞" ? 4 : 3;
       out.push({ t: "id", v: from(i, i + n) });
       i += n;
+      continue;
+    }
+    // ℕ+ (the positive naturals) is a type's name when nothing follows the "+" that it could add.
+    if (c === "ℕ" && src[i + 1] === "+" && !/^\s*[\p{L}\p{N}(_↑]/u.test(from(i + 2, i + 6))) {
+      out.push({ t: "id", v: "ℕ+" });
+      i += 2;
       continue;
     }
     // ℕ∞ (naturals with infinity) and ℕ∞ω (with a further top): one name each.
@@ -1084,7 +1093,7 @@ class Parser {
 const TYPES: Record<string, string> = {
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
-  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
+  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", "ℕ+": "\\mathbb{N}^{+}", PNat: "\\mathbb{N}^{+}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
 };
 
 const GREEK: Record<string, string> = {
@@ -1606,8 +1615,10 @@ function print(n: Node, c: Ctx, prec = 0): string {
   // ∀ [Field F], P: the instance is in the setting, not in the formula.
   if (n.k === "bin" && n.inst) return print(n.r, c, prec);
   switch (n.k) {
-    case "num":
-      return n.v;
+    case "num": {
+      const sci = /^([0-9.]+)[eE]([-+]?)0*([0-9]+)$/.exec(n.v);
+      return sci ? `${sci[1]} \\times 10^{${sci[2] === "-" ? "-" : ""}${sci[3]}}` : n.v;
+    }
     case "raw":
       c.unknown++;
       if (n.v) c.misses.add(n.v.slice(0, 40));
@@ -1886,6 +1897,13 @@ function headName(f: Node): string | null {
 function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string {
   let name = headName(n.f);
   let args = n.args;
+  // H[X ; μ # Y ; μ']: a project's bracket notation, written as the project writes it.
+  const bk = name ? bracketName(name) : null;
+  if (bk && args.length === bk.seps.length + 1) {
+    const sep: Record<string, string> = { ";": " ; ", "#": " \\mathbin{\\#} ", "|": " \\mid ", ":": " : " };
+    const label = bk.name.length === 1 ? bk.name : `\\mathrm{${bk.name}}`;
+    return `${label}[${args.map((a, i) => (i ? sep[bk.seps[i - 1]] : "") + print(a, c, 0)).join("")}]`;
+  }
   // Dot notation: s.card, p.Prime, (expr).foo, x.1
   if (name && name.startsWith(".")) {
     name = name.slice(1);
@@ -2001,7 +2019,56 @@ export function stripComments(src: string): string {
 /** Translate one Lean term to LaTeX (no dollar signs). */
 /** `![a, b, c]` (a vector literal) reads as the tuple (a, b, c). */
 // ![a, b] (a vector) reads as (a, b); !![a, b; c, d] is a matrix, kept for the parser.
-const vectors = (s: string) => s.replace(/(?<!!)!\[([^\[\]]*)\]/g, "($1)");
+const vectors = (s: string) => bracketNotation(s.replace(/(?<!!)!\[([^\[\]]*)\]/g, "($1)"));
+
+/**
+ * A project's bracket notation, as PFR writes entropy and distance: H[X ; μ], d[X ; μ # Y ; μ'], I[X : Y | Z ; μ].
+ * A short capitalized or one-letter name right before "[", with ";", "#", "|" or " : " between its parts, is such
+ * a notation, not list indexing. It becomes «H[;#;]» (X) (μ) (Y) (μ'): one name that keeps the separators, applied
+ * to the parts, which printApp writes back as H[X ; μ # Y ; μ'].
+ */
+function bracketNotation(src: string): string {
+  const head = /(?<![\p{L}\p{N}_.'₀-₉»])([A-Za-z][A-Za-z]?k?)\[/gu;
+  let out = "";
+  let last = 0;
+  for (let m = head.exec(src); m; m = head.exec(src)) {
+    const open = m.index + m[0].length;
+    const parts: string[] = [];
+    const seps: string[] = [];
+    let depth = 0;
+    let from = open;
+    let end = -1;
+    for (let i = open; i < src.length; i++) {
+      const c = src[i];
+      if ("([{⟨".includes(c)) depth++;
+      else if (")]}⟩".includes(c)) {
+        if (depth === 0) {
+          if (c === "]") end = i;
+          break;
+        }
+        depth--;
+      } else if (depth === 0 && (c === ";" || c === "#" || c === "|" || (c === ":" && src[i - 1] === " " && src[i + 1] === " "))) {
+        parts.push(src.slice(from, i));
+        seps.push(c);
+        from = i + 1;
+      }
+    }
+    if (end < 0 || !seps.length) continue;
+    parts.push(src.slice(from, end));
+    if (parts.some((p) => !p.trim())) continue;
+    const code = seps.map((c) => ({ ";": "s", "#": "h", "|": "b", ":": "c" })[c]).join("");
+    out += `${src.slice(last, m.index)}(«${m[1]}[${code}]» ${parts.map((p) => `(${bracketNotation(p.trim())})`).join(" ")})`;
+    last = end + 1;
+    head.lastIndex = end + 1;
+  }
+  return out + src.slice(last);
+}
+
+/** «H[sh]» from bracketNotation: the name and its separators. */
+export function bracketName(name: string): { name: string; seps: string[] } | null {
+  const m = /^«([A-Za-z]{1,3})\[([shbc]+)\]»$/.exec(name);
+  return m ? { name: m[1], seps: [...m[2]].map((c) => ({ s: ";", h: "#", b: "|", c: ":" })[c]!) } : null;
+}
 
 export function leanToLatex(src: string): Translated {
   const toks = tokenize(letLines(vectors(stripComments(src))).replace(/\s+/g, " ").trim());
@@ -2032,6 +2099,7 @@ const TYPE_WORDS: Record<string, [string, string]> = {
   ℝ: ["real number", "real numbers"], Real: ["real number", "real numbers"],
   ℂ: ["complex number", "complex numbers"], Complex: ["complex number", "complex numbers"],
   Prop: ["statement", "statements"], Bool: ["boolean", "booleans"],
+  "ℕ+": ["positive natural number", "positive natural numbers"], PNat: ["positive natural number", "positive natural numbers"],
   "ℝ≥0": ["non-negative real number", "non-negative real numbers"], NNReal: ["non-negative real number", "non-negative real numbers"],
   "ℝ≥0∞": ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"], ENNReal: ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"],
   "ℚ≥0": ["non-negative rational number", "non-negative rational numbers"], NNRat: ["non-negative rational number", "non-negative rational numbers"],

@@ -21,6 +21,7 @@ import {
   ident,
   isTypeLike,
   looksLikeProp,
+  bracketName,
   parseTerm,
   stripInstances,
   splitBinders,
@@ -227,6 +228,8 @@ function ordered(e: Entry, args: Node[], dot: boolean): Node[] {
 const CASTS = /^(Nat\.cast|Int\.cast|Rat\.cast|NNReal\.toReal|ENNReal\.ofReal|Real\.toNNReal|ofNat|OfNat\.ofNat|Nat\.cast_ofNat|toReal|coe|Subtype\.val|val|↑)$/;
 
 function noun(n: Node, w: W): string {
+  // H[X ; μ]: a project's bracket notation is a formula.
+  if (n.k === "app" && n.f.k === "id" && bracketName(n.f.v)) return m(latexOf(n));
   // poly.fs beside a variable fs: the formula says which fs is meant.
   if (n.k === "id" && /^\p{Ll}[^.]*\./u.test(n.v) && w.vars.has(n.v.slice(n.v.lastIndexOf(".") + 1))) return m(latexOf(n));
   if (n.k === "app" && n.f.k === "id" && n.f.v === "let:" && n.args.length === 3 && n.args[0].k === "id") {
@@ -246,7 +249,8 @@ function noun(n: Node, w: W): string {
   }
   switch (n.k) {
     case "num":
-      return Number(n.v) <= 10 ? NUMBER_WORDS[Number(n.v)] : m(n.v);
+      // Whole numbers up to ten in words; 1.772 stays a numeral.
+      return /^\d+$/.test(n.v) && Number(n.v) <= 10 ? NUMBER_WORDS[Number(n.v)] : m(n.v);
     case "id": {
       if (isVar(n.v, w)) return m(ident(n.v));
       const field = headOf(n);

@@ -127,6 +127,8 @@ const NUMBER_TYPES: Record<string, [string, string, string]> = {
   ℚ: ["rational number", "rational numbers", "\\mathbb{Q}"], Rat: ["rational number", "rational numbers", "\\mathbb{Q}"],
   ℝ: ["real number", "real numbers", "\\mathbb{R}"], Real: ["real number", "real numbers", "\\mathbb{R}"],
   ℂ: ["complex number", "complex numbers", "\\mathbb{C}"], Complex: ["complex number", "complex numbers", "\\mathbb{C}"],
+  "ℕ+": ["positive natural number", "positive natural numbers", "\\mathbb{N}^{+}"], PNat: ["positive natural number", "positive natural numbers", "\\mathbb{N}^{+}"],
+  "ℝ≥0": ["non-negative real number", "non-negative real numbers", "\\mathbb{R}_{\\ge 0}"], NNReal: ["non-negative real number", "non-negative real numbers", "\\mathbb{R}_{\\ge 0}"],
 };
 
 const symbolTy = (sg: string, pl: string, tex: string, art = "a"): Ty =>
@@ -320,6 +322,22 @@ function prop(n: TermNode, cx: Ctx): P {
       const trailing = !n.bound || n.bound.op === "∈" || n.bound.op === "<";
       if (p.k === "atom" && trailing) return { s: `${p.s} for every ${range}`, c: `${p.c} for every ${range}`, k: "post" };
       return worded(xs.length > 1 && !n.bound ? "for all" : "for every", `${range}, ${p.s}`, "quant");
+    }
+    // Several choices at once (IR's ExistsMany): "there are x ∈ ℕ and a set S of … such that P".
+    if (n.q === "∃" && n.body.k === "bind" && n.body.q === "∃") {
+      const items: string[] = [];
+      let t: TermNode = n;
+      while (t.k === "bind" && t.q === "∃") {
+        const ys = t.vars.map(vname);
+        if (t.bound) items.push(bounded(ys, t.bound.op, t.bound.e, cx));
+        else if (t.ty) {
+          const ty1 = ty(t.ty, cx);
+          items.push(ys.length > 1 ? group(ys, ty1) : some(ys[0], ty1));
+        } else items.push(listed(ys.map(dollars)));
+        t = t.body;
+      }
+      const body = prop(t, cx);
+      return worded("there are", `${listed(items)} such that ${body.s}`, existsKind(body.k));
     }
     const one = n.q === "∃!";
     let what: string;
