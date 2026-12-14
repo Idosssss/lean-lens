@@ -193,6 +193,23 @@ function bodyStart(code: string, i: number): number {
   return 0;
 }
 
+/**
+ * Where the statement ends, as bodyStart, except that `let x := v` and `letI := i` inside the statement
+ * have a `:=` of their own: a `:=` is the proof's only once every such binding before it has its value.
+ */
+function statementEnd(from: number) {
+  return (code: string, i: number): number => {
+    const n = bodyStart(code, i);
+    if (n === 2) {
+      const before = code.slice(from, i);
+      const opened = (before.match(/(?<![\p{L}\p{N}_'.])(?:let|letI|haveI)(?![\p{L}\p{N}_'])/gu) ?? []).length;
+      const given = (before.match(/:=/g) ?? []).length;
+      if (opened > given) return 0;
+    }
+    return n;
+  };
+}
+
 function colon(code: string, i: number): number {
   return code[i] === ":" && code[i + 1] !== "=" && code[i + 1] !== ":" && code[i - 1] !== ":" ? 1 : 0;
 }
@@ -325,7 +342,7 @@ export function parseLean(src: string): ParsedFile {
     const fullName = rootName || name.includes("@") ? name : ns ? `${ns}.${name}` : name;
 
     // Statement / body split, on the masked text so comments cannot confuse it.
-    const split = findTopLevel(local, i, bodyStart);
+    const split = findTopLevel(local, i, statementEnd(i));
     const sigEnd = split ? split.at : local.length;
     const typeColon = findTopLevel(local.slice(0, sigEnd), i, colon);
     const binders = src.slice(start + i, start + (typeColon ? typeColon.at : sigEnd)).trim();

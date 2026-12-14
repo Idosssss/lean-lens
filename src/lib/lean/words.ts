@@ -223,6 +223,12 @@ function ordered(e: Entry, args: Node[], dot: boolean): Node[] {
 const CASTS = /^(Nat\.cast|Int\.cast|Rat\.cast|NNReal\.toReal|ENNReal\.ofReal|Real\.toNNReal|ofNat|OfNat\.ofNat|Nat\.cast_ofNat|toReal|coe|Subtype\.val|val|↑)$/;
 
 function noun(n: Node, w: W): string {
+  if (n.k === "app" && n.f.k === "id" && n.f.v === "let:" && n.args.length === 3 && n.args[0].k === "id") {
+    const [x, v, body] = n.args as [Extract<Node, { k: "id" }>, Node, Node];
+    w.vars.add(x.v);
+    if (/^h/.test(x.v)) return noun(body, w);
+    return `${noun(body, w)} (where ${m(`${ident(x.v)} = ${latexOf(v)}`)})`;
+  }
   // "any constant polynomial" wins over the small formula $a$.
   const hd = headOf(n);
   const anyOf = hd && entryFor(hd.name, w)?.any && hd.args.length === 1 && hd.args[0].k === "id" && w.once.has(hd.args[0].v);
@@ -467,19 +473,21 @@ function arith(n: Extract<Node, { k: "bin" }>, w: W): string {
 
 function big(n: Extract<Node, { k: "big" }>, w: W): string {
   if (n.v) w.vars.add(n.v);
-  const what: Record<string, string> = { "∑": "sum", "∏": "product", "⋃": "union", "⋂": "intersection", "∑'": "sum", "∏'": "product", "⨆": "supremum", "⨅": "infimum", "∫": "integral" };
+  const what: Record<string, string> = { "∑": "sum", "∏": "product", "⋃": "union", "⋂": "intersection", "∑'": "sum", "∏'": "product", "⨆": "supremum", "⨅": "infimum", "∫": "integral", "⨍": "average" };
   const word = what[n.op];
   if (!word) return fallback(n, w);
   const body = noun(n.body, w);
   const v = n.v && n.v !== "_" ? m(ident(n.v)) : "";
   let over = "";
-  if (n.op === "∫" && n.dom && n.hi) over = ` from ${noun(n.dom.e, w)} to ${noun(n.hi, w)}`;
+  if ((n.op === "∫" || n.op === "⨍") && n.dom && n.hi) over = ` from ${noun(n.dom.e, w)} to ${noun(n.hi, w)}`;
   else if (n.dom?.op === "∈") over = ` over all ${v} in ${noun(n.dom.e, w)}`;
   else if (n.dom?.op === "<") over = ` over all ${v} below ${noun(n.dom.e, w)}`;
   else if (n.dom?.op === "≤") over = ` over all ${v} up to ${noun(n.dom.e, w)}`;
   else if (v) over = ` over all ${v}`;
   else if (n.ty) over = ` over ${noun(n.ty, w)}`;
   if (n.op === "∑'" || n.op === "∏'") over += " (an infinite series)";
+  // ∫ x, f x ∂μ: the measure is part of what is integrated against.
+  if (n.meas && latexOf(n.meas) !== "\\mathrm{volume}") over += ` with respect to ${noun(n.meas, w)}`;
   return `the ${word} of ${body}${over}`;
 }
 
@@ -503,6 +511,20 @@ function shortNoun(s: string): boolean {
 }
 
 function claim(n: Node, w: W): string {
+  // let v := e; P reads "P, where v = e". A named proof (let h : P := …) is not part of what is said.
+  if (n.k === "app" && n.f.k === "id" && n.f.v === "let:" && n.args.length === 3 && n.args[0].k === "id") {
+    // let G := …; let c := …; P: one "where", with the definitions in the order they are made.
+    const defs: string[] = [];
+    let cur: Node = n;
+    while (cur.k === "app" && cur.f.k === "id" && cur.f.v === "let:" && cur.args.length === 3 && cur.args[0].k === "id") {
+      const [x, v, body] = cur.args as [Extract<Node, { k: "id" }>, Node, Node];
+      w.vars.add(x.v);
+      if (!/^h/.test(x.v)) defs.push(m(`${ident(x.v)} = ${latexOf(v)}`));
+      cur = body;
+    }
+    const said = claim(cur, w);
+    return defs.length ? `${said}, where ${list(defs)}` : said;
+  }
   switch (n.k) {
     case "id": {
       if (n.v === "True") return "this always holds";
@@ -595,9 +617,15 @@ function conj(n: Node): Node[] {
   return n.k === "bin" && n.op === "∧" ? [...conj(n.l), ...conj(n.r)] : [n];
 }
 
+const RELATION_OPS = new Set(["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊂", "⊇", "⊃", "∣", "≡"]);
+
 function relation(n: Extract<Node, { k: "bin" }>, w: W): string {
-  // a + b = b + a: an equation between small terms is clearest as itself.
-  if (["=", "≠", "<", "≤", ">", "≥"].includes(n.op) && tiny(n.l, w) && tiny(n.r, w)) return m(latexOf(n));
+  // x ∈ p.roots: "x is a root of p", when the library gives the set a meaning of its own.
+  const owner = n.op === "∈" || n.op === "∉" ? headOf(n.r) : null;
+  const named = !!owner && !!entryFor(owner.name, w)?.member;
+  // a + b = b + a, x ∈ s, s ⊆ t, d ∣ n: a relation between small terms is written as itself, every
+  // time, so one relation never reads as a formula in one place and as words in another.
+  if (!named && RELATION_OPS.has(n.op) && tiny(n.l, w) && tiny(n.r, w)) return m(latexOf(n));
   const isZero = (x: Node) => x.k === "num" && x.v === "0";
   if (n.op === "=" && isZero(n.r)) return `${noun(n.l, w)} is zero`;
   if (n.op === "≠" && isZero(n.r)) return `${noun(n.l, w)} is not zero`;
@@ -715,11 +743,17 @@ function predicate(n: Node, w: W, negated = false): string | null {
 
 /** "natural number $n$", "polynomials $f$ and $g$", "element $s$ of $S$". */
 function typedNames(vs: string[], ty: Node | undefined, w: W): string {
+  // G, G' : (Fin 39 → E) → ℝ: a function whose input is a function is clearer as its formula than as
+  // "functions taking a function taking a number below 39 to an element of E to a real number".
+  if (ty && ty.k === "bin" && ty.op === "→" && ((ty.l.k === "bin" && ty.l.op === "→") || (ty.r.k === "bin" && ty.r.op === "→" && ty.r.r.k === "bin" && ty.r.r.op === "→"))) {
+    const { latex, clean } = termLatex(ty);
+    if (clean) return m(`${vs.map(ident).join(", ")} : ${latex.replace(/\\implies/g, "\\to")}`);
+  }
   const names = list(vs.map((v) => m(ident(v))));
   const kind = ty ? typeNoun(ty, vs.length > 1, w) : null;
   if (!kind) return ty ? `${names} in ${noun(ty, w)}` : names;
   // The names go before the first "of"/"on"… that is in the words, never inside a formula.
-  for (const mm of kind.matchAll(/ (?:of|over|from|to|below|modulo|on) /g)) {
+  for (const mm of kind.matchAll(/ (?:of|over|from|taking|between|to|below|modulo|on) /g)) {
     const head = kind.slice(0, mm.index);
     if ((head.match(/\$/g)?.length ?? 0) % 2 === 0) return `${head} ${names} ${kind.slice(mm.index + 1)}`;
   }
@@ -810,7 +844,8 @@ function typeNoun(ty: Node, many: boolean, w: W): string | null {
       if (!k || /^elements of /.test(k)) return t.k === "id" ? m(ident(t.v)) : null;
       return k;
     };
-    if (ty.l.k === "id" && ty.r.k === "id") {
+    // A → B: always "a function from A to B", whatever A and B look like, so one shape reads one way.
+    if (!(ty.r.k === "bin" && ty.r.op === "→")) {
       const from = word(ty.l);
       const to = word(ty.r);
       if (from && to) return `${s("function", "functions")} from ${from} to ${to}`;
@@ -933,7 +968,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
       continue;
     }
     if (!b.names.length || isTypeLike(b.type)) continue;
-    const named = b.names.every((x) => /^h|^H|^_/.test(x));
+    // (h : ℚ), (H : Finset α): a name like a proof's, with a type that is no claim.
+    const named = b.names.every((x) => /^h|^H|^_/.test(x)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim());
     // {hs} or (hμ): a proof Lean finds itself, or an object whose type it infers. Nothing to say about a proof.
     if (!b.type.trim()) {
       if (!named) for (const x of b.names) w.vars.add(x);

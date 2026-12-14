@@ -36,7 +36,8 @@ const tex = (n: Node) => termLatex(n).latex;
 /** A number, a letter, or n + 1: small enough to sit inside a formula like X^n. */
 const simple = (n: Node | undefined): boolean =>
   !!n && (n.k === "num" || (n.k === "id" && /^[\p{L}][₀-₉']*$/u.test(n.v)) || (n.k === "bin" && ["+", "-"].includes(n.op) && simple(n.l) && simple(n.r)));
-const sup = (n: Node) => (n.k === "num" || n.k === "id" ? tex(n) : `{${tex(n)}}`);
+// X^n, X^{e'}: only a single digit run or letter goes without braces (X^e' would be a double superscript).
+const sup = (n: Node) => (/^(\d+|[\p{L}]|\\[a-zA-Z]+)$/u.test(tex(n)) ? tex(n) : `{${tex(n)}}`);
 
 /**
  * `range n` (the numbers below n) or `range f` (the values of f)? Lean tells them apart by type; a
@@ -202,6 +203,8 @@ export const VOCAB: Record<string, Entry> = {
   tangentMapWithin: { full: "tangentMapWithin", gloss: "The tangent map of $f$, with derivatives taken within $s$.", arity: 2, drop: 2, say: (a, _r, link) => `the ${link("tangent map")} of ${a[0]} within ${a[1]}` },
   UniqueMDiffOn: { full: "UniqueMDiffOn", gloss: "At every point of $s$, derivatives within $s$ are determined uniquely (true for open sets, and for manifolds with boundary).", arity: 1, drop: 1, claim: (a, _r, link) => `derivatives within ${a[0]} are ${link("unique")}` },
   UniqueMDiffWithinAt: { full: "UniqueMDiffWithinAt", gloss: "At $x$, derivatives within $s$ are determined uniquely.", arity: 2, drop: 1, claim: (a, _r, link) => `derivatives within ${a[0]} at ${a[1]} are ${link("unique")}` },
+  // !![a, b; c, d]: a matrix given by its entries (the parser puts the number of columns first).
+  "matrix:": { full: "Matrix.of", gloss: "A matrix written out entry by entry, row by row.", arity: 2, max: 10000, say: (_a, r) => `the matrix $${tex({ k: "app", f: { k: "id", v: "matrix:" }, args: r })}$` },
   // X⟦n⟧ and f⟦n⟧': an object or a morphism shifted n times (in a triangulated category, for example).
   "CategoryTheory.shift": { full: "CategoryTheory.shiftFunctor", gloss: "$X[n]$: $X$ moved by the shift functor $n$ times, as in a triangulated or derived category.", arity: 2, say: (_a, r) => `$${/[\s+\-*/=<>,]/.test(tex(r[0])) ? `(${tex(r[0])})` : tex(r[0])}[${tex(r[1])}]$` },
   derivWithin: { full: "derivWithin", gloss: "The derivative of $f$ at $x$, looking only at points of $s$.", arity: 3, say: (a, _r, link) => `the ${link("derivative")} of ${a[0]} at ${a[2]} within ${a[1]}` },

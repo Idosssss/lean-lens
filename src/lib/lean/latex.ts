@@ -35,6 +35,34 @@ const OPS_LONGEST: { op: string; cps: string[] }[] = OPS.map((op) => ({ op, cps:
 const ID_START = /[\p{L}_]/u;
 const ID_PART = /[\p{L}\p{N}_'!?₀-₉ₐ-ₜᵢ-ᵪ]/u;
 
+/**
+ * `let x : T := v` (or `letI := i`) ends at the end of its line; the statement goes on below it.
+ * Spaces are collapsed before parsing, so that line break is kept as the `;` Lean also accepts.
+ */
+function letLines(src: string): string {
+  if (!/\b(?:let|letI|haveI)\b/.test(src)) return src;
+  const lines = src.split("\n");
+  const indent = (l: string) => /^\s*/.exec(l)![0].length;
+  const ends = new Set<number>();
+  for (let k = 0; k < lines.length; k++) {
+    const own = /^\s*(?:let|letI|haveI)\b/.test(lines[k]);
+    if (!own && !/\b(?:let|letI|haveI)\b[^;]*:=/.test(lines[k])) continue;
+    if (/:=[^;]*;/.test(lines[k])) continue; // already ended by `;` on its line
+    // A `let` that starts its line runs on over the lines indented deeper than it;
+    // one in the middle of a line (`: let v := e`) ends with that line.
+    let last = k;
+    if (own) {
+      // The first line was cut out of its line, so its indentation is gone: it stands at the
+      // statement's own margin, the least indentation of the lines below it.
+      const below = lines.slice(1).filter((l) => l.trim()).map(indent);
+      const at = k === 0 ? (below.length ? Math.min(...below) : 0) : indent(lines[k]);
+      while (last + 1 < lines.length && (lines[last + 1].trim() === "" || indent(lines[last + 1]) > at)) last++;
+    }
+    if (last + 1 < lines.length) ends.add(last);
+  }
+  return lines.map((l, k) => (ends.has(k) ? `${l} ;` : l)).join("\n");
+}
+
 function tokenize(text: string): Tok[] {
   // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
   const src = Array.from(text);
@@ -58,6 +86,12 @@ function tokenize(text: string): Tok[] {
     if (typeStar) {
       out.push({ t: "id", v: typeStar[1] });
       i += 5;
+      continue;
+    }
+    // !![a, b; c, d]: a matrix written row by row.
+    if (c === "!" && src[i + 1] === "!" && src[i + 2] === "[") {
+      out.push({ t: "op", v: "!![" });
+      i += 3;
       continue;
     }
     // f^[n]: f iterated n times (derivative^[k] is the k-th derivative). One token, so `[n]` is not a list.
@@ -467,10 +501,10 @@ class Parser {
       }
       // Application by juxtaposition: f x y
       const trailingFun = t.t === "id" && t.v === "fun";
-      if ((this.startsAtom() || trailingFun || this.isOp("..")) && minBp <= 100) {
+      if ((this.startsAtom() || trailingFun || this.fillRest()) && minBp <= 100) {
         const args: Node[] = [];
         // Postfix operators bind tighter than application: HasSum f (1 - r)⁻¹ inverts 1 - r, not HasSum f.
-        while (this.startsAtom() || this.isOp("..")) {
+        while (this.startsAtom() || this.fillRest()) {
           if (this.skipNamedArg() || this.skipProofArg()) continue;
           args.push(this.postfixed(this.atom()));
         }
@@ -507,17 +541,38 @@ class Parser {
    * `le_sup_left` (Mathlib names theorems in snake_case and definitions in camelCase), and `(by simp)`.
    * Like implicit arguments they are left out of the formula a reader sees.
    */
+  /** `f ..`: the remaining arguments, left to Lean. Not `a..b`, a range, which has a term after it. */
+  fillRest(): boolean {
+    if (!this.isOp("..")) return false;
+    const next = this.peek(1);
+    return !next || !(next.t === "num" || next.t === "id" || next.t === "open");
+  }
+
   skipProofArg(): boolean {
     const t = this.peek();
     if (!t) return false;
     // `f ..`: every remaining argument left for Lean to fill in.
-    if (this.isOp("..")) {
+    if (this.fillRest()) {
       this.i++;
       return true;
     }
     if (t.t === "id" && (t.v === "_" || /^(?:[A-Z][\w']*\.)*[a-z][a-z0-9']*(?:_[\w']+)+$/.test(t.v)) && !this.isOp(".", 1)) {
       this.i++;
       return true;
+    }
+    // (show i ≠ j by decide): a proof of a side condition, given in place.
+    if (this.isOp("(") && this.peek(1)?.t === "id" && this.peek(1)!.v === "show") {
+      let depth = 0;
+      let proof = false;
+      for (let k = this.i; k < this.toks.length; k++) {
+        const u = this.toks[k];
+        if (u.t === "open") depth++;
+        else if (u.t === "close" && --depth === 0) {
+          if (proof) this.i = k + 1;
+          return proof;
+        } else if (depth === 1 && u.t === "id" && u.v === "by") proof = true;
+      }
+      return false;
     }
     if (this.isOp("(") && this.peek(1)?.t === "id" && this.peek(1)!.v === "by") {
       let depth = 0;
@@ -582,7 +637,7 @@ class Parser {
         this.i++;
         return this.lambda();
       }
-      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ", "∫", "∫⁻"].includes(t.v)) return this.bigop();
+      if (["∑", "∏", "⋃", "⋂", "∑'", "∏'", "∑ᶠ", "∏ᶠ", "∫", "∫⁻", "⨍"].includes(t.v)) return this.bigop();
       if (t.v === "|") {
         this.i++;
         this.bars.push("|");
@@ -619,6 +674,26 @@ class Parser {
       }
       this.bars.pop();
       return { k: "app", f: { k: "id", v: "match:" }, args: [on, ...arms] };
+    }
+    // let v : T := e; P: P about v, where v stands for e. Read as "P, where v = e".
+    if (t.t === "id" && t.v === "let" && this.peek(1)?.t === "id") {
+      const save = this.i;
+      this.i++;
+      const name = this.next().v;
+      if (this.isOp(":")) {
+        this.i++;
+        this.expr(0); // the type of v: not said
+      }
+      if (this.isOp(":=")) {
+        this.i++;
+        const value = this.expr(0);
+        if (this.isOp(";")) {
+          this.i++;
+          const body = this.expr(0);
+          return { k: "app", f: { k: "id", v: "let:" }, args: [{ k: "id", v: name }, value, body] };
+        }
+      }
+      this.i = save;
     }
     // (haveI := A; x ≤ y): an instance set up for the term after `;`, which is what is said.
     if (t.t === "id" && /^(haveI|letI)$/.test(t.v)) {
@@ -672,6 +747,21 @@ class Parser {
     if (t.t === "op") {
       if (t.v === "↑" || t.v === "↥" || t.v === "⇑") return { k: "un", op: "↑", e: this.atom() };
       if (t.v === "@") return this.atom(); // explicit arguments read the same on paper
+      if (t.v === "!![") {
+        // Rows end at `;`, entries at `,`. The node keeps the number of columns first.
+        const rows: Node[][] = [[]];
+        while (!this.done() && !this.isOp("]")) {
+          rows[rows.length - 1].push(this.expr(0));
+          if (this.isOp(";")) {
+            this.i++;
+            rows.push([]);
+          } else if (!this.eat(",")) break;
+        }
+        this.eat("]");
+        const cols = rows[0].length;
+        if (!cols || rows.some((r) => r.length !== cols)) this.unknown++;
+        return { k: "app", f: { k: "id", v: "matrix:" }, args: [{ k: "num", v: String(cols) }, ...rows.flat()] };
+      }
       if (t.pre) return { k: "un", op: t.v, e: this.atom() };
       if (t.v === "⋂₀" || t.v === "⋃₀") return { k: "app", f: { k: "id", v: t.v }, args: [this.atom()] };
       if (t.v === "⟪") {
@@ -734,6 +824,18 @@ class Parser {
 
   group(open: string): Node {
     const close = { "(": ")", "[": "]", "{": "}", "⟨": "⟩", "⦃": "⦄" }[open] ?? ")";
+    // (show T from e): e, with its type spelled out for Lean.
+    if (open === "(" && this.peek()?.t === "id" && this.peek()!.v === "show") {
+      const save = this.i;
+      this.i++;
+      this.expr(0);
+      if (this.peek()?.t === "id" && this.peek()!.v === "from") {
+        this.i++;
+        const e = this.expr(0);
+        if (this.eat(")")) return e;
+      }
+      this.i = save;
+    }
     // (↑), (⇑): the coercion itself, as a function.
     if (open === "(" && this.peek()?.t === "op" && ["↑", "⇑", "↥"].includes(this.peek()!.v) && this.isOp(")", 1)) {
       this.i += 2;
@@ -926,22 +1028,26 @@ class Parser {
       this.eat(")");
       more.push({ v: mv, ty: mty });
     }
+    // ∫ t : ℝ in 0..1, f t: a type may come before the set or interval the variable ranges over.
+    if (!ty && this.isOp(":") && !this.isOp("∈")) {
+      this.i++;
+      ty = this.expr(4);
+    }
     if (this.isOp("∈") || (this.peek()?.t === "id" && this.peek()?.v === "in")) {
       this.i++;
       dom = { op: "∈", e: this.expr(55) };
-    } else if (this.eat(":")) ty = this.expr(4);
-    else if (this.peek()?.t === "op" && ["<", "≤"].includes(this.peek()!.v)) {
+    } else if (this.peek()?.t === "op" && ["<", "≤"].includes(this.peek()!.v)) {
       const o = this.next().v;
       dom = { op: o, e: this.expr(55) };
     }
     // ∫ x in a..b, f x: an interval of integration.
     let hi: Node | undefined;
-    if (op === "∫" && dom && this.eat("..")) hi = this.expr(55);
+    if ((op === "∫" || op === "⨍") && dom && this.eat("..")) hi = this.expr(55);
     this.eat(",");
     const body = this.expr(66);
     // ∫ x, f x ∂μ: the measure comes after the integrand.
     let meas: Node | undefined;
-    if (op === "∫" && this.eat("∂")) {
+    if ((op === "∫" || op === "⨍") && this.eat("∂")) {
       meas = this.atom();
       // ∂Bin(n, p): a measure given by a function applied right after it.
       if (this.peek()?.t === "open" && this.peek()!.v === "(") meas = { k: "app", f: meas, args: [this.atom()] };
@@ -1036,7 +1142,7 @@ function textSafe(sym: string): string {
 const POST_TEX: Record<string, string> = { "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" };
 /** The LaTeX for an operator symbol: a KaTeX command when there is one with the same glyph. */
 const UNI_OP: Record<string, string> = {
-  "◇": "\\Diamond", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⊨": "\\models", "⇓": "\\Downarrow", "⊩": "\\Vdash", "⊧": "\\models", "⟂": "\\perp", "⨁": "\\bigoplus", "▷": "\\triangleright", "◁": "\\triangleleft", "≫": "\\gg", "⋙": "\\ggg", "≪": "\\ll", "⊻": "\\veebar", "⊼": "\\barwedge", "□": "\\square", "○": "\\circ", "⊗": "\\otimes",
+  "◇": "\\Diamond", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⊨": "\\models", "⇓": "\\Downarrow", "⊩": "\\Vdash", "⊧": "\\models", "⟂": "\\perp", "⨁": "\\bigoplus", "⨂": "\\bigotimes", "▷": "\\triangleright", "◁": "\\triangleleft", "≫": "\\gg", "⋙": "\\ggg", "≪": "\\ll", "⊻": "\\veebar", "⊼": "\\barwedge", "□": "\\square", "○": "\\circ", "⊗": "\\otimes",
   "⊕": "\\oplus", "⊞": "\\boxplus", "⊠": "\\boxtimes", "⊙": "\\odot", "⋆": "\\star", "∗": "\\ast", "∔": "\\dotplus", "⟶": "\\longrightarrow",
   "⊣": "\\dashv", "⊢": "\\vdash", "⋖": "\\lessdot", "⋗": "\\gtrdot", "≺": "\\prec", "≻": "\\succ", "≼": "\\preceq", "≽": "\\succeq",
   "⊏": "\\sqsubset", "⊐": "\\sqsupset", "⊑": "\\sqsubseteq", "⊒": "\\sqsupseteq", "∆": "\\triangle", "∖": "\\setminus", "⊥": "\\perp", "∥": "\\parallel",
@@ -1213,6 +1319,13 @@ const FN: Record<string, (a: string[]) => string> = {
   MemLp: (a) => `${a[0]} \\in L^{${a[1]}}${a[2] ? `(${a[2]})` : ""}`,
   "ENNReal.ofReal": (a) => a[0],
   HasStrictFDerivAt: (a) => `${p(a[0])} \\text{ has strict derivative } ${a[1]} \\text{ at } ${a[2]}`,
+  "matrix:": (a) => {
+    const cols = Number(a[0]) || 1;
+    const rows: string[] = [];
+    for (let k = 1; k < a.length; k += cols) rows.push(a.slice(k, k + cols).join(" & "));
+    return `\\begin{pmatrix} ${rows.join(" \\\\ ")} \\end{pmatrix}`;
+  },
+  "let:": (a) => `${a[2]} \\quad \\text{where } ${a[0]} = ${a[1]}`,
   "CategoryTheory.shift": (a) => `${p(a[0])}[${a[1]}]`,
   // Calculus on manifolds. The models with corners I, J come first and are not shown.
   MDifferentiable: (a) => `${a[a.length - 1]} \\text{ is differentiable}`,
@@ -1277,10 +1390,10 @@ const FN: Record<string, (a: string[]) => string> = {
   deriv: (a) => (a.length > 1 ? `${p(a[0])}'(${a[1]})` : `${p(a[0])}'`), "Matrix.det": (a) => `\\det ${p(a[0])}`, dist: (a) => `d(${a.join(", ")})`,
   norm: (a) => `\\lVert ${a[0]} \\rVert`, "Polynomial.eval": (a) => `${p(a[1])}(${a[0]})`, "Polynomial.degree": (a) => `\\deg ${p(a[0])}`,
   "Polynomial.natDegree": (a) => `\\deg ${p(a[0])}`, "Nat.choose": (a) => `\\binom{${a[0]}}{${a[1]}}`, "Real.pi": () => "\\pi", "Real.rpow": (a) => `${p(a[0])}^{${a[1]}}`,
-  Fin: (a) => (/^\d+$/.test(a[0]) && Number(a[0]) <= 6 ? `\\{${[...Array(Number(a[0])).keys()].join(", ")}\\}` : `\\{0, \\dots, ${a[0]} - 1\\}`), "Nat.totient": (a) => `\\varphi(${a[0]})`, "Nat.divisors": (a) => `\\{d : d \\mid ${a[0]}\\}`,
+  Fin: (a) => (/^\d+$/.test(a[0]) ? (Number(a[0]) <= 6 ? `\\{${[...Array(Number(a[0])).keys()].join(", ")}\\}` : `\\{0, \\dots, ${Number(a[0]) - 1}\\}`) : `\\{0, \\dots, ${a[0]} - 1\\}`), "Nat.totient": (a) => `\\varphi(${a[0]})`, "Nat.divisors": (a) => `\\{d : d \\mid ${a[0]}\\}`,
   "Set.range": (a) => `\\operatorname{range} ${p(a[0])}`, "Finset.sum": (a) => `\\sum_{${a[0]}} ${a[1] ?? ""}`, "Real.cosh": (a) => `\\cosh ${p(a[0])}`,
-  ZMod: (a) => `\\mathbb{Z}/${a[0]}\\mathbb{Z}`, Set: (a) => `\\text{subsets of } ${a[0]}`, Finset: (a) => `\\text{finite subsets of } ${a[0]}`,
-  List: (a) => `\\text{lists in } ${a[0]}`, Polynomial: (a) => `${a[0]}[X]`,
+  ZMod: (a) => `\\mathbb{Z}/${a[0]}\\mathbb{Z}`, Set: (a) => `\\mathcal{P}(${a[0]})`, Finset: (a) => `\\mathcal{P}_{\\mathrm{fin}}(${a[0]})`,
+  List: (a) => `\\mathrm{List}(${a[0]})`, Polynomial: (a) => `${a[0]}[X]`,
   Submodule: (a) => (a.length > 1 ? `\\text{submodules of } ${a[1]} \\text{ over } ${a[0]}` : `\\text{submodules over } ${a[0]}`),
   // `(μ : Measure Ω).real s`: the measure of a set, as a real number.
   real: (a) => (a.length === 2 ? `${a[0].replace(/^\\mathrm\{(.*)\}$/, "$1")}(${a[1]})` : `\\operatorname{real}(${a.join(", ")})`),
@@ -1516,8 +1629,16 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.op === "∫") {
         const x = ident(n.v || "x");
         const lim = n.hi && n.dom ? `_{${print(n.dom.e, c)}}^{${print(n.hi, c)}}` : n.dom ? `_{${print(n.dom.e, c)}}` : "";
-        const d = n.meas ? `\\,d${p(print(n.meas, c))}(${x})` : `\\,d${x}`;
+        const m = n.meas ? print(n.meas, c) : "";
+        const d = m && m !== "\\mathrm{volume}" ? `\\,d${p(m)}(${x})` : `\\,d${x}`;
         const out = `\\int${lim} ${print(n.body, c, 66)}${d}`;
+        return prec > 65 ? `\\left(${out}\\right)` : out;
+      }
+      if (n.op === "⨍") {
+        // ⨍ x in s, f x: the average of f over s (its integral divided by the measure of s).
+        const x = ident(n.v || "x");
+        const over = n.hi && n.dom ? `_{${x} \\in [${print(n.dom.e, c)}, ${print(n.hi, c)}]}` : n.dom ? `_{${x} \\in ${print(n.dom.e, c)}}` : `_{${x}}`;
+        const out = `\\operatorname*{avg}${over} ${print(n.body, c, 66)}`;
         return prec > 65 ? `\\left(${out}\\right)` : out;
       }
       const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "∏'": "\\prod", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
@@ -1836,10 +1957,11 @@ export function stripComments(src: string): string {
 
 /** Translate one Lean term to LaTeX (no dollar signs). */
 /** `![a, b, c]` (a vector literal) reads as the tuple (a, b, c). */
-const vectors = (s: string) => s.replace(/!\[([^\[\]]*)\]/g, "($1)");
+// ![a, b] (a vector) reads as (a, b); !![a, b; c, d] is a matrix, kept for the parser.
+const vectors = (s: string) => s.replace(/(?<!!)!\[([^\[\]]*)\]/g, "($1)");
 
 export function leanToLatex(src: string): Translated {
-  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
+  const toks = tokenize(letLines(vectors(stripComments(src))).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
@@ -2104,7 +2226,7 @@ function prose(n: Node, c: Ctx): string {
 
 /** A Lean proposition as a sentence: words for the logic, LaTeX for the terms (in `latex`, with $…$). */
 export function leanProse(src: string): Translated {
-  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
+  const toks = tokenize(letLines(vectors(stripComments(src))).replace(/\s+/g, " ").trim());
   if (!toks.length) return { latex: "", confidence: 0, misses: [] };
   try {
     const parser = new Parser(toks);
@@ -2411,7 +2533,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       types.push(...b.names);
       continue;
     }
-    const named = b.names.every((n) => /^h|^H|^_/.test(n));
+    const named = b.names.every((n) => /^h|^H|^_/.test(n)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim());
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
     const family = named ? null : familyType(b.type);
     if (family) {
@@ -2602,7 +2724,7 @@ export type TermNode = Node;
 
 /** A Lean term parsed into the tree the printer uses; `complete` is false when some of it was not read. */
 export function parseTerm(src: string): { tree: Node; complete: boolean } | null {
-  const toks = tokenize(vectors(stripComments(src)).replace(/\s+/g, " ").trim());
+  const toks = tokenize(letLines(vectors(stripComments(src))).replace(/\s+/g, " ").trim());
   if (!toks.length) return null;
   try {
     const parser = new Parser(toks);
