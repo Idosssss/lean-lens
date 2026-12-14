@@ -2506,3 +2506,10 @@ html { scrollbar-gutter: stable; }
 .fr-card-formula.formula-first { font-size: 15px; color: var(--ink, #15171a); padding: 9px 12px 10px; }
 .fr-card-words.words-after { margin-top: 8px; font-size: 14px; color: #3d4148; }
 .pe-formula.alone + .pe-words.words-after { margin-top: 12px; font-size: 16px; color: #3d4148; }
+
+/* The statement card's two readings: the word reader's sentence and the IR statement. */
+.reading-switch { margin: 0 0 10px; }
+.decl-ir { font-size: 17px; line-height: 1.55; }
+.decl-ir .w-line + .w-line { margin-top: 8px; }
+.ir-credit { margin: -4px 0 12px; font-size: 12.5px; line-height: 1.45; color: var(--text-2, #5b616b); max-width: 62ch; }
+.ir-credit a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); text-underline-offset: 2px; }

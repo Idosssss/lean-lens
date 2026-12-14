@@ -22,6 +22,7 @@ import {
   isTypeLike,
   looksLikeProp,
   parseTerm,
+  stripInstances,
   splitBinders,
   splitReceiver,
   setStatementNames,
@@ -939,8 +940,9 @@ const MAX_DEBT = 14;
  */
 export function plainStatement(kind: string, binders: string, type: string): PlainReading | null {
   if (!["theorem", "lemma", "example"].includes(kind) || !type.trim()) return null;
-  const concl = parseTerm(type);
-  if (!concl || !concl.complete) return null;
+  const parsed = parseTerm(type);
+  if (!parsed || !parsed.complete) return null;
+  const concl = { ...parsed, tree: stripInstances(parsed.tree) };
   // `example : Resource` builds a value; it states nothing.
   // `I.IsPrime` and `Mᵀ.PosDef` are claims about a variable, not types.
   const declared = new Set(splitBinders(binders).flatMap((b) => b.names));

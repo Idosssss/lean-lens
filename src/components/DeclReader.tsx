@@ -195,6 +195,7 @@ export function DeclReader({
   informal,
   doc,
   plain,
+  ir,
   misread,
   guide,
   notes,
@@ -219,6 +220,8 @@ export function DeclReader({
   doc: string | null;
   /** The statement in plain words, by rules, with ⟦label|Name⟧ links. */
   plain?: string | null;
+  /** The statement as an IR statement (controlled English after the IR Tool), in the same notation. */
+  ir?: string | null;
   /** Where a reader could be misled and the symbols to know, found by rules (no AI). */
   misread?: { cautions: Caution[]; symbols: { sym: string; meaning: string }[] };
   /** The statement point by point, for the comparison without AI. */
@@ -235,6 +238,10 @@ export function DeclReader({
 
   // Proof zoom: the idea, the mathematical steps (technical ones folded), or every step.
   const [zoom, setZoom] = useState<Zoom>("steps");
+  // Which reading the statement card shows: the word reader's sentence or the IR statement.
+  const [reading, setReading] = useState<"words" | "ir">("words");
+  const shownWords = reading === "ir" && ir ? ir : plain || ir;
+  const isIr = !!ir && (reading === "ir" || !plain);
   const [open, setOpen] = useState<Set<number>>(() => new Set());
   const counts = {
     step: outline.filter((s) => s.kind === "step").length,
@@ -321,17 +328,37 @@ export function DeclReader({
               <h3>In mathematics</h3>
               {rules.statement && !/\\texttt/.test(rules.statement) && <CopyTex statement={rules.statement} name={decl.fullName} kind={decl.kind} />}
             </div>
-            {plain && (
+            {plain && ir && (
+              <div className="seg reading-switch" role="group" aria-label="How to read the statement">
+                <button type="button" aria-pressed={reading === "words"} onClick={() => setReading("words")}>
+                  In words
+                </button>
+                <button type="button" aria-pressed={reading === "ir"} onClick={() => setReading("ir")}>
+                  IR statement
+                </button>
+              </div>
+            )}
+            {shownWords && (
               <CodeTip>
-                <p className="decl-plain">
-                  <Words text={plain} links={links ?? {}} />
+                <p className={`decl-plain${isIr ? " decl-ir" : ""}`}>
+                  <Words text={shownWords} links={links ?? {}} />
                 </p>
               </CodeTip>
             )}
+            {isIr && (
+              <p className="ir-credit">
+                Controlled English in the style of the{" "}
+                <a href="https://github.com/pengzhang91/lean-ir-tool" target="_blank" rel="noreferrer">
+                  IR Tool
+                </a>{" "}
+                (Wang and Zhang): each sentence comes from one rule of its grammar, and every relation stays a formula. The IR Tool also checks its
+                readings with the Lean kernel; this page cannot run Lean, so this one is not checked.
+              </p>
+            )}
             {/* With a plain reading and the parts list below, the symbolic sentence would be a third copy. */}
-            {!(plain && rules.parts.length > 2) && (
-              <p className={`statement${plain ? " after-plain" : ""}`} style={{ margin: 0 }}>
-                {plain && <span className="fr-card-formula-label">In symbols</span>}
+            {!(shownWords && rules.parts.length > 2) && (
+              <p className={`statement${shownWords ? " after-plain" : ""}`} style={{ margin: 0 }}>
+                {shownWords && <span className="fr-card-formula-label">In symbols</span>}
                 <MathText text={rules.statement || "This declaration has no statement to translate."} />
               </p>
             )}
@@ -346,7 +373,7 @@ export function DeclReader({
               </p>
             ) : null}
             {/* The parts repeat the sentence above; they help only when the statement is long. */}
-            {rules.parts.length > 2 && plain && <span className="fr-card-formula-label parts-label">In symbols</span>}
+            {rules.parts.length > 2 && shownWords && <span className="fr-card-formula-label parts-label">In symbols</span>}
             {rules.parts.length > 2 && (
               <ul className="parts">
                 {rules.parts.map((p, i) => (

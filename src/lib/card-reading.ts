@@ -1,5 +1,6 @@
 import type { Decl } from "./lean/parse";
-import { plainDefinition, plainStatement } from "./lean/words";
+import { plainDefinition } from "./lean/words";
+import { readStatement } from "./lean/ir";
 
 export interface CardReading {
   /** The sentence a reader starts with: the author's doc comment, or the rules' plain reading. */
@@ -21,7 +22,7 @@ export function cardReading(d: Decl): CardReading {
   const isTheorem = ["theorem", "lemma", "example"].includes(d.kind);
   const plain = isTheorem
     ? d.type
-      ? plainStatement(d.kind, d.binders, d.type)
+      ? readStatement(d.kind, d.binders, d.type)
       : null
     : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
   const uses = plain?.uses ?? [];

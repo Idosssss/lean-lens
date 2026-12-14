@@ -23,6 +23,7 @@ import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken,
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
 import { mathlibDocsUrl, plainDefinition, plainStatement } from "@/lib/lean/words";
+import { irWords, readStatement } from "@/lib/lean/ir";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
@@ -855,6 +856,8 @@ export async function DeclView({
   const plain = ["theorem", "lemma", "example"].includes(decl.kind)
     ? plainStatement(decl.kind, decl.binders, decl.type)
     : plainDefinition(decl.kind, decl.name, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset));
+  // The same statement as an IR statement (after the IR Tool): the structure in words, every relation a formula.
+  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? irWords(decl.kind, decl.binders, decl.type) : null;
   // The definitions to audit, read the same way, so a reader can check each says what its name promises.
   const auditReadings = new Map<string, { words: string | null; formula: string; uses: string[] }>();
   for (const r of analysis.readFirst) {
@@ -867,7 +870,7 @@ export async function DeclView({
     auditReadings.set(r.decl.fullName, { words: words?.text ?? null, formula, uses: [...(words?.uses ?? [])] });
   }
   const auditUses = [...auditReadings.values()].flatMap((a) => a.uses);
-  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...auditUses]);
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses]);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
@@ -939,6 +942,7 @@ export async function DeclView({
           informal={informal}
           doc={decl.doc}
           plain={plain?.text ?? null}
+          ir={ir?.text ?? null}
           misread={misread}
           links={auditLinks}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}
@@ -1396,7 +1400,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     const isProp = ["theorem", "lemma", "example"].includes(d.kind);
     const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
     const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
-    const plain = isProp ? (d.type ? plainStatement(d.kind, d.binders, d.type) : null) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
+    const plain = isProp ? (d.type ? readStatement(d.kind, d.binders, d.type) : null) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
     for (const u of plain?.uses ?? []) mentioned.add(u);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
     const fromDoc = titleAndRemark(d.doc);

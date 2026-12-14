@@ -340,7 +340,8 @@ type Node =
   | { k: "num"; v: string }
   | { k: "id"; v: string }
   | { k: "app"; f: Node; args: Node[] }
-  | { k: "bin"; op: string; l: Node; r: Node }
+  /** inst: an instance argument inside a binder, ∀ [Field F], …: l is the class applied to its arguments. */
+  | { k: "bin"; op: string; l: Node; r: Node; inst?: boolean }
   | { k: "un"; op: string; e: Node }
   | { k: "post"; op: string; e: Node }
   | { k: "bind"; q: string; vars: string[]; ty?: Node; bound?: { op: string; e: Node }; body: Node }
@@ -915,7 +916,7 @@ class Parser {
     const vars: string[] = [];
     let ty: Node | undefined;
     let bound: { op: string; e: Node } | undefined;
-    const groups: { vars: string[]; ty?: Node; cond?: boolean }[] = [];
+    const groups: { vars: string[]; ty?: Node; cond?: boolean; inst?: boolean }[] = [];
     while (!this.done() && !this.isOp(",")) {
       const t = this.peek();
       if (t.t === "op" && t.v === "∂" && (q === "∀ᵐ" || q === "∃ᵐ")) {
@@ -944,6 +945,12 @@ class Parser {
         this.eat({ "(": ")", "{": "}", "⦃": "⦄", "[": "]" }[t.v] ?? ")");
         // (_ : j < k) or (hx : x ∣ n): a proof, so the group is a condition, not a variable.
         const proof = gt && gv.length > 0 && gv.every((v) => v === "_" || /^(h|H)[\p{L}\p{N}_'₀-₉]*$/u.test(v));
+        // [Field F]: an instance, the class applied to its arguments, not two variables.
+        if (t.v === "[" && !gt && gv.length >= 2) {
+          const cls: Node = { k: "app", f: { k: "id", v: gv[0] }, args: gv.slice(1).map((v) => ({ k: "id", v }) as Node) };
+          groups.push({ vars: [], ty: cls, inst: true });
+          continue;
+        }
         groups.push({ vars: proof ? [] : gv, ty: gt, ...(proof ? { cond: true } : {}) });
         continue;
       }
@@ -971,7 +978,9 @@ class Parser {
       // Nest: ∀ (a : A) (b : B), P  →  one binder per group, all with the same quantifier.
       let inner = body;
       for (const g of [...groups].reverse()) {
-        if (g.cond && g.ty && (q === "∃" || q === "∀")) inner = { k: "bin", op: q === "∃" ? "∧" : "→", l: g.ty, r: inner };
+        if (g.inst && g.ty && q === "∀") inner = { k: "bin", op: "→", l: g.ty, r: inner, inst: true };
+        else if (g.inst) continue;
+        else if (g.cond && g.ty && (q === "∃" || q === "∀")) inner = { k: "bin", op: q === "∃" ? "∧" : "→", l: g.ty, r: inner };
         else inner = { k: "bind", q, vars: g.vars, ty: g.ty, body: inner };
       }
       return vars.length ? { k: "bind", q, vars, ty, bound, body: inner } : inner;
@@ -1594,6 +1603,8 @@ interface Ctx {
 }
 
 function print(n: Node, c: Ctx, prec = 0): string {
+  // ∀ [Field F], P: the instance is in the setting, not in the formula.
+  if (n.k === "bin" && n.inst) return print(n.r, c, prec);
   switch (n.k) {
     case "num":
       return n.v;
@@ -2146,6 +2157,7 @@ const NEGATED: Record<string, string> = { "=": "\\neq", "≠": "=", "<": "\\ge",
 
 /** A proposition in words, with the terms in $…$: what a paper would write. */
 function prose(n: Node, c: Ctx): string {
+  if (n.k === "bin" && n.inst) return prose(n.r, c);
   const m = (x: Node, prec = 0) => `$${print(x, c, prec)}$`;
   switch (n.k) {
     case "id": {
@@ -2804,6 +2816,14 @@ export function parseTerm(src: string): { tree: Node; complete: boolean } | null
   } catch {
     return null;
   }
+}
+
+/** The tree without the instance arguments of its binders (∀ [Field F], P is P), as Lean's printer shows it. */
+export function stripInstances(n: Node): Node {
+  if (n.k === "bin" && n.inst) return stripInstances(n.r);
+  if (n.k === "bind") return { ...n, body: stripInstances(n.body) };
+  if (n.k === "bin" && (n.op === "→" || n.op === "∧" || n.op === "↔")) return { ...n, l: stripInstances(n.l), r: stripInstances(n.r) };
+  return n;
 }
 
 /** A tree printed as LaTeX (no dollar signs), and whether every piece of it had a rule. */

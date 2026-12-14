@@ -11,7 +11,9 @@ import { MathText } from "./MathText";
 import { verdict } from "./PasteAudit";
 import { CodeTip } from "./CodeTip";
 import { Words } from "./Words";
-import { libraryLink, nameInfo, plainDefinition, plainStatement } from "@/lib/lean/words";
+import { libraryLink, nameInfo, plainDefinition } from "@/lib/lean/words";
+import { irWords } from "@/lib/lean/ir";
+import { plainStatement } from "@/lib/lean/words";
 import type { CodeLink } from "@/lib/links";
 
 const ROLE: Record<string, string> = { variable: "Let", structure: "Let", hypothesis: "Assume", conclusion: "Then" };
@@ -42,13 +44,18 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
   );
 
   // The statement in plain words, and its names: library ones to Mathlib's documentation, pasted ones to their card.
-  const plain = useMemo(
+  const words = useMemo(
     () => (a.isProp ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", d.source.slice(d.bodyOffset))),
     [a.isProp, d],
   );
+  // The IR statement (after the IR Tool): the structure in words, every relation a formula.
+  const ir = useMemo(() => (a.isProp ? irWords(d.kind, d.binders, d.type) : null), [a.isProp, d]);
+  const [reading, setReading] = useState<"words" | "ir">("words");
+  const showIr = !!ir && (reading === "ir" || !words);
+  const plain = showIr ? ir : words;
   const links = useMemo(() => {
     const out: Record<string, CodeLink> = {};
-    for (const n of plain?.uses ?? []) {
+    for (const n of [...(words?.uses ?? []), ...(ir?.uses ?? [])]) {
       const pasted = all.find((x) => x.decl.name === n || x.decl.fullName === n);
       if (pasted) {
         const doc = pasted.decl.doc?.replace(/\s+/g, " ").trim();
@@ -59,7 +66,7 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
       if (known) out[n] = { kind: "lib", ...libraryLink(known.full, known.gloss) };
     }
     return out;
-  }, [plain, all]);
+  }, [words, ir, all]);
 
   const ranges = useMemo<CodeRange[]>(() => {
     const out: CodeRange[] = [];
@@ -107,10 +114,20 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
 
       <div className="pr-split">
         <div className="pr-math">
+          {words && ir && (
+            <div className="seg reading-switch" role="group" aria-label="How to read the statement">
+              <button type="button" aria-pressed={!showIr} onClick={() => setReading("words")}>
+                In words
+              </button>
+              <button type="button" aria-pressed={showIr} onClick={() => setReading("ir")}>
+                IR statement
+              </button>
+            </div>
+          )}
           {plain && (
             <CodeTip>
-              <p className="pr-plain">
-                <span className="pr-label">In plain words</span>
+              <p className={`pr-plain${showIr ? " decl-ir" : ""}`}>
+                <span className="pr-label">{showIr ? "IR statement" : "In plain words"}</span>
                 <Words text={plain.text} links={links} />
               </p>
             </CodeTip>

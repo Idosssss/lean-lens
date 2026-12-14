@@ -2,7 +2,8 @@ import { firstSentence } from "./status";
 import { isName, tokenize } from "./lean/highlight";
 import { resolveToken, type FileContext, type RepoSnapshot } from "./repo";
 import { definitionText, ruleStatement } from "./lean/latex";
-import { libraryLink, mathlibDocsUrl, nameInfo, plainDefinition, plainStatement } from "./lean/words";
+import { libraryLink, mathlibDocsUrl, nameInfo, plainDefinition } from "./lean/words";
+import { readStatement } from "./lean/ir";
 import type { Decl } from "./lean/parse";
 
 export { mathlibDocsUrl };
@@ -13,7 +14,7 @@ function repoMeaning(d: Decl | undefined): string {
   const doc = firstSentence(d.doc, 160);
   if (doc) return doc;
   const body = d.source.slice(d.bodyOffset);
-  const plain = ["theorem", "lemma"].includes(d.kind) ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
+  const plain = ["theorem", "lemma"].includes(d.kind) ? readStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
   // A hover card is one paragraph: a displayed formula (\n$$…$$) is set inline there.
   if (plain) return plain.text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/\n?\$\$([\s\S]+?)\$\$/g, " $$$1$").replace(/\n• /g, " • ").replace(/\n/g, " ");
   const rule = d.kind === "def" || d.kind === "abbrev" ? definitionText(d.kind, d.name, d.binders, body) : ruleStatement(d.kind, d.name, d.binders, d.type).statement;
