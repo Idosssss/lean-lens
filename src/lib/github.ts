@@ -215,7 +215,8 @@ async function treeCached(owner: string, repo: string, sha: string): Promise<Fet
   try {
     const tree = await readTree(owner, repo, sha);
     // A list still cut short (GitHub's hourly limit stopped its completion) is tried again later.
-    cacheLife(tree.truncated ? "hours" : "max");
+    if (tree.truncated) cacheLife("hours");
+    else cacheLife("max");
     return { ok: true, value: tree };
   } catch (e) {
     const r = fetchedError(e);
