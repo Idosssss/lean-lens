@@ -857,7 +857,7 @@ export async function DeclView({
     ? plainStatement(decl.kind, decl.binders, decl.type)
     : plainDefinition(decl.kind, decl.name, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset));
   // The same statement as an IR statement (after the IR Tool): the structure in words, every relation a formula.
-  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? irWords(decl.kind, decl.binders, decl.type) : null;
+  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? irWords(decl.kind, decl.binders, decl.type, variablesInScope(ctx.parsed, decl)) : null;
   // The definitions to audit, read the same way, so a reader can check each says what its name promises.
   const auditReadings = new Map<string, { words: string | null; formula: string; uses: string[] }>();
   for (const r of analysis.readFirst) {

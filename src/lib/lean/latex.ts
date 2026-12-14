@@ -1697,7 +1697,14 @@ function print(n: Node, c: Ctx, prec = 0): string {
       return prec > 65 ? `\\left(${out}\\right)` : out;
     }
     case "bind": {
-      if (n.q === "λ") return `${n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
+      if (n.q === "λ") {
+        // (a ↦ f(a)) = g: a function beside an operator is bracketed, or "a ↦ f(a) = g" reads as a function to an equation.
+        // fun _ => c ignores its argument: the constant function c (IR's ConstFun).
+        const fn = n.vars.every((v) => v === "_")
+          ? `\\text{the constant function } ${print(n.body, c, 70)}`
+          : `${n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
+        return prec > 0 ? `\\left(${fn}\\right)` : fn;
+      }
       if (n.q === "∀ᶠ" || n.q === "∃ᶠ") {
         const vs = n.vars.map(ident).join(", ");
         const out = `\\text{${eventually(n.q, n.bound?.e)} }${vs}${nearPoint(n.bound?.e, c, n.q)},\\ ${print(n.body, c)}`;
@@ -1846,6 +1853,8 @@ function nearPoint(l: Node | undefined, c: Ctx, q = "∀ᶠ"): string {
 /** `p.Prime`, `A.card`, `hx.1`: a variable followed by a field. Namespaces (Nat, Real, Set…) are capitalised words. */
 const LEAN3_NAMESPACES = /^(nat|int|rat|real|complex|finset|set|list|multiset|polynomial|power_series|mv_polynomial|zmod|padic_int|padic|function|filter|measure_theory|matrix|module|submodule|ideal|subgroup|equiv|fin|finsupp|is_unit|algebra|ring_hom|linear_map)$/;
 
+const UNARY_FIELDS = new Set(["norm", "nnnorm", "card", "ncard", "natAbs", "sqrt", "factorial", "toReal", "toNat", "succ", "abs"]);
+
 function splitReceiver(name: string): { recv: string; field: string } | null {
   // poly.fs, where the statement also has a variable fs: the field of poly, not fs applied to poly.
   if (localNames.has(name.slice(name.lastIndexOf(".") + 1)) && !localNames.has(name)) return null;
@@ -1909,7 +1918,10 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
     name = name.slice(1);
   } else if (name && !FN[name] && !PRED[name]) {
     const r = splitReceiver(name);
-    if (r) {
+    // A function of one argument already given one (mixedEmbedding.norm x): a namespace, not a receiver's field.
+    if (r && args.length && UNARY_FIELDS.has(r.field) && !localNames.has(r.recv)) {
+      name = r.field;
+    } else if (r) {
       name = r.field;
       args = [{ k: "id", v: r.recv }, ...args];
     }

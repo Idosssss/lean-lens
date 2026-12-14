@@ -67,6 +67,35 @@ interface Ctx {
   clean: boolean;
 }
 
+/** Whether a tree mentions a name. */
+function mentionsNode(n: TermNode, x: string): boolean {
+  switch (n.k) {
+    case "id":
+      return n.v === x || n.v.startsWith(`${x}.`);
+    case "app":
+      return mentionsNode(n.f, x) || n.args.some((a) => mentionsNode(a, x));
+    case "bin":
+      return mentionsNode(n.l, x) || mentionsNode(n.r, x);
+    case "un":
+    case "post":
+    case "wrap":
+      return mentionsNode(n.e, x);
+    case "cast":
+      return mentionsNode(n.e, x);
+    case "bind":
+      return !n.vars.includes(x) && (mentionsNode(n.body, x) || (!!n.bound && mentionsNode(n.bound.e, x)) || (!!n.ty && mentionsNode(n.ty, x)));
+    case "big":
+      return n.v !== x && (mentionsNode(n.body, x) || (!!n.dom && mentionsNode(n.dom.e, x)));
+    case "setb":
+      return n.v !== x && mentionsNode(n.body, x);
+    case "setl":
+    case "tuple":
+      return n.items.some((a) => mentionsNode(a, x));
+    default:
+      return false;
+  }
+}
+
 /** The names the statement declares, for telling a variable's field (G.IsAcyclic) from a library name. */
 let locals = new Set<string>();
 
@@ -90,6 +119,8 @@ function rightOf(op: "conj" | "disj" | "cond", q: P): string {
   if (op === "disj" && ["denied", "post", "conj", "cond", "listed"].includes(q.k)) return paren(q.s);
   return q.s;
 }
+/** The condition after "with" (IR's condition): bracketed when it is an implication, a quantified claim or a list. */
+const condition = (p: P) => (["cond", "quant", "exist", "listed", "post"].includes(p.k) ? paren(p.s) : p.s);
 /** An existential keeps the kind quant when its body brings commas or an "if" into the sentence. */
 const existsKind = (k: PKind): PKind => (k === "cond" || k === "quant" || k === "listed" ? "quant" : "exist");
 
@@ -133,8 +164,9 @@ const NUMBER_TYPES: Record<string, [string, string, string]> = {
 
 const symbolTy = (sg: string, pl: string, tex: string, art = "a"): Ty =>
   ({ sg, pl, compl: "", sym: `$${tex}$`, bind: `\\in ${tex}`, art, ref: `$${tex}$`, has: true });
+/** A type in words; as a function's domain or codomain it is named by its symbol (IR's ref), "a function from I to Bool". */
 const wordedTy = (sg: string, pl: string, compl: string, sym: string, art = "a"): Ty =>
-  ({ sg, pl, compl, sym, bind: "", art, ref: `${pl}${compl ? ` ${compl}` : ""}`, has: false });
+  ({ sg, pl, compl, sym, bind: "", art, ref: sym, has: false });
 
 /** A type variable: a capital or Greek letter, possibly with subscripts or primes. */
 const TYPE_VAR = /^(\p{Lu}|[α-ωΑ-Ω])[₀-₉']*$/u;
@@ -204,7 +236,8 @@ function tyInner(n: TermNode, cx: Ctx): Ty {
     const b = ty(cod, cx);
     const from = ds.length === 1 ? ds[0] : `${ds.slice(0, -1).join(", ")} and ${ds[ds.length - 1]}`;
     const sym = math(n, cx);
-    return { ...wordedTy("function", "functions", `from ${from} to ${b.ref}`, sym), ref: sym, fun: true };
+    // As a domain or codomain itself, bracketed: "a function from (I → Bool) to Bool".
+    return { ...wordedTy("function", "functions", `from ${from} to ${b.ref}`, sym), ref: `$(${sym.slice(1, -1)})$`, fun: true };
   }
   if (n.k === "bin" && n.op === "×") {
     const sym = math(n, cx);
@@ -246,8 +279,8 @@ const being = (x: string, t: Ty) => (t.has ? `$${x} ${t.bind}$` : `$${x}$ be ${t
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 /** Several names of one type: "x, y ∈ ℕ" or "words x and y over A" (IR's group). */
 const group = (xs: string[], t: Ty) => (t.has ? `$${xs.join(", ")} ${t.bind}$` : `${t.pl} ${listed(xs.map(dollars))}${t.compl ? ` ${t.compl}` : ""}`);
-/** "Let x and y be natural numbers" (IR's LetMany), "Let x, y \\in ℕ" for a type with a symbol. */
-const letMany = (xs: string[], t: Ty) => (t.has ? `Let $${xs.join(", ")} ${t.bind}$` : `Let ${listed(xs.map(dollars))} be ${t.pl}${t.compl ? ` ${t.compl}` : ""}`);
+/** "Let x and y be natural numbers" (IR's LetMany): several names of one type, in words. */
+const letMany = (xs: string[], t: Ty) => `Let ${listed(xs.map(dollars))} be ${t.pl}${t.compl ? ` ${t.compl}` : ""}`;
 
 /** A bound variable's name in LaTeX. */
 const vname = (v: string) => termLatex({ k: "id", v }).latex;
@@ -315,7 +348,8 @@ function prop(n: TermNode, cx: Ctx): P {
       if (n.bound) range = bounded(xs, n.bound.op, n.bound.e, cx);
       else if (n.ty) {
         const t = ty(n.ty, cx);
-        if (xs.length > 1) return worded("for all", `${group(xs, t)}, ${p.s}`, "quant");
+        // IR's ForallMany: "for all real numbers x and y, P".
+        if (xs.length > 1) return worded("for all", `${t.pl} ${listed(xs.map(dollars))}${t.compl ? ` ${t.compl}` : ""}, ${p.s}`, "quant");
         range = bare(xs[0], t);
       } else range = listed(xs.map(dollars));
       // Only membership, an upper bound and a type allow the trailing form (IR's ForallIn, ForallBelow, ForallOne).
@@ -405,6 +439,45 @@ function labelProp(n: TermNode, cx: Ctx): P | null {
 }
 
 
+/**
+ * Types and the instances about them that follow, in one sentence (IR's LetFinType, LetFinTypeTwo, LetTypeThat,
+ * LetFinTypeThat, LetFinTypeDecEq): "Let I and J be finite types.", "Let K be a finite type with decidable
+ * equality.", "Let F be a type that is a field." The instances it says are marked consumed.
+ */
+function letTypes(bs: ReturnType<typeof splitBinders>, i: number, consumed: Set<number>, cx: Ctx): string {
+  const names = bs[i].names;
+  const fin = new Set<string>();
+  const dec = new Set<string>();
+  const that = new Map<string, string>();
+  // The instances right after the types (other types may sit between: {I J : Type*} [Fintype I] [Fintype J]).
+  for (let j = i + 1; j < bs.length && (bs[j].open === "[" || isTypeLike(bs[j].type)); j++) {
+    const m = /^([\w.]+)\s+([\p{L}_][\p{L}\p{N}_'₀-₉]*)$/u.exec(bs[j].type.trim());
+    if (bs[j].open !== "[" || !m || !names.includes(m[2])) continue;
+    const cls = m[1].replace(/^.*\./, "");
+    if (cls === "Fintype" || cls === "Finite") fin.add(m[2]);
+    else if (cls === "DecidableEq") dec.add(m[2]);
+    else if (!that.has(m[2])) {
+      const said = assumeClassOf(m[1], [{ k: "id", v: m[2] }], cx);
+      const what = said && /^Assume that \$[^$]*\$ is (.*)$/.exec(said)?.[1];
+      if (!what) continue;
+      that.set(m[2], what);
+    } else continue;
+    consumed.add(j);
+  }
+  const xs = names.map(vname).map(dollars);
+  const one = (x: string, n: string) => {
+    const f = fin.has(n);
+    return `${f ? "a finite type" : "a type"}${that.has(n) ? ` that is ${that.get(n)}` : ""}${f && dec.has(n) ? " with decidable equality" : ""}`;
+  };
+  if (names.length === 1) return `Let ${xs[0]} be ${one(xs[0], names[0])}`;
+  // Several types: one sentence when they are alike, otherwise one each.
+  const kinds = names.map((n, k) => one(xs[k], n));
+  if (kinds.every((k) => k === kinds[0])) {
+    return `Let ${listed(xs)} be ${kinds[0].replace(/^a /, "").replace(/\btype\b/, "types").replace(/ that is (an? )?/, " that are ")}`;
+  }
+  return names.map((n, k) => `Let ${xs[k]} be ${kinds[k]}`).join(". ");
+}
+
 /** A class instance written in a binder: "Assume that G is a group." */
 function assumeClass(type: string, cx: Ctx): string | null {
   const m = /^([\w.]+)\s*(.*)$/.exec(type.trim());
@@ -441,8 +514,11 @@ function assumeClassOf(name: string, argNodes: TermNode[], cx: Ctx): string | nu
  * A theorem's IR statement: introductions, assumptions and the conclusion, each sentence built by one rule of the
  * IR grammar. Null when the statement cannot be parsed.
  */
-export function irStatement(kind: string, binders: string, type: string): IRReading | null {
+export function irStatement(kind: string, binders: string, type: string, variables: string[] = []): IRReading | null {
   if (!["theorem", "lemma", "example"].includes(kind) || !type.trim()) return null;
+  // The section's variables the statement uses come first, as Lean includes them in the theorem.
+  const context = usedVariables(variables, binders, type);
+  if (context) binders = `${context} ${binders}`;
   const concl = parseTerm(type);
   if (!concl) return null;
   const cx: Ctx = { clean: concl.complete };
@@ -452,29 +528,46 @@ export function irStatement(kind: string, binders: string, type: string): IRRead
 
   const paragraphs: IRParagraph[] = [];
   let lets: string[] = [];
-  let lastSuppose: P | null = null;
   const flushLets = () => {
     if (lets.length) {
       paragraphs.push({ text: lets.map((s) => `${s}.`).join(" ") });
-      lastSuppose = null;
+      supposing = false;
     }
     lets = [];
   };
+  // Each assumption is a sentence of its own, as in IR; assumptions in a row share a paragraph.
+  let supposing = false;
   const suppose = (p: P) => {
-    // Two simple assumptions in a row share a sentence: "Suppose that −1 < σ and σ < 1."
-    if (!lets.length && lastSuppose && lastSuppose.k === "atom" && p.k === "atom" && paragraphs.length) {
-      paragraphs[paragraphs.length - 1] = { text: `Suppose that ${lastSuppose.s} and ${p.s}.` };
-      lastSuppose = { s: `${lastSuppose.s} and ${p.s}`, c: "", k: "conj" };
+    if (lets.length) flushLets();
+    else if (supposing) {
+      paragraphs[paragraphs.length - 1].text += ` Suppose that ${p.s}.`;
       return;
     }
-    flushLets();
     paragraphs.push({ text: `Suppose that ${p.s}.` });
-    lastSuppose = p;
+    supposing = true;
+  };
+  // The last introduction, so that a hypothesis about it can join it (IR's LetTyWith): "Let n ∈ ℕ with n ≤ d."
+  let lastLet: { at: number; names: string[]; t: Ty } | null = null;
+  const letWith = (tree: TermNode): boolean => {
+    // Only for a number (a type with a symbol) and one relation about it, as IR's selector chooses.
+    if (!lastLet || lastLet.at !== lets.length - 1 || !lastLet.t.has) return false;
+    const x = lastLet.names[lastLet.names.length - 1];
+    if (!mentionsNode(tree, x) || !(tree.k === "bin" && RELATIONS.has(tree.op) && !["∧", "∨", "↔"].includes(tree.op))) return false;
+    // A relation to another variable (n ≤ d) joins; a bound by a constant (0 ≤ ε) stays an assumption, as in IR.
+    if (![...locals].some((y) => y !== x && mentionsNode(tree, y))) return false;
+    const p = prop(tree, cx);
+    const xs = lastLet.names.map(vname);
+    const head = xs.length > 2 ? `${letMany(xs.slice(0, -1), lastLet.t)}. ` : xs.length === 2 ? `Let ${being(xs[0], lastLet.t)}. ` : "";
+    lets[lastLet.at] = `${head}Let ${being(xs[xs.length - 1], lastLet.t)} with ${condition(p)}`;
+    lastLet = null;
+    return true;
   };
 
   // Introductions from the binders: names of one type share a sentence, as in IR's LetMany.
+  const consumed = new Set<number>();
   for (let i = 0; i < bs.length; i++) {
     const b = bs[i];
+    if (consumed.has(i)) continue;
     if (b.open === "[") {
       const a = assumeClass(b.type, cx);
       if (a) lets.push(a);
@@ -485,8 +578,7 @@ export function irStatement(kind: string, binders: string, type: string): IRRead
       continue;
     }
     if (isTypeLike(b.type)) {
-      const names = b.names.map(vname).map(dollars);
-      lets.push(names.length > 1 ? `Let ${listed(names)} be types` : `Let ${names[0]} be a type`);
+      lets.push(letTypes(bs, i, consumed, cx));
       continue;
     }
     const tree = parseTerm(b.type);
@@ -496,13 +588,14 @@ export function irStatement(kind: string, binders: string, type: string): IRRead
     }
     if (!tree.complete) cx.clean = false;
     if (isProp(tree.tree) || (/^h([A-Z_₀-₉'0-9]|[a-z]+)?/.test(b.names[0] ?? "") && labelProp(tree.tree, { clean: true }))) {
-      suppose(prop(tree.tree, cx));
+      if (!letWith(tree.tree)) suppose(prop(tree.tree, cx));
       continue;
     }
     const t = ty(tree.tree, cx);
     const names = b.names.map(vname);
     if (names.length > 1) lets.push(letMany(names, t));
     else if (names.length) lets.push(`Let ${being(names[0], t)}`);
+    if (names.length) lastLet = { at: lets.length - 1, names: b.names, t };
   }
 
   // The conclusion: leading ∀ become introductions and leading implications assumptions, as IR's selector does.
@@ -559,13 +652,12 @@ export function irStatement(kind: string, binders: string, type: string): IRRead
     paragraphs.push({ text: `${then("all of the following hold")}:`, items: parts.map((p) => `${prop(p, cx).c}.`) });
     return { paragraphs, clean: cx.clean };
   }
+  // An equivalence as the conclusion: IR's "The following are equivalent:" and its two sides.
   if (n.k === "bin" && n.op === "↔") {
     const p = prop(n.l, cx);
     const q = prop(n.r, cx);
-    if (p.k !== "atom" && q.k !== "atom") {
-      paragraphs.push({ text: `${then("the following are equivalent")}:`, items: [`${p.c}.`, `${q.c}.`] });
-      return { paragraphs, clean: cx.clean };
-    }
+    paragraphs.push({ text: `${then("the following are equivalent")}:`, items: [`${p.c}.`, `${q.c}.`] });
+    return { paragraphs, clean: cx.clean };
   }
   const p = prop(n, cx);
   paragraphs.push({ text: `${intro ? `Then ${p.s}` : p.c}.` });
@@ -573,6 +665,45 @@ export function irStatement(kind: string, binders: string, type: string): IRRead
 }
 
 const RELATIONS = new Set(["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊂", "⊈", "∣", "≡", "∧", "∨", "↔", "≅", "≃ᵢ"]);
+const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]", "⦃": "⦄" };
+const mentions = (text: string, name: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}_.'₀-₉])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'₀-₉])`, "u").test(text);
+
+/**
+ * The binders of `variable` commands that a statement uses, as Lean adds them to the theorem: each variable the
+ * statement or an included variable's type mentions, and each instance about an included variable.
+ */
+export function usedVariables(variables: string[], binders: string, type: string): string {
+  const groups = splitBinders(variables.map((v) => v.replace(/^\s*variable\b/, "")).join(" "));
+  const own = new Set(splitBinders(binders).flatMap((b) => b.names));
+  const used = new Set<string>();
+  let corpus = `${binders} ${type}`;
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const g of groups) {
+      if (g.open === "[") continue;
+      for (const n of g.names) {
+        if (!used.has(n) && !own.has(n) && mentions(corpus, n)) {
+          used.add(n);
+          corpus += ` ${g.type}`;
+          changed = true;
+        }
+      }
+    }
+  }
+  if (!used.size) return "";
+  const out: string[] = [];
+  for (const g of groups) {
+    if (g.open === "[") {
+      if ([...used].some((n) => mentions(g.type, n))) out.push(g.text);
+      continue;
+    }
+    const names = g.names.filter((n) => used.has(n));
+    if (names.length) out.push(`${g.open}${names.join(" ")}${g.type ? ` : ${g.type}` : ""}${CLOSE[g.open] ?? ")"}`);
+  }
+  return out.join(" ");
+}
+
 /** Whether a binder's type is a proposition (a hypothesis) rather than a type (data). */
 function isProp(n: TermNode): boolean {
   if (n.k === "wrap" && n.l === "(") return isProp(n.e);
@@ -619,8 +750,8 @@ function linkedNames(text: string): string[] {
  * A theorem's IR statement as text for Words, with the names it links, when every formula in it was understood;
  * null otherwise. The same shape as plainStatement's reading, so the two can stand in for each other.
  */
-export function irWords(kind: string, binders: string, type: string): { text: string; uses: string[] } | null {
-  const r = irStatement(kind, binders, type);
+export function irWords(kind: string, binders: string, type: string, variables: string[] = []): { text: string; uses: string[] } | null {
+  const r = irStatement(kind, binders, type, variables);
   if (!r?.clean) return null;
   const text = irText(r);
   return { text, uses: linkedNames(text) };
