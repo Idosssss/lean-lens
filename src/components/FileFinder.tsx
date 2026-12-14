@@ -9,7 +9,8 @@ export type { FinderFile };
 
 const SHOW = 200;
 
-const size = (kb: number) => (kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb.toFixed(1)} KB`);
+const size = (kb: number) =>
+  kb >= 1024 * 1024 ? `${(kb / 1024 / 1024).toFixed(1)} GB` : kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb.toFixed(1)} KB`;
 
 /** A large repository: the folders are fetched as they are opened, and the filter runs on the server. */
 export interface RemoteFiles {

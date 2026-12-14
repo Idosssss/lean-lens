@@ -388,22 +388,16 @@ export function FileReader({
         {informal[c.fullName]?.title && <div className="fr-card-informal">{informal[c.fullName].title}</div>}
         {c.words && !ex ? (
           <>
-            <p className={`fr-card-words${c.wordsFrom === "doc" ? " from-doc" : ""}`}>
+            {/* A mathematician reads the formula first (the lecturer's note): it leads, and the words follow as its reading. */}
+            {(informal[c.fullName]?.text || c.math) && (
+              <div className="fr-card-formula formula-first">
+                <MathText text={informal[c.fullName]?.text ?? c.math} />
+              </div>
+            )}
+            <p className={`fr-card-words${c.wordsFrom === "doc" ? " from-doc" : ""}${informal[c.fullName]?.text || c.math ? " words-after" : ""}`}>
+              {(informal[c.fullName]?.text || c.math) && <span className="fr-card-formula-label">In words</span>}
               {c.wordsFrom === "doc" ? <Inline text={c.words} /> : <Words text={c.words} links={links} />}
             </p>
-            {(informal[c.fullName]?.text || c.math) &&
-              // A long statement's symbols fold away: the words above already carry it, line by line.
-              (c.words.includes("\n") || (informal[c.fullName]?.text ?? c.math).replace(/\\[a-zA-Z]+/g, "").replace(/[{}$]/g, "").length > 220 ? (
-                <details className="fr-card-formula fold">
-                  <summary className="fr-card-formula-label">In symbols</summary>
-                  <MathText text={informal[c.fullName]?.text ?? c.math} />
-                </details>
-              ) : (
-                <div className="fr-card-formula">
-                  <span className="fr-card-formula-label">In symbols</span>
-                  <MathText text={informal[c.fullName]?.text ?? c.math} />
-                </div>
-              ))}
           </>
         ) : (
         <div className="fr-card-text">

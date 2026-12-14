@@ -2501,3 +2501,8 @@ html { scrollbar-gutter: stable; }
 .file-tree .tree-icon { color: var(--dim); flex: none; }
 .file-tree .tree-file { display: inline-flex; align-items: center; gap: 7px; }
 .file-tree .folder-row td { background: rgba(16, 24, 40, 0.018); }
+
+/* Formula first, words after (file cards and the paper view): the formula at reading size, the words quieter. */
+.fr-card-formula.formula-first { font-size: 15px; color: var(--ink, #15171a); padding: 9px 12px 10px; }
+.fr-card-words.words-after { margin-top: 8px; font-size: 14px; color: #3d4148; }
+.pe-formula.alone + .pe-words.words-after { margin-top: 12px; font-size: 16px; color: #3d4148; }

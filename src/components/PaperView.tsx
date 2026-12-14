@@ -288,8 +288,10 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
   const listed = !!words && words.includes("\n");
   // Definitions say it all in words; a theorem's formula stays in view unless it is long.
   const fold = !!words && (!isResult || listed || length > LONG_FORMULA);
+  // A theorem with both: the formula first and in full, the words under it.
+  const formulaFirst = isResult && !!words && !!formula && !sameAsWords && !aiShortNeeded(words);
   // A one-line AI summary helps where the words themselves are long; where they are missing, it is the reading.
-  const aiShort = note?.statement && (!words || listed || words.length > 260) ? note.statement : null;
+  const aiShort = note?.statement && (!words || aiShortNeeded(words)) ? note.statement : null;
 
   return (
     <div className={`paper-entry${e.main ? " is-main" : ""}`} id={`paper-${e.num}`}>
@@ -324,28 +326,45 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
         </p>
       )}
 
-      {words && (
-        <p className={`pe-words${listed ? " is-listed" : ""}`}>
-          <Words text={linkCode(words, links)} links={links} />
-        </p>
-      )}
-
-      {formula && !sameAsWords &&
-        (fold ? (
-          <details className="pe-formula fold">
-            <summary>In symbols</summary>
-            <div className="pe-formula-body">
-              <MathText text={formula} />
-            </div>
-          </details>
-        ) : (
-          <div className={`pe-formula${words || aiShort ? "" : " alone"}`}>
-            {(words || aiShort) && <span className="pe-formula-label">In symbols</span>}
+      {formulaFirst ? (
+        <>
+          {/* A theorem: its formula leads (the lecturer's note), and the words follow as its reading. */}
+          <div className="pe-formula alone">
             <div className="pe-formula-body">
               <MathText text={formula} />
             </div>
           </div>
-        ))}
+          <p className={`pe-words words-after${listed ? " is-listed" : ""}`}>
+            <span className="pe-formula-label">In words</span>
+            <Words text={linkCode(words!, links)} links={links} />
+          </p>
+        </>
+      ) : (
+        <>
+        {words && (
+          <p className={`pe-words${listed ? " is-listed" : ""}`}>
+            <Words text={linkCode(words, links)} links={links} />
+          </p>
+        )}
+
+        {formula && !sameAsWords &&
+          (fold ? (
+            <details className="pe-formula fold">
+              <summary>In symbols</summary>
+              <div className="pe-formula-body">
+                <MathText text={formula} />
+              </div>
+            </details>
+          ) : (
+            <div className={`pe-formula${words || aiShort ? "" : " alone"}`}>
+              {(words || aiShort) && <span className="pe-formula-label">In symbols</span>}
+              <div className="pe-formula-body">
+                <MathText text={formula} />
+              </div>
+            </div>
+          ))}
+        </>
+      )}
 
       {e.cautions.map((c, i) => (
         <p key={i} className={`pe-caution${c.severity === "serious" ? " is-serious" : c.severity === "note" ? " is-note" : ""}`}>
@@ -543,4 +562,9 @@ function download(doc: PaperDoc) {
   a.download = `${doc.title.replace(/[^\w.-]+/g, "_") || "lean-lens"}.tex`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Words too long to scan (a list, or more than a few lines): an AI one-line summary goes first instead. */
+function aiShortNeeded(words: string): boolean {
+  return words.includes("\n") || words.length > 260;
 }
