@@ -885,7 +885,22 @@ export async function DeclView({
     auditReadings.set(r.decl.fullName, { words: words?.text ?? null, formula, uses: [...(words?.uses ?? [])] });
   }
   const auditUses = [...auditReadings.values()].flatMap((a) => a.uses);
-  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses]);
+  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
+  // What the reading's own words mean: "U is intersecting" with what intersecting is, from this
+  // repository's definition, so a reader need not open it. Only properties ("… is X if …"), short ones.
+  const glossary: { name: string; text: string }[] = [];
+  const glossUses: string[] = [];
+  for (const m of `${plain?.text ?? ""} ${ir?.text ?? ""}`.matchAll(/⟦[^|⟧]*\|([^⟧]+)⟧/g)) {
+    const d = nearby.find((x) => x.fullName === m[1] || x.fullName.endsWith(`.${m[1]}`));
+    if (!d || d.fullName === decl.fullName || !["def", "abbrev"].includes(d.kind) || glossary.some((g) => g.name === d.fullName)) continue;
+    const r = readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
+    const said = r?.text.split("\n").filter((l) => !/^(Let|Suppose|Assume) /.test(l)).join("\n").trim();
+    if (!r || !said || !/ if /.test(said) || said.length > 320) continue;
+    glossary.push({ name: d.fullName, text: said });
+    glossUses.push(...r.uses);
+    if (glossary.length === 3) break;
+  }
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses, ...glossUses]);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
@@ -893,7 +908,6 @@ export async function DeclView({
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
   // The proof in words can say what a lemma of this file (or one it imports) gives: `obtain ⟨p, hp⟩ := lemma x`.
-  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
   const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName), { decl, lookup }) : [];
   const informal = (await informalP)?.[decl.fullName] ?? null;
@@ -958,6 +972,7 @@ export async function DeclView({
           doc={decl.doc}
           plain={plain?.text ?? null}
           ir={ir?.text ?? null}
+          glossary={glossary}
           misread={misread}
           links={auditLinks}
           marked={share?.line_from ? { from: share.line_from, to: share.line_to ?? share.line_from } : null}

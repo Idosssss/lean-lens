@@ -257,6 +257,9 @@ h1.title code { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .pr-plain .pr-label { display: block; margin-bottom: 3px; }
 .parts-label { display: block; margin: 14px 0 2px; }
 .statement.after-plain { font-size: 16px; color: #3d4148; padding: 9px 12px 10px; border-radius: 12px; background: var(--well); }
+/* What the reading's words mean, from the repository's own definitions: quieter than the reading, above "In symbols". */
+.decl-where { margin: 2px 0 10px; padding: 2px 0 2px 12px; border-left: 2px dotted color-mix(in oklab, var(--accent, #3b6cf6) 45%, transparent); font-size: 15px; color: #4a4f57; }
+.decl-where p { margin: 4px 0 0; }
 .parts { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-direction: column; }
 .part {
   display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; padding: 8px 10px; margin: 0 -10px;

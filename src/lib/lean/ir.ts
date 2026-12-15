@@ -87,6 +87,11 @@ function boundedForall(n: TermNode): { vars: string[]; op: string; e: TermNode; 
   if (b.k === "bin" && b.op === "→" && b.l.k === "bin" && BOUND_OPS.has(b.l.op) && b.l.l.k === "id" && b.l.l.v === n.vars[0] && !mentionsNode(b.l.r, n.vars[0])) {
     return { vars: n.vars, op: b.l.op, e: b.l.r, body: b.r };
   }
+  // ∀ V, U ⊆ V → P, the variable on the right: "for every V ⊇ U".
+  const FLIP: Record<string, string> = { "⊆": "⊇", "⊂": "⊃", "≤": "≥", "<": ">", "≥": "≤", ">": "<" };
+  if (b.k === "bin" && b.op === "→" && b.l.k === "bin" && FLIP[b.l.op] && b.l.r.k === "id" && b.l.r.v === n.vars[0] && !mentionsNode(b.l.l, n.vars[0])) {
+    return { vars: n.vars, op: FLIP[b.l.op], e: b.l.l, body: b.r };
+  }
   return null;
 }
 
@@ -319,12 +324,26 @@ const letMany = (xs: string[], t: Ty) => `Let ${listed(xs.map(dollars))} be ${t.
 /** A bound variable's name in LaTeX. */
 const vname = (v: string) => termLatex({ k: "id", v }).latex;
 const dollars = (x: string) => `$${x}$`;
-const REL_TEX: Record<string, string> = { "∈": "\\in", "≥": "\\ge", ">": ">", "<": "<", "≤": "\\le", "⊆": "\\subseteq", "∉": "\\notin", "≠": "\\ne" };
+const REL_TEX: Record<string, string> = { "∈": "\\in", "≥": "\\ge", ">": ">", "<": "<", "≤": "\\le", "⊆": "\\subseteq", "⊇": "\\supseteq", "⊂": "\\subset", "⊃": "\\supset", "∉": "\\notin", "≠": "\\ne" };
 /** "x ∈ S", "ε > 0": a bounded variable, as one formula. */
 function bounded(xs: string[], op: string, e: TermNode, cx: Ctx): string {
   const t = termLatex(e);
   if (!t.clean) cx.clean = false;
   return `$${xs.join(", ")} ${REL_TEX[op] ?? op} ${t.latex}$`;
+}
+
+/** "A \text{ and } B" as its parts, cut only where no bracket is open; one part if any part is unbalanced. */
+function splitAnd(tex: string): string[] {
+  const parts = tex.split(/\s*\\text\{ and \}\s*/);
+  const balanced = (x: string) => {
+    let depth = 0;
+    for (const ch of x.replace(/\\[{}]/g, "")) {
+      if (ch === "{") depth++;
+      else if (ch === "}" && --depth < 0) return false;
+    }
+    return depth === 0 && (x.match(/\\left\b/g)?.length ?? 0) === (x.match(/\\right\b/g)?.length ?? 0);
+  };
+  return parts.length > 1 && parts.every(balanced) ? parts : [tex];
 }
 
 /** The relations whose negation has a symbol of its own. */
@@ -362,15 +381,31 @@ function prop(n: TermNode, cx: Ctx): P {
       return { s: `${left(p)} if and only if ${rightOf("cond", q)}`, c: `${leftC(p)} if and only if ${rightOf("cond", q)}`, k: "cond" };
     }
     if (n.op === "→") {
-      const p = prop(n.l, cx);
-      const q = prop(n.r, cx);
-      return worded("if", `${left(p)}, then ${q.s}`, "cond");
+      // p → q → r: "if p and q, then r", not "if p, then if q, then r".
+      const hyps: TermNode[] = [n.l];
+      let t: TermNode = n.r;
+      while (t.k === "bin" && t.op === "→" && hyps.length < 4) {
+        hyps.push(t.l);
+        t = t.r;
+      }
+      const ps = hyps.map((h) => prop(h, cx));
+      const q = prop(t, cx);
+      if (ps.length > 1 && ps.every((p) => p.k === "atom")) return worded("if", `${listed(ps.map((p) => p.s))}, then ${q.s}`, "cond");
+      const p = ps[0];
+      const rest = ps.length > 1 ? prop(n.r, cx) : q;
+      return worded("if", `${left(p)}, then ${rest.s}`, "cond");
     }
   }
   if (n.k === "un" && n.op === "¬") {
     const e = n.e.k === "wrap" && n.e.l === "(" ? n.e.e : n.e;
     if (e.k === "bin" && NEGATED[e.op]) return atom(math({ ...e, op: NEGATED[e.op] }, cx));
     const p = prop(e, cx);
+    // A predicate: "$A$ and $B$ are not ⟦disjoint⟧", "$G$ does not have …".
+    const pred = /^((?:\$[^$]+\$)(?: and \$[^$]+\$)?) (is|are|has|have) (?!not )/.exec(p.s);
+    if (p.k === "atom" && pred && !/ (?:and|or|if) /.test(p.s.slice(pred[0].length))) {
+      const verb = pred[2] === "has" ? "does not have" : pred[2] === "have" ? "do not have" : `${pred[2]} not`;
+      return atom(`${pred[1]} ${verb} ${p.s.slice(pred[0].length)}`);
+    }
     return worded("it is not the case that", denial(p), "quant");
   }
   if (n.k === "bind" && n.q === "∀") {
@@ -383,8 +418,18 @@ function prop(n: TermNode, cx: Ctx): P {
       t = b.body;
     }
     if (chain.length >= 2 || (chain.length === 1 && !n.bound)) {
-      const p = prop(t, cx);
       const ranges = chain.map((c) => bounded(c.xs, c.op, c.e, cx));
+      // "for every V ⊇ U that is intersecting, V ⊆ U": a condition on the last variable alone joins its range.
+      const last = chain[chain.length - 1];
+      if (last.xs.length === 1 && t.k === "bin" && t.op === "→") {
+        const h = prop(t.l, cx);
+        const who = new RegExp(`^\\$${last.xs[0].replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}\\$ (is|has|lies|belongs) `);
+        if (h.k === "atom" && who.test(h.s) && !/ and | or /.test(h.s.replace(who, ""))) {
+          ranges[ranges.length - 1] += ` that ${h.s.replace(who, "$1 ")}`;
+          t = t.r;
+        }
+      }
+      const p = prop(t, cx);
       if (chain.length === 1 && p.k === "atom" && (chain[0].op === "∈" || chain[0].op === "<")) return { s: `${p.s} for every ${ranges[0]}`, c: `${p.c} for every ${ranges[0]}`, k: "post" };
       return worded("for every", `${ranges.join(" and every ")}, ${p.s}`, "quant");
     }
@@ -469,7 +514,12 @@ function prop(n: TermNode, cx: Ctx): P {
   if (n.k === "id" && (n.v === "True" || n.v === "False")) return atom(n.v === "True" ? "true" : "false");
   const lbl = labelProp(n, cx);
   if (lbl) return lbl;
-  return atom(math(n, cx).replace(/^\$(.*?)\s*\\text\{\s*((?:is|are|has|does) [^{}$]*)\}\$$/, (_, a, w) => `$${a}$ ${w.trim()}`));
+  // "$A \text{ and } B \text{ are disjoint}$" is prose around two formulas: "$A$ and $B$ are disjoint".
+  return atom(
+    math(n, cx).replace(/^\$(.*?)\s*\\text\{\s*((?:is|are|has|does) [^{}$]*)\}\$$/, (_, a: string, w: string) =>
+      `${splitAnd(a).map((x) => `$${x}$`).join(" and ")} ${w.trim()}`,
+    ),
+  );
 }
 
 /**
@@ -783,6 +833,8 @@ export function irStatement(kind: string, binders: string, type: string, variabl
 const ADJECTIVES = new Set(("prime closed open sorted monotone antitone injective surjective bijective finite infinite empty nonempty " +
   "connected acyclic valid good bad balanced regular simple linear free trivial nontrivial independent consistent sound complete " +
   "satisfiable unsatisfiable true false symmetric antisymmetric transitive reflexive irreflexive total positive negative nonnegative " +
+  "intersecting increasing decreasing nonincreasing nondecreasing separating dominating converging vanishing nonvanishing " +
+  "terminating halting accepting rejecting spanning contracting expanding commuting alternating distinguishing shattering " +
   "minimal maximal perfect proper tight normal even odd square bounded dense compact stable unique legal feasible infeasible optimal " +
   "admissible invariant periodic equal distinct disjoint separable decidable computable sparse full monic irreducible reducible " +
   "squarefree coprime integral rational real exact faithful flat smooth convex concave measurable continuous differentiable " +

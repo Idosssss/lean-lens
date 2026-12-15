@@ -196,6 +196,7 @@ export function DeclReader({
   doc,
   plain,
   ir,
+  glossary = [],
   misread,
   guide,
   notes,
@@ -220,6 +221,8 @@ export function DeclReader({
   doc: string | null;
   /** The statement in plain words, by rules, with ⟦label|Name⟧ links. */
   plain?: string | null;
+  /** What the words of the reading mean, from this repository's own definitions. */
+  glossary?: { name: string; text: string }[];
   /** The statement as an IR statement (controlled English after the IR Tool), in the same notation. */
   ir?: string | null;
   /** Where a reader could be misled and the symbols to know, found by rules (no AI). */
@@ -344,6 +347,16 @@ export function DeclReader({
                   <Words text={shownWords} links={links ?? {}} />
                 </p>
               </CodeTip>
+            )}
+            {shownWords && glossary.length > 0 && (
+              <div className="decl-where">
+                <span className="fr-card-formula-label">Where</span>
+                {glossary.map((g) => (
+                  <p key={g.name}>
+                    <Words text={g.text} links={links ?? {}} />
+                  </p>
+                ))}
+              </div>
             )}
             {isIr && (
               <p className="ir-credit">
