@@ -2037,7 +2037,9 @@ export function stripComments(src: string): string {
 /** Translate one Lean term to LaTeX (no dollar signs). */
 /** `![a, b, c]` (a vector literal) reads as the tuple (a, b, c). */
 // ![a, b] (a vector) reads as (a, b); !![a, b; c, d] is a matrix, kept for the parser.
-const vectors = (s: string) => bracketNotation(s.replace(/(?<!!)!\[([^\[\]]*)\]/g, "($1)"));
+// Lean's Boolean operators (x == 0 || y != 1) read as the claims they test.
+const boolOps = (s: string) => s.replace(/ == /g, " = ").replace(/ != /g, " ≠ ").replace(/ \|\| /g, " ∨ ").replace(/ && /g, " ∧ ");
+const vectors = (s: string) => bracketNotation(boolOps(s).replace(/(?<!!)!\[([^\[\]]*)\]/g, "($1)"));
 
 /**
  * A project's bracket notation, as PFR writes entropy and distance: H[X ; μ], d[X ; μ # Y ; μ'], I[X : Y | Z ; μ].
@@ -2504,7 +2506,16 @@ function splitBinders(src: string): Binder[] {
     const inner = src.slice(i + 1, j);
     const colon = topLevelColon(inner);
     // (μ : Measure Ω := by volume_tac): the default value is not part of the type.
-    const typeOf = (t: string) => t.replace(/\s:=[\s\S]*$/, "").trim();
+    // Only a := at the top: Foo (n := n) K is a named argument, part of the type.
+    const typeOf = (t: string) => {
+      let d = 0;
+      for (let k = 0; k < t.length; k++) {
+        if ("([{⟨".includes(t[k])) d++;
+        else if (")]}⟩".includes(t[k])) d--;
+        else if (d === 0 && t[k] === ":" && t[k + 1] === "=" && /\s/.test(t[k - 1] ?? "")) return t.slice(0, k).trim();
+      }
+      return t.trim();
+    };
     if (colon >= 0) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: typeOf(inner.slice(colon + 1)) });
     // {s t r'} or (x y): variables whose types Lean infers. Only [·] without a colon is an instance.
     else if (c !== "[" && /^\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*:=/u.test(inner)) out.push({ open: c, text, names: [inner.split(":=")[0].trim()], type: "" });
@@ -2621,7 +2632,7 @@ export function proofBinders(binders: string, type: string): Set<string> {
   return out;
 }
 
-export function ruleStatement(kind: string, name: string, binders: string, type: string): RuleStatement {
+export function ruleStatement(kind: string, name: string, binders: string, type: string, body = ""): RuleStatement {
   setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type));
   const parts: StatementPart[] = [];
   let unknown = 0;
@@ -2777,7 +2788,18 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
   if (vars.length) sentences.push(`Let ${joinWords(vars)}.`);
   if (hyps.length) sentences.push(`Assume ${joinWords(hyps)}.`);
   if (concl) sentences.push(sentences.length ? `Then ${concl}.` : `${concl.charAt(0).toUpperCase()}${concl.slice(1)}.`);
-  if (!isTheorem && type) sentences.push(`Defines $\\mathrm{${name.replace(/^.*\./, "").replace(/_/g, "\\_")}}$ of type $${tr(type)}$.`);
+  // A definition: its defining formula when it has one (IsDownset(D) :⟺ ∀ A ∈ D, …), else what it defines.
+  if (!isTheorem) {
+    const head = `\\mathrm{${name.replace(/^.*\./, "").replace(/_/g, "\\_")}}`;
+    // Only a formula read in full: leftover code (\texttt) or a symbol set as text would show the reader raw source.
+    const readable = (tex: string) => !/\\texttt|\\text\{[^}]*[^\x00-\x7F]/.test(tex);
+    const raw = body ? definitionText(kind, name, binders, body) : "";
+    const formula = readable(raw) ? raw : "";
+    if (formula) sentences.push(`${/^\s*Prop\s*$/.test(type) ? formula.replace(" := ", " :\\iff ") : formula}.`);
+    else if (/^\s*Prop\s*$/.test(type)) sentences.push(`Defines the property $${head}$.`);
+    else if (type && readable(tr(type))) sentences.push(`Defines $${head} : ${tr(type)}$.`);
+    else sentences.push(`Defines $${head}$.`);
+  }
 
   return {
     statement: sentences.join(" ").replace(/\s+/g, " ").trim(),

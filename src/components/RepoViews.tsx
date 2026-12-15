@@ -22,8 +22,8 @@ import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
-import { mathlibDocsUrl, plainDefinition, plainStatement } from "@/lib/lean/words";
-import { irWords, readStatement } from "@/lib/lean/ir";
+import { mathlibDocsUrl, plainStatement } from "@/lib/lean/words";
+import { irWords, readDefinition, readStatement } from "@/lib/lean/ir";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
@@ -812,7 +812,7 @@ export async function DeclView({
     universes,
   });
   // Made by rules and by people, before any AI: the statement, the outline, Mathlib's own description.
-  const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type);
+  const rules = ruleStatement(decl.kind, decl.name, decl.binders, decl.type, ["def", "abbrev"].includes(decl.kind) ? decl.source.slice(decl.bodyOffset) : "");
   // The comparison without AI: the statement's parts, what it does not show, the usual traps, and
   // what Lean itself found.
   const PART_CHECK: Record<string, string> = {
@@ -855,7 +855,7 @@ export async function DeclView({
   // The statement in plain words (rules, no AI), and the names it mentions, linked and explained.
   const plain = ["theorem", "lemma", "example"].includes(decl.kind)
     ? plainStatement(decl.kind, decl.binders, decl.type)
-    : plainDefinition(decl.kind, decl.name, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset));
+    : readDefinition(decl.kind, decl.fullName, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset), variablesInScope(ctx.parsed, decl));
   // The same statement as an IR statement (after the IR Tool): the structure in words, every relation a formula.
   const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? irWords(decl.kind, decl.binders, decl.type, variablesInScope(ctx.parsed, decl)) : null;
   // The definitions to audit, read the same way, so a reader can check each says what its name promises.
@@ -864,7 +864,7 @@ export async function DeclView({
     const src = sourceDecls.get(r.decl.fullName);
     if (!src) continue;
     const body = src.source.slice(src.bodyOffset);
-    const words = plainDefinition(src.kind, src.name, src.binders, src.type ?? "", body);
+    const words = readDefinition(src.kind, src.fullName, src.binders, src.type ?? "", body);
     // The formula is the definition itself for a def; for a structure or inductive the words already list it.
     const formula = !words || src.kind === "def" || src.kind === "abbrev" ? definitionText(src.kind, src.fullName, src.binders, body) : "";
     auditReadings.set(r.decl.fullName, { words: words?.text ?? null, formula, uses: [...(words?.uses ?? [])] });
@@ -1400,7 +1400,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     const isProp = ["theorem", "lemma", "example"].includes(d.kind);
     const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
     const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
-    const plain = isProp ? (d.type ? readStatement(d.kind, d.binders, d.type) : null) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", body);
+    const plain = isProp ? (d.type ? readStatement(d.kind, d.binders, d.type) : null) : readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", body);
     for (const u of plain?.uses ?? []) mentioned.add(u);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
     const fromDoc = titleAndRemark(d.doc);

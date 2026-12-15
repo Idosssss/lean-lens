@@ -1,6 +1,5 @@
 import type { Decl } from "./lean/parse";
-import { plainDefinition } from "./lean/words";
-import { readStatement } from "./lean/ir";
+import { readDefinition, readStatement } from "./lean/ir";
 
 export interface CardReading {
   /** The sentence a reader starts with: the author's doc comment, or the rules' plain reading. */
@@ -24,7 +23,7 @@ export function cardReading(d: Decl): CardReading {
     ? d.type
       ? readStatement(d.kind, d.binders, d.type)
       : null
-    : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
+    : readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
   const uses = plain?.uses ?? [];
   // The author's own words come first; Mathlib's doc comments are written for readers.
   if (d.doc && d.doc.trim().length >= 12) return { words: docLead(d.doc), source: "doc", uses };

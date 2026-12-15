@@ -11,8 +11,8 @@ import { MathText } from "./MathText";
 import { verdict } from "./PasteAudit";
 import { CodeTip } from "./CodeTip";
 import { Words } from "./Words";
-import { libraryLink, nameInfo, plainDefinition } from "@/lib/lean/words";
-import { irWords } from "@/lib/lean/ir";
+import { libraryLink, nameInfo } from "@/lib/lean/words";
+import { irWords, readDefinition } from "@/lib/lean/ir";
 import { plainStatement } from "@/lib/lean/words";
 import type { CodeLink } from "@/lib/links";
 
@@ -45,8 +45,8 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
 
   // The statement in plain words, and its names: library ones to Mathlib's documentation, pasted ones to their card.
   const words = useMemo(
-    () => (a.isProp ? plainStatement(d.kind, d.binders, d.type) : plainDefinition(d.kind, d.name, d.binders, d.type ?? "", d.source.slice(d.bodyOffset))),
-    [a.isProp, d],
+    () => (a.isProp ? plainStatement(d.kind, d.binders, d.type) : readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", d.source.slice(d.bodyOffset), a.variables)),
+    [a.isProp, d, a.variables],
   );
   // The IR statement (after the IR Tool): the structure in words, every relation a formula.
   const ir = useMemo(() => (a.isProp ? irWords(d.kind, d.binders, d.type, a.variables) : null), [a.isProp, d, a.variables]);
