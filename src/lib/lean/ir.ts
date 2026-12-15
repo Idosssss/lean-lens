@@ -67,6 +67,16 @@ interface Ctx {
   clean: boolean;
 }
 
+/** The claim under leading ∀ and →: for ∀ W, IsDOT W k, the IsDOT W k. */
+function innerClaim(n: TermNode): TermNode {
+  for (;;) {
+    if (n.k === "bind" && n.q === "∀") n = n.body;
+    else if (n.k === "bin" && n.op === "→") n = n.r;
+    else if (n.k === "wrap" && n.l === "(") n = n.e;
+    else return n;
+  }
+}
+
 const BOUND_OPS = new Set(["∈", "∉", "⊆", "⊂", "<", "≤", ">", "≥", "≠"]);
 /** A ∀ with a bound: written ∀ x ∈ s, P, or as Lean often has it, ∀ x, x ∈ s → P (untyped, one variable). */
 function boundedForall(n: TermNode): { vars: string[]; op: string; e: TermNode; body: TermNode } | null {
@@ -257,6 +267,11 @@ function tyInner(n: TermNode, cx: Ctx): Ty {
     // As a domain or codomain itself, bracketed: "a function from (I → Bool) to Bool".
     return { ...wordedTy("function", "functions", `from ${from} to ${b.ref}`, sym), ref: `$(${sym.slice(1, -1)})$`, fun: true };
   }
+  // ∀ B : Type, … as a type: a dependent function, named by its formula.
+  if (n.k === "bind" && n.q === "∀") {
+    const sym = math(n, cx);
+    return { sg: "dependent function", pl: "dependent functions", compl: "", sym, bind: `: ${sym.slice(1, -1)}`, art: "a", ref: sym, has: true };
+  }
   if (n.k === "bin" && n.op === "×") {
     const sym = math(n, cx);
     return { ...wordedTy("pair", "pairs", `in ${sym}`, sym), ref: sym };
@@ -374,6 +389,10 @@ function prop(n: TermNode, cx: Ctx): P {
       return worded("for every", `${ranges.join(" and every ")}, ${p.s}`, "quant");
     }
   }
+  // ∃ (h : P), Q: a proof does not exist the way a number does; it says P and Q.
+  if (n.k === "bind" && n.q === "∃" && n.ty && n.vars.length === 1 && /^h/.test(n.vars[0]) && (isProp(n.ty) || labelProp(n.ty, { clean: true }))) {
+    return prop({ k: "bin", op: "∧", l: n.ty, r: n.body }, cx);
+  }
   if (n.k === "bind" && (n.q === "∀" || n.q === "∃" || n.q === "∃!")) {
     const p = prop(n.body, cx);
     const xs = n.vars.map(vname);
@@ -397,6 +416,10 @@ function prop(n: TermNode, cx: Ctx): P {
       const items: string[] = [];
       let t: TermNode = n;
       while (t.k === "bind" && t.q === "∃") {
+        if (t.ty && t.vars.length === 1 && /^h/.test(t.vars[0]) && (isProp(t.ty) || labelProp(t.ty, { clean: true }))) {
+          t = { k: "bin", op: "∧", l: t.ty, r: t.body };
+          break;
+        }
         const ys = t.vars.map(vname);
         if (t.bound) items.push(bounded(ys, t.bound.op, t.bound.e, cx));
         else if (t.ty) {
@@ -525,6 +548,20 @@ function assumeClass(type: string, cx: Ctx): string | null {
   return assumeClassOf(m[1], args?.tree.k === "app" ? args.tree.args : [], cx);
 }
 
+/** [∀ W : T, Fintype (P W)]: "Assume that P(W) is finite for every W ∈ T." */
+function assumeForEvery(type: string, cx: Ctx): string | null {
+  const t = parseTerm(type);
+  if (!t?.complete || t.tree.k !== "bind" || t.tree.q !== "∀") return null;
+  const n = t.tree;
+  const body = n.body;
+  const head = body.k === "app" && body.f.k === "id" ? body.f.v : body.k === "id" ? body.v : "";
+  const a = head ? assumeClassOf(head, body.k === "app" ? body.args : [], cx) : null;
+  if (!a) return null;
+  const xs = n.vars.map(vname);
+  const range = n.bound ? bounded(xs, n.bound.op, n.bound.e, cx) : n.ty ? bare(xs[0], ty(n.ty, cx)) : listed(xs.map(dollars));
+  return `${a} for every ${range}`;
+}
+
 /** A Lean 3 name in Lean 4's spelling, to find its words: no_zero_divisors → NoZeroDivisors. */
 const lean4 = (name: string) => (/_|^[a-z]/.test(name) ? name.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("") : name);
 
@@ -566,7 +603,7 @@ function assumeClassOf(name: string, argNodes: TermNode[], cx: Ctx): string | nu
  * The sentences that introduce a declaration's binders, as IR writes them: "Let n ∈ ℕ.", "Let G be a group.",
  * "Suppose that 0 < n." Shared by statements and definitions.
  */
-function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx) {
+function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx, lenient = false) {
   const paragraphs: IRParagraph[] = [];
   const lets: string[] = [];
   const flushLets = () => {
@@ -579,6 +616,12 @@ function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx) {
   // Each assumption is a sentence of its own, as in IR; assumptions in a row share a paragraph.
   let supposing = false;
   const suppose = (p: P) => {
+    if (/^the hypothes[ie]s /.test(p.s)) {
+      flushLets();
+      paragraphs.push({ text: `Assume ${p.s}.` });
+      supposing = false;
+      return;
+    }
     if (lets.length) flushLets();
     else if (supposing) {
       paragraphs[paragraphs.length - 1].text += ` Suppose that ${p.s}.`;
@@ -611,7 +654,7 @@ function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx) {
     const b = bs[i];
     if (consumed.has(i)) continue;
     if (b.open === "[") {
-      const a = assumeClass(b.type, cx);
+      const a = /^\s*∀/.test(b.type) ? assumeForEvery(b.type, cx) : assumeClass(b.type, cx);
       if (a) lets.push(a);
       continue;
     }
@@ -624,12 +667,21 @@ function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx) {
       continue;
     }
     const tree = parseTerm(b.type);
+    // A definition's argument whose type cannot be read is still named, with a pointer to the code.
+    if (lenient && (!tree || !tree.complete || !termLatex(tree.tree).clean)) {
+      const xs = listed(b.names.map(vname).map(dollars));
+      if (/^h/.test(b.names[0] ?? "")) {
+        suppose(atom(`the ${b.names.length > 1 ? "hypotheses" : "hypothesis"} ${xs} given in the Lean code`));
+        for (const x of b.names) proofs.add(x);
+      } else if (b.names.length) lets.push(`Let ${xs} be ${b.names.length > 1 ? "of the types" : "of the type"} given in the Lean code`);
+      continue;
+    }
     if (!tree) {
       cx.clean = false;
       continue;
     }
     if (!tree.complete) cx.clean = false;
-    if (isProp(tree.tree) || (/^h([A-Z_₀-₉'0-9]|[a-z]+)?/.test(b.names[0] ?? "") && labelProp(tree.tree, { clean: true }))) {
+    if (isProp(tree.tree) || (/^h([A-Z_₀-₉'0-9]|[a-z]+)?/.test(b.names[0] ?? "") && labelProp(innerClaim(tree.tree), { clean: true }))) {
       if (!letWith(tree.tree)) suppose(prop(tree.tree, cx));
       for (const x of b.names) proofs.add(x);
       continue;
@@ -735,7 +787,8 @@ const ADJECTIVES = new Set(("prime closed open sorted monotone antitone injectiv
   "admissible invariant periodic equal distinct disjoint separable decidable computable sparse full monic irreducible reducible " +
   "squarefree coprime integral rational real exact faithful flat smooth convex concave measurable continuous differentiable " +
   "summable integrable nilpotent solvable cyclic abelian commutative noetherian artinian reduced local global uniform universal " +
-  "canonical primitive principal admissible redundant critical generic special zero nonzero one constant uniformly").split(" "));
+  "canonical primitive principal admissible redundant critical generic special zero nonzero one constant uniformly boolean " +
+  "trivializable orientable bipartite planar hamiltonian eulerian ergodic").split(" "));
 const ADJ_ENDINGS = /(?:ic|ive|ed|able|ible|ous|ent|ant|al|ary|less|free|like|wise|ar|ory|ile|ate|ful|ish|en|ing)$/;
 const adjective = (phrase: string) => {
   const last = phrase.split(" ").pop() ?? "";
@@ -763,10 +816,15 @@ function predicatePhrase(name: string, xs: string[], receiverFirst = false): str
     const prep = / (?:of|on|in|for|to|with|over|under|from|at|by)$/.test(rest);
     const first = receiverFirst || prep;
     const subject = first ? xs[0] : xs[xs.length - 1];
+    // A literal number is a parameter, never the subject: IsDOT F W 2 is not "2 is a DOT".
+    if (/^\$[\d.]+\$$/.test(subject)) return `${link(cap(words))} holds for ${listed(xs)}`;
     const others = first ? xs.slice(1) : xs.slice(0, -1);
     return `${subject} is ${what}${others.length ? `${prep ? " " : " for "}${listed(others)}` : ""}`;
   }
   const has = /^(has|admits|contains|satisfies|covers|divides|separates|avoids|hits|dominates|refines|extends|realizes|witnesses|implies|precedes|accepts|computes|decides)\b(.*)$/.exec(words);
+  // HasDegreeOne K V f (Lean 4): f has degree one, K and V its parameters. has_period f r (Lean 3): f has period r.
+  const last = name.replace(/^.*\./, "");
+  if (has && xs.length && /^Has[A-Z]/.test(last) && !receiverFirst && xs.length > 1) return `${xs[xs.length - 1]} ${link(words)} for ${listed(xs.slice(0, -1))}`;
   if (has && xs.length) return `${xs[0]} ${link(words)}${xs.length > 1 ? ` ${listed(xs.slice(1))}` : ""}`;
   if (xs.length === 1) return `${xs[0]} is ${noArticle(words) ? link(words) : `${articled(words).replace(/ .*/, "")} ${link(words)}`}`;
   if (!xs.length) return `${link(cap(words))} holds`;
@@ -800,7 +858,7 @@ export function irDefinition(kind: string, name: string, binders: string, type: 
   const bs = splitBinders(binders);
   locals = new Set(bs.flatMap((b) => b.names));
   setStatementNames(locals, proofBinders(binders, type));
-  const I = introductions(bs, cx);
+  const I = introductions(bs, cx, true);
   const short = name.replace(/^.*\./, "");
   const args = callArgs(bs, I.proofs).map(vname);
   const shape = !value ? "none" : /^by\b/.test(value) ? "tactics" : /\bmatch\b|^\|/m.test(value) || /\n\s*\|/.test(value) ? "cases" : /^(?:where\b|\{|⟨|__\s*:=)|^[a-zA-Z_][\w']*(?:\s+[\w'_]+)*\s*:=/.test(value) ? "fields" : "term";
@@ -849,7 +907,10 @@ export function irDefinition(kind: string, name: string, binders: string, type: 
     paragraphs.push({ text: `This defines $${call}$${how}.` });
     return { paragraphs, clean: cx.clean };
   }
-  if (!typeTree?.complete) return null;
+  if (!typeTree?.complete) {
+    paragraphs.push({ text: `This defines $${call}$; its type and value are in the Lean code.` });
+    return { paragraphs, clean: cx.clean };
+  }
   const ty1 = ty(typeTree.tree, cx);
   paragraphs.push({ text: `This defines ${some(call, ty1)}${how}.` });
   return { paragraphs, clean: cx.clean };

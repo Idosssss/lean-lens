@@ -1093,7 +1093,7 @@ class Parser {
 const TYPES: Record<string, string> = {
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
-  "𝕜": "\\Bbbk", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", "ℕ+": "\\mathbb{N}^{+}", PNat: "\\mathbb{N}^{+}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
+  "𝕜": "\\Bbbk", "𝔽": "\\mathbb{F}", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", "ℕ+": "\\mathbb{N}^{+}", PNat: "\\mathbb{N}^{+}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
 };
 
 const GREEK: Record<string, string> = {
@@ -1620,6 +1620,8 @@ function print(n: Node, c: Ctx, prec = 0): string {
       return sci ? `${sci[1]} \\times 10^{${sci[2] === "-" ? "-" : ""}${sci[3]}}` : n.v;
     }
     case "raw":
+      // A string literal ("x") is data, set as quoted text: read, not left over.
+      if (/^"[^"\\{}$&#%_^~]*"$/.test(n.v)) return `\\text{\u201c${n.v.slice(1, -1)}\u201d}`;
       c.unknown++;
       if (n.v) c.misses.add(n.v.slice(0, 40));
       if (!n.v) return "";
@@ -2516,7 +2518,9 @@ function splitBinders(src: string): Binder[] {
       }
       return t.trim();
     };
-    if (colon >= 0) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: typeOf(inner.slice(colon + 1)) });
+    // [∀ W : T, Fintype (P W)]: an instance for every W, not names "∀ W" of type T.
+    const quantified = c === "[" && /^\s*[∀Π]/.test(inner);
+    if (colon >= 0 && !quantified) out.push({ open: c, text, names: inner.slice(0, colon).trim().split(/\s+/).filter(Boolean), type: typeOf(inner.slice(colon + 1)) });
     // {s t r'} or (x y): variables whose types Lean infers. Only [·] without a colon is an instance.
     else if (c !== "[" && /^\s*[\p{L}_][\p{L}\p{N}_'₀-₉]*\s*:=/u.test(inner)) out.push({ open: c, text, names: [inner.split(":=")[0].trim()], type: "" });
     else if (c !== "[" && UNTYPED.test(inner)) out.push({ open: c, text, names: inner.trim().split(/\s+/), type: "" });
