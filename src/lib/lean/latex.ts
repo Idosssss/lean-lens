@@ -1692,7 +1692,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
       const v = ident(n.v || "i");
       const lim = n.dom
         ? n.dom.op === "∈" ? `_{${v} \\in ${print(n.dom.e, c)}}` : `_{${v} ${REL[n.dom.op] ?? n.dom.op} ${print(n.dom.e, c)}}`
-        : n.ty ? `_{${v} \\in ${print(n.ty, c)}}` : n.op === "∑'" ? `_{${v}=0}^{\\infty}` : `_{${v}}`;
+        // ∑' over ℕ runs from 0 to ∞; over any other type (or one not written) it is a sum over all of it.
+        : n.ty && n.op === "∑'" && n.ty.k === "id" && n.ty.v === "ℕ" ? `_{${v}=0}^{\\infty}`
+        : n.ty ? `_{${v} \\in ${print(n.ty, c)}}` : `_{${v}}`;
       const out = `${sym}${lim} ${print(n.body, c, 66)}`;
       return prec > 65 ? `\\left(${out}\\right)` : out;
     }
@@ -1911,8 +1913,10 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
   // H[X ; μ # Y ; μ']: a project's bracket notation, written as the project writes it.
   const bk = name ? bracketName(name) : null;
   if (bk && args.length === bk.seps.length + 1) {
-    const sep: Record<string, string> = { ";": " ; ", "#": " \\mathbin{\\#} ", "|": " \\mid ", ":": " : " };
-    const label = bk.name.length === 1 ? bk.name : `\\mathrm{${bk.name}}`;
+    const sep: Record<string, string> = { ";": " ; ", "#": " \\mathbin{\\#} ", "|": " \\mid ", ":": " : ", "←": " \\leftarrow " };
+    const m = /^(.*?)([⁺⁻]?)$/u.exec(bk.name)!;
+    const base = m[1].replace(/'$/, "");
+    const label = (/^[A-Za-z]{2,}$/.test(base) ? `\\mathrm{${base}}` : ident(base)) + (m[1].endsWith("'") ? "'" : "") + (m[2] ? `^{${m[2] === "⁺" ? "+" : "-"}}` : "");
     return `${label}[${args.map((a, i) => (i ? sep[bk.seps[i - 1]] : "") + print(a, c, 0)).join("")}]`;
   }
   // Dot notation: s.card, p.Prime, (expr).foo, x.1
@@ -2042,7 +2046,8 @@ const vectors = (s: string) => bracketNotation(s.replace(/(?<!!)!\[([^\[\]]*)\]/
  * to the parts, which printApp writes back as H[X ; μ # Y ; μ'].
  */
 function bracketNotation(src: string): string {
-  const head = /(?<![\p{L}\p{N}_.'₀-₉»])([A-Za-z][A-Za-z]?k?)\[/gu;
+  // H[, d[, ρ⁺[, and a measure conditioned on an event, μ[|Y ← y] or μ'[|W ← w].
+  const head = /(?<![\p{L}\p{N}_.'₀-₉»])([A-Za-z][A-Za-z]?k?[⁺⁻]?|[α-ωℙ][⁺⁻']?)\[/gu;
   let out = "";
   let last = 0;
   for (let m = head.exec(src); m; m = head.exec(src)) {
@@ -2061,7 +2066,7 @@ function bracketNotation(src: string): string {
           break;
         }
         depth--;
-      } else if (depth === 0 && (c === ";" || c === "#" || c === "|" || (c === ":" && src[i - 1] === " " && src[i + 1] === " "))) {
+      } else if (depth === 0 && (c === ";" || c === "#" || c === "|" || c === "←" || (c === ":" && src[i - 1] === " " && src[i + 1] === " "))) {
         parts.push(src.slice(from, i));
         seps.push(c);
         from = i + 1;
@@ -2069,8 +2074,10 @@ function bracketNotation(src: string): string {
     }
     if (end < 0 || !seps.length) continue;
     parts.push(src.slice(from, end));
+    // μ[|Y ← y]: the measure conditioned on Y = y, written μ[· | Y ← y].
+    if (!parts[0].trim() && seps[0] === "|") parts[0] = "·";
     if (parts.some((p) => !p.trim())) continue;
-    const code = seps.map((c) => ({ ";": "s", "#": "h", "|": "b", ":": "c" })[c]).join("");
+    const code = seps.map((c) => ({ ";": "s", "#": "h", "|": "b", ":": "c", "←": "a" })[c]).join("");
     out += `${src.slice(last, m.index)}(«${m[1]}[${code}]» ${parts.map((p) => `(${bracketNotation(p.trim())})`).join(" ")})`;
     last = end + 1;
     head.lastIndex = end + 1;
@@ -2080,8 +2087,8 @@ function bracketNotation(src: string): string {
 
 /** «H[sh]» from bracketNotation: the name and its separators. */
 export function bracketName(name: string): { name: string; seps: string[] } | null {
-  const m = /^«([A-Za-z]{1,3})\[([shbc]+)\]»$/.exec(name);
-  return m ? { name: m[1], seps: [...m[2]].map((c) => ({ s: ";", h: "#", b: "|", c: ":" })[c]!) } : null;
+  const m = /^«([^«»[\]\s]{1,4})\[([shbca]+)\]»$/.exec(name);
+  return m ? { name: m[1], seps: [...m[2]].map((c) => ({ s: ";", h: "#", b: "|", c: ":", a: "←" })[c]!) } : null;
 }
 
 export function leanToLatex(src: string): Translated {
