@@ -31,7 +31,7 @@ export function SidebarNav({
 }: {
   paths: string[];
   current: string | null;
-  hrefFor: { base: string; ref: string };
+  hrefFor: { base: string; query: string };
   label: string;
   outline: OutlineItem[] | null;
   currentDecl: string | null;
@@ -118,7 +118,7 @@ export function SidebarNav({
             {files.map((p) => (
               <Link
                 key={p}
-                href={`${hrefFor.base}?ref=${hrefFor.ref}&file=${encodeURIComponent(p)}`}
+                href={`${hrefFor.base}?${hrefFor.query}&file=${encodeURIComponent(p)}`}
                 className="nav-item"
                 aria-current={p === current ? "page" : undefined}
                 title={p}

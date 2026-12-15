@@ -17,6 +17,8 @@ export interface RemoteFiles {
   owner: string;
   repo: string;
   total: number;
+  /** Only this folder of the repository is open. */
+  folder?: string;
   /** The top folder's contents, and the folder opened on arrival with its contents, from the server. */
   levels: Record<string, Level>;
 }
@@ -25,7 +27,7 @@ export interface RemoteFiles {
  * The repository's Lean files as folders that open in place, as on GitHub. Typing a filter lists the
  * matching paths instead: a large library is searched, not browsed.
  */
-export function FileFinder({ files, base, sha, remote }: { files: FinderFile[]; base: string; sha: string; remote?: RemoteFiles }) {
+export function FileFinder({ files, base, sha, remote, folder }: { files: FinderFile[]; base: string; sha: string; remote?: RemoteFiles; folder?: string }) {
   const [q, setQ] = useState("");
   const root = useMemo(() => (remote ? null : buildDirs(files)), [files, remote]);
   const [levels, setLevels] = useState<Record<string, Level | "loading" | "failed">>(() => remote?.levels ?? {});
@@ -42,7 +44,7 @@ export function FileFinder({ files, base, sha, remote }: { files: FinderFile[]; 
   });
 
   const api = (params: Record<string, string>) =>
-    `/api/files?${new URLSearchParams({ owner: remote!.owner, repo: remote!.repo, sha, ...params })}`;
+    `/api/files?${new URLSearchParams({ owner: remote!.owner, repo: remote!.repo, sha, ...(remote!.folder ? { folder: remote!.folder } : {}), ...params })}`;
 
   const toggle = (p: string) => {
     setOpen((prev) => {
@@ -83,7 +85,7 @@ export function FileFinder({ files, base, sha, remote }: { files: FinderFile[]; 
   const fileRow = (f: FinderFile, depth: number, label: React.ReactNode) => (
     <tr key={f.path} className="rowlink">
       <td style={{ overflowWrap: "anywhere", paddingLeft: depth ? `calc(var(--pad) + ${depth * 20}px)` : undefined }}>
-        <Link href={`${base}?ref=${sha}&file=${encodeURIComponent(f.path)}`} className="tree-file" title={f.path}>
+        <Link href={`${base}?ref=${sha}${folder ? `&folder=${encodeURIComponent(folder)}` : ""}&file=${encodeURIComponent(f.path)}`} className="tree-file" title={f.path}>
           {depth > 0 && <FileIcon size={14} className="tree-icon" />}
           <code>{label}</code>
         </Link>

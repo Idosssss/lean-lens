@@ -9,6 +9,8 @@ export interface PaletteRepo {
   owner: string;
   repo: string;
   sha: string;
+  /** Only this folder of the repository is open. */
+  folder?: string;
   /** Declarations of the file being read, so they are findable even in a very large repository. */
   fileDecls?: [string, string, string, number][];
 }
@@ -62,7 +64,7 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
   const [index, setIndex] = useState<{ key: string; value: Index } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const openRef = useRef(false);
-  const key = repo ? `${repo.owner}/${repo.repo}@${repo.sha}` : "";
+  const key = repo ? `${repo.owner}/${repo.repo}@${repo.sha}:${repo.folder ?? ""}` : "";
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -95,7 +97,7 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
   useEffect(() => {
     if (!open || !repo || index?.key === key) return;
     const ctrl = new AbortController();
-    fetch(`/api/index?${new URLSearchParams({ owner: repo.owner, repo: repo.repo, sha: repo.sha })}`, { signal: ctrl.signal })
+    fetch(`/api/index?${new URLSearchParams({ owner: repo.owner, repo: repo.repo, sha: repo.sha, ...(repo.folder ? { folder: repo.folder } : {}) })}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setIndex({ key, value: j }))
       .catch(() => {});
@@ -112,7 +114,7 @@ export function CommandPalette({ repo }: { repo?: PaletteRepo }) {
     const term = q.trim();
     const ix = index?.key === key ? index.value : null;
     if (repo && ix) {
-      const base = `/${repo.owner}/${repo.repo}?ref=${repo.sha}`;
+      const base = `/${repo.owner}/${repo.repo}?ref=${repo.sha}${repo.folder ? `&folder=${encodeURIComponent(repo.folder)}` : ""}`;
       const seen = new Set(ix.decls.map((d) => `${d[0]}:${d[3]}`));
       const all = [...ix.decls, ...(repo.fileDecls ?? []).filter((d) => !seen.has(`${d[0]}:${d[3]}`))];
       for (const [name, kind, path, line] of all) {

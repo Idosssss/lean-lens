@@ -19,7 +19,7 @@ import { PaperView } from "./PaperView";
 import { mainResults, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
-import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
+import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, refQuery, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
 import { mathlibDocsUrl, plainStatement } from "@/lib/lean/words";
@@ -133,7 +133,7 @@ function Pill({ s, href }: { s: Status; href?: string }) {
 }
 
 function fileHref(snapshot: RepoSnapshot, path: string, decl?: string) {
-  const q = new URLSearchParams({ ref: snapshot.sha, file: path });
+  const q = new URLSearchParams({ ref: snapshot.sha, ...(snapshot.folder ? { folder: snapshot.folder } : {}), file: path });
   if (decl) q.set("decl", decl);
   return `/${snapshot.info.owner}/${snapshot.info.repo}?${q}`;
 }
@@ -145,6 +145,12 @@ function Crumbs({ snapshot, path, decl }: { snapshot: RepoSnapshot; path?: strin
       <Link href={`/${info.owner}/${info.repo}?ref=${sha}`}>
         {info.owner}/{info.repo}
       </Link>
+      {snapshot.folder && (
+        <>
+          <span aria-hidden="true">/</span>
+          {path ? <Link href={`/${info.owner}/${info.repo}?${refQuery(snapshot)}`}>{snapshot.folder}</Link> : <span>{snapshot.folder}</span>}
+        </>
+      )}
       {path && (
         <>
           <span aria-hidden="true">/</span>
@@ -173,7 +179,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
     const levels: Record<string, Level> = { "": top };
     const only = soleFolder(top);
     if (only) levels[only] = levelOf(root, only)!;
-    return { owner: info.owner, repo: info.repo, total: files.length, levels };
+    return { owner: info.owner, repo: info.repo, total: files.length, levels, ...(snapshot.folder ? { folder: snapshot.folder } : {}) };
   })();
   const reportLine = report
     ? `Lean's report covers ${covered} of ${files.length} files at this commit.`
@@ -184,9 +190,17 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
       <Crumbs snapshot={snapshot} />
       <div className="title-row">
         <div>
-          <h1 className="title">{info.repo}</h1>
+          <h1 className="title">{snapshot.folder ? snapshot.folder.split("/").pop() : info.repo}</h1>
           <p className="finding">
-            {info.description ? <>{info.description}<span className="sep">·</span></> : null}
+            {snapshot.folder ? (
+              <>
+                Only the folder <code>{snapshot.folder}</code> of {info.owner}/{info.repo} is open.{" "}
+                <Link href={`/${info.owner}/${info.repo}?ref=${sha}`}>Open the whole repository</Link>
+                <span className="sep">·</span>
+              </>
+            ) : info.description ? (
+              <>{info.description}<span className="sep">·</span></>
+            ) : null}
             {reportLine}
           </p>
         </div>
@@ -264,6 +278,7 @@ export function RepoOverview({ snapshot }: { snapshot: RepoSnapshot }) {
                 files={remoteFiles ? [] : files}
                 base={`/${info.owner}/${info.repo}`}
                 sha={sha}
+                folder={snapshot.folder ?? undefined}
                 remote={remoteFiles ?? undefined}
               />
             </section>
@@ -510,7 +525,7 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
                 ) : (
                   <ul className="list-plain">
                     {parsed.imports.slice(0, 14).map((m) => {
-                      const f = moduleFile(snapshot.tree, m);
+                      const f = moduleFile(snapshot.tree, m) ?? ctx.imported.find((i) => i.module === m) ?? null;
                       return (
                         <li key={m} style={{ overflowWrap: "anywhere" }}>
                           {f ? (
@@ -1381,7 +1396,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
   const main = mainResults(ctx.parsed.decls);
   const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
   const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
-  const base = `/${info.owner}/${info.repo}?ref=${sha}&file=${encodeURIComponent(ctx.file.path)}`;
+  const base = `/${info.owner}/${info.repo}?${refQuery(snapshot)}&file=${encodeURIComponent(ctx.file.path)}`;
 
   // Names the plain readings and proofs mention, linked and explained on hover.
   const mentioned = new Set<string>();
@@ -1555,7 +1570,7 @@ async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
       id: f.path,
       name: f.path.split("/").pop()!.replace(/\.lean$/, ""),
       kind: f.path.split("/").slice(-2, -1)[0] ?? "root",
-      href: `/${info.owner}/${info.repo}?ref=${sha}&file=${encodeURIComponent(f.path)}`,
+      href: `/${info.owner}/${info.repo}?${refQuery(snapshot)}&file=${encodeURIComponent(f.path)}`,
       tone,
       label: sorries ? `${sorries} with sorry` : verified ? "checked by Lean" : `${pf.decls.length} decls`,
     });

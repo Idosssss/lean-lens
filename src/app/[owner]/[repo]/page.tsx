@@ -12,7 +12,7 @@ import { DeclView, ErrorPanel, FileView, RepoOverview, type FileTab, type Shared
 import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 import type { PaletteRepo } from "@/components/CommandPalette";
 import { githubErrorOf, isValidName } from "@/lib/github";
-import { loadFileContext, loadRepo, type RepoSnapshot } from "@/lib/repo";
+import { folderParam, loadFileContext, loadRepo, refQuery, type RepoSnapshot } from "@/lib/repo";
 import type { Decl } from "@/lib/lean/parse";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
@@ -42,6 +42,10 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
   const view = one(sp.view);
   const tab: FileTab = view === "list" || view === "map" || view === "paper" ? view : "read";
   const shareId = one(sp.share);
+  // ?folder=lean/Book opens one folder of a large repository, not the whole of it. A file from
+  // outside that folder (an import followed) opens with its own folder.
+  let folder = folderParam(one(sp.folder));
+  if (folder && file && !file.startsWith(folder + "/")) folder = folderParam(file.split("/").slice(0, -1).join("/"));
 
   if (!isValidName(owner) || !isValidName(repo)) {
     return <Failure title="Not a repository" message="That address is not a GitHub repository name." examples />;
@@ -49,12 +53,13 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
 
   let snapshot: RepoSnapshot;
   try {
-    snapshot = await loadRepo(owner, repo, ref);
+    snapshot = await loadRepo(owner, repo, ref, folder);
   } catch (e) {
     const gh = githubErrorOf(e);
     if (gh) {
       const missingRef = gh.kind === "not_found" && /^There is no branch/.test(gh.message);
-      const title = missingRef ? "Branch or commit not found" : gh.kind === "not_found" ? "Repository not found" : gh.kind === "rate_limited" ? "GitHub is busy" : "Could not open the repository";
+      const missingFolder = gh.kind === "not_found" && /^There is no folder/.test(gh.message);
+      const title = missingRef ? "Branch or commit not found" : missingFolder ? "Folder not found" : gh.kind === "not_found" ? "Repository not found" : gh.kind === "rate_limited" ? "GitHub is busy" : "Could not open the repository";
       return <Failure title={title} message={gh.message} examples={gh.kind === "not_found"} />;
     }
     throw e;
@@ -66,14 +71,14 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     return (
       <Failure
         title="No Lean files here"
-        message={`${snapshot.info.owner}/${snapshot.info.repo} has no .lean files at commit ${snapshot.sha.slice(0, 7)}. Lean Lens reads Lean 4 projects, such as Mathlib or a formalization that uses it.`}
+        message={`${snapshot.folder ? `The folder ${snapshot.folder} of ` : ""}${snapshot.info.owner}/${snapshot.info.repo} has no .lean files at commit ${snapshot.sha.slice(0, 7)}. Lean Lens reads Lean 4 projects, such as Mathlib or a formalization that uses it.`}
         examples
       />
     );
   }
 
   const sidebar = <RepoSidebar snapshot={snapshot} current={file ?? null} />;
-  const paletteRepo: PaletteRepo = { owner: snapshot.info.owner, repo: snapshot.info.repo, sha: snapshot.sha };
+  const paletteRepo: PaletteRepo = { owner: snapshot.info.owner, repo: snapshot.info.repo, sha: snapshot.sha, ...(snapshot.folder ? { folder: snapshot.folder } : {}) };
   const repoName = `${snapshot.info.owner}/${snapshot.info.repo}`;
 
   if (!file) {
@@ -102,7 +107,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
     return (
       <Shell sidebar={sidebar} repo={paletteRepo}>
         <ErrorPanel title="File not found" message={`${file} is not a Lean file in ${repoName} at commit ${snapshot.sha.slice(0, 7)}.`}>
-          <Link className="btn btn-primary" href={`/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`}>
+          <Link className="btn btn-primary" href={`/${snapshot.info.owner}/${snapshot.info.repo}?${refQuery(snapshot)}`}>
             See all files
           </Link>
         </ErrorPanel>
@@ -119,7 +124,7 @@ async function RepoScreen({ params, searchParams }: PageProps<"/[owner]/[repo]">
       name: d.name,
       kind: d.kind,
       line: d.startLine,
-      href: `/${snapshot.info.owner}/${snapshot.info.repo}?${new URLSearchParams({ ref: snapshot.sha, file, decl: d.fullName })}`,
+      href: `/${snapshot.info.owner}/${snapshot.info.repo}?${new URLSearchParams({ ref: snapshot.sha, ...(snapshot.folder ? { folder: snapshot.folder } : {}), file, decl: d.fullName })}`,
       tone: statusOf(d, vmap.get(d.fullName) ?? null, (ctx.parsed.stray ?? []).length > 0).tone,
     }));
   const sidebarHere = <RepoSidebar snapshot={snapshot} current={file} outline={outline} currentDecl={declName ? (findDecl(ctx.parsed.decls, declName)?.decl.fullName ?? null) : null} />;

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShortcutsButton } from "./ShortcutsHelp";
-import type { RepoSnapshot } from "@/lib/repo";
+import { refQuery, type RepoSnapshot } from "@/lib/repo";
 import { SidebarNav, type OutlineItem } from "./SidebarNav";
 import { BookIcon, GitHubIcon } from "./icons";
 
@@ -28,7 +28,7 @@ export function RepoSidebar({
   return (
     <>
       <div className="switcher">
-        <Link href={`${base}?ref=${sha}`} className="switcher-name">
+        <Link href={`${base}?${refQuery(snapshot)}`} className="switcher-name">
           {/* GitHub serves every owner's avatar at this address; it is decoration, so no alt text. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="switcher-avatar" src={`https://github.com/${info.owner}.png?size=64`} alt="" width={28} height={28} loading="lazy" />
@@ -48,13 +48,13 @@ export function RepoSidebar({
         <SidebarNav
           paths={paths}
           current={current}
-          hrefFor={{ base, ref: sha }}
+          hrefFor={{ base, query: refQuery(snapshot) }}
           label={large ? (folder ? `In ${folder}` : "Top level") : `Lean files · ${all.length}`}
           outline={outline}
           currentDecl={currentDecl}
         />
         {large && (
-          <Link href={`${base}?ref=${sha}`} className="nav-item">
+          <Link href={`${base}?${refQuery(snapshot)}`} className="nav-item">
             <span className="label">Search all {all.length.toLocaleString("en-US")} files</span>
           </Link>
         )}

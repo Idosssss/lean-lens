@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { fetchedError, rawFileCached, unwrap, getReportCommit, getRepoInfo, getTree, resolveCommit, type Fetched, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
+import { fetchedError, rawFileCached, unwrap, getReportCommit, getRepoInfo, getFolderTree, getTree, resolveCommit, type Fetched, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
 import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile, type ScopedCommand } from "./lean/parse";
 import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
 
@@ -42,20 +42,45 @@ export interface RepoSnapshot {
   ref: string;
   tree: RepoTree;
   report: { report: VerifiedReport; source: ReportSource; committed: ReportCommit | null } | null;
+  /** Only this folder is open (a part of a large repository), or null for the whole repository. */
+  folder: string | null;
 }
 
-export async function loadRepo(owner: string, repo: string, ref?: string): Promise<RepoSnapshot> {
+/** A folder from the address, tidied, or null if there is none or it is not a plain path. */
+export function folderParam(raw: string | undefined): string | null {
+  const f = (raw ?? "").trim().replace(/^\/+|\/+$/g, "");
+  if (!f || f.length > 300 || /(^|\/)\.\.?(\/|$)|[\\?#]/.test(f)) return null;
+  return f;
+}
+
+/** The query that pins a page to this commit, and to the open folder if only one is open. */
+export function refQuery(snapshot: Pick<RepoSnapshot, "sha" | "folder">): string {
+  return `ref=${snapshot.sha}${snapshot.folder ? `&folder=${encodeURIComponent(snapshot.folder)}` : ""}`;
+}
+
+/** Library roots never inside a project: an import of these is not looked up in the repository. */
+const LIBRARY_ROOTS = /^(Mathlib|Std|Batteries|Lean|Init|Lake|Aesop|Qq|ProofWidgets|Plausible|ImportGraph|LeanSearchClient|Cli|Archive|Counterexamples|Duper|Canonical|LeanCopilot)(\.|$)/;
+
+/** Where a package's sources may start, for a file under this folder: the folder, each folder above it, the root. */
+function sourceRoots(folder: string): string[] {
+  const parts = folder.split("/");
+  const out: string[] = [];
+  for (let i = Math.min(parts.length, 4); i >= 1; i--) out.push(parts.slice(0, i).join("/") + "/");
+  return [...out, ""];
+}
+
+export async function loadRepo(owner: string, repo: string, ref?: string, folder?: string | null): Promise<RepoSnapshot> {
   // With a ref in the address, the commit is looked up alongside the repository's details.
   // A full commit SHA (every link Lean Lens makes carries one) needs no lookup at all.
   const pinned = ref && /^[0-9a-f]{40}$/.test(ref) ? ref : null;
   const [info, early] = await Promise.all([getRepoInfo(owner, repo), pinned ? Promise.resolve(pinned) : ref ? resolveCommit(owner, repo, ref) : Promise.resolve(null)]);
   const useRef = ref || info.defaultBranch;
   const sha = early ?? (await resolveCommit(info.owner, info.repo, useRef));
-  const tree = await getTree(info.owner, info.repo, sha);
+  const tree = folder ? await getFolderTree(info.owner, info.repo, sha, folder) : await getTree(info.owner, info.repo, sha);
   const found = await getVerifiedReport(info.owner, info.repo, sha, tree);
   const committed = found?.source === "repository" ? await getReportCommit(info.owner, info.repo, sha) : null;
   const report = found ? { ...found, committed } : null;
-  return { info, sha, ref: useRef, tree, report };
+  return { info, sha, ref: useRef, tree, report, folder: folder ?? null };
 }
 
 /** `Foo.Bar.Baz` → the tree file `Foo/Bar/Baz.lean`, also under a source folder such as `src/`. */
@@ -108,26 +133,37 @@ export async function loadFileContext(snapshot: RepoSnapshot, path: string): Pro
   const seen = new Set<string>([path]);
   let level = main.parsed.imports;
   for (let depth = 0; level.length && imported.length < MAX_IMPORTS; depth++) {
-    const wave: { module: string; path: string }[] = [];
+    const wave: { module: string; paths: string[] }[] = [];
     for (const m of level) {
       const f = moduleFile(tree, m);
-      if (!f) {
-        if (depth === 0) external.push(m);
+      if (f) {
+        if (seen.has(f.path)) continue;
+        seen.add(f.path);
+        wave.push({ module: m, paths: [f.path] });
         continue;
       }
-      if (seen.has(f.path)) continue;
-      seen.add(f.path);
-      wave.push({ module: m, path: f.path });
+      // With one folder open, a file it imports from elsewhere in the repository is not in the
+      // tree. Lean finds Foo.Bar at Foo/Bar.lean under the package's source folder, which is the
+      // root or a folder above the open one: try each, nearest first.
+      const guesses = snapshot.folder && !LIBRARY_ROOTS.test(m) ? sourceRoots(snapshot.folder).map((r) => r + m.replace(/\./g, "/") + ".lean").filter((p) => !seen.has(p)) : [];
+      if (guesses.length) wave.push({ module: m, paths: guesses });
+      else if (depth === 0) external.push(m);
     }
     const loaded = await Promise.all(
-      wave.slice(0, MAX_IMPORTS - imported.length).map(async (x) => ({ ...x, res: await getParsedFile(info.owner, info.repo, sha, x.path).catch(() => null) })),
+      wave.slice(0, MAX_IMPORTS - imported.length).map(async (x) => {
+        const tries = await Promise.all(x.paths.map((p) => getParsedFile(info.owner, info.repo, sha, p).catch(() => null)));
+        const i = tries.findIndex(Boolean);
+        return { module: x.module, path: i >= 0 ? x.paths[i] : "", res: i >= 0 ? tries[i] : null, guessed: x.paths.length > 1 || !tree.leanFiles.some((t) => t.path === x.paths[0]) };
+      }),
     );
     level = [];
     for (const l of loaded)
       if (l.res) {
+        if (seen.has(l.path) && l.guessed) continue;
+        seen.add(l.path);
         imported.push({ module: l.module, path: l.path, parsed: l.res.parsed });
         level.push(...l.res.parsed.imports);
-      }
+      } else if (l.guessed && depth === 0) external.push(l.module);
   }
 
   const index = new Map<string, IndexedDecl>();

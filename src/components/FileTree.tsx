@@ -29,7 +29,7 @@ function sorted(n: Node): Node[] {
   return [...n.children.values()].sort((a, b) => (a.isFile === b.isFile ? a.name.localeCompare(b.name) : a.isFile ? 1 : -1));
 }
 
-export function FileTree({ paths, current, hrefFor }: { paths: string[]; current: string | null; hrefFor: { base: string; ref: string } }) {
+export function FileTree({ paths, current, hrefFor }: { paths: string[]; current: string | null; hrefFor: { base: string; query: string } }) {
   const root = useMemo(() => build(paths), [paths]);
   const initiallyOpen = useMemo(() => {
     const s = new Set<string>();
@@ -58,7 +58,7 @@ export function FileTree({ paths, current, hrefFor }: { paths: string[]; current
       c.isFile ? (
         <Link
           key={c.path}
-          href={`${hrefFor.base}?ref=${hrefFor.ref}&file=${encodeURIComponent(c.path)}`}
+          href={`${hrefFor.base}?${hrefFor.query}&file=${encodeURIComponent(c.path)}`}
           className="nav-item"
           aria-current={c.path === current ? "page" : undefined}
           title={c.path}

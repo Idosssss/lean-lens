@@ -279,6 +279,59 @@ async function completeTree(owner: string, repo: string, rootSha: string, partia
   return { entries: [...out, ...partial.filter((t) => t.type === "blob" && !have.has(t.path))], truncated: true };
 }
 
+/**
+ * One folder of a repository at a commit (openai/math/lean/Book, not all 211,642 files): a listing
+ * per step of the path, then the folder's own recursive listing. Paths stay the repository's, so
+ * files and links are the same as when the whole repository is open. The toolchain and Lean's
+ * report still come from the repository's root.
+ */
+export async function getFolderTree(owner: string, repo: string, sha: string, folder: string): Promise<RepoTree> {
+  return unwrap(await folderTreeCached(owner, repo, sha, folder));
+}
+
+async function folderTreeCached(owner: string, repo: string, sha: string, folder: string): Promise<Fetched<RepoTree>> {
+  "use cache: remote";
+  try {
+    const tree = await readFolderTree(owner, repo, sha, folder);
+    if (tree.truncated) cacheLife("hours");
+    else cacheLife("max");
+    return { ok: true, value: tree };
+  } catch (e) {
+    const r = fetchedError(e);
+    failureLife(r.ok ? "other" : r.kind);
+    return r;
+  }
+}
+
+async function readFolderTree(owner: string, repo: string, sha: string, folder: string): Promise<RepoTree> {
+  const root = await treeListing(owner, repo, sha, false);
+  const segs = folder.split("/").filter(Boolean);
+  let level = root.tree;
+  let folderSha = sha;
+  for (let i = 0; i < segs.length; i++) {
+    const d = level.find((t) => t.type === "tree" && t.path === segs[i]);
+    if (!d) throw new GitHubError(`There is no folder ${folder} in ${owner}/${repo} at commit ${sha.slice(0, 7)}.`, "not_found");
+    folderSha = d.sha;
+    if (i < segs.length - 1) level = (await treeListing(owner, repo, d.sha, false)).tree;
+  }
+  const j = await treeListing(owner, repo, folderSha, true);
+  if (j.truncated) {
+    const done = await completeTree(owner, repo, folderSha, j.tree);
+    j.tree = done.entries;
+    j.truncated = done.truncated;
+  }
+  const prefix = folder.replace(/^\/+|\/+$/g, "") + "/";
+  const blobs = j.tree.filter((t) => t.type === "blob").map((t) => ({ ...t, path: prefix + t.path }));
+  // The root's own files: lean-toolchain, and .lean-lens/report.json one folder down.
+  const rootBlobs = root.tree.filter((t) => t.type === "blob");
+  const lensDir = root.tree.find((t) => t.type === "tree" && t.path === ".lean-lens");
+  if (lensDir) {
+    const l = await treeListing(owner, repo, lensDir.sha, false).catch(() => null);
+    for (const t of l?.tree ?? []) if (t.type === "blob") rootBlobs.push({ ...t, path: `.lean-lens/${t.path}` });
+  }
+  return finishTree(owner, repo, sha, [...blobs, ...rootBlobs], j.truncated);
+}
+
 async function readTree(owner: string, repo: string, sha: string): Promise<RepoTree> {
   const j = await treeListing(owner, repo, sha, true);
   if (j.truncated) {
@@ -286,7 +339,10 @@ async function readTree(owner: string, repo: string, sha: string): Promise<RepoT
     j.tree = done.entries;
     j.truncated = done.truncated;
   }
-  const blobs = j.tree.filter((t) => t.type === "blob");
+  return finishTree(owner, repo, sha, j.tree.filter((t) => t.type === "blob"), j.truncated);
+}
+
+async function finishTree(owner: string, repo: string, sha: string, blobs: TreeEntry[], truncated: boolean): Promise<RepoTree> {
   const leanFiles = blobs
     .filter((t) => t.path.endsWith(".lean") && !t.path.startsWith(".lake/"))
     .map((t) => ({ path: t.path, sha: t.sha, size: t.size ?? 0 }))
@@ -301,7 +357,7 @@ async function readTree(owner: string, repo: string, sha: string): Promise<RepoT
     leanFiles,
     report: report ? { path: report.path, sha: report.sha, size: report.size ?? 0 } : null,
     toolchain,
-    truncated: j.truncated,
+    truncated,
   };
 }
 

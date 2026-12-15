@@ -16,14 +16,14 @@ export interface RepoIndex {
 
 const FULL_LIMIT = 150;
 
-export async function repoIndex(owner: string, repo: string, sha: string): Promise<RepoIndex> {
-  return unwrap(await repoIndexCached(owner, repo, sha));
+export async function repoIndex(owner: string, repo: string, sha: string, folder: string | null = null): Promise<RepoIndex> {
+  return unwrap(await repoIndexCached(owner, repo, sha, folder));
 }
 
-async function repoIndexCached(owner: string, repo: string, sha: string): Promise<Fetched<RepoIndex>> {
+async function repoIndexCached(owner: string, repo: string, sha: string, folder: string | null): Promise<Fetched<RepoIndex>> {
   "use cache: remote";
   try {
-    return { ok: true, value: await buildIndex(owner, repo, sha) };
+    return { ok: true, value: await buildIndex(owner, repo, sha, folder) };
   } catch (e) {
     // Handed back as a value: an error must not escape a cached function (see `Fetched`).
     cacheLife("seconds");
@@ -32,8 +32,8 @@ async function repoIndexCached(owner: string, repo: string, sha: string): Promis
 }
 
 /** Runs inside repoIndexCached's cache scope, which is why it sets the cache lifetime. */
-async function buildIndex(owner: string, repo: string, sha: string): Promise<RepoIndex> {
-  const snapshot = await loadRepo(owner, repo, sha);
+async function buildIndex(owner: string, repo: string, sha: string, folder: string | null): Promise<RepoIndex> {
+  const snapshot = await loadRepo(owner, repo, sha, folder);
   const files = snapshot.tree.leanFiles.map((f) => f.path);
   if (files.length > FULL_LIMIT) {
     cacheLife("max");

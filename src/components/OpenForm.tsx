@@ -13,6 +13,7 @@ export function hrefForInput(raw: string): string | null {
   const qs = new URLSearchParams();
   if (r.ref) qs.set("ref", r.ref);
   if (r.path?.endsWith(".lean")) qs.set("file", r.path);
+  else if (r.path) qs.set("folder", r.path);
   const q = qs.toString();
   return `/${r.owner}/${r.repo}${q ? `?${q}` : ""}`;
 }

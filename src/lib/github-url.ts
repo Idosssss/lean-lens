@@ -26,6 +26,9 @@ export function parseGitHubInput(raw: string): RepoRef | null {
   if ((parts[2] === "tree" || parts[2] === "blob") && parts[3]) {
     ref.ref = parts[3];
     if (parts.length > 4) ref.path = parts.slice(4).join("/");
+  } else if (parts.length > 2) {
+    // owner/repo/lean/Book: a folder (or file) on the default branch.
+    ref.path = parts.slice(2).join("/");
   }
   return ref;
 }

@@ -1,6 +1,6 @@
 import { firstSentence } from "./status";
 import { isName, tokenize } from "./lean/highlight";
-import { resolveToken, type FileContext, type RepoSnapshot } from "./repo";
+import { refQuery, resolveToken, type FileContext, type RepoSnapshot } from "./repo";
 import { definitionText, ruleStatement } from "./lean/latex";
 import { libraryLink, mathlibDocsUrl, nameInfo } from "./lean/words";
 import { readDefinition, readStatement } from "./lean/ir";
@@ -38,7 +38,7 @@ const LIB_LEMMA = /^[a-z][a-z0-9]*(_[a-zA-Z0-9']+){1,}$/; // dvd_factorial, minF
  * other library names open the lemma search. Spelling-based, like the rest of the text checks.
  */
 export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string, extra: string[] = []): Record<string, CodeLink> {
-  const base = `/${snapshot.info.owner}/${snapshot.info.repo}?ref=${snapshot.sha}`;
+  const base = `/${snapshot.info.owner}/${snapshot.info.repo}?${refQuery(snapshot)}`;
   const namespaces = [...new Set(["", ...ctx.parsed.decls.map((d) => d.namespace)])];
   const decls = new Map<string, Decl>();
   for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) decls.set(d.fullName, d);
