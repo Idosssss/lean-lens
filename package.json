@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "audit:layout": "node bench/layout-audit.mjs"
+    "audit:layout": "node bench/layout-audit.mjs",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
