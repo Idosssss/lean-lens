@@ -28,7 +28,9 @@ const lake = args[0] ? resolve(args[0]) : null;
 // Node cannot resolve the extensionless imports; a copy with explicit ones can.
 const lib = mkdtempSync(join(tmpdir(), "lean-lens-translate-"));
 for (const f of readdirSync(join(repo, "src/lib/lean"))) {
-  const s = readFileSync(join(repo, "src/lib/lean", f), "utf8").replace(/from "\.\/([a-z-]+)"/g, 'from "./$1.ts"');
+  const s = readFileSync(join(repo, "src/lib/lean", f), "utf8").replace(/from "\.\/([a-z-]+)"/g, 'from "./$1.ts"')
+    // The lean modules read some tables from src/data with the app's `@/` alias: point those at the files.
+    .replace(/from "@\/data\/([\w-]+)\.json";/g, (_, n) => `from ${JSON.stringify(join(repo, "src/data", `${n}.json`))} with { type: "json" };`);
   writeFileSync(join(lib, f), s);
 }
 const { parseLean, isProposition } = await import(join(lib, "parse.ts"));

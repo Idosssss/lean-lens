@@ -1182,25 +1182,104 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
 const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 
 /** A structure in words: "A buffer has three fields: `queued`, `forwarded` and `received`, each a natural number." */
+/** `Head args` with a head that may be a property or a type (not a variable, not a known kind of type). */
+function unsureFamily(n: Node): boolean {
+  while (n.k === "bind" && n.q === "∀") n = n.body;
+  while (n.k === "wrap" && n.l === "(") n = n.e;
+  let head: Node = n;
+  while (head.k === "app") head = head.f;
+  if (head.k !== "id") return false;
+  const last = head.v.replace(/^.*\./, "");
+  return !/^(List|Set|Finset|Multiset|Option|Array|Fin|Matrix|Polynomial|Submodule|Subgroup|Ideal|Filter|Measure|Type|Prop|ℝ|ℕ|ℤ|ℚ|ℂ|Bool|String)$/.test(last) && !/^[\p{L}][₀-₉'\d]*$/u.test(last);
+}
+
+/** Whether a type, after its `∀ x,` and `P →` steps, ends in a relation (`=`, `≤`, `↔`, `∈`, …), `¬` or `∃`: a fact. */
+function endsInRelation(n: Node): boolean {
+  if (n.k === "wrap" && n.l === "(") return endsInRelation(n.e);
+  if (n.k === "bind") return n.q === "∀" ? endsInRelation(n.body) : n.q === "∃" || n.q === "∃!";
+  if (n.k === "bin") return n.op === "→" ? endsInRelation(n.r) : ["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊂", "∣", "↔", "∧", "∨"].includes(n.op);
+  return n.k === "un" && n.op === "¬";
+}
+
+/**
+ * The fields of a structure's body, one string each: comments and `deriving`/`extends` lines dropped, a field
+ * whose type goes on over more lines joined into one, and the constructor's name (`mk ::`) skipped.
+ */
+function structureFields(body: string): string[] {
+  const out: string[] = [];
+  let indent = -1;
+  for (const raw of body.replace(/^\s*where\b/, "").replace(/\/-[\s\S]*?-\//g, "").split("\n")) {
+    const line = raw.replace(/--.*$/, "");
+    const t = line.trim();
+    if (!t) continue;
+    if (/^(deriving|extends)\b/.test(t) || /^[\w']+\s*::$/.test(t)) {
+      indent = -1;
+      continue;
+    }
+    const ind = line.length - line.trimStart().length;
+    if (out.length && indent >= 0 && ind > indent) out[out.length - 1] += ` ${t}`;
+    else {
+      out.push(t);
+      indent = ind;
+    }
+  }
+  return out;
+}
+
+/** `a b : T`, `(a : T)`, `f {x} (h : P x) : Q x`, `n : ℕ := 0`: names, arguments and type of one field. */
+function splitField(t: string): { names: string[]; args: string; type: string } | null {
+  let s = t.trim();
+  if (s.startsWith("(") && s.endsWith(")")) s = s.slice(1, -1).trim();
+  let depth = 0;
+  let colon = -1;
+  let assign = s.length;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if ("([{⦃⟨".includes(c)) depth++;
+    else if (")]}⦄⟩".includes(c)) depth = Math.max(0, depth - 1);
+    else if (depth === 0 && c === ":" && s[i + 1] === "=") {
+      assign = i;
+      break;
+    } else if (depth === 0 && c === ":" && colon < 0 && s[i + 1] !== ":" && s[i - 1] !== ":") colon = i;
+  }
+  if (colon < 0 || colon > assign) return null;
+  const head = s.slice(0, colon).trim().replace(/^(protected|private)\s+/, "");
+  const m = /^([\p{L}_][\p{L}\p{N}_'₀-₉]*(?:\s+[\p{L}_][\p{L}\p{N}_'₀-₉]*)*)\s*([({[⦃][\s\S]*)?$/u.exec(head);
+  const type = s.slice(colon + 1, assign).trim();
+  if (!m || !type) return null;
+  const names = m[1].split(/\s+/);
+  if (m[2] && names.length > 1) return null;
+  return { names, args: m[2]?.trim() ?? "", type };
+}
+
 function plainStructure(kind: string, name: string, body: string): PlainReading | null {
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
   setStatementNames(w.vars);
   const fields: { names: string[]; what: string }[] = [];
-  for (const line of body.replace(/^\s*where\b/, "").split("\n")) {
-    const t = line.trim();
-    if (!t || /^(deriving|extends|--|\/-)/.test(t) || /^[\w']+\s*::$/.test(t)) continue;
-    const f = /^\(?([\p{L}_][\p{L}\p{N}_' ]*?)\s*:\s*([^:=]+?)\)?\s*(:=.*)?$/u.exec(t);
-    // A field with its own arguments (`trans {w} (h : …) : …`) is a lemma inside the structure: too much for a line.
-    if (!f || /[({[⦃]/.test(t.slice(1, t.indexOf(":")))) return null;
-    const ty = parseTerm(f[2]);
+  for (const t of structureFields(body)) {
+    const f = splitField(t);
+    if (!f) return null;
+    let type = f.type;
+    // A field with its own arguments (`ha (i : range m) : a i ≥ 2`) is a fact about every such argument: Lean
+    // reads it as `ha : ∀ (i : range m), a i ≥ 2`. A function field with arguments is too much for a line.
+    if (f.args) {
+      if (!looksLikeProp(type)) return null;
+      type = `∀ ${f.args}, ${type}`;
+    }
+    const ty = parseTerm(type);
     if (!ty?.complete) return null;
     // A type first (Vertices → Vertices → Prop is a relation, not a fact); a proposition is a proof of it.
-    const what = typeNoun(ty.tree, false, w) ?? (looksLikeProp(f[2]) ? `a proof that ${claim(ty.tree, w)}` : null);
+    // `∀ p, p ≠ b → (b.shaves p ↔ …)` is a fact for every p, not a family of functions.
+    const fact = ty.tree.k === "bind" && endsInRelation(ty.tree);
+    // `∀ s, lts.DeterministicState s` is a fact if DeterministicState is a property, a family of objects if it is a
+    // structure: the text alone cannot tell, so the structure gets no reading rather than a guess.
+    if (!fact && ty.tree.k === "bind" && ty.tree.q === "∀" && unsureFamily(ty.tree.body)) return null;
+    const what = (fact ? null : typeNoun(ty.tree, false, w)) ?? (looksLikeProp(type) ? `a proof that ${claim(ty.tree, w)}` : null);
     if (!what) return null;
-    const names = f[1].trim().replace(/^(protected|private)\s+/, "").split(/\s+/);
+    const names = f.names;
     // `total s μ : ∃ s', lts.Tr s μ s'`: the later names are arguments of one field, not fields.
-    if (names.slice(1).some((x) => new RegExp(`(?<![\\p{L}\\p{N}_'])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(f[2]))) return null;
+    if (names.slice(1).some((x) => new RegExp(`(?<![\\p{L}\\p{N}_'])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'])`, "u").test(type))) return null;
     const last = fields[fields.length - 1];
     if (last && last.what === what) last.names.push(...names);
     else fields.push({ names, what });
@@ -1253,6 +1332,37 @@ function plainInductive(name: string, binders: string, type: string, body: strin
     w.uses.add(name);
     const noun = link(nameWords(name), name);
     return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} is one of: ${list(heads.map((h) => `\`${h}\``), "or")}.`), uses: [...w.uses] };
+  }
+  // A data type whose constructors take arguments: each constructor with what it is built from.
+  // `| node (l r : Tree) (v : ℕ)` reads "`node`, from `l` and `r`, each a tree, and `v`, a natural number".
+  if (!/Prop\s*$/.test(type.trim())) {
+    const ways: string[] = [];
+    for (let i = 0; i < cases.length; i++) {
+      const rest = cases[i].slice(heads[i].length).trim();
+      const groups = /^((?:[({⦃][^(){}]*(?:\([^()]*\)[^(){}]*)*[)}⦄]\s*)*)/.exec(rest)?.[1] ?? "";
+      const after = rest.slice(groups.length).trim();
+      const parts: string[] = [];
+      let read = !after || after.startsWith(":");
+      // Arguments given as arrows after the colon (`| step : Program r → Gate r → Program (r + 1)`) are not named.
+      if (after.startsWith(":") && parseTerm(after.slice(1))?.tree.k === "bin" && /→/.test(after)) read = false;
+      for (const b of read ? splitBinders(groups) : []) {
+        if (b.open !== "(") continue;
+        const t = b.type ? parseTerm(b.type) : null;
+        const what = t?.complete ? typeNoun(t.tree, false, w) ?? (looksLikeProp(b.type ?? "") ? `a proof that ${claim(t.tree, w)}` : null) : null;
+        if (!what) {
+          read = false;
+          break;
+        }
+        const named = list(b.names.map((x) => `\`${x}\``));
+        const a = /^a proof\b/.test(what) ? what : `${article(what.replace(/\$/g, ""))} ${what}`;
+        parts.push(b.names.length > 1 ? `${named}, each ${a}` : `${named}, ${a}`);
+      }
+      ways.push(read && parts.length ? `\`${heads[i]}\`, from ${parts.length > 1 ? `${parts.slice(0, -1).join("; ")}; and ${parts[parts.length - 1]}` : parts[0]}` : `\`${heads[i]}\``);
+    }
+    if (w.unknown > 0 || w.mathDebt > 3 * MAX_DEBT) return null;
+    w.uses.add(name);
+    const noun = link(nameWords(name), name);
+    return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} is built in one of ${COUNT_WORDS[ways.length] ?? ways.length} ways: ${ways.slice(0, -1).join("; ")}; or ${ways[ways.length - 1]}.`), uses: [...w.uses] };
   }
   // A relation (its type ends in Prop): when each rule applies.
   if (/Prop\s*$/.test(type.trim())) {
