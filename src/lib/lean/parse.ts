@@ -130,7 +130,9 @@ function splitCommands(code: string): Command[] {
     const ch = code[s];
     if (ch === undefined || ch === " " || ch === "\t" || ch === "\n" || ch === "\r") continue;
     const rest = code.slice(s, s + 40);
-    if (CONTINUATION.test(rest)) continue;
+    // A line at column 0 that starts like the rest of a statement (`: T`, `(x : α)`, `{F : Type*}`, `∀ x, …`)
+    // goes on with the command above it. Other stray text (prose left outside a comment) stays apart.
+    if (CONTINUATION.test(rest) || /^[:({[⦃⟨∀∃¬→↔∧∨=≠≤≥<>+∑∏]/u.test(rest)) continue;
     cmdStarts.push(s);
   }
   return cmdStarts.map((start, i) => {
@@ -189,8 +191,31 @@ const isBoundary = (code: string, i: number) => i < 0 || i >= code.length || !/[
 function bodyStart(code: string, i: number): number {
   if (code[i] === ":" && code[i + 1] === "=") return 2;
   if (code.startsWith("where", i) && isBoundary(code, i - 1) && isBoundary(code, i + 5)) return 5;
-  if (code[i] === "|" && code[i + 1] !== "|" && /\n\s*$/.test(code.slice(Math.max(0, i - 40), i))) return 1;
+  if (code[i] === "|" && code[i + 1] !== "|" && /\n\s*$/.test(code.slice(Math.max(0, i - 40), i))) return closesAbs(code, i) ? 0 : 1;
   return 0;
+}
+
+/**
+ * A line that starts with `|` begins the cases of a definition (`| 0 => …`, `| succ n => …`) or the
+ * constructors of an inductive type (`| mk (x : α)`, `| leaf | node`), unless it is the statement going
+ * on with an absolute value: `|a| = |a / 2| + |a / 2|`, possibly over several lines. Such a `|` is closed
+ * by a later `|` at the same depth right after a term (`a|`, `)|`), before any `=>` or `:=`.
+ */
+function closesAbs(code: string, i: number): boolean {
+  let depth = 0;
+  for (let k = i + 1; k < code.length; k++) {
+    const ch = code[k];
+    if ("([{⟨".includes(ch)) depth++;
+    else if (")]}⟩".includes(ch)) depth = Math.max(0, depth - 1);
+    else if (depth > 0) continue;
+    else if (ch === "=" && code[k + 1] === ">") return false;
+    else if (ch === ":" && code[k + 1] === "=") return false;
+    else if (ch === "|" && code[k + 1] !== "|" && code[k - 1] !== "|") {
+      if (/\n[ \t]*$/.test(code.slice(Math.max(0, k - 40), k))) return false;
+      if (!/\s/.test(code[k - 1])) return true;
+    }
+  }
+  return false;
 }
 
 /**
