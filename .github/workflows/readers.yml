@@ -1,0 +1,24 @@
+# Runs the regression tests of the rule-based readers (test/*.test.mjs) whenever the readers or the
+# tests change. Plain Node, no npm install: the tests load src/lib/lean/*.ts directly.
+name: Readers
+
+on:
+  push:
+    paths: ["src/lib/lean/**", "src/data/**", "test/**", ".github/workflows/readers.yml"]
+  pull_request:
+    paths: ["src/lib/lean/**", "src/data/**", "test/**", ".github/workflows/readers.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test

@@ -84,8 +84,9 @@ ourselves.
 - **Next.js 16.4 (App Router), React 19.3, TypeScript.** This is not the Next.js of most training data:
   read `node_modules/next/dist/docs/` before using an API (see AGENTS.md). Uses Cache Components and
   `"use cache: remote"`.
-- `npm install`, `npm run dev -- --port 3217`, `npm run build`, `npm run lint`. Run lint and build before
-  calling something done.
+- `npm install`, `npm run dev -- --port 3217`, `npm run build`, `npm run lint`, `npm test`. Run lint, test and
+  build before calling something done. `npm test` (`test/readers.test.mjs`, also run by the "Readers"
+  workflow) holds the shapes the rule-based readers once got wrong; add a case when you fix a reading.
 - Lint is strict: no `setState` inside effects, no reading refs during render (use
   `useSyncExternalStore` for browser state).
 - KaTeX for mathematics (`src/components/MathText.tsx`, `src/lib/lean/latex.ts`). Inline code in text uses

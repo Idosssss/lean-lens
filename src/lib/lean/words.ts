@@ -1297,6 +1297,28 @@ function plainStructure(kind: string, name: string, body: string): PlainReading 
 }
 
 /**
+ * The constructors of an inductive type, one string each: split at every `|` outside brackets, so
+ * `| leaf | node (l r : T)` on one line gives two; an absolute value (`|x| < 1`, no space inside its bars)
+ * stays whole.
+ */
+function constructorCases(body: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if ("([{⦃⟨".includes(c)) depth++;
+    else if (")]}⦄⟩".includes(c)) depth = Math.max(0, depth - 1);
+    else if (c === "|" && depth === 0 && (i === 0 || /\s/.test(body[i - 1])) && (i + 1 === body.length || /\s/.test(body[i + 1]))) {
+      out.push(body.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(body.slice(start));
+  return out;
+}
+
+/**
  * An inductive type in words. A list of plain values reads "An event is one of: `arrive` or `transmit`";
  * a relation reads by its rules: "`RouterStep` holds by one of two rules: `receive`, when …; or `send`, when …".
  */
@@ -1318,12 +1340,11 @@ function plainInductive(name: string, binders: string, type: string, body: strin
   };
   // Rules often use variables Lean binds automatically (s1, μ, s'): short lowercase names are variables.
   for (const t of body.matchAll(/(?<![\p{L}\p{N}_'.])([a-zα-ω][a-zα-ω]?[\p{N}₀-₉']*)(?![\p{L}\p{N}_'.])/gu)) w.vars.add(t[1]);
-  const cases = body
-    .replace(/^\s*where\b/, "")
-    .split(/\n\s*\|/)
-    .map((c) => c.replace(/^\s*\|?\s*/, "").replace(/\n\s*deriving[\s\S]*$/, "").replace(/\s+/g, " ").trim())
+  const cases = constructorCases(body.replace(/^\s*where\b/, "").replace(/\n\s*deriving[\s\S]*$/, ""))
+    .map((c) => c.replace(/\s+/g, " ").trim())
     .filter(Boolean);
-  if (!cases.length || cases.length > 8) return null;
+  // A list of plain values can be long (twelve candidates); rules and constructors with arguments, at most eight.
+  if (!cases.length || cases.length > 16) return null;
   const short = name.replace(/^.*\./, "");
   const heads = cases.map((c) => /^([\p{L}_][\p{L}\p{N}_']*)/u.exec(c)?.[1] ?? "");
   if (heads.some((h) => !h)) return null;
@@ -1333,6 +1354,7 @@ function plainInductive(name: string, binders: string, type: string, body: strin
     const noun = link(nameWords(name), name);
     return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} is one of: ${list(heads.map((h) => `\`${h}\``), "or")}.`), uses: [...w.uses] };
   }
+  if (cases.length > 8) return null;
   // A data type whose constructors take arguments: each constructor with what it is built from.
   // `| node (l r : Tree) (v : ℕ)` reads "`node`, from `l` and `r`, each a tree, and `v`, a natural number".
   if (!/Prop\s*$/.test(type.trim())) {
@@ -1362,7 +1384,8 @@ function plainInductive(name: string, binders: string, type: string, body: strin
     if (w.unknown > 0 || w.mathDebt > 3 * MAX_DEBT) return null;
     w.uses.add(name);
     const noun = link(nameWords(name), name);
-    return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} is built in one of ${COUNT_WORDS[ways.length] ?? ways.length} ways: ${ways.slice(0, -1).join("; ")}; or ${ways[ways.length - 1]}.`), uses: [...w.uses] };
+    const how = ways.length === 1 ? `is built one way: ${ways[0]}` : `is built in one of ${COUNT_WORDS[ways.length] ?? ways.length} ways: ${ways.slice(0, -1).join("; ")}; or ${ways[ways.length - 1]}`;
+    return { text: tidy(`${article(nameWords(name)).replace(/^./, (c) => c.toUpperCase())} ${noun} ${how}.`), uses: [...w.uses] };
   }
   // A relation (its type ends in Prop): when each rule applies.
   if (/Prop\s*$/.test(type.trim())) {
