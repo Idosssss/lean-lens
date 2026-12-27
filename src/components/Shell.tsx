@@ -41,7 +41,7 @@ export function Brand() {
  * A light top bar on every page. Repository pages add a file sidebar under it;
  * on tablets and phones the sidebar folds into a sheet opened from the bar.
  */
-export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; children: ReactNode; repo?: PaletteRepo }) {
+export function Shell({ sidebar, children, repo, focus }: { sidebar?: ReactNode; children: ReactNode; repo?: PaletteRepo; focus?: string }) {
   const [open, setOpen] = useState(false);
   const [pathname, setPathname] = useState<string | null>(null);
   const more = useRef<HTMLDetailsElement>(null);
@@ -69,6 +69,25 @@ export function Shell({ sidebar, children, repo }: { sidebar?: ReactNode; childr
   useEffect(() => {
     more.current?.removeAttribute("open");
   }, [pathname]);
+
+  // A focused page (the study) keeps only the brand: no links, search or footer to wander off to mid-task.
+  if (focus)
+    return (
+      <>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <header className="topbar topbar-focus">
+          <div className="topbar-inner">
+            <Brand />
+            <span className="topbar-focus-label">{focus}</span>
+          </div>
+        </header>
+        <main className="page" id="main">
+          {children}
+        </main>
+      </>
+    );
 
   return (
     <>

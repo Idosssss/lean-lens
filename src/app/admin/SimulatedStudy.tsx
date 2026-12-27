@@ -111,7 +111,7 @@ export function SimulatedStudy() {
           <Table head={["Feature", "Chosen by"]} rows={featureCounts(rows).map((f) => [f.feature, f.count])} />
           <p className="admin-sim-note">
             Trust in machine-checked proofs went from {trust.before?.toFixed(1)} to {trust.after?.toFixed(1)} out of 5. “Lean Lens made it easier”
-            averaged {avg((r) => r.after.easier)} and “I would use it” {avg((r) => r.after.wouldUse)}, both out of 5.
+            averaged {avg((r) => r.after.easier ?? 0)} and “I would use it” {avg((r) => r.after.wouldUse ?? 0)}, both out of 5.
           </p>
         </div>
       </div>

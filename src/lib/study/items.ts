@@ -17,7 +17,11 @@ import { CASE_STUDIES } from "@/data/case-studies";
 // quantifiers in a "uniform" definition (uniform-continuity); the items themselves are unchanged.
 // v5: the round that is sent out. "gauss-range" is retired (see there), and Lean Lens shows division of
 // whole numbers as rounding down (half-cast). Earlier responses were pilots; the results page leaves them out unless asked.
-export const STUDY_VERSION = "2026-12-v5";
+// v6: the round with faculty and graduate students. The items and the Lean Lens reading are unchanged; the form is not:
+// the answers read "Proves the claim / Flawed / Not sure", a flawed verdict can take a one-tap reason, a paired 1–5
+// question on judging Lean proofs is asked before and after, time pauses while the tab is hidden, the Lean Lens aids a
+// participant points at are counted, and the closing questions are shorter ("easier" and "would use" are no longer asked).
+export const STUDY_VERSION = "2026-12-v6";
 
 /** A link with ?src=test (or test-…) runs the whole study and stores nothing: for trying it before sending it out. */
 export const isTestRun = (source: string) => /^test(?![a-z])/i.test(source);
@@ -255,8 +259,30 @@ export function planStudy(group: "A" | "B", random: () => number = Math.random):
 
 /* ---------------- What is recorded ---------------- */
 
-export const ROLES = ["Undergraduate", "Master's student", "PhD student", "Postdoc", "Faculty", "Other"] as const;
+export const ROLES = ["Master's student", "PhD student", "Postdoc", "Faculty", "Undergraduate", "Other"] as const;
 export const LEAN_FAMILIARITY = ["Never heard of it", "Heard of it", "Tried it", "Use it regularly"] as const;
+
+/** For the results: "None" has never used Lean, "Some" has at least tried it. */
+export const familiarity = (lean: string): "None" | "Some" => (lean === "Tried it" || lean === "Use it regularly" ? "Some" : "None");
+
+/** One-tap reasons a participant may give when they call a proof flawed (optional). */
+export const REASON_TAGS = ["statement", "vacuous", "incomplete", "axiom", "other"] as const;
+export type ReasonTag = (typeof REASON_TAGS)[number];
+export const REASONS: Record<ReasonTag, string> = {
+  statement: "Wrong statement or edge case",
+  vacuous: "Vacuous or contradictory",
+  incomplete: "Incomplete (sorry)",
+  axiom: "Axiom or shortcut",
+  other: "Other",
+};
+
+/**
+ * The Lean Lens aids a participant pointed at while judging a proof, counted without asking anything:
+ * the glossary on a keyword, the statement and its parts, the findings (warnings and hidden assumptions),
+ * "Places to check", the definitions a theorem relies on; and whether the Lean Lens reading was scrolled into view.
+ */
+export const AIDS = ["glossary", "statement", "findings", "traps", "definitions", "seen"] as const;
+export type Aid = (typeof AIDS)[number];
 export const FEATURES = [
   "Mathematical statement beside the code",
   "Status labels (sorry, axiom, …)",
@@ -276,8 +302,14 @@ export interface ItemResponse {
   confidence: number;
   /** Optional: what the participant thinks is wrong. */
   reason: string;
-  /** Time from showing the proof to answering. */
+  /** Optional, for a "Flawed" answer: the reason chosen in one tap. */
+  reasonTag?: ReasonTag;
+  /** Time from showing the proof to answering, without the time the tab was hidden. */
   ms: number;
+  /** The same, with the hidden time (v6 on). */
+  wallMs?: number;
+  /** Lean Lens aids used, as counts of distinct things pointed at (v6 on; Lean Lens condition only). */
+  aids?: Partial<Record<Aid, number>>;
 }
 
 export interface StudyResponse {
@@ -295,12 +327,16 @@ export interface StudyResponse {
     field: string;
     lean: string;
     trustBefore: number;
+    /** How well they can tell whether a Lean proof matches its claim, 1–5 (v6 on; paired with abilityAfter). */
+    abilityBefore?: number;
   };
   items: ItemResponse[];
   after: {
     trustAfter: number;
-    easier: number;
-    wouldUse: number;
+    abilityAfter?: number;
+    /** Asked up to v5 only. */
+    easier?: number;
+    wouldUse?: number;
     helped: string[];
     missing: string;
   };

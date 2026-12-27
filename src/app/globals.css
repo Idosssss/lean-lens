@@ -1972,6 +1972,94 @@ body {
   .study-choice, .study-scale-btn, .study-answer, .study-stepper-bar { transition: none; }
 }
 
+/* ---------- The study, round v6: framing, verdict panel, reveal, scorecard ---------- */
+/* A focused top bar: the brand and the task, nothing to wander off to. */
+.topbar-focus-label { margin-left: auto; font-size: 13.5px; font-weight: 500; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Intro: what is being judged, before the steps. */
+.study-rules { margin-top: 22px; box-shadow: inset 3px 0 0 var(--blue), var(--raise-2, var(--shadow)); }
+.study-rules .card-body { padding-top: 16px; display: grid; gap: 10px; }
+.study-rules p { margin: 0; font-size: 14.5px; line-height: 1.55; }
+
+/* The condition bar: where you are, and in which mode; a change of mode is announced, never silent. */
+.study-condition { flex-wrap: wrap; row-gap: 6px; }
+.study-count { font-weight: 600; color: var(--text); white-space: nowrap; }
+.study-condition-text { min-width: 0; flex: 1 1 240px; }
+.study-condition.is-switch { border-width: 1.5px; border-color: var(--blue); }
+.study-condition.is-switch .study-condition-text { color: var(--text); font-weight: 600; }
+.study-proof-col { display: grid; gap: 16px; min-width: 0; }
+.study-lens-wrap { display: grid; gap: 16px; min-width: 0; }
+.study-jump { display: none; }
+
+/* The answer panel: each verdict says what it means; it stays in view beside the proof on a laptop. */
+.study-panel { max-height: calc(100vh - var(--topbar) - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--r-lg, 14px); }
+.study-answer { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 10px; align-items: center; min-height: 52px; padding: 7px 14px; }
+.study-answer::before { grid-row: 1 / span 2; }
+.study-answer-label { font-weight: 600; line-height: 1.25; }
+.study-answer-hint { grid-column: 2; font-size: 12.5px; font-weight: 400; color: var(--dim); line-height: 1.3; }
+.study-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.study-chip {
+  min-height: 32px; padding: 4px 11px; border-radius: var(--r-md); cursor: pointer; text-align: left;
+  background: var(--surface); border: 1px solid var(--edge-strong, var(--stroke-strong)); font-size: 13px; font-weight: 500; line-height: 1.3;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+.study-chip:hover { border-color: var(--blue); }
+.study-chip[aria-checked="true"] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 1px var(--blue) inset; }
+.study-panel .study-q { padding: 10px 0 12px; }
+.study-panel .study-q legend { margin-bottom: 9px; }
+.study-panel .study-answer { min-height: 48px; padding: 6px 14px; }
+.study-panel .textarea { min-height: 0; margin-top: 8px; }
+.study-comment { padding: 10px 0 4px; }
+.study-comment summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--blue); }
+/* Submit stays in view even when a short screen makes the panel scroll. */
+.study-submit-bar { position: sticky; bottom: 0; padding: 10px 0 2px; background: linear-gradient(transparent, var(--surface) 12px); }
+/* The traps card is a list that is also the card body: give it the body's padding. */
+.study-traps ul.card-body { padding: 4px var(--pad) 18px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; }
+
+/* The reveal: your answer beside Lean's verdict. */
+.study-verdicts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px; }
+.study-verdicts > div { padding: 9px 11px; border-radius: var(--r-md); background: var(--fill); min-width: 0; }
+.study-verdicts dt { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); margin-bottom: 3px; }
+.study-verdicts dd { margin: 0; font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.study-verdicts dd.is-sound { color: var(--pill-positive-ink, var(--good)); }
+.study-verdicts dd.is-flawed { color: var(--pill-negative-ink, var(--bad)); }
+.study-verdict-sub { font-weight: 400; font-size: 12.5px; color: var(--dim); }
+.study-reveal .study-truth { margin: 8px 0 6px; font-weight: 500; font-size: 14px; }
+.study-culprit-none { font-size: 14px; color: var(--dim); }
+.study-next { margin-top: 6px; min-height: 46px; font-size: 15.5px; }
+
+/* The scorecard. */
+.study-scorecard { margin-top: 22px; }
+.study-scorecard .card-body { padding-top: 20px; display: grid; gap: 14px; }
+.study-score-big { margin: 0; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 17px; font-weight: 500; color: var(--dim); }
+.study-score-big .num { font-size: 44px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); line-height: 1; }
+.study-scorecard .study-caught { margin: 0; font-size: 15px; }
+.study-score-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.study-score-cond { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill); min-width: 0; }
+.study-score-lens { background: var(--blue-soft); }
+.study-score-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); }
+.study-score-value { font-size: 19px; font-weight: 600; }
+.study-score-cond .note { font-size: 12.5px; color: var(--dim); }
+.study-recap summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: 14.5px; }
+.study-recap ol { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.study-recap li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14.5px; line-height: 1.5; }
+.study-recap li .note { display: block; font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+.study-recap .study-mark { margin: 2px 0 0; }
+
+@media (max-width: 980px) {
+  .study-panel { max-height: none; overflow: visible; }
+  /* On one column the answer is below the proof: a button at the bottom of the screen jumps to it. */
+  .study-jump { display: inline-flex; position: sticky; bottom: 14px; justify-self: center; z-index: 5; box-shadow: var(--raise-2, var(--shadow)); }
+}
+@media (max-width: 720px) {
+  /* On a phone only the current step is named; the last one is right-aligned so it stays on screen. */
+  .study-stepper li.on:last-child .study-stepper-name { right: 0; }
+}
+@media (max-width: 520px) {
+  .study-verdicts, .study-score-split { grid-template-columns: 1fr; }
+  .topbar-focus-label { display: none; }
+}
+
 /* ================= Lean colours: one palette for every piece of Lean on the site ================= */
 :root {
   --tk-kw: #b0215d;      /* theorem, def, by, fun */
