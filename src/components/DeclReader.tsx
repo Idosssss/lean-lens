@@ -20,7 +20,8 @@ import { MathText } from "./MathText";
 import { CodeTip } from "./CodeTip";
 import { Words } from "./Words";
 import { AiWait } from "./Progress";
-import { SignInButton } from "./SignIn";
+import { AiSetup } from "./AiSetup";
+import { shouldRunNow } from "@/lib/ai/client";
 import { track } from "@/lib/track";
 
 export interface ReaderDecl {
@@ -280,6 +281,7 @@ export function DeclReader({
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: byline(j.meta) });
+        else if (res.ok && j.none && attempt === 0 && shouldRunNow()) setAttempt(1);
         else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
         else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The AI request failed (${res.status}).` });
@@ -323,7 +325,6 @@ export function DeclReader({
       <section className="card" aria-labelledby="statement-h">
         <div className="card-head">
           <h2 id="statement-h">Statement</h2>
-          <span className="note hide-phone">Point at a part to find it in the Lean</span>
         </div>
         <div className="reader">
           <section aria-label="In mathematics">
@@ -349,6 +350,7 @@ export function DeclReader({
               </CodeTip>
             )}
             {shownWords && glossary.length > 0 && (
+              <CodeTip>
               <div className="decl-where">
                 <span className="fr-card-formula-label">Where</span>
                 {glossary.map((g) => (
@@ -357,6 +359,7 @@ export function DeclReader({
                   </p>
                 ))}
               </div>
+              </CodeTip>
             )}
             {isIr && (
               <details className="ir-credit">
@@ -421,23 +424,14 @@ export function DeclReader({
               {state.phase === "idle" && (
                 <AiPolish
                   provider={state.provider}
-                  adds={plain ? "likely misreadings and a proof sketch" : "a plain-language reading, likely misreadings and a proof sketch"}
+                  adds="the idea in plain words, an outline of the proof and likely misreadings"
                   onRun={() => setAttempt((a) => a + 1)}
                 />
               )}
               {state.phase === "writing" && (
                 <AiWait compact title="Adding AI notes" steps={["Reading the declaration", "Asking your AI model", "Writing the notes"]} expected={14} />
               )}
-              {state.phase === "off" && (
-                <p className="ai-hint">
-                  {plain ? "Want possible misreadings and a proof sketch?" : "Want a plain-language reading and possible misreadings?"}{" "}
-                  {state.signedIn ? (
-                    <Link href="/account">Add an AI key</Link>
-                  ) : (
-                    <SignInButton className="btn-text">Sign in and add an AI key</SignInButton>
-                  )}
-                </p>
-              )}
+              {state.phase === "off" && <AiSetup signedIn={state.signedIn} adds="the idea in plain words and an outline of the proof" onReady={() => setAttempt((a) => a + 1)} />}
               {state.phase === "error" && (
                 <p className="ai-hint">
                   {state.message}{" "}
@@ -448,7 +442,7 @@ export function DeclReader({
               )}
               {ex && (
                 <div className="ai-block fade-in">
-                  <div className="ai-block-label">AI reading</div>
+                  <div className="ai-block-label">In plain words</div>
                   <p style={{ margin: 0 }}>
                     <MathText text={ex.plainReading} />
                   </p>
@@ -568,13 +562,12 @@ export function DeclReader({
             const ruled = misread?.cautions ?? [];
             const aiWarnings = (ex?.warnings ?? []).filter((w) => !ruled.some((c) => c.topic === w.topic));
             const ruledSymbols = misread?.symbols ?? [];
-            const aiNotation = (ex?.notation ?? []).filter((n) => !ruledSymbols.some((r) => r.sym === n.lean.trim()));
-            if (!ruled.length && !aiWarnings.length && !ruledSymbols.length && !aiNotation.length) return null;
+            if (!ruled.length && !aiWarnings.length && !ruledSymbols.length) return null;
             return (
               <section className="card fade-in" aria-labelledby="misread-h">
                 <div className="card-head">
                   <h2 id="misread-h">{ruled.length || aiWarnings.length ? "Where a reader could be misled" : "Symbols in this statement"}</h2>
-                  <span className="note">{aiWarnings.length || aiNotation.length ? "From rules and the AI notes; check each against the source" : "Found by rules, no AI"}</span>
+                  <span className="note">{aiWarnings.length ? "From rules and the AI notes; check each against the source" : "Found by rules, no AI"}</span>
                 </div>
                 <div className="card-body">
                   {ruled.map((c, k) => (
@@ -601,7 +594,7 @@ export function DeclReader({
                       )}
                     </div>
                   ))}
-                  {(ruledSymbols.length > 0 || aiNotation.length > 0) && (
+                  {ruledSymbols.length > 0 && (
                     <>
                       {(ruled.length > 0 || aiWarnings.length > 0) && <h3 className="misread-sub">Symbols and notation</h3>}
                       <ul className="list-plain symbol-list">
@@ -610,15 +603,6 @@ export function DeclReader({
                             <code>{n.sym}</code>
                             <span>
                               <MathText text={n.meaning} />
-                            </span>
-                          </li>
-                        ))}
-                        {aiNotation.map((n, k) => (
-                          <li key={`a${k}`}>
-                            <code style={{ overflowWrap: "anywhere" }}>{n.lean}</code>
-                            <span>
-                              <MathText text={n.meaning} />
-                              <span className="pe-ai-tag">AI</span>
                             </span>
                           </li>
                         ))}

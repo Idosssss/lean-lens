@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL, authConfigured } from "@/lib/supabase/config";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { summarize, type AnonymousAnswer, type StudySummary } from "./analysis";
-import type { StudyResponse } from "./items";
+import { STUDY_VERSION, type StudyResponse } from "./items";
 
 /**
  * Study answers go to one table through two database functions (supabase/study.sql): anyone may
@@ -51,7 +51,7 @@ export async function readSummary(): Promise<SummaryResult> {
   const user = await currentUser();
   if (!user) return { ok: false, status: 401, error: "Sign in to see the results." };
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("lean_lens_study_summary");
+  const { data, error } = await sb.rpc("lean_lens_study_round_summary", { round: STUDY_VERSION });
   if (error || !data) return { ok: false, status: 500, error: "Could not read the results." };
   const d = data as { participants: number; trustBefore: number | null; trustAfter: number | null; answers: AnonymousAnswer[] };
   const num = (x: unknown) => (x === null || x === undefined ? null : Number(x));

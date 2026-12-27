@@ -57,8 +57,9 @@ export interface ItemStats {
 }
 
 export function itemStats(rows: StudyResponse[]): ItemStats[] {
-  return STUDY_ITEMS.map((item) => {
-    const answers = rows.flatMap((r) => r.items).filter((i) => i.id === item.id);
+  const all = rows.flatMap((r) => r.items);
+  return STUDY_ITEMS.filter((item) => !item.retired || all.some((i) => i.id === item.id)).map((item) => {
+    const answers = all.filter((i) => i.id === item.id);
     const count = (c: Condition) => {
       const xs = answers.filter((a) => a.condition === c);
       return { n: xs.length, right: xs.filter(isCorrect).length };
@@ -78,7 +79,9 @@ export function featureCounts(rows: StudyResponse[]): { feature: string; count: 
 }
 
 function cell(v: string | number): string {
-  const s = String(v);
+  let s = String(v);
+  // Free text starting with = + - or @ would run as a formula when a spreadsheet opens the file.
+  if (typeof v === "string" && /^[=+\-@\t]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -86,7 +89,7 @@ const COLUMNS = [
   "response_id", "version", "group", "source", "started_at", "finished_at",
   "role", "field", "lean_familiarity", "trust_before",
   "position", "item", "condition", "truth", "answer", "is_correct", "confidence", "seconds", "reason",
-  "trust_after", "easier_with_lean_lens", "would_use", "helped", "missing",
+  "earlier_on_device", "trust_after", "easier_with_lean_lens", "would_use", "helped", "missing",
 ];
 
 /** One row per judged proof; the participant's other answers repeat on each of their rows. */
@@ -100,7 +103,7 @@ export function toCsv(rows: StudyResponse[]): string {
           r.id, r.version, r.group, r.source, r.startedAt, r.finishedAt,
           r.about.role, r.about.field, r.about.lean, r.about.trustBefore,
           i.position, i.id, i.condition, truth.get(i.id) ?? "", i.answer, isCorrect(i) ? 1 : 0, i.confidence, (i.ms / 1000).toFixed(1), i.reason,
-          r.after.trustAfter, r.after.easier, r.after.wouldUse, r.after.helped.join("; "), r.after.missing,
+          r.earlier ?? 0, r.after.trustAfter, r.after.easier, r.after.wouldUse, r.after.helped.join("; "), r.after.missing,
         ]
           .map(cell)
           .join(","),

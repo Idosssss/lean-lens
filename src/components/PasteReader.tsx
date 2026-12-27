@@ -50,7 +50,7 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
   );
   // The IR statement (after the IR Tool): the structure in words, every relation a formula.
   const ir = useMemo(() => (a.isProp ? irWords(d.kind, d.binders, d.type, a.variables) : null), [a.isProp, d, a.variables]);
-  const [reading, setReading] = useState<"words" | "ir">("words");
+  const [reading, setReading] = useState<"words" | "ir">("ir");
   const showIr = !!ir && (reading === "ir" || !words);
   const plain = showIr ? ir : words;
   const links = useMemo(() => {
@@ -116,18 +116,18 @@ export function PasteReader({ a, all = [] }: { a: AuditedDecl; all?: AuditedDecl
         <div className="pr-math">
           {words && ir && (
             <div className="seg reading-switch" role="group" aria-label="How to read the statement">
-              <button type="button" aria-pressed={!showIr} onClick={() => setReading("words")}>
-                In words
-              </button>
               <button type="button" aria-pressed={showIr} onClick={() => setReading("ir")}>
-                IR statement
+                Exact statement
+              </button>
+              <button type="button" aria-pressed={!showIr} onClick={() => setReading("words")}>
+                In one sentence
               </button>
             </div>
           )}
           {plain && (
             <CodeTip>
               <p className={`pr-plain${showIr ? " decl-ir" : ""}`}>
-                <span className="pr-label">{showIr ? "IR statement" : "In plain words"}</span>
+                <span className="pr-label">{showIr ? "Exactly" : "In plain words"}</span>
                 <Words text={plain.text} links={links} />
               </p>
             </CodeTip>

@@ -2532,3 +2532,37 @@ html { scrollbar-gutter: stable; }
 .parts-fold > .parts { margin-top: 8px; }
 details.ir-credit { margin: 0 0 10px; }
 details.ir-credit[open] > summary { margin-bottom: 4px; }
+
+/* Turning AI on where it is wanted. */
+.ai-setup { display: grid; gap: 12px; padding: 12px 14px; border: 1px solid var(--glass-line); border-radius: 14px; background: color-mix(in oklab, var(--accent, #2f6fde) 4%, transparent); }
+.ai-setup-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.ai-setup-head > div:first-child { flex: 1 1 230px; min-width: 0; }
+.ai-setup-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.paste-key { display: grid; gap: 8px; }
+.paste-key-row { display: flex; gap: 8px; }
+.paste-key-row .input { flex: 1 1 auto; min-width: 0; }
+.paste-key-row .btn { flex: none; }
+.paste-key-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2, #5b616b); }
+.paste-key-note a { color: var(--blue); }
+.paste-key-which, .ask-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.ask-ideas { margin-bottom: 12px; }
+.chip-btn { min-height: 32px; padding: 5px 13px; border: 1px solid var(--stroke); border-radius: 999px; background: var(--surface); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.chip-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.chip-btn.on { border-color: var(--blue); background: var(--blue); color: #fff; }
+.chip-btn:disabled { opacity: 0.55; cursor: default; }
+.key-setup { display: grid; gap: 18px; }
+.key-free { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border-radius: var(--r-md); background: color-mix(in oklab, var(--accent, #2f6fde) 6%, transparent); }
+.key-free > div { flex: 1 1 260px; }
+.key-free h3 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+.key-free p { margin: 3px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2, #5b616b); }
+.key-auto { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.key-auto input { margin-top: 3px; }
+.key-auto small { display: block; font-size: 13px; color: var(--text-2, #5b616b); }
+.ai-auto { display: flex; align-items: center; gap: 6px; margin-top: 5px; cursor: pointer; }
+.fr-card-short { margin: 9px 0 0; font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 480px) { .paste-key-row { flex-direction: column; } }
+.study:focus { outline: none; }
+.study-test { margin: 0 0 10px; }
+.study-unsent { max-width: 62ch; }
+.study-unsent p { margin: 0 0 12px; }
+.study-pilots { margin-top: 16px; }

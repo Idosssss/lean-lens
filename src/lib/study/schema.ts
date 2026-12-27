@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STUDY_ITEMS } from "./items";
+import { STUDY_ITEMS, isTestRun } from "./items";
 
 const ids = STUDY_ITEMS.map((i) => i.id) as [string, ...string[]];
 const scale = z.number().int().min(1).max(5);
@@ -8,9 +8,10 @@ const text = (max: number) => z.string().max(max).transform((s) => s.trim());
 /** What /api/study accepts. Mirrors StudyResponse in items.ts; nothing identifying is asked for. */
 export const StudyResponseSchema = z.object({
   id: z.uuid(),
-  version: text(40),
+  version: z.string().regex(/^\d{4}-\d\d-v\d+$/),
   group: z.enum(["A", "B"]),
-  source: text(60),
+  source: text(60).refine((s) => !isTestRun(s), "test runs are not stored"),
+  earlier: z.number().int().min(0).max(1000).default(0),
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime(),
   about: z.object({
@@ -24,15 +25,17 @@ export const StudyResponseSchema = z.object({
       z.object({
         id: z.enum(ids),
         condition: z.enum(["plain", "lens"]),
-        position: z.number().int().min(1).max(10),
+        position: z.number().int().min(1).max(4),
         answer: z.enum(["yes", "no", "unsure"]),
         confidence: scale,
         reason: text(2000),
         ms: z.number().int().min(0).max(24 * 3600 * 1000),
       }),
     )
-    .min(1)
-    .max(10),
+    .length(4)
+    // The design: four different proofs, in order, one sound and one flawed in each condition.
+    .refine((xs) => new Set(xs.map((x) => x.id)).size === 4 && new Set(xs.map((x) => x.position)).size === 4, "four different proofs")
+    .refine((xs) => new Set(xs.map((x) => `${x.condition}:${STUDY_ITEMS.find((i) => i.id === x.id)?.correct}`)).size === 4, "one of each kind in each condition"),
   after: z.object({
     trustAfter: scale,
     easier: scale,

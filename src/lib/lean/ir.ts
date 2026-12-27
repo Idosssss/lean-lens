@@ -19,7 +19,7 @@ import {
   looksLikeProp,
   parseTerm,
   proofBinders,
-  listBinders,
+  learnWhole, listBinders, wholeBinders,
   setStatementNames,
   splitBinders,
   termLatex,
@@ -221,6 +221,12 @@ function ty(n: TermNode, cx: Ctx): Ty {
 }
 
 function tyInner(n: TermNode, cx: Ctx): Ty {
+  // Mˣ: the units of M.
+  const units = n.k === "id" && /^(.+)ˣ$/u.exec(n.v);
+  if (units || (n.k === "post" && n.op === "ˣ")) {
+    const of = units ? math({ k: "id", v: units[1] }, cx) : n.k === "post" ? math(n.e, cx) : "";
+    return wordedTy("unit", "units", `of ${of}`, math(n, cx));
+  }
   if (n.k === "id") {
     const num = NUMBER_TYPES[n.v];
     if (num) return { ...symbolTy(num[0], num[1], num[2], /^integer/.test(num[0]) ? "an" : "a") };
@@ -876,9 +882,10 @@ export function irStatement(kind: string, binders: string, type: string, variabl
   locals = new Set(bs.flatMap((b) => b.names));
   // Before anything is parsed: a proof passed as an argument (positivePart ell hP) is not shown.
   const inner = [...type.matchAll(/∃\s+\(?(h[\p{L}\p{N}_'₀-₉]*)\s*:/gu)].map((m) => m[1]);
-  setStatementNames(locals, new Set([...proofBinders(binders, type), ...inner]), listBinders(bs));
+  setStatementNames(locals, new Set([...proofBinders(binders, type), ...inner]), listBinders(bs), wholeBinders(bs));
   const concl = parseTerm(type);
   if (!concl) return null;
+  learnWhole(concl.tree);
   const cx: Ctx = { clean: concl.complete };
 
   const I = introductions(bs, cx);
@@ -1045,7 +1052,7 @@ export function irDefinition(kind: string, name: string, binders: string, type: 
   const cx: Ctx = { clean: true };
   const bs = splitBinders(binders);
   locals = new Set(bs.flatMap((b) => b.names));
-  setStatementNames(locals, proofBinders(binders, type), listBinders(bs));
+  setStatementNames(locals, proofBinders(binders, type), listBinders(bs), wholeBinders(bs));
   const I = introductions(bs, cx, true);
   const short = name.replace(/^.*\./, "");
   // In a formula the call is written as statements write it, formalOmega(F), with the types it names.

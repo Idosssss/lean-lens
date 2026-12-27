@@ -351,7 +351,8 @@ type Node =
   | { k: "id"; v: string }
   | { k: "app"; f: Node; args: Node[] }
   /** inst: an instance argument inside a binder, ∀ [Field F], …: l is the class applied to its arguments. */
-  | { k: "bin"; op: string; l: Node; r: Node; inst?: boolean }
+  /** int: whether this arithmetic is known to be on whole numbers, where / rounds down (see wholeNumbers). */
+  | { k: "bin"; op: string; l: Node; r: Node; inst?: boolean; int?: boolean }
   | { k: "un"; op: string; e: Node }
   | { k: "post"; op: string; e: Node }
   | { k: "bind"; q: string; vars: string[]; ty?: Node; bound?: { op: string; e: Node }; body: Node }
@@ -1670,7 +1671,130 @@ function comprehension(pred: Node, set: Node, c: Ctx): string {
   return `\\{ ${ident(v)}${all ? "" : ` \\in ${print(set, c, 51)}`} \\mid ${print(body, c)} \\}`;
 }
 
+/* ---- Division of whole numbers. In Lean 7 / 2 = 3 on ℕ and ℤ: on paper that is ⌊7/2⌋, not 7/2. ---- */
+
+/** "N" or "Z": certainly a whole number. "x": another type, or not known. null: a numeral, which takes the type of what is beside it. */
+type Whole = "N" | "Z" | "x" | null;
+const ARITH = new Set(["+", "-", "*", "/", "%"]);
+const COMPARE = new Set(["=", "≠", "<", ">", "≤", "≥", "∣"]);
+const wholeType = (t: Node): Whole => (t.k === "id" && /^(ℕ|Nat)$/.test(t.v) ? "N" : t.k === "id" && /^(ℤ|Int)$/.test(t.v) ? "Z" : "x");
+/** Functions whose value is a natural number whatever they are given. */
+const COUNTS = /(^|\.)(card|ncard|natAbs|toNat|length|natDegree|finrank)$|^Nat\.(choose|factorial|log|sqrt|gcd|lcm|succ|pred|totient)$/;
+const joinWhole = (a: Whole, b: Whole): Whole => (a === "x" || b === "x" ? "x" : a === null ? b : b === null ? a : a === "Z" || b === "Z" ? "Z" : "N");
+
+/** The type of the arithmetic at n. Lean gives a whole tree of + - * / and its comparison one type, the largest among its leaves. */
+function wholeNumbers(n: Node): Whole {
+  switch (n.k) {
+    case "num":
+      return /^\d+$/.test(n.v) ? null : "x";
+    case "id":
+      return localWhole.get(n.v) ?? (COUNTS.test(n.v) ? "N" : "x");
+    case "cast":
+      return wholeType(n.ty);
+    case "un":
+      return n.op === "-" ? wholeNumbers(n.e) : "x";
+    case "post":
+      return n.op === "!" ? "N" : "x";
+    case "app":
+      return n.f.k === "id" && COUNTS.test(n.f.v) ? "N" : "x";
+    case "big":
+      return n.op === "∑" || n.op === "∏" ? withBound(n, () => wholeNumbers(n.body)) : "x";
+    case "bin":
+      return n.op === "^" ? wholeNumbers(n.l) : ARITH.has(n.op) || COMPARE.has(n.op) ? joinWhole(wholeNumbers(n.l), wholeNumbers(n.r)) : "x";
+    default:
+      return "x";
+  }
+}
+
+/** The same tree with every arithmetic step marked as on whole numbers, or not. Its leaves are separate trees. */
+function markWhole(n: Node, int: boolean): Node {
+  if (n.k === "un" && n.op === "-") return { ...n, e: markWhole(n.e, int) };
+  if (n.k !== "bin") return n;
+  if (n.op === "^") return { ...n, int, l: markWhole(n.l, int) };
+  return ARITH.has(n.op) || COMPARE.has(n.op) ? { ...n, int, l: markWhole(n.l, int), r: markWhole(n.r, int) } : n;
+}
+
+/**
+ * Settles, right after parsing, which arithmetic is on whole numbers. The readers drop conversions such as
+ * (n : ℝ) before they print, and with them the only sign that 1 / (n : ℝ) is not rounded.
+ */
+function settleWhole(n: Node, owned = false): void {
+  const mark = (x: Node, int: boolean): void => {
+    if (x.k === "un" && x.op === "-") mark(x.e, int);
+    if (x.k !== "bin" || !(x.op === "^" || ARITH.has(x.op) || COMPARE.has(x.op))) return;
+    x.int = int;
+    mark(x.l, int);
+    if (x.op !== "^") mark(x.r, int);
+  };
+  if (n.k === "cast") {
+    mark(n.e, wholeType(n.ty) !== "x");
+    return settleWhole(n.e, true);
+  }
+  if (n.k === "un" && n.op === "-") return settleWhole(n.e, owned);
+  if (n.k === "bin" && (n.op === "^" || ARITH.has(n.op) || COMPARE.has(n.op))) {
+    if (!owned) {
+      const t = wholeNumbers(n);
+      mark(n, t === "N" || t === "Z");
+    }
+    settleWhole(n.l, true);
+    return settleWhole(n.r, n.op !== "^");
+  }
+  const inside = (x: unknown): void => {
+    if (Array.isArray(x)) x.forEach(inside);
+    else if (x && typeof x === "object") {
+      if ("k" in x) settleWhole(x as Node);
+      else Object.values(x).forEach(inside);
+    }
+  };
+  withBound(n, () => Object.values(n).forEach(inside));
+}
+
+/** Runs f with the variables n binds given their types: ∀ k : ℕ, and ∑ i ∈ range n, where i is a natural number. */
+function withBound<T>(n: Node, f: () => T): T {
+  const vars = n.k === "bind" ? n.vars : n.k === "big" || n.k === "setb" ? [n.v] : [];
+  if (!vars.length) return f();
+  let t: Whole = (n.k === "bind" || n.k === "big" || n.k === "setb") && n.ty ? wholeType(n.ty) : "x";
+  const range = n.k === "big" && n.dom?.op === "∈" && n.dom.e.k === "app" && n.dom.e.f.k === "id" ? n.dom.e : null;
+  if (range && range.f.k === "id") {
+    if (/^(Finset\.)?range$/.test(range.f.v)) t = "N";
+    else if (/^(Finset\.)?(Icc|Ico|Ioc|Ioo)$/.test(range.f.v)) t = range.args.map(wholeNumbers).reduce(joinWhole, null) ?? "x";
+  }
+  const before = localWhole;
+  localWhole = new Map(before);
+  for (const v of vars) localWhole.set(v, t);
+  try {
+    return f();
+  } finally {
+    localWhole = before;
+  }
+}
+
+/** a / b on whole numbers: ⌊a/b⌋. A product of neighbours over 2 divides exactly, so it stays n(n − 1)/2. */
+function wholeQuotient(n: Node & { k: "bin" }, c: Ctx): string {
+  const plain = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
+  const bare = (x: Node): Node => (x.k === "wrap" && x.l === "(" ? x.e : x);
+  if (n.r.k === "num" && n.r.v === "2" && n.l.k === "bin" && n.l.op === "*") {
+    const same = (x: Node, y: Node) => termLatex(x).latex === termLatex(y).latex;
+    const [a, b] = [bare(n.l.l), bare(n.l.r)];
+    const next = (x: Node, y: Node) => x.k === "bin" && (x.op === "+" || x.op === "-") && x.r.k === "num" && x.r.v === "1" && same(x.l, y);
+    if (next(a, b) || next(b, a)) return plain;
+  }
+  // On ℤ Lean's quotient is the floor only when the divisor is positive, which a numeral shows.
+  return wholeNumbers(n.r) === "N" || n.r.k === "num" ? `\\left\\lfloor ${plain} \\right\\rfloor` : plain;
+}
+
 function print(n: Node, c: Ctx, prec = 0): string {
+  if (n.k === "bind" || n.k === "big" || n.k === "setb") return withBound(n, () => printNode(n, c, prec));
+  if (n.k === "bin" && n.int === undefined && (ARITH.has(n.op) || COMPARE.has(n.op))) {
+    const t = wholeNumbers(n);
+    return printNode(markWhole(n, t === "N" || t === "Z"), c, prec);
+  }
+  // (n / 2 : ℕ): the type written says which division it is.
+  if (n.k === "cast") return printNode({ ...n, e: markWhole(n.e, wholeType(n.ty) !== "x") }, c, prec);
+  return printNode(n, c, prec);
+}
+
+function printNode(n: Node, c: Ctx, prec = 0): string {
   // ∀ [Field F], P: the instance is in the setting, not in the formula.
   if (n.k === "bin" && n.inst) return print(n.r, c, prec);
   switch (n.k) {
@@ -1811,6 +1935,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
       // cos² θ, as on paper: cos θ² would be the cosine of θ².
       else if (n.op === "^" && n.r.k === "num" && /^[2-9]$/.test(n.r.v) && TRIG.test(print(n.l, c, 96))) out = print(n.l, c, 96).replace(TRIG, `\\$1^{${n.r.v}} `);
       else if (n.op === "^") out = `${supBase(print(n.l, c, 96))}^{${print(n.r, c)}}`;
+      else if (n.op === "/" && n.int) out = wholeQuotient(n, c);
       else if (n.op === "/") out = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
       else if (n.op === "on") {
         // r on f relates a and b when r relates f a and f b.
@@ -2732,10 +2857,39 @@ let localNames: Set<string> = new Set();
 let localProofs: Set<string> = new Set();
 /** Names of lists and multisets: filtering one is not a set comprehension. */
 let localLists: Set<string> = new Set();
-export function setStatementNames(names: Set<string>, proofs: Set<string> = new Set(), lists: Set<string> = new Set()): void {
+/** The names that stand for whole numbers, and which ("N", "Z"); "x" for any other bound variable. */
+let localWhole: Map<string, Whole> = new Map();
+export function setStatementNames(names: Set<string>, proofs: Set<string> = new Set(), lists: Set<string> = new Set(), whole: Map<string, Whole> = new Map()): void {
+  localWhole = whole;
   localNames = names;
   localProofs = proofs;
   localLists = lists;
+}
+
+/** The names the binders declare as natural numbers or integers. */
+export function wholeBinders(bs: { names: string[]; type: string }[]): Map<string, Whole> {
+  return new Map(bs.flatMap((b) => b.names.map((n): [string, Whole] => [n, /^(ℕ|Nat)$/.test(b.type.trim()) ? "N" : /^(ℤ|Int)$/.test(b.type.trim()) ? "Z" : "x"])));
+}
+
+/**
+ * Adds the variables a statement binds itself (∀ k : ℕ, …), so that a reading that opens the quantifier in
+ * words still knows their type. A name used with two types counts as not known.
+ */
+export function learnWhole(tree: Node): void {
+  const found = new Map<string, Whole>();
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    const n = x as Node;
+    if (n.k === "bind") {
+      const t = n.ty ? wholeType(n.ty) : "x";
+      for (const v of n.vars) found.set(v, (found.get(v) ?? localWhole.get(v) ?? t) === t ? t : "x");
+    }
+    Object.values(n).forEach(walk);
+  };
+  walk(tree);
+  localWhole = new Map([...localWhole, ...found]);
+  settleWhole(tree);
 }
 
 /** The names the binders declare as lists or multisets. */
@@ -2759,7 +2913,7 @@ export function proofBinders(binders: string, type: string): Set<string> {
 }
 
 export function ruleStatement(kind: string, name: string, binders: string, type: string, body = ""): RuleStatement {
-  setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type), listBinders(splitBinders(binders)));
+  setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type), listBinders(splitBinders(binders)), wholeBinders(splitBinders(binders)));
   const parts: StatementPart[] = [];
   let unknown = 0;
   let total = 0;
@@ -3051,6 +3205,7 @@ export function parseTerm(src: string): { tree: Node; complete: boolean } | null
   try {
     const parser = new Parser(toks);
     const tree = parser.expr(0);
+    settleWhole(tree);
     return { tree, complete: parser.done() && parser.unknown === 0 };
   } catch {
     return null;

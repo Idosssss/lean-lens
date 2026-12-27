@@ -1,36 +1,48 @@
-# Opens the live site in headless Chrome at three widths after each production deploy and reports
-# layout bugs: text out of its box, controls out of their frame, text on top of text, and overlays
-# (search, menus, file drawer, tooltips, the tour) drawn in the wrong place. See bench/layout-audit.mjs.
-# Screenshots of every page and overlay are kept as an artifact of the run.
+# Builds the site here and opens it in headless Chrome at three widths, and reports layout bugs: text out
+# of its box, controls out of their frame, text on top of text, and overlays (search, menus, file drawer,
+# tooltips, the tour) drawn in the wrong place. See bench/layout-audit.mjs. It uses its own server, not the
+# live site, so checking costs none of the hosting allowance. Screenshots are kept with the run.
 name: Layout
 
 on:
-  # Vercel reports each deploy as a commit status named "Vercel" (it creates no GitHub deployments here).
-  status:
+  push:
+    branches: [main]
+    paths: ["src/**", "public/**", "package-lock.json", "next.config.ts", "bench/layout-audit.mjs", ".github/workflows/layout.yml"]
   workflow_dispatch:
     inputs:
       url:
-        description: "Site to check"
-        default: "https://lean-lens.vercel.app"
+        description: "Check this address instead of a local build"
+        default: ""
 
 permissions:
   contents: read
 
+concurrency:
+  group: layout-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   audit:
-    # A finished deploy of main is the production site; previews sit behind Vercel's login.
-    if: github.event_name == 'workflow_dispatch' || (github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SITE: ${{ inputs.url || 'https://lean-lens.vercel.app' }}
+      SITE: ${{ inputs.url || 'http://localhost:3000' }}
+      # Reading the examples from GitHub needs only public access.
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Wait for the new version to be live
-        run: sleep 30
+          cache: npm
+      - name: Build and start the site
+        if: ${{ !inputs.url }}
+        run: |
+          npm ci
+          npm run build
+          npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000 > /dev/null && exit 0; sleep 1; done
+          cat server.log; exit 1
       - name: Layout audit
         run: node bench/layout-audit.mjs "$SITE" --shots layout-shots
       - name: Keep the screenshots

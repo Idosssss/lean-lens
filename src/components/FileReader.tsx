@@ -1,6 +1,7 @@
 "use client";
 
-import { SignInButton } from "./SignIn";
+import { AiSetup } from "./AiSetup";
+import { shouldRunNow } from "@/lib/ai/client";
 import Link from "next/link";
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
@@ -162,6 +163,7 @@ export function FileReader({
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
+        else if (res.ok && j.none && attempt === 0 && shouldRunNow()) setAttempt(1);
         else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
         else if (j.needsKey) done({ phase: "off", message: j.error ?? "AI is off.", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The explanation failed (${res.status}).` });
@@ -300,8 +302,8 @@ export function FileReader({
       {state.phase === "idle" && (
         <AiPolish
           provider={state.provider}
-          adds={`a one-line reading and possible misreadings for all ${declCards.length} declarations`}
-          label="Polish this file"
+          adds={`a one-line summary of each of the ${declCards.length} declarations`}
+          label="Summarise this file"
           onRun={() => setAttempt((a) => a + 1)}
         />
       )}
@@ -315,17 +317,7 @@ export function FileReader({
           hint="The code and the labels are complete already; scroll and read while the mathematics arrives."
         />
       )}
-      {state.phase === "off" && (
-        <p className="ai-hint">
-          The cards come from Mathlib and from rules, with no AI. For one-line AI readings as well,{" "}
-          {state.signedIn ? (
-            <Link href="/account">add an AI key</Link>
-          ) : (
-            <SignInButton className="btn-text">sign in and add an AI key</SignInButton>
-          )}
-          .
-        </p>
-      )}
+      {state.phase === "off" && <AiSetup signedIn={state.signedIn} adds="a one-line summary of each result" onReady={() => setAttempt((a) => a + 1)} />}
       {state.phase === "error" && (
         <p className="fr-summary">
           {state.message}{" "}
@@ -386,7 +378,13 @@ export function FileReader({
           {c.kind} · line {c.startLine}
         </div>
         {informal[c.fullName]?.title && <div className="fr-card-informal">{informal[c.fullName].title}</div>}
-        {c.words && !ex ? (
+        {ex && (
+          <p className="fr-card-short fade-in">
+            <span className="fr-card-formula-label">In short</span>
+            <MathText text={ex.statement} />
+          </p>
+        )}
+        {c.words ? (
           <>
             {/* A mathematician reads the formula first (the lecturer's note): it leads, and the words follow as its reading. */}
             {(informal[c.fullName]?.text || c.math) && (
@@ -401,11 +399,7 @@ export function FileReader({
           </>
         ) : (
         <div className="fr-card-text">
-          {ex ? (
-            <span className="fade-in" style={{ display: "block" }}>
-              <MathText text={ex.statement} />
-            </span>
-          ) : informal[c.fullName] ? (
+          {informal[c.fullName] ? (
             <MathText text={informal[c.fullName].text} />
           ) : c.math ? (
             <Words text={c.math} links={links} />

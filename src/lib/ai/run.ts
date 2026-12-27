@@ -4,7 +4,7 @@ import { githubErrorOf } from "@/lib/github";
 import { supabaseServer, type SessionUser } from "@/lib/supabase/server";
 import { PROVIDERS, isProvider } from "./catalog";
 import { resolveCredential } from "./credentials";
-import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Prompt } from "./providers";
+import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Generated, type Prompt } from "./providers";
 import { publishShared, readShared } from "./library";
 import { PREPARED_BY, readPrepared } from "./prepared";
 import { PROMPT_REVISION } from "./revision";
@@ -20,6 +20,8 @@ export interface AiMeta {
   model: string;
   /** Set when the saved model failed and Lean Lens switched to one that works. */
   switchedFrom?: string;
+  /** Tokens this answer used (not set for saved answers, which cost nothing). */
+  tokens?: number;
   /** True when the switch was only for this answer (the saved model was overloaded, not broken). */
   temporary?: boolean;
   /** True when the answer comes from the shared library (written earlier, with another reader's key). */
@@ -37,7 +39,7 @@ async function generateWithFallback<T>(
   prompt: Prompt,
   schema: z.ZodType<T>,
   name: string,
-): Promise<{ result: T; model: string; switchedFrom?: string; temporary?: boolean }> {
+): Promise<{ result: Generated<T>; model: string; switchedFrom?: string; temporary?: boolean }> {
   try {
     return { result: await generate(cred, prompt, schema, name), model: cred.model };
   } catch (e) {
@@ -125,6 +127,7 @@ export async function runAi<T>(opts: {
     if (cachedOnly) return Response.json({ none: true, meta: { provider: label, model: credential.model } });
 
     const out = await generateWithFallback(user, credential, await opts.prompt(), opts.schema, opts.name);
+    const usage = out.result.usage;
     if (stored) {
       await sb.from("lean_lens_explanations").upsert({
         user_id: user.id,
@@ -132,16 +135,17 @@ export async function runAi<T>(opts: {
         cache_key: stored.key,
         provider: credential.provider,
         model: out.model,
-        payload: out.result as object,
+        payload: out.result.value as object,
       });
-      await publishShared(stored.kind, stored.key, credential.provider, out.model, out.result);
+      await publishShared(stored.kind, stored.key, credential.provider, out.model, out.result.value);
     }
     const meta: AiMeta = {
       provider: label,
       model: out.model,
+      ...(usage ? { tokens: usage.input + usage.output } : {}),
       ...(out.switchedFrom ? { switchedFrom: out.switchedFrom, temporary: !!out.temporary } : {}),
     };
-    return Response.json({ result: out.result, meta });
+    return Response.json({ result: out.result.value, meta });
   } catch (e) {
     const known = aiErrorOf(e);
     if (known) return Response.json({ error: known.message, meta: { provider: label, model: credential.model } }, { status: known.status });

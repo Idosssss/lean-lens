@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FileExplanation } from "@/lib/ai/schemas";
 import { byline } from "@/lib/ai/byline";
@@ -12,7 +11,8 @@ import { CodeTip } from "./CodeTip";
 import { Doc, Inline } from "./Doc";
 import { MathText } from "./MathText";
 import { AiWait } from "./Progress";
-import { SignInButton } from "./SignIn";
+import { AiSetup } from "./AiSetup";
+import { shouldRunNow } from "@/lib/ai/client";
 import { Words } from "./Words";
 
 type Address = { owner: string; repo: string; sha: string; path: string };
@@ -74,6 +74,11 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
           <AiPolish provider={ai.state.provider} adds="an overview of the file, a one-line summary of each long statement, and the misreadings to watch for" onRun={ai.run} />
         </div>
       )}
+      {ai.state.phase === "off" && (
+        <div className="paper-ai">
+          <AiSetup signedIn={ai.state.signedIn} adds="a one-line summary of each result" onReady={ai.run} />
+        </div>
+      )}
       {ai.state.phase === "loading" && ai.attempt > 0 && (
         <div className="paper-ai">
           <AiWait
@@ -104,15 +109,8 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
           </header>
 
           <p className="paper-howto">
-            Each result is written in <strong>plain words</strong> first, with its formula underneath. Blue words are links: point at one to see what
-            it means, click it to open its definition.
-            {ai.state.phase === "off" && (
-              <>
-                {" "}
-                For AI notes as well,{" "}
-                {ai.state.signedIn ? <Link href="/account">add an AI key</Link> : <SignInButton className="btn-text">sign in and add an AI key</SignInButton>}.
-              </>
-            )}
+            Each result is stated exactly, as read from the Lean. Blue words are links: point at one to see what it means, click it to open its
+            definition.
           </p>
 
           {(doc.overview.sentences.length > 0 || doc.overview.tactics.length > 0) && (
@@ -241,6 +239,7 @@ function usePaperAi({ owner, repo, sha, path }: Address) {
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
+        else if (res.ok && j.none && attempt === 0 && shouldRunNow()) setAttempt(1);
         else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
         else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The AI notes failed (${res.status}).` });

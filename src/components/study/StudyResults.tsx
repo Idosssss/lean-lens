@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SignInButton } from "@/components/SignIn";
 import { featureCounts, pairedComparison, summaryOf, toCsv, wilson, type ConditionStats, type StudySummary } from "@/lib/study/analysis";
-import { LOCAL_RESPONSES, type StudyResponse } from "@/lib/study/items";
+import { LOCAL_RESPONSES, STUDY_VERSION, inRound, type StudyResponse } from "@/lib/study/items";
 
 type Access =
   | { state: "loading" }
@@ -266,11 +266,16 @@ export function StudyResults() {
   const visibleLocal = useMemo(() => (showLocal ? localRows : []), [showLocal, localRows]);
 
   // Server rows and rows kept on this device, each response once.
-  const rows = useMemo(() => {
+  const everyRow = useMemo(() => {
     const byId = new Map<string, StudyResponse>();
     for (const r of [...(remote ?? []), ...visibleLocal]) if (!byId.has(r.id)) byId.set(r.id, r);
     return [...byId.values()].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   }, [remote, visibleLocal]);
+
+  // Only the round that was sent out counts, unless a researcher asks for the pilots too.
+  const [pilots, setPilots] = useState(false);
+  const rows = useMemo(() => (pilots ? everyRow : everyRow.filter(inRound)), [pilots, everyRow]);
+  const left = everyRow.length - everyRow.filter(inRound).length;
 
   const features = featureCounts(rows);
   const missing = rows.filter((r) => r.after.missing).map((r) => ({ id: r.id, role: r.about.role, text: r.after.missing }));
@@ -305,6 +310,15 @@ export function StudyResults() {
 
       {access.state === "summary" &&
         (access.summary.participants === 0 ? <p className="muted study-empty">No responses yet.</p> : <SummaryView summary={access.summary} />)}
+
+      {showLocal && left > 0 && (
+        <label className="study-check study-pilots">
+          <input type="checkbox" checked={pilots} onChange={(e) => setPilots(e.target.checked)} />
+          <span>
+            Include {left} earlier {left === 1 ? "response" : "responses"} from before this round ({STUDY_VERSION})
+          </span>
+        </label>
+      )}
 
       {!showLocal ? null : rows.length === 0 ? (
         <p className="muted study-empty">No responses yet.</p>

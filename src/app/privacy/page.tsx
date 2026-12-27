@@ -42,7 +42,7 @@ export default function Privacy() {
             </p>
             <h2>What is sent elsewhere</h2>
             <p>
-              Lean source from public GitHub repositories is sent to the AI company whose key answers the request (Anthropic, OpenAI or Google).
+              Lean source from public GitHub repositories is sent to the AI company whose key answers the request (Anthropic, OpenAI or Google). With “Use free AI” it goes to OpenRouter, which passes it to the company running the free model it picks; each has its own privacy terms.
               Lemma searches go to LeanSearch and Loogle. Nothing personal is included in either.
             </p>
           </div>

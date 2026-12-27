@@ -79,3 +79,23 @@ test("README tables, lists and sentences name results with their numbers", () =>
   assert.equal(by["omega_le"].label, "Theorem B.1");
   assert.equal(by["omega_le"].remark, "A bound");
 });
+
+test("division of whole numbers rounds down; division of reals does not", () => {
+  const said = (src) => exactStatement(parseLean(src).decls[0], [], () => undefined).text;
+  assert.match(said("theorem a (n : ℕ) : ((n / 2 : ℕ) : ℝ) + 1 ≤ n := x"), /lfloor \\frac\{n\}\{2\}/);
+  assert.match(said("theorem b : ∀ k : ℕ, k / 3 ≤ k := x"), /lfloor \\frac\{k\}\{3\}/);
+  assert.match(said("theorem c (s : Finset ℕ) : s.card / 2 ≤ 7 := x"), /lfloor/);
+  // One real number in the comparison makes all of it real; so does (n : ℝ).
+  assert.doesNotMatch(said("theorem d (n : ℕ) (x : ℝ) : n / 2 ≤ x := x"), /lfloor/);
+  assert.doesNotMatch(said("theorem e (n : ℕ) : (n : ℝ) / 2 ≤ n := x"), /lfloor/);
+  // The conversion settles it even where the reading leaves the conversion out.
+  assert.doesNotMatch(said("theorem h (T : Set ℝ) : {r : ℝ | ∃ n : ℕ, 1 ≤ n ∧ r = (f T : ℝ) ^ (1 / (n : ℝ))}.Nonempty := x"), /lfloor/);
+  // A type that is not known stays as it is written, and n(n − 1)/2 is exact.
+  assert.doesNotMatch(said("theorem f (n : ℕ) (g : ℕ → ℝ) : g n / 2 ≤ g n := x"), /lfloor/);
+  assert.doesNotMatch(said("theorem g (n : ℕ) : 0 ≤ n * (n - 1) / 2 := x"), /lfloor/);
+});
+
+test("Mˣ is the units of M", () => {
+  const d = parseLean("theorem a (M : Type) [Monoid M] (a : M) : ∃ u : Mˣ, ↑u = a := x").decls[0];
+  assert.match(exactStatement(d, [], () => undefined).text, /there is a unit \$u\$ of \$M\$/);
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { segmentLines } from "@/lib/lean/highlight";
 import { auditPaste } from "@/lib/lean/paste-audit";
 import { statementTraps } from "@/lib/lean/traps";
@@ -14,6 +14,7 @@ import {
   STUDY_ITEMS,
   STUDY_VERSION,
   isCorrect,
+  isTestRun,
   planStudy,
   type Answer,
   type Condition,
@@ -37,12 +38,17 @@ import { track } from "@/lib/track";
  */
 
 const PROGRESS = "lean-lens:study-progress";
+/** Ids of finished responses the server has not confirmed yet; they are sent again on the next visit. */
+const UNSENT = "lean-lens:study-unsent";
 
 type Step = "about" | "item" | "after" | "done";
-type SaveState = "saving" | "stored" | "local";
+type SaveState = "saving" | "stored" | "local" | "test";
 
 interface Progress {
   id: string;
+  /** The study version these proofs were drawn under. */
+  version: string;
+  earlier: number;
   group: "A" | "B";
   source: string;
   startedAt: string;
@@ -72,7 +78,7 @@ function parse(raw: string): Progress | null {
   if (!raw) return null;
   try {
     const p = JSON.parse(raw) as Progress;
-    const ok = typeof p.id === "string" && Array.isArray(p.plan) && Array.isArray(p.items) && p.plan.every((x) => STUDY_ITEMS.some((i) => i.id === x.id));
+    const ok = typeof p.id === "string" && p.version === STUDY_VERSION && Array.isArray(p.plan) && Array.isArray(p.items) && p.plan.every((x) => STUDY_ITEMS.some((i) => i.id === x.id));
     return ok ? p : null;
   } catch {
     return null;
@@ -95,6 +101,46 @@ function keepLocally(r: StudyResponse) {
     localStorage.setItem(LOCAL_RESPONSES, JSON.stringify(list));
   } catch {
     /* the server copy is the one that matters */
+  }
+}
+
+function localResponses(): StudyResponse[] {
+  try {
+    const xs = JSON.parse(localStorage.getItem(LOCAL_RESPONSES) ?? "[]") as StudyResponse[];
+    return Array.isArray(xs) ? xs : [];
+  } catch {
+    return [];
+  }
+}
+
+function unsentIds(): string[] {
+  try {
+    const xs = JSON.parse(localStorage.getItem(UNSENT) ?? "[]") as string[];
+    return Array.isArray(xs) ? xs : [];
+  } catch {
+    return [];
+  }
+}
+
+function setUnsent(id: string, unsent: boolean) {
+  try {
+    const rest = unsentIds().filter((x) => x !== id);
+    localStorage.setItem(UNSENT, JSON.stringify(unsent ? [...rest, id] : rest));
+  } catch {
+    /* without storage there is nothing to send later */
+  }
+}
+
+/** Sends one response. The database keeps one row per id, so sending twice is harmless. */
+async function send(response: StudyResponse): Promise<boolean> {
+  try {
+    const res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
+    const stored = res.ok && ((await res.json().catch(() => null)) as { stored?: boolean } | null)?.stored === true;
+    setUnsent(response.id, !stored);
+    return stored;
+  } catch {
+    setUnsent(response.id, true);
+    return false;
   }
 }
 
@@ -122,6 +168,8 @@ function fresh(): Progress {
   const group = Math.random() < 0.5 ? "A" : "B";
   return {
     id: uuid(),
+    version: STUDY_VERSION,
+    earlier: localResponses().length,
     group,
     source: readSource(),
     startedAt: new Date().toISOString(),
@@ -142,9 +190,10 @@ const itemById = (id: string) => STUDY_ITEMS.find((i) => i.id === id)!;
 function toResponse(p: Progress): StudyResponse {
   return {
     id: p.id,
-    version: STUDY_VERSION,
+    version: p.version,
     group: p.group,
     source: p.source,
+    earlier: p.earlier,
     startedAt: p.startedAt,
     finishedAt: p.finishedAt ?? new Date().toISOString(),
     about: p.about,
@@ -154,6 +203,19 @@ function toResponse(p: Progress): StudyResponse {
 }
 
 /* ---------------- Small controls ---------------- */
+
+/** Arrow keys move the choice inside a radio group, as in a native one; Tab enters and leaves the group. */
+function arrowKeys(e: KeyboardEvent<HTMLElement>) {
+  const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+  if (!step) return;
+  const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+  const at = radios.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  e.preventDefault();
+  const to = radios[(at + step + radios.length) % radios.length];
+  to.focus();
+  to.click();
+}
 
 function Choice<T extends string>({
   label,
@@ -169,9 +231,9 @@ function Choice<T extends string>({
   columns?: number;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="study-choices" style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
-      {options.map((o) => (
-        <button key={o} type="button" role="radio" aria-checked={value === o} className="study-choice" onClick={() => onChange(o)}>
+    <div role="radiogroup" aria-label={label} onKeyDown={arrowKeys} className="study-choices" style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
+      {options.map((o, i) => (
+        <button key={o} type="button" role="radio" aria-checked={value === o} tabIndex={value === o || (!value && i === 0) ? 0 : -1} className="study-choice" onClick={() => onChange(o)}>
           {o}
         </button>
       ))}
@@ -182,13 +244,14 @@ function Choice<T extends string>({
 function Scale({ label, value, onChange, low, high }: { label: string; value: number; onChange: (v: number) => void; low: string; high: string }) {
   return (
     <div className="study-scale">
-      <div role="radiogroup" aria-label={label} className="study-scale-row">
+      <div role="radiogroup" aria-label={label} onKeyDown={arrowKeys} className="study-scale-row">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             role="radio"
             aria-checked={value === n}
+            tabIndex={value === n || (!value && n === 1) ? 0 : -1}
             aria-label={`${n} of 5${n === 1 ? `, ${low}` : n === 5 ? `, ${high}` : ""}`}
             className="study-scale-btn num"
             onClick={() => onChange(n)}
@@ -366,7 +429,8 @@ function Intro({ onStart }: { onStart: () => void }) {
         <div className="card-body">
           <p>
             It takes about <strong>12 minutes</strong>. Your answers are anonymous and are used only for a student project at the Technion,
-            reported as totals. You can stop at any time by closing the page; nothing is kept until you finish.
+            reported as totals and, at most, short quotes from your comments. You can stop at any time by closing the page; nothing is sent
+            until you finish. After that, nobody can tell which answers are yours, so they cannot be removed.
           </p>
           <label className="study-check">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
@@ -465,9 +529,9 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
             <div className="card">
               <div className="card-body">
                 <Question title="Does this code prove the claim, exactly as stated?">
-                  <div role="radiogroup" aria-label="Your answer" className="study-answers">
-                    {(["yes", "no", "unsure"] as Answer[]).map((a) => (
-                      <button key={a} type="button" role="radio" aria-checked={d.answer === a} className={`study-answer study-answer-${a}`} onClick={() => setDraft({ answer: a })}>
+                  <div role="radiogroup" aria-label="Your answer" onKeyDown={arrowKeys} className="study-answers">
+                    {(["yes", "no", "unsure"] as Answer[]).map((a, i) => (
+                      <button key={a} type="button" role="radio" aria-checked={d.answer === a} tabIndex={d.answer === a || (!d.answer && i === 0) ? 0 : -1} className={`study-answer study-answer-${a}`} onClick={() => setDraft({ answer: a })}>
                         {ANSWER_TEXT[a]}
                       </button>
                     ))}
@@ -476,7 +540,7 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
                 <Question title="How sure are you?">
                   <Scale label="Confidence" value={d.confidence ?? 0} onChange={(confidence) => setDraft({ confidence })} low="A guess" high="Certain" />
                 </Question>
-                <Question title="What makes you say so?" hint="Optional. A few words are plenty.">
+                <Question title="What makes you say so?" hint="Optional. A few words are plenty; please leave out names.">
                   <textarea
                     className="input textarea"
                     rows={3}
@@ -578,7 +642,7 @@ function After({ p, update, onSubmit }: { p: Progress; update: (f: (p: Progress)
             ))}
           </div>
         </Question>
-        <Question n={5} title="What is still missing for you to trust a formalization in your area?" hint="Optional, but the most useful answer for us.">
+        <Question n={5} title="What is still missing for you to trust a formalization in your area?" hint="Optional, but the most useful answer for us. Please leave out names.">
           <textarea className="input textarea" rows={4} maxLength={4000} value={a.missing} onChange={(e) => set({ missing: e.target.value })} aria-label="What is missing" />
         </Question>
         <div className="study-actions">
@@ -599,7 +663,16 @@ function moreCases(p: Progress) {
   return [0, 1, 2].map((k) => rest[(start + k * 3) % rest.length]).filter((c, i, a) => c && a.indexOf(c) === i);
 }
 
-function Done({ p, onRestart }: { p: Progress; onRestart: () => void }) {
+function saveCopy(p: Progress) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(toResponse(p), null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lean-audit-answers.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function Done({ p, onRestart, onResend }: { p: Progress; onRestart: () => void; onResend: () => void }) {
   const right = p.items.filter(isCorrect).length;
   const flawedCaught = p.items.filter((i) => itemById(i.id).correct === "no" && i.answer === "no").length;
   const flawed = p.items.filter((i) => itemById(i.id).correct === "no").length;
@@ -623,11 +696,24 @@ function Done({ p, onRestart }: { p: Progress; onRestart: () => void }) {
           <div className="kpi-value num">{by("lens")}</div>
         </div>
       </div>
-      <p className="finding">
-        {p.save === "stored"
-          ? "Your answers are saved. They help us learn what mathematicians need before they can rely on a formal proof."
-          : "Your answers are saved on this device; the researchers will collect them from here."}
-      </p>
+      {p.save === "stored" && <p className="finding">Your answers are saved. They help us learn what mathematicians need before they can rely on a formal proof.</p>}
+      {p.save === "test" && <p className="finding">This was a test run, so nothing was saved.</p>}
+      {(p.save === "local" || p.save === "saving") && (
+        <div className="notice study-unsent" role="alert">
+          <p>
+            Your answers did not reach us yet. They are kept in this browser and are sent again when you open this page. You can also try now, or
+            save them as a file and send it to whoever invited you.
+          </p>
+          <div className="study-actions">
+            <button type="button" className="btn btn-primary" onClick={onResend} disabled={p.save === "saving"}>
+              {p.save === "saving" ? "Sending…" : "Send again"}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => saveCopy(p)}>
+              Save as a file
+            </button>
+          </div>
+        </div>
+      )}
       <p className="study-caught">
         {flawedCaught === flawed
           ? `You caught every flawed proof (${flawed} of ${flawed}).`
@@ -735,23 +821,40 @@ export function StudyFlow() {
     const pending: Progress = { ...p, finishedAt, save: "saving" };
     set(pending);
     const response = toResponse(pending);
+    if (isTestRun(p.source)) return set({ ...pending, step: "done", save: "test" });
     keepLocally(response);
-    let stored = false;
-    try {
-      const res = await fetch("/api/study", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(response) });
-      track("study", "/study");
-      stored = res.ok && ((await res.json().catch(() => null)) as { stored?: boolean } | null)?.stored === true;
-    } catch {
-      stored = false;
-    }
+    const stored = await send(response);
+    track("study", "/study");
     set({ ...pending, step: "done", save: stored ? "stored" : "local" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const resend = async () => {
+    if (!p) return;
+    set({ ...p, save: "saving" });
+    set({ ...p, save: (await send(toResponse(p))) ? "stored" : "local" });
+  };
+
+  // Answers from an earlier visit that never arrived (no connection, or the server was down) go out quietly.
+  useEffect(() => {
+    const waiting = new Set(unsentIds());
+    if (waiting.size) for (const x of localResponses()) if (waiting.has(x.id)) void send(x);
+  }, []);
+
+  // Each new step starts at its beginning for keyboards and screen readers too.
+  const top = useRef<HTMLDivElement>(null);
+  const at = p ? `${p.step}:${p.index}` : "";
+  const was = useRef(at);
+  useEffect(() => {
+    if (was.current !== at && was.current) top.current?.focus({ preventScroll: true });
+    was.current = at;
+  }, [at]);
+
   if (!p) return <Intro onStart={() => set(fresh())} />;
 
   return (
-    <div className="study">
+    <div className="study" ref={top} tabIndex={-1}>
+      {isTestRun(p.source) && p.step !== "done" && <p className="note study-test">Test run: nothing you answer is saved.</p>}
       {p.step !== "done" && (
         <div className="study-top">
           <Stepper p={p} />
@@ -761,7 +864,7 @@ export function StudyFlow() {
       {p.step === "about" && <About p={p} update={update} />}
       {p.step === "item" && <ItemStep p={p} update={update} />}
       {p.step === "after" && <After p={p} update={update} onSubmit={finish} />}
-      {p.step === "done" && <Done p={p} onRestart={() => set(null)} />}
+      {p.step === "done" && <Done p={p} onRestart={() => set(null)} onResend={resend} />}
     </div>
   );
 }

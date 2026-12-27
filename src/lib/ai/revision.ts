@@ -3,5 +3,6 @@
  * answers wrong: cached prompts and saved or shared answers are keyed by it, so older ones are
  * neither reused nor served again.
  * r2 (2026-11-30): instance hypotheses, the measure behind ℙ, and local notation.
+ * r3 (2026-12-27): the statement, its parts and notation come from rules; the AI adds the idea, a short proof outline and traps.
  */
-export const PROMPT_REVISION = "r2";
+export const PROMPT_REVISION = "r3";

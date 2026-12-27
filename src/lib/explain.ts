@@ -4,6 +4,8 @@ import { AiError, type Prompt } from "./ai/providers";
 import { PROMPT_REVISION } from "./ai/revision";
 import { analyzeDecl, loadFileContext, loadRepo, notationsInScope, variablesInScope, type FileContext } from "./repo";
 import type { Decl } from "./lean/parse";
+import { exactStatement, lookupIn } from "./lean/exact";
+import { firstSentence } from "./status";
 
 /**
  * Prompts for every AI feature. Everything here is explanation for a human reader;
@@ -11,64 +13,86 @@ import type { Decl } from "./lean/parse";
  */
 
 const READER_RULES = `Rules:
-- Describe what the Lean code says, not what the author probably meant. If they differ, say so.
-- Never claim that something is proved. Whether a proof is complete is checked elsewhere; you only explain.
-- Every "lean" field must be copied character for character from the source you were given, or be an empty string.
-- Write math in LaTeX between $...$ (inline) or $$...$$ (display). Standard notation: $\\mathbb{N}$, $\\forall$, $\\to$, set-builder notation. No Markdown headings.
-- Inside math, escape LaTeX's special characters when you mean them literally: \\# for #, \\% for %, \\& for &, \\_ for _ outside subscripts. Write Lean operators in words or standard notation (e.g. the Rusza distance $d[X ; Y]$), not raw Lean syntax like #.
-- Know the usual traps: truncated subtraction on ℕ (a - b = 0 when a < b), division by zero being 0, coercions (↑) between ℕ, ℤ, ℝ, hypotheses that can never hold or make a statement trivial, missing hypotheses a paper would state, definitions that differ from textbook ones, variables that become implicit arguments through \`variable\`, uses of sorry or axioms.
-- A statement must account for every hypothesis, wherever it comes from: explicit binders, \`variable\` lines, and instance arguments in square brackets. Instances are hypotheses too: [Finite G], [Fintype α], [IsProbabilityMeasure ℙ], [Module (ZMod 2) G], [Fact p.Prime] all restrict the statement and must appear in it.
-- Say which structure a notation depends on. In particular ℙ (\`volume\`) is the measure given by the \`MeasureSpace\` instance on the sample space; it is a probability measure only if an instance such as [IsProbabilityMeasure ℙ] says so. Notions such as uniformity, independence, entropy, expectation and almost-sure are relative to a measure, often an implicit one; name it. State measurability hypotheses.
-- Local notation or macros (e.g. a \`macro_rules\` that turns \`^\` into real powers) change what the symbols mean; account for them.
-- If a definition you need was not given to you, say what you assume it means and lower your confidence.
-- Be concise.`;
+- Say what the Lean code says, not what its author probably meant; if they differ, say so.
+- Never say that something is proved: you explain, Lean checks.
+- Every "lean" field is copied character for character from the source given, or is "".
+- Math in LaTeX between $...$, in standard notation, never raw Lean syntax. No headings. Escape a literal #, %, & or _.
+- Every hypothesis counts, also those from \`variable\` lines and [instances].
+- Know the traps: a - b = 0 on ℕ when a < b, x / 0 = 0, coercions ↑, hypotheses that never hold, definitions unlike the textbook ones, local notation.
+- If a definition you need is not shown, say what you assume.
+- Short, plain sentences a mathematician can read once.`;
 
-const EXPLAIN_SYSTEM = `You help mathematicians read Lean 4 formalizations. You are given one declaration from a GitHub repository, with the definitions it depends on and the variables in scope.
-
-Say, in the language of a mathematics paper, exactly what the Lean declaration states, and where a mathematician could be misled.
+const EXPLAIN_SYSTEM = `You help mathematicians read Lean 4. The page already shows the exact statement you are given; do not restate it. Add only what it cannot say: the idea in plain words, the outline of the proof, and real traps.
 
 ${READER_RULES}`;
 
-const FILE_SYSTEM = `You help mathematicians read Lean 4 formalizations. You are given a whole Lean file. For each declaration listed, state in the language of a mathematics paper what it says, in one or two sentences, so a reader can follow the file next to its code.
+const FILE_SYSTEM = `You help mathematicians read Lean 4. You are given the statements of a file, without proofs. The page already shows each one exactly; for each, say in at most 20 words what it tells the reader and why it is there.
 
 ${READER_RULES}`;
 
-const CHECK_SYSTEM = `You help mathematicians check that a Lean 4 statement says what they intend. You are given the Lean declaration (with the definitions it uses) and the theorem the reader intends, written informally.
-
-Compare them precisely, as a careful referee would. Report every difference that changes the mathematical meaning: types (ℕ vs ℤ vs ℝ), quantifier order, missing or extra hypotheses, strict vs non-strict inequalities, off-by-one ranges, junk values (division by zero, truncated subtraction), definitions that differ from the standard ones, and statements that are vacuous or trivially true. Differences in naming or notation that do not change the meaning are not differences.
+const CHECK_SYSTEM = `You compare a Lean 4 statement with the theorem a mathematician intends, as a careful referee would. Report only differences that change the mathematical meaning: types (ℕ, ℤ, ℝ), quantifier order, missing or extra hypotheses, < against ≤, off-by-one ranges, junk values, unusual definitions, vacuous statements. Naming and notation are not differences. One or two sentences for each.
 
 ${READER_RULES}`;
 
-const ASK_SYSTEM = `You help a mathematician who does not know Lean read a Lean 4 declaration. Answer their question about it directly, in the language of mathematics, and explain any Lean syntax or tactic they ask about. When they quote a line, explain that line in context: what the goal is before it, what it does, and what remains after it, as best you can tell without running Lean (say so when you are unsure).
+const ASK_SYSTEM = `You answer a mathematician who does not know Lean. The first sentence answers the question. Then only what is needed to see why: at most four short bullets or two short paragraphs, under 150 words, unless they ask for more. Give a small concrete example when it makes the point faster. For a quoted line of a proof, say what is to be shown before it, what it does, and what remains; say so when you are unsure, since you cannot run Lean.
 
 ${READER_RULES}`;
 
-const MAX_CONTEXT_CHARS = 24_000;
+const MAX_CONTEXT_CHARS = 9_000;
+const MAX_PROOF_CHARS = 5_000;
 
-function contextFor(ctx: FileContext, decl: Decl): string {
+/** A long proof keeps its opening, its end, and the lines around the one asked about. */
+function trimmedSource(decl: Decl, aroundLine?: number): string {
+  const body = decl.source.slice(decl.bodyOffset);
+  if (body.length <= MAX_PROOF_CHARS) return decl.source.trim();
+  const lines = decl.source.split("\n");
+  const at = aroundLine ? aroundLine - decl.startLine : -1;
+  const keep = new Set<number>();
+  let room = MAX_PROOF_CHARS;
+  const take = (i: number) => {
+    if (i < 0 || i >= lines.length || keep.has(i) || room < lines[i].length) return;
+    keep.add(i);
+    room -= lines[i].length + 1;
+  };
+  const head = decl.source.slice(0, decl.bodyOffset).split("\n").length;
+  for (let i = 0; i < head; i++) keep.add(i);
+  if (at >= 0) for (let d = 0; d <= 25; d++) [at - d, at + d].forEach(take);
+  for (let i = lines.length - 1; i > lines.length - 12; i--) take(i);
+  for (let i = head; i < lines.length && room > 80; i++) take(i);
+  const out: string[] = [];
+  let gap = false;
+  lines.forEach((l, i) => {
+    if (keep.has(i)) out.push(l);
+    else if (!gap) out.push("  -- … (lines left out)");
+    gap = !keep.has(i);
+  });
+  return out.join("\n").trim();
+}
+
+const withoutLinks = (t: string) => t.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1");
+
+function contextFor(ctx: FileContext, decl: Decl, opts: { proof: boolean; aroundLine?: number }): string {
   const analysis = analyzeDecl(ctx, decl);
-  const sources = new Map<string, string>();
-  for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) sources.set(d.fullName, d.source);
+  const all = [ctx.parsed, ...ctx.imported.map((i) => i.parsed)].flatMap((f) => f.decls);
+  const sources = new Map(all.map((d) => [d.fullName, d]));
   let context = "";
   for (const r of analysis.readFirst) {
     const src = sources.get(r.decl.fullName);
     if (!src) continue;
-    const block = `-- ${r.decl.fullName} (${r.decl.path}, line ${r.decl.line})\n${src.trim()}\n\n`;
-    if (context.length + block.length > MAX_CONTEXT_CHARS) break;
-    context += block;
+    const block = `-- ${r.decl.fullName}\n${src.source.trim()}\n\n`;
+    // One long definition must not push out the shorter ones after it.
+    if (context.length + block.length <= MAX_CONTEXT_CHARS) context += block;
   }
   const vars = variablesInScope(ctx.parsed, decl);
   const notations = notationsInScope(ctx.parsed, decl);
+  const exact = exactStatement(decl, vars, lookupIn(all))?.text;
   return [
-    ctx.parsed.moduleDoc ? `Module documentation:\n${ctx.parsed.moduleDoc.slice(0, 2000)}` : "",
-    vars.length ? `Variables in scope (they become arguments of the declaration):\n${vars.join("\n")}` : "Variables in scope: none.",
-    notations.length ? `Notation and macros declared earlier in this file (they change what symbols in the declaration mean):\n${notations.join("\n")}` : "",
-    ctx.parsed.opens.length ? `Open namespaces: ${ctx.parsed.opens.join(", ")}` : "",
-    context ? `Definitions from this repository that it uses:\n${context}` : "It uses no definitions from this repository.",
-    analysis.outside.length ? `Names from dependencies (not shown): ${analysis.outside.join(", ")}` : "",
-    `The declaration (${decl.kind} ${decl.fullName}, lines ${decl.startLine}–${decl.endLine}):`,
-    decl.doc ? `/-- ${decl.doc} -/` : "",
-    decl.source.trim(),
+    vars.length ? `Variables in scope (arguments of the declaration):\n${vars.join("\n")}` : "",
+    notations.length ? `Local notation:\n${notations.join("\n")}` : "",
+    context ? `Definitions it uses:\n${context.trim()}` : "",
+    decl.doc ? `The author's comment: ${decl.doc.slice(0, 800)}` : "",
+    exact && exact.length < 3000 ? `The statement as the page shows it (made by rules):\n${withoutLinks(exact)}` : "",
+    `The declaration (${decl.kind} ${decl.fullName}, from line ${decl.startLine}):\n${opts.proof ? trimmedSource(decl, opts.aroundLine) : decl.source.slice(0, decl.bodyOffset).trim()}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -95,16 +119,16 @@ async function declPromptAt(owner: string, repo: string, sha: string, path: stri
   "use cache: remote";
   cacheLife("max");
   void revision; // only part of the cache key
-  const { snapshot, ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
+  const { ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
   return {
     system: EXPLAIN_SYSTEM,
-    user: `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.\n\n${contextFor(ctx, decl)}`,
+    user: contextFor(ctx, decl, { proof: true }),
   };
 }
 
 // Kept small on purpose: a whole-file explanation is the largest request a reader's key makes.
 const FILE_MAX_DECLS = 60;
-const FILE_MAX_CHARS = 32_000;
+const FILE_MAX_CHARS = 14_000;
 
 export function filePrompt(owner: string, repo: string, sha: string, path: string): Promise<Prompt> {
   return filePromptAt(owner, repo, sha, path, PROMPT_REVISION);
@@ -117,15 +141,22 @@ async function filePromptAt(owner: string, repo: string, sha: string, path: stri
   const snapshot = await loadRepo(owner, repo, sha);
   const ctx = await loadFileContext(snapshot, path);
   if (!ctx) throw new AiError("That file is not in the repository at this commit.", 404);
-  const names = ctx.parsed.decls.slice(0, FILE_MAX_DECLS).map((d) => `- ${d.fullName} (${d.kind}, line ${d.startLine})`);
+  const lookup = lookupIn([ctx.parsed, ...ctx.imported.map((i) => i.parsed)].flatMap((f) => f.decls));
+  // Statements only, already in mathematics: shorter than the Lean, and the proofs would cost the most and add nothing here.
+  const items: string[] = [];
+  let room = FILE_MAX_CHARS;
+  for (const d of ctx.parsed.decls.slice(0, FILE_MAX_DECLS)) {
+    const exact = exactStatement(d, [], lookup)?.text;
+    const said = exact ? withoutLinks(exact).replace(/\n/g, " ") : d.signature.replace(/\s+/g, " ").trim();
+    const item = `- ${d.fullName} (${d.kind}): ${said.slice(0, 700)}${d.doc ? ` [author: ${firstSentence(d.doc, 160)}]` : ""}`;
+    if (item.length > room) break;
+    room -= item.length;
+    items.push(item);
+  }
   return {
     system: FILE_SYSTEM,
-    maxTokens: 10000,
-    user: [
-      `Repository: ${snapshot.info.owner}/${snapshot.info.repo}, file ${path}, commit ${sha.slice(0, 7)}.`,
-      `Declarations to explain, in order:\n${names.join("\n")}`,
-      `The file:\n${ctx.text.slice(0, FILE_MAX_CHARS)}`,
-    ].join("\n\n"),
+    maxTokens: 6000,
+    user: [`File ${path}.`, ctx.parsed.moduleDoc ? `Its introduction: ${ctx.parsed.moduleDoc.slice(0, 1200)}` : "", items.join("\n")].filter(Boolean).join("\n\n"),
   };
 }
 
@@ -133,7 +164,8 @@ export async function checkPrompt(owner: string, repo: string, sha: string, path
   const { ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
   return {
     system: CHECK_SYSTEM,
-    user: `${contextFor(ctx, decl)}\n\nThe theorem the reader intends (informal):\n"""\n${intended.slice(0, 4000)}\n"""`,
+    maxTokens: 3000,
+    user: `${contextFor(ctx, decl, { proof: false })}\n\nThe theorem the reader intends (informal):\n"""\n${intended.slice(0, 4000)}\n"""`,
   };
 }
 
@@ -148,12 +180,12 @@ export async function askPrompt(
 ): Promise<Prompt> {
   const { ctx, decl } = await loadDecl(owner, repo, sha, path, declName);
   const past = history
-    .slice(-6)
-    .map((h) => `Reader: ${h.q.slice(0, 2000)}\nYou: ${h.a.slice(0, 3000)}`)
+    .slice(-3)
+    .map((h) => `Reader: ${h.q.slice(0, 500)}\nYou: ${h.a.slice(0, 1200)}`)
     .join("\n\n");
   return {
     system: ASK_SYSTEM,
-    maxTokens: 8000,
-    user: `${contextFor(ctx, decl)}\n\n${past ? `Conversation so far:\n${past}\n\n` : ""}The reader asks:\n"""\n${question.slice(0, 4000)}\n"""`,
+    maxTokens: 3000,
+    user: `${contextFor(ctx, decl, { proof: true, aroundLine: Number(/^Line (\d+)/.exec(question)?.[1]) || undefined })}\n\n${past ? `Conversation so far:\n${past}\n\n` : ""}The reader asks:\n"""\n${question.slice(0, 4000)}\n"""`,
   };
 }

@@ -27,7 +27,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 - Save repositories, files and theorems, with private notes.
 - Share a theorem: a link with your note and the lines you mean.
 - Watch a project and see what changed since you last looked (fewer sorries, new results).
-- Use your own Claude, ChatGPT or Gemini key, billed to your own account.
+- Use free AI in one click (through your own free OpenRouter account), or paste a Claude, ChatGPT or Gemini key; the site recognises whose key it is.
 
 ## Where each fact comes from
 
@@ -35,7 +35,7 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 |---|---|---|
 | **Lean** (a report built by `export/LeanLensExport.lean`) | the axioms each proof depends on, exactly as `#print axioms` gives them; hypotheses Lean proves contradictory and definitions it proves true for every input (kernel-checked); hypotheses a proof never uses | "Proved", "Uses sorry", "Uses an axiom", "Vacuous", "Always true", marked *Lean* |
 | **The text** (Lean Lens reads files, never runs them) | `sorry`/`admit`/`axiom`/`native_decide` with comments and strings ignored, names followed through imports | grey labels, marked *text* |
-| **AI** (Claude, ChatGPT or Gemini) | informal statements, proof sketches, meaning checks, answers | always labelled with the model that wrote it; never changes a status |
+| **AI** (Claude, ChatGPT, Gemini or a free model) | the idea in plain words, proof outlines, meaning checks, answers | always labelled with the model that wrote it; never changes a status |
 
 A Lean report is used for a file only when its git blob SHA matches the file being viewed, so a stale report can never vouch for code it did not check.
 
@@ -47,7 +47,7 @@ cp .env.example .env.local   # then fill it in, see below
 npm run dev
 ```
 
-The site has no AI key of its own: every AI answer uses the reader's own Claude, ChatGPT or Gemini key, added in their account. When a key is saved, Lean Lens sends each candidate model a one-line request (Flash first for Gemini, since free keys often have no quota for Pro) and keeps the first that answers; if that model later stops answering, it switches to another that does and tells the reader. Without a key everything works except the AI features, which say so and offer sign-in. Without Supabase settings, sign-in and saving are switched off.
+The site has no AI key of its own: every AI answer uses the reader's own account. "Use free AI" connects their OpenRouter account (OAuth with PKCE, `src/app/api/ai/`), whose free models have a daily limit; or they paste a Claude, ChatGPT or Gemini key. Run `supabase/ai-keys.sql` once so the database accepts OpenRouter keys. Prompts are kept small: the statement, its parts and its notation come from rules, so the AI is asked only for what they cannot say. When a key is saved, Lean Lens sends each candidate model a one-line request (Flash first for Gemini, since free keys often have no quota for Pro) and keeps the first that answers; if that model later stops answering, it switches to another that does and tells the reader. Without a key everything works except the AI features, which say so and offer sign-in. Without Supabase settings, sign-in and saving are switched off.
 
 | Variable | Needed | What it does |
 |---|---|---|
@@ -99,13 +99,23 @@ Commit `.lean-lens/report.json`. The script is in `export/` and is also served a
 
 Every Lean file the site serves (`public/*.lean`: the case studies, the misformalizations with Lean proofs of their flaws, the study's answer key, the worked examples) is compiled against Mathlib by `.github/workflows/lean.yml` through the Lake project in `lean/`, re-checked with `leanchecker`, and its verdicts compared with `lean/expected.json`. CI also checks that the code the site shows is exactly the code it compiles. `.github/workflows/lean-reports.yml` builds the home page's examples at their pinned commits and commits their reports to `src/data/verified/`.
 
+## Hosting on Vercel's free plan
+
+The free (Hobby) plan pauses the site when a monthly allowance runs out, most easily the 4 hours of server CPU time: each repository page is rendered on request. To save it:
+
+- `robots.txt` keeps crawlers out of repository pages, except the front pages of the examples; link previews still work.
+- Link preview images are kept by the CDN instead of being drawn on every request.
+- `vercel.json` runs `scripts/skip-build.sh`: only `main` is built, and only when something the site serves changed. Put `[preview]` in a commit message to build another branch.
+- The Layout workflow checks a build of its own, not the live site.
+
 ## The faculty study (`/study`)
 
-A 12-minute study for mathematicians: four short Lean proofs, two sound and two flawed, drawn at random from a pool of ten, and for each the question "does this code prove the claim, exactly as stated?". Every answer is settled by Lean: the sound proofs are compiled, and each flawed one comes with a theorem proving its flaw. After each answer the flawed line is highlighted. Every participant reads two proofs as plain code and two with Lean Lens; which half gets which is assigned at random, so both conditions are compared on every proof. Before and after, a few questions on their role, their familiarity with Lean and how much they trust a Lean proof. Nothing identifying is asked, and nothing is kept unless they finish.
+A 12-minute study for mathematicians: four short Lean proofs, two sound and two flawed, drawn at random from a pool of nine, and for each the question "does this code prove the claim, exactly as stated?". Every answer is settled by Lean: the sound proofs are compiled, and each flawed one comes with a theorem proving its flaw. After each answer the flawed line is highlighted. Every participant reads two proofs as plain code and two with Lean Lens; which half gets which is assigned at random, so both conditions are compared on every proof. Before and after, a few questions on their role, their familiarity with Lean and how much they trust a Lean proof. Nothing identifying is asked, and nothing is kept unless they finish.
 
 - The proofs and the questions are in `src/lib/study/items.ts`. The flawed proofs are case studies from `public/CaseStudies.lean`; the sound ones are in `public/Study.lean` (check them with `lake env lean Study.lean`).
-- Answers are stored through database functions; run `supabase/study.sql` in the Supabase SQL editor, then add the researchers' accounts to `lean_lens_study_researchers` as its header explains (never commit addresses here). Each finished response is also kept in the browser it was given in, so an in-person session loses nothing if the server cannot store it.
-- Add `?src=<tag>` to the link (for example `/study?src=faculty-dec`) to tag a session.
+- Answers are stored through database functions; run `supabase/study.sql` in the Supabase SQL editor, then add the researchers' accounts to `lean_lens_study_researchers` as its header explains (never commit addresses here). Rerun it after pulling a change to the file. Each finished response is also kept in the browser it was given in, so an in-person session loses nothing if the server cannot store it.
+- Send out `/study?src=<tag>` (for example `/study?src=faculty-jan`): the tag tells sessions apart in the results. `/study?src=test` runs the whole study and stores nothing, for trying it first.
+- The results count only the current round (`STUDY_VERSION`); researchers can include the earlier pilot responses with a checkbox. Answers that could not be sent stay in the participant's browser and are sent again on their next visit.
 - `/study/results` shows researchers the comparison, the answers by proof, what helped and the open answers, and exports CSV (one row per judged proof) or JSON. Any other signed-in visitor sees a summary with no individual response.
 
 ## Layout
@@ -117,7 +127,7 @@ src/lib/repo.ts           loads a file and its in-repo imports; resolves names
 src/lib/links.ts          names in code → definitions or a library search
 src/lib/verified.ts       Lean reports and the blob-SHA match
 src/lib/explain.ts        prompts for every AI feature
-src/lib/ai/               providers (Claude, ChatGPT, Gemini), credentials, the shared route path
+src/lib/ai/               providers (Claude, ChatGPT, Gemini, OpenRouter), credentials, the shared route path
 src/lib/search.ts         LeanSearch and Loogle
 src/lib/crypto.ts         AES-256-GCM for users' keys
 src/lib/supabase/         clients for the browser and the server

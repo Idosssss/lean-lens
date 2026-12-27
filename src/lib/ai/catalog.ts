@@ -1,7 +1,7 @@
 /** Client-safe facts about each AI provider. */
 
-export type Provider = "anthropic" | "openai" | "google";
-export const PROVIDER_IDS: Provider[] = ["anthropic", "openai", "google"];
+export type Provider = "anthropic" | "openai" | "google" | "openrouter";
+export const PROVIDER_IDS: Provider[] = ["openrouter", "google", "anthropic", "openai"];
 
 export const PROVIDERS: Record<
   Provider,
@@ -34,8 +34,27 @@ export const PROVIDERS: Record<
     keyHint: "AIza…",
     keyUrl: "https://aistudio.google.com/apikey",
   },
+  openrouter: {
+    label: "Free AI",
+    company: "OpenRouter",
+    // A router over the free models of the day: it picks one that can return the shape we ask for.
+    defaultModel: "openrouter/free",
+    prefer: [/^openrouter\/free$/, /:free$/],
+    keyHint: "sk-or-…",
+    keyUrl: "https://openrouter.ai/settings/keys",
+  },
 };
 
+/** The company a key comes from, by its prefix; null when it cannot be told, so the reader is asked. A key is never tried with a guess. */
+export function detectProvider(key: string): Provider | null {
+  const k = key.trim();
+  if (/^sk-ant-/.test(k)) return "anthropic";
+  if (/^sk-or-/.test(k)) return "openrouter";
+  if (/^sk-/.test(k)) return "openai";
+  if (/^AIza/.test(k)) return "google";
+  return null;
+}
+
 export function isProvider(v: unknown): v is Provider {
-  return v === "anthropic" || v === "openai" || v === "google";
+  return typeof v === "string" && (PROVIDER_IDS as string[]).includes(v);
 }

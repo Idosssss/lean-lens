@@ -2,9 +2,10 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { PROVIDERS, isProvider, type Provider } from "@/lib/ai/catalog";
-import { firstWorkingModel, listModels, probeModel } from "@/lib/ai/providers";
-import { keyStorageConfigured, seal, unseal } from "@/lib/crypto";
+import { isProvider, type Provider } from "@/lib/ai/catalog";
+import { listModels, probeModel } from "@/lib/ai/providers";
+import { storeKey } from "@/lib/ai/save-key";
+import { unseal } from "@/lib/crypto";
 import { isValidName } from "@/lib/github-url";
 import { repoSummary } from "@/lib/summary";
 import { loadRepo } from "@/lib/repo";
@@ -33,31 +34,12 @@ function fail(e: unknown): { ok: false; error: string } {
 export async function saveKey(provider: string, rawKey: string): Promise<Result<{ model: string; models: { id: string; label: string }[] }>> {
   try {
     if (!isProvider(provider)) return { ok: false, error: "Unknown provider." };
-    if (!keyStorageConfigured()) return { ok: false, error: "Key storage is not set up on this server (LEAN_LENS_KEY_SECRET)." };
     const apiKey = rawKey.trim();
     if (apiKey.length < 20 || apiKey.length > 300 || /\s/.test(apiKey)) return { ok: false, error: "That does not look like an API key." };
-    const { user, sb } = await me();
-    // Check the key before storing it: listing models proves the key is valid, and a one-line
-    // request to each candidate (Flash first for Gemini) finds a model this key can really use.
-    const models = await listModels(provider, apiKey);
-    if (!models.length) return { ok: false, error: `The key works, but it has no ${PROVIDERS[provider].label} chat models.` };
-    const model = await firstWorkingModel(provider, apiKey, models);
-    if (!model)
-      return {
-        ok: false,
-        error: `The key is valid, but none of its ${PROVIDERS[provider].label} models answered (no quota or billing on this key?). Check it at ${new URL(PROVIDERS[provider].keyUrl).host}.`,
-      };
-    const { count } = await sb.from("lean_lens_api_keys").select("provider", { count: "exact", head: true }).eq("user_id", user.id);
-    const { error } = await sb.from("lean_lens_api_keys").upsert({
-      user_id: user.id,
-      provider,
-      model,
-      ciphertext: seal(apiKey, user.id),
-      last4: apiKey.slice(-4),
-      is_default: !count,
-      updated_at: new Date().toISOString(),
-    });
-    if (error) return { ok: false, error: "Could not save the key." };
+    const { user } = await me();
+    const saved = await storeKey(user.id, provider, apiKey);
+    if (!saved.ok) return saved;
+    const { model, models } = saved;
     revalidatePath("/account");
     return { ok: true, model, models };
   } catch (e) {

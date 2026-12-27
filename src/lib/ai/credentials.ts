@@ -46,7 +46,7 @@ export interface Resolved {
 export async function resolveCredential(requested: Provider | null): Promise<Resolved> {
   const user = await currentUser();
   if (!user) {
-    return { user, credential: null, reason: "Sign in and add your own Claude, ChatGPT or Gemini key to switch on AI explanations." };
+    return { user, credential: null, reason: "Sign in, then use free AI or your own Claude, ChatGPT or Gemini key." };
   }
   if (!keyStorageConfigured()) return { user, credential: null, reason: "Saved keys are not set up on this server yet." };
 
@@ -57,7 +57,7 @@ export async function resolveCredential(requested: Provider | null): Promise<Res
       credential: null,
       reason: requested
         ? `You have not added a ${PROVIDERS[requested].label} key.`
-        : "Add a Claude, ChatGPT or Gemini key in your account to switch on AI explanations.",
+        : "Turn on free AI, or add your own Claude, ChatGPT or Gemini key.",
     };
   }
   const sb = await supabaseServer();

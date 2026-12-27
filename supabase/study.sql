@@ -102,6 +102,46 @@ begin
 end;
 $$;
 
+-- The same summary for one round of the study (a STUDY_VERSION), without the pilot and test responses.
+-- The site uses this one.
+create or replace function lean_lens_study_round_summary(round text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'sign in to see the summary' using errcode = '42501';
+  end if;
+  return (
+    with kept as (
+      select r.payload from lean_lens_study_responses r
+      where r.version = round and coalesce(r.payload ->> 'source', '') !~* '^test($|[^a-z])'
+    )
+    select jsonb_build_object(
+      'participants', (select count(*) from kept),
+      'trustBefore', (select avg((payload -> 'about' ->> 'trustBefore')::numeric) from kept),
+      'trustAfter', (select avg((payload -> 'after' ->> 'trustAfter')::numeric) from kept),
+      'answers', coalesce((
+        select jsonb_agg(jsonb_build_object(
+          'id', i ->> 'id',
+          'condition', i ->> 'condition',
+          'answer', i ->> 'answer',
+          'confidence', (i ->> 'confidence')::int,
+          'ms', (i ->> 'ms')::bigint
+        ) order by random())
+        from kept, jsonb_array_elements(kept.payload -> 'items') i
+      ), '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
+revoke all on function lean_lens_study_round_summary(text) from public;
+revoke execute on function lean_lens_study_round_summary(text) from anon;
+grant execute on function lean_lens_study_round_summary(text) to authenticated;
+
 revoke all on function lean_lens_study_submit(uuid, text, jsonb) from public;
 revoke all on function lean_lens_study_export() from public;
 revoke all on function lean_lens_study_summary() from public;

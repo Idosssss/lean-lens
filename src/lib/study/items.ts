@@ -15,7 +15,15 @@ import { CASE_STUDIES } from "@/data/case-studies";
 // v3: the role question splits "Graduate student" into Master's and PhD (the items are unchanged).
 // v4: the Lean Lens reading now warns about impossible conditions (dense-integers) and about
 // quantifiers in a "uniform" definition (uniform-continuity); the items themselves are unchanged.
-export const STUDY_VERSION = "2026-12-v4";
+// v5: the round that is sent out. "gauss-range" is retired (see there), and Lean Lens shows division of
+// whole numbers as rounding down (half-cast). Earlier responses were pilots; the results page leaves them out unless asked.
+export const STUDY_VERSION = "2026-12-v5";
+
+/** A link with ?src=test (or test-…) runs the whole study and stores nothing: for trying it before sending it out. */
+export const isTestRun = (source: string) => /^test(?![a-z])/i.test(source);
+
+/** Whether a response counts in the round that is being run now. */
+export const inRound = (r: { version: string; source: string }) => r.version === STUDY_VERSION && !isTestRun(r.source);
 
 /** Finished responses are also kept on the device they were given on (see StudyFlow). */
 export const LOCAL_RESPONSES = "lean-lens:study-responses";
@@ -40,6 +48,8 @@ export interface StudyItem {
   key: { theorem: string; file: "Study.lean" | "Misformalizations.lean" };
   /** The case study the code comes from, if any (for "try more" links). */
   caseId?: string;
+  /** No longer drawn, but kept so that earlier responses can still be read. */
+  retired?: boolean;
 }
 
 function caseCode(id: string): string {
@@ -163,6 +173,8 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
     culprit: "n * (n - 1) / 2",
     key: { theorem: "Mis.OffByOne.flaw", file: "Misformalizations.lean" },
     caseId: "off-by-one-range",
+    // The theorem is true, and at n + 1 it is exactly Gauss's formula: a careful reader can fairly answer "yes".
+    retired: true,
   },
   {
     id: "uniform-continuity",
@@ -203,8 +215,8 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
 ];
 
 /** The pools the four proofs are drawn from. */
-export const SOUND = STUDY_ITEMS.filter((i) => i.correct === "yes").map((i) => i.id);
-export const FLAWED = STUDY_ITEMS.filter((i) => i.correct === "no").map((i) => i.id);
+export const SOUND = STUDY_ITEMS.filter((i) => i.correct === "yes" && !i.retired).map((i) => i.id);
+export const FLAWED = STUDY_ITEMS.filter((i) => i.correct === "no" && !i.retired).map((i) => i.id);
 
 export interface PlannedItem {
   item: StudyItem;
@@ -274,6 +286,8 @@ export interface StudyResponse {
   group: "A" | "B";
   /** Optional tag from ?src=, e.g. which session or room. */
   source: string;
+  /** Responses already given on this device before this one: 0 for most people, more on a shared laptop or a second try. */
+  earlier?: number;
   startedAt: string;
   finishedAt: string;
   about: {

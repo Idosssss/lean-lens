@@ -31,8 +31,8 @@ async function Account({ searchParams }: PageProps<"/account">) {
       <div className="signin-panel">
         <h1 className="title">Sign in to Lean Lens</h1>
         <p className="finding">
-          Save repositories and theorems with your own notes, share a theorem with a note attached, watch projects for new proofs, and use your
-          own Claude, ChatGPT or Gemini key.
+          Save repositories and theorems with your own notes, share a theorem with a note attached, watch projects for new proofs, and turn on
+          AI notes: free, or with your own key.
         </p>
         {sp.error && (
           <p className="notice" role="alert" style={{ marginTop: 16 }}>
@@ -84,14 +84,18 @@ async function Account({ searchParams }: PageProps<"/account">) {
       <div className="stack">
         <section className="card" aria-labelledby="keys-h">
           <div className="card-head">
-            <h2 id="keys-h">AI keys</h2>
+            <h2 id="keys-h">AI</h2>
             <span className="note">Encrypted on the server; never shown again after you save them</span>
           </div>
           <div className="card-body">
             <p className="muted" style={{ margin: "0 0 14px", fontSize: 14 }}>
-              Explanations, meaning checks and questions use your default key, billed to your own account with that company. Each key is checked
-              before it is saved.
+              AI adds the idea of a proof, likely misreadings, and answers to your questions. It uses your own account, never ours.
             </p>
+            {sp.error === "ai" && (
+              <p className="notice" role="alert" style={{ marginBottom: 14 }}>
+                OpenRouter did not finish connecting. Try again, or paste a key below.
+              </p>
+            )}
             <KeyManager initial={keys as KeyRow[]} storageReady={keyStorageConfigured()} />
           </div>
         </section>

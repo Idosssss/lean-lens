@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteKey, modelsForKey, saveKey, setDefaultKey, setKeyModel } from "@/app/actions";
-import { PROVIDERS, PROVIDER_IDS, type Provider } from "@/lib/ai/catalog";
-import { AiWait } from "./Progress";
+import { deleteKey, modelsForKey, setDefaultKey, setKeyModel } from "@/app/actions";
+import { PROVIDERS, type Provider } from "@/lib/ai/catalog";
+import { useAutoAi } from "@/lib/ai/client";
+import { FreeAiButton, PasteKey } from "./AiSetup";
 
 export interface KeyRow {
   provider: Provider;
@@ -13,34 +14,47 @@ export interface KeyRow {
   updated_at: string;
 }
 
-/** Add, check, switch and remove the reader's own AI keys. Secrets go to the server once and never come back. */
+/** Free AI in one click or any key in one field; then the keys already saved. Secrets go to the server once and never come back. */
 export function KeyManager({ initial, storageReady }: { initial: KeyRow[]; storageReady: boolean }) {
+  const [auto, setAuto] = useAutoAi();
+  const hasFree = initial.some((k) => k.provider === "openrouter");
   return (
-    <div className="keys">
-      {PROVIDER_IDS.map((p) => (
-        <KeyCard key={p} provider={p} row={initial.find((k) => k.provider === p) ?? null} storageReady={storageReady} />
-      ))}
+    <div className="key-setup">
+      {!hasFree && (
+        <div className="key-free">
+          <div>
+            <h3>Free AI</h3>
+            <p>Approve once on OpenRouter with a free account. No key to copy; free models have a daily limit.</p>
+          </div>
+          <FreeAiButton next="/account" className="btn btn-ai" />
+        </div>
+      )}
+      <PasteKey ready={storageReady} />
+      {initial.length > 0 && (
+        <>
+          <div className="keys">
+            {initial.map((row) => (
+              <KeyCard key={row.provider} provider={row.provider} row={row} />
+            ))}
+          </div>
+          <label className="key-auto">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            <span>
+              Write AI notes by itself when I open a theorem
+              <small>One request for each theorem nobody has explained yet. Saved answers are always free.</small>
+            </span>
+          </label>
+        </>
+      )}
     </div>
   );
 }
 
-function KeyCard({ provider, row, storageReady }: { provider: Provider; row: KeyRow | null; storageReady: boolean }) {
+function KeyCard({ provider, row }: { provider: Provider; row: KeyRow }) {
   const info = PROVIDERS[provider];
-  const [editing, setEditing] = useState(!row);
-  const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [models, setModels] = useState<{ id: string; label: string }[] | null>(null);
   const [pending, start] = useTransition();
-
-  const submit = () =>
-    start(async () => {
-      setError(null);
-      const r = await saveKey(provider, value);
-      if (!r.ok) return setError(r.error);
-      setValue("");
-      setModels(r.models);
-      setEditing(false);
-    });
 
   const loadModels = () =>
     start(async () => {
@@ -58,15 +72,10 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
             {info.company}
           </div>
         </div>
-        {row ? (
-          <span className={`pill ${row.is_default ? "pill-positive" : "pill-neutral"}`}>{row.is_default ? "Default" : "Saved"}</span>
-        ) : (
-          <span className="pill pill-neutral">Not added</span>
-        )}
+        <span className={`pill ${row.is_default ? "pill-positive" : "pill-neutral"}`}>{row.is_default ? "In use" : "Saved"}</span>
       </div>
 
-      {row && !editing && (
-        <div className="key-body">
+      <div className="key-body">
           <div className="key-line">
             <span className="muted">Key</span>
             <code>…{row.last4}</code>
@@ -110,12 +119,9 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
           <div className="key-actions">
             {!row.is_default && (
               <button type="button" className="btn btn-secondary btn-small" disabled={pending} onClick={() => start(async () => void (await setDefaultKey(provider)))}>
-                Use by default
+                Use this one
               </button>
             )}
-            <button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(true)}>
-              Replace
-            </button>
             <button
               type="button"
               className="btn btn-danger btn-small"
@@ -127,53 +133,7 @@ function KeyCard({ provider, row, storageReady }: { provider: Provider; row: Key
               Remove
             </button>
           </div>
-        </div>
-      )}
-
-      {editing && (
-        <form
-          className="key-body"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <label className="sr-only" htmlFor={`new-${provider}`}>
-            {info.label} API key
-          </label>
-          <input
-            id={`new-${provider}`}
-            className="input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={info.keyHint}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            disabled={!storageReady || pending}
-          />
-          <div className="key-actions">
-            <button className="btn btn-primary btn-small" type="submit" disabled={!storageReady || pending || value.trim().length < 20}>
-              {pending ? "Testing models…" : "Check and save"}
-            </button>
-            {row && (
-              <button type="button" className="btn btn-secondary btn-small" onClick={() => setEditing(false)}>
-                Cancel
-              </button>
-            )}
-            <a className="btn-text" href={info.keyUrl} target="_blank" rel="noreferrer">
-              Get a key
-            </a>
-          </div>
-          {pending && (
-            <AiWait
-              compact
-              steps={["Checking the key with " + info.company, "Listing the models it can use", "Sending each a one-line test", "Saving the first that answers"]}
-              expected={6}
-            />
-          )}
-        </form>
-      )}
+      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}

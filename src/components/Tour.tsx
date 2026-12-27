@@ -42,7 +42,7 @@ const STEPS: Step[] = [
   {
     sel: ".ai-slot",
     title: "AI adds the finishing touches",
-    body: "With your own Claude, ChatGPT or Gemini key, AI writes a plain reading and a proof sketch. It explains; it never decides what is proved.",
+    body: "Free, or with your own Claude, ChatGPT or Gemini key, AI adds the idea in plain words and an outline of the proof. It explains; it never decides what is proved.",
   },
   {
     sel: ".search-trigger",

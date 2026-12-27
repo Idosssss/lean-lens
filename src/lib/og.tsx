@@ -48,6 +48,10 @@ export function ogImage({ eyebrow, title, subtitle }: { eyebrow: string; title: 
         </div>
       </div>
     ),
-    OG_SIZE,
+    {
+      ...OG_SIZE,
+      // The card depends only on the address, so the CDN keeps it: drawing one costs up to half a second of server time.
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=31536000, stale-while-revalidate=31536000" },
+    },
   );
 }

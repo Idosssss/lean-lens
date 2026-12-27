@@ -1,15 +1,16 @@
 "use client";
 
-import { SignInButton } from "./SignIn";
-import Link from "next/link";
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import type { AskAnswer, CheckResult } from "@/lib/ai/schemas";
 import { Doc } from "./Doc";
 import { MathText } from "./MathText";
 import { byline } from "@/lib/ai/byline";
+import { PROVIDERS } from "@/lib/ai/catalog";
 import { AiWait } from "./Progress";
 import { track } from "@/lib/track";
 import { LeanSnippet } from "./LeanSnippet";
+import { AiSetup } from "./AiSetup";
+import { useAutoAi } from "@/lib/ai/client";
 
 export interface DeclAddress {
   owner: string;
@@ -34,20 +35,11 @@ async function post<T>(url: string, body: object): Promise<{ result: T; by: stri
   }
 }
 
-function FailureNote({ f }: { f: Failure }) {
+function FailureNote({ f, retry }: { f: Failure; retry: () => void }) {
+  if (f.needsKey) return <AiSetup signedIn={!!f.signedIn} adds="an answer" onReady={retry} />;
   return (
     <p className="form-error" role="alert">
-      {f.message}{" "}
-      {f.needsKey &&
-        (f.signedIn ? (
-          <Link className="btn-text" href="/account">
-            Add a key
-          </Link>
-        ) : (
-          <SignInButton className="btn-text" next="/account">
-            Sign in
-          </SignInButton>
-        ))}
+      {f.message}
     </p>
   );
 }
@@ -64,6 +56,11 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
   const [intended, setIntended] = useState("");
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<{ result: CheckResult; by: string } | { failure: Failure } | null>(null);
+  const compare = async () => {
+    setBusy(true);
+    setOut(await post<CheckResult>("/api/check", { ...address, intended }));
+    setBusy(false);
+  };
 
   return (
     <section className="card" aria-labelledby="intent-h">
@@ -73,11 +70,9 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
       </div>
       <div className="card-body">
         <form
-          onSubmit={async (e) => {
+          onSubmit={(e) => {
             e.preventDefault();
-            setBusy(true);
-            setOut(await post<CheckResult>("/api/check", { ...address, intended }));
-            setBusy(false);
+            compare();
           }}
         >
           <textarea
@@ -110,7 +105,7 @@ export function MeaningCheck({ address }: { address: DeclAddress }) {
             />
           </div>
         )}
-        {!busy && out && "failure" in out && <FailureNote f={out.failure} />}
+        {!busy && out && "failure" in out && <FailureNote f={out.failure} retry={compare} />}
         {!busy && out && "result" in out && (
           <div className="check-out fade-in">
             <div className="check-verdict">
@@ -160,6 +155,8 @@ export interface AskHandle {
   quote: (line: number, text: string) => void;
 }
 
+const STARTERS = ["Say this simply", "Give me a small example", "Why is each hypothesis needed?", "What is the idea of the proof?"];
+
 /** Questions about this declaration, with the conversation kept on the page. */
 export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function AskPanel({ address }, ref) {
   const [q, setQ] = useState("");
@@ -178,8 +175,8 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
     },
   }));
 
-  const ask = async () => {
-    const question = q.trim();
+  const ask = async (ready?: string) => {
+    const question = (ready ?? q).trim();
     if (question.length < 2) return;
     setBusy(true);
     setFailure(null);
@@ -225,6 +222,15 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
             )}
           </ol>
         )}
+        {history.length === 0 && !pending && (
+          <div className="ask-ideas" role="group" aria-label="Questions to start with">
+            {STARTERS.map((s) => (
+              <button key={s} type="button" className="chip-btn" disabled={busy} onClick={() => ask(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -253,17 +259,18 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
             </span>
           </div>
         </form>
-        {failure && <FailureNote f={failure} />}
+        {failure && <FailureNote f={failure} retry={() => ask()} />}
       </div>
     </section>
   );
 });
 
 /**
- * The one way to ask AI for finishing touches: what it adds, what it costs, one button.
- * Shown only when nothing is saved yet; never runs on its own.
+ * The one way to ask AI for its notes: what they add, what they cost, one button, and a choice to have
+ * them written by themselves from now on. Shown only when nothing is saved yet.
  */
 export function AiPolish({ provider, adds, onRun, label = "Add AI notes" }: { provider: string; adds: string; onRun: () => void; label?: string }) {
+  const [auto, setAuto] = useAutoAi();
   return (
     <div className="ai-polish">
       <span className="ai-polish-icon" aria-hidden="true">
@@ -273,9 +280,12 @@ export function AiPolish({ provider, adds, onRun, label = "Add AI notes" }: { pr
         </svg>
       </span>
       <div className="ai-polish-text">
-        <div className="ai-polish-title">Finishing touches with AI</div>
+        <div className="ai-polish-title">AI notes</div>
         <div className="ai-polish-sub">
-          Adds {adds}. One request on your {provider} key.
+          Adds {adds}. One request, {provider === PROVIDERS.openrouter.label ? "free" : `on your ${provider} key`}.
+          <label className="ai-auto">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Always do this for me
+          </label>
         </div>
       </div>
       <button type="button" className="btn btn-ai btn-small" onClick={onRun}>

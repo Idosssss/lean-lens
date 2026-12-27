@@ -26,7 +26,7 @@ import {
   stripInstances,
   splitBinders,
   splitReceiver,
-  setStatementNames,
+  learnWhole, setStatementNames, wholeBinders,
   termLatex,
   usedAsData,
   type TermNode as Node,
@@ -961,7 +961,8 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
   if (concl.tree.k === "id" && /^\p{Lu}/u.test(concl.tree.v) && !["True", "False"].includes(concl.tree.v) && !named) return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
-  setStatementNames(w.vars);
+  setStatementNames(w.vars, undefined, undefined, wholeBinders(splitBinders(binders)));
+  learnWhole(concl.tree);
 
   const groups: { names: string[]; ty: Node | undefined }[] = [];
   const hyps: Node[] = [];
@@ -1124,7 +1125,7 @@ export function plainDefinition(kind: string, name: string, binders: string, typ
   if (kind !== "def" && kind !== "abbrev") return null;
   const w: W = { vars: new Set(), once: new Set(), absorbed: new Set(), uses: new Set(), mathDebt: 0, unknown: 0 };
   statementVars = w.vars;
-  setStatementNames(w.vars);
+  setStatementNames(w.vars, undefined, undefined, wholeBinders(splitBinders(binders)));
   const inputs: string[] = [];
   const leads: string[] = [];
   const argNames: string[] = [];
