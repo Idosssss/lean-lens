@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GLOSSARY } from "@/lib/lean/glossary";
 import { Suspense } from "react";
 import { getSaved, isWatching } from "@/app/actions";
-import { githubBlobUrl } from "@/lib/github";
+import { getRawFile, githubBlobUrl } from "@/lib/github";
 import { codeLinksWithInformal } from "@/lib/links-informal";
 import { hasInformal, informalSoon } from "@/lib/informal";
 import { definitionText, ruleStatement } from "@/lib/lean/latex";
@@ -22,9 +22,13 @@ import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, refQuery, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
 import { firstSentence, statusOf, type Status } from "@/lib/status";
 import { cardReading } from "@/lib/card-reading";
-import { mathlibDocsUrl, plainStatement } from "@/lib/lean/words";
-import { irWords, readDefinition, readStatement } from "@/lib/lean/ir";
+import { libraryLink, mathlibDocsUrl, nameInfo, plainStatement } from "@/lib/lean/words";
+import type { CodeLink } from "@/lib/links";
+import { irWords, readDefinition } from "@/lib/lean/ir";
+import { definitionsUsed, exactStatement, lookupIn } from "@/lib/lean/exact";
+import { namedFile, readmeResults } from "@/lib/lean/results";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
+import { CodeTip } from "./CodeTip";
 import { DeclReader } from "./DeclReader";
 import { Doc, Inline } from "./Doc";
 import { Words } from "./Words";
@@ -320,7 +324,9 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
 
   // Each card's plain reading, and the names they mention (linked and explained on hover).
   const readings = new Map(tab === "read" ? rows.map(({ d }) => [d.fullName, cardReading(d)] as const) : []);
-  const mentioned = [...new Set([...readings.values()].flatMap((r) => r.uses))];
+  const fileLookup = lookupIn([parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat());
+  const exact = new Map(tab === "read" ? rows.map(({ d }) => [d.fullName, exactStatement(d, variablesInScope(parsed, d), fileLookup)] as const) : []);
+  const mentioned = [...new Set([...readings.values(), ...exact.values()].flatMap((r) => r?.uses ?? []))];
 
   // The Read view's extras, fetched together rather than one after the other.
   const [informal, links] =
@@ -440,8 +446,9 @@ export async function FileView({ snapshot, ctx, tab, share }: { snapshot: RepoSn
               href: fileHref(snapshot, file.path, d.fullName),
               status: { label: s.label, tone: s.tone, source: s.source },
               fallback: d.doc ? firstSentence(d.doc, 220) : d.type ? d.type.replace(/\s+/g, " ").slice(0, 220) : "",
-              math: ruleStatement(d.kind, d.name, d.binders, d.type).statement,
-              words: readings.get(d.fullName)?.words ?? null,
+              math: exact.get(d.fullName)?.text ?? "",
+              // The rules' own reading is the statement above; only the author's words add something.
+              words: readings.get(d.fullName)?.source === "doc" ? readings.get(d.fullName)!.words : null,
               wordsFrom: readings.get(d.fullName)?.source ?? null,
               uses: readings.get(d.fullName)?.uses ?? [],
             }))}
@@ -871,8 +878,9 @@ export async function DeclView({
   const plain = ["theorem", "lemma", "example"].includes(decl.kind)
     ? plainStatement(decl.kind, decl.binders, decl.type)
     : readDefinition(decl.kind, decl.fullName, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset), variablesInScope(ctx.parsed, decl));
+  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
   // The same statement as an IR statement (after the IR Tool): the structure in words, every relation a formula.
-  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? irWords(decl.kind, decl.binders, decl.type, variablesInScope(ctx.parsed, decl)) : null;
+  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? exactStatement(decl, variablesInScope(ctx.parsed, decl), lookupIn(nearby)) : null;
   // The definitions to audit, read the same way, so a reader can check each says what its name promises.
   const auditReadings = new Map<string, { words: string | null; formula: string; uses: string[] }>();
   for (const r of analysis.readFirst) {
@@ -885,21 +893,10 @@ export async function DeclView({
     auditReadings.set(r.decl.fullName, { words: words?.text ?? null, formula, uses: [...(words?.uses ?? [])] });
   }
   const auditUses = [...auditReadings.values()].flatMap((a) => a.uses);
-  const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
   // What the reading's own words mean: "U is intersecting" with what intersecting is, from this
   // repository's definition, so a reader need not open it. Only properties ("… is X if …"), short ones.
-  const glossary: { name: string; text: string }[] = [];
-  const glossUses: string[] = [];
-  for (const m of `${plain?.text ?? ""} ${ir?.text ?? ""}`.matchAll(/⟦[^|⟧]*\|([^⟧]+)⟧/g)) {
-    const d = nearby.find((x) => x.fullName === m[1] || x.fullName.endsWith(`.${m[1]}`));
-    if (!d || d.fullName === decl.fullName || !["def", "abbrev"].includes(d.kind) || glossary.some((g) => g.name === d.fullName)) continue;
-    const r = readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
-    const said = r?.text.split("\n").filter((l) => !/^(Let|Suppose|Assume) /.test(l)).join("\n").trim();
-    if (!r || !said || !/ if /.test(said) || said.length > 320) continue;
-    glossary.push({ name: d.fullName, text: said });
-    glossUses.push(...r.uses);
-    if (glossary.length === 3) break;
-  }
+  const glossary = definitionsUsed(decl, lookupIn(nearby), 5);
+  const glossUses = glossary.flatMap((g) => g.uses);
   const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses, ...glossUses]);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
@@ -1389,10 +1386,14 @@ function fileSetting(parsed: FileContext["parsed"]): { from: number; to: number;
   const vars = parsed.variables.filter((v) => v.line < first);
   if (vars.length === 0) return null;
   const binders = vars.map((v) => v.text.replace(/^\s*variable\s*/, "")).join(" ");
-  const said = ruleStatement("theorem", "setting", binders, "True").statement.replace(/\s*Then true\.$/, "").trim();
+  const read = irWords("theorem", binders, "True")?.text.replace(/\s*Then [^\n]*$/, "").replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/\n/g, " ").trim();
+  const said = read || ruleStatement("theorem", "setting", binders, "True").statement.replace(/\s*Then true\.$/, "").trim();
   if (!said || /\\texttt/.test(said)) return null;
   return { from: vars[0].line, to: vars[vars.length - 1].line, text: said };
 }
+
+/** A reading as text without links, on one line, for places that show plain mathematics. */
+const plainMath = (text: string) => text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/\n• /g, " • ").replace(/\n/g, " ");
 
 const PAPER_LABEL: Record<string, string> = {
   theorem: "Theorem", lemma: "Lemma", example: "Example", def: "Definition", abbrev: "Definition", structure: "Structure",
@@ -1430,7 +1431,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     const isProp = ["theorem", "lemma", "example"].includes(d.kind);
     const rules = ruleStatement(d.kind, d.name, d.binders, d.type);
     const defn = isProp ? "" : definitionText(d.kind, d.fullName, d.binders, body);
-    const plain = isProp ? (d.type ? readStatement(d.kind, d.binders, d.type) : null) : readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", body);
+    const plain = exactStatement(d, [], lookup);
     for (const u of plain?.uses ?? []) mentioned.add(u);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
     const fromDoc = titleAndRemark(d.doc);
@@ -1443,7 +1444,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       line: d.startLine,
       title: informal[d.fullName]?.title ?? fromDoc.title,
       remark: informal[d.fullName] ? null : fromDoc.remark,
-      statement: isProp ? rules.statement : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : ""),
+      // The exact statement is the words; the older rule translation is kept only where there is none.
+      statement: isProp ? (plain ? (informal[d.fullName] ? plainMath(plain.text) : "") : rules.statement) : defn || rules.statement || (d.doc ? firstSentence(d.doc, 300) : ""),
       words: informal[d.fullName]?.text ?? plain?.text ?? null,
       wordsBy: informal[d.fullName] ? "mathlib" : plain ? "rules" : null,
       cautions: cautions(d.binders, d.type, isProp ? "" : body, { fields: fieldTypes, returns: returnTypes }),
@@ -1495,71 +1497,172 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
 const REPO_MAP_LIMIT = 150;
 const MAIN_SHOWN = 8;
 
+interface Result {
+  d: Decl;
+  path: string;
+  s: Status;
+  /** The author's number or role for it ("Theorem 1.3"), and their words, from the README. */
+  label: string | null;
+  remark: string | null;
+}
+
 /**
- * A repository's main results, as a paper lists its main theorems: the theorems in files that no
- * other file of the repository imports, the end of the import chain. Only for repositories small
- * enough to map (the files are parsed for the map anyway, from the same cache).
+ * A repository's main results, stated in full. First choice: the theorems the author's README names, in
+ * the author's order and numbering. Otherwise the theorems in files no other file imports, the end of
+ * the import chain (only where the repository is small enough to map).
  */
 async function MainResults({ snapshot }: { snapshot: RepoSnapshot }) {
   const { info, sha, tree, report } = snapshot;
   const files = tree.leanFiles;
-  if (files.length === 0 || files.length > REPO_MAP_LIMIT) return null;
-  const parsed = await Promise.all(files.map((f) => getParsedFile(info.owner, info.repo, sha, f.path).catch(() => null)));
-  // A file that only imports others (PFR.lean, Mathlib.lean) imports everything; it does not make them "used".
-  const imported = new Set<string>();
-  for (const p of parsed)
-    for (const m of p && p.parsed.decls.length > 0 ? p.parsed.imports : []) {
-      const dep = moduleFile(tree, m);
-      if (dep) imported.add(dep.path);
+  if (files.length === 0) return null;
+  const small = files.length <= REPO_MAP_LIMIT;
+  const readme = await getRawFile(info.owner, info.repo, sha, `${snapshot.folder ? `${snapshot.folder}/` : ""}README.md`).catch(() => null);
+  const named = readme ? readmeResults(readme) : [];
+  const parse = async (paths: string[]) =>
+    Promise.all(paths.map(async (path) => ({ path, parsed: (await getParsedFile(info.owner, info.repo, sha, path).catch(() => null))?.parsed ?? null })));
+
+  // A small repository is read whole (its map needs that anyway); in a large one, only the files the README points at.
+  const pointed = [...new Set(named.flatMap((n) => n.files.slice(0, 2)).map((f) => namedFile(files, f)?.path).filter((p): p is string => !!p))].slice(0, 30);
+  if (!small && pointed.length === 0) return null;
+  const read = await parse(small ? files.map((f) => f.path) : pointed);
+  const home = new Map<Decl, string>();
+  for (const f of read) for (const d of f.parsed?.decls ?? []) home.set(d, f.path);
+  const statusFor = (d: Decl, path: string): Status => {
+    const f = files.find((x) => x.path === path);
+    const verified = f ? verifiedFileFor(report?.report, path, f.sha) : null;
+    const stray = read.find((x) => x.path === path)?.parsed?.stray ?? [];
+    return statusOf(d, verified?.decls.find((v) => v.name === d.fullName) ?? null, stray.length > 0);
+  };
+
+  const all = read.flatMap((f) => f.parsed?.decls ?? []);
+  const anywhere = lookupIn(all);
+  let found: Result[] = [];
+  const taken = new Set<Decl>();
+  for (const n of named) {
+    const paths = n.files.map((f) => namedFile(files, f)?.path);
+    const local = paths.map((p) => read.find((f) => f.path === p)?.parsed).filter((p) => !!p);
+    const d = lookupIn(local.flatMap((p) => p!.decls))(n.name) ?? anywhere(n.name);
+    if (!d || !["theorem", "lemma"].includes(d.kind) || taken.has(d)) {
+      // Named twice: the second mention may carry the label.
+      const old = d && found.find((r) => r.d === d);
+      if (old) old.label ??= n.label;
+      continue;
     }
-  const found: { d: Decl; s: Status; path: string }[] = [];
-  files.forEach((f, i) => {
-    const pf = parsed[i]?.parsed;
-    if (!pf || (files.length > 1 && imported.has(f.path))) return;
-    const verified = verifiedFileFor(report?.report, f.path, f.sha);
-    const vmap = new Map(verified?.decls.map((d) => [d.name, d]) ?? []);
-    for (const d of pf.decls)
+    taken.add(d);
+    const path = home.get(d)!;
+    found.push({ d, path, s: statusFor(d, path), label: n.label, remark: n.remark });
+  }
+  const fromReadme = found.length > 0;
+  if (fromReadme) {
+    // "The main result is …" leads; then what the author numbered; then the rest, each group in the README's order.
+    const rank = (r: Result) => (r.label === "Main result" ? 0 : r.label ? 1 : 2);
+    found = found.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r);
+  } else {
+    if (!small) return null;
+    // A file that only imports others (PFR.lean, Mathlib.lean) imports everything; it does not make them "used".
+    const imported = new Set<string>();
+    for (const f of read)
+      for (const m of f.parsed && f.parsed.decls.length > 0 ? f.parsed.imports : []) {
+        const dep = moduleFile(tree, m);
+        if (dep) imported.add(dep.path);
+      }
+    for (const f of read) {
+      if (!f.parsed || (files.length > 1 && imported.has(f.path))) continue;
       // Names ending in _aux are, by convention, steps towards another theorem.
-      if (d.kind === "theorem" && !/_aux\d*'*$/.test(d.name)) found.push({ d, s: statusOf(d, vmap.get(d.fullName) ?? null, (pf.stray ?? []).length > 0), path: f.path });
-  });
+      for (const d of f.parsed.decls) if (d.kind === "theorem" && !/_aux\d*'*$/.test(d.name)) found.push({ d, path: f.path, s: statusFor(d, f.path), label: null, remark: null });
+    }
+    // Proved results first; statements that still contain sorry (open challenges) after them.
+    const rank = (s: Status) => (s.tone === "positive" ? 0 : s.tone === "negative" ? 2 : 1);
+    found.sort((a, b) => rank(a.s) - rank(b.s));
+  }
   if (found.length === 0) return null;
-  // Proved results first; statements that still contain sorry (open challenges) after them.
-  const rank = (s: Status) => (s.tone === "positive" ? 0 : s.tone === "negative" ? 2 : 1);
-  found.sort((a, b) => rank(a.s) - rank(b.s));
   const shown = found.slice(0, MAIN_SHOWN);
+
+  // In a large repository the definitions a result uses sit in the files it imports.
+  if (!small) {
+    const near = new Set<string>();
+    for (const r of shown) for (const m of read.find((f) => f.path === r.path)?.parsed?.imports ?? []) {
+      const dep = moduleFile(tree, m);
+      if (dep && !read.some((f) => f.path === dep.path)) near.add(dep.path);
+    }
+    for (const f of await parse([...near].slice(0, 30))) {
+      all.push(...(f.parsed?.decls ?? []));
+      for (const d of f.parsed?.decls ?? []) home.set(d, f.path);
+    }
+  }
+  const lookup = lookupIn(all);
+
+  // Each definition is explained once, under the first result that uses it.
+  const explained = new Set<string>();
+  const cards = shown.map((r) => {
+    const scope = read.find((f) => f.path === r.path)?.parsed;
+    const exact = exactStatement(r.d, scope ? variablesInScope(scope, r.d) : [], lookup);
+    const where = definitionsUsed(r.d, lookup, 4, explained);
+    for (const w of where) explained.add(w.name);
+    return { ...r, exact, where };
+  });
+  const links: Record<string, CodeLink> = {};
+  for (const n of new Set(cards.flatMap((c) => [...(c.exact?.uses ?? []), ...c.where.flatMap((w) => [w.name, ...w.uses])]))) {
+    const d = lookup(n);
+    const path = d && home.get(d);
+    const known = d ? null : nameInfo(n);
+    if (d && path) links[n] = { kind: "repo", href: fileHref(snapshot, path, d.fullName), tip: `\`${d.fullName}\`, defined in ${path.replace(/^.*\//, "")}${d.doc ? `. ${firstSentence(d.doc, 160)}` : ""}. Click to open it.` };
+    else if (known) links[n] = { kind: "lib", ...libraryLink(known.full, known.gloss) };
+  }
+
   return (
     <section className="card main-results" aria-labelledby="main-h">
       <div className="card-head">
         <h2 id="main-h">Main results</h2>
-        <span className="note">theorems in the files nothing else builds on</span>
+        <span className="note">{fromReadme ? "the theorems the README names, in its order" : "theorems in the files nothing else builds on"}</span>
       </div>
-      <ul className="results-list">
-        {shown.map(({ d, s, path }) => {
-          const statement = ruleStatement(d.kind, d.name, d.binders, d.type).statement;
-          const href = fileHref(snapshot, path, d.fullName);
-          return (
-            <li key={`${path}:${d.fullName}`}>
-              <div className="result-top">
-                <Link href={href} className="decl-name">
-                  {d.name}
-                </Link>
-                <Pill s={s} href={href} />
-              </div>
-              {statement && (
-                <div className="result-math">
-                  <MathText text={statement} />
+      <CodeTip>
+        <ul className="results-list">
+          {cards.map(({ d, s, path, label, remark, exact, where }) => {
+            const href = fileHref(snapshot, path, d.fullName);
+            const said = remark ?? (d.doc ? firstSentence(d.doc, 220) : null);
+            return (
+              <li key={`${path}:${d.fullName}`}>
+                <div className="result-top">
+                  <span className="result-name">
+                    {label && <span className="result-label">{label}</span>}
+                    <Link href={href} className="decl-name">
+                      {d.name}
+                    </Link>
+                  </span>
+                  <Pill s={s} href={href} />
                 </div>
-              )}
-              <div className="dep-via">
-                {path}, line {d.startLine}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                {said && (
+                  <p className="result-said">
+                    <Inline text={said} />
+                  </p>
+                )}
+                {exact && (
+                  <p className="result-math">
+                    <Words text={exact.text} links={links} />
+                  </p>
+                )}
+                {where.length > 0 && (
+                  <div className="decl-where">
+                    <span className="fr-card-formula-label">Where</span>
+                    {where.map((w) => (
+                      <p key={w.name}>
+                        <Words text={w.text} links={links} />
+                      </p>
+                    ))}
+                  </div>
+                )}
+                <div className="dep-via">
+                  {path}, line {d.startLine}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </CodeTip>
       {found.length > shown.length && (
         <p className="results-more muted">
-          {found.length - shown.length} more {found.length - shown.length === 1 ? "theorem" : "theorems"} in these files.
+          {found.length - shown.length} more {found.length - shown.length === 1 ? "theorem" : "theorems"} {fromReadme ? "named in the README" : "in these files"}.
         </p>
       )}
     </section>

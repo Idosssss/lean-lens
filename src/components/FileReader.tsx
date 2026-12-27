@@ -391,11 +391,11 @@ export function FileReader({
             {/* A mathematician reads the formula first (the lecturer's note): it leads, and the words follow as its reading. */}
             {(informal[c.fullName]?.text || c.math) && (
               <div className="fr-card-formula formula-first">
-                <MathText text={informal[c.fullName]?.text ?? c.math} />
+                {informal[c.fullName]?.text ? <MathText text={informal[c.fullName].text} /> : <Words text={c.math} links={links} />}
               </div>
             )}
             <p className={`fr-card-words${c.wordsFrom === "doc" ? " from-doc" : ""}${informal[c.fullName]?.text || c.math ? " words-after" : ""}`}>
-              {(informal[c.fullName]?.text || c.math) && <span className="fr-card-formula-label">In words</span>}
+              {(informal[c.fullName]?.text || c.math) && <span className="fr-card-formula-label">The author</span>}
               {c.wordsFrom === "doc" ? <Inline text={c.words} /> : <Words text={c.words} links={links} />}
             </p>
           </>
@@ -408,7 +408,7 @@ export function FileReader({
           ) : informal[c.fullName] ? (
             <MathText text={informal[c.fullName].text} />
           ) : c.math ? (
-            <MathText text={c.math} />
+            <Words text={c.math} links={links} />
           ) : (
             <Inline text={c.fallback} />
           )}

@@ -521,7 +521,7 @@ export function toLatex(doc: PaperDoc): string {
       const head = e.title ? `[${texText(e.title)}]` : "";
       const remark = e.remark ? `\n\n\\noindent\\textit{The author's comment.} ${texText(e.remark)}` : "";
       const leanName = texText(e.name.replace(/^.*\./, ""));
-      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${e.words ? `${texWords(e.words)}\n\n\\noindent\\textit{In symbols.} ${texText(e.statement)}` : texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texProof(e.proof)}\n`;
+      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${e.words ? `${texWords(e.words)}${e.statement ? `\n\n\\noindent\\textit{In symbols.} ${texText(e.statement)}` : ""}` : texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texProof(e.proof)}\n`;
     })
     .join("\n");
   const mains = doc.mainResults.length

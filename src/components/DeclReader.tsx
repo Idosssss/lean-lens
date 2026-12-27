@@ -15,7 +15,7 @@ import { AiPolish, AskPanel, MeaningCheck, type AskHandle } from "./AiTools";
 import { GuidedCheck, type GuideFinding, type GuidePoint } from "./GuidedCheck";
 import { Inline } from "./Doc";
 import { LeanCode, type CodeRange } from "./LeanCode";
-import { CopyTex } from "./CopyTex";
+import { CopyTex, readingTex } from "./CopyTex";
 import { MathText } from "./MathText";
 import { CodeTip } from "./CodeTip";
 import { Words } from "./Words";
@@ -242,7 +242,7 @@ export function DeclReader({
   // Proof zoom: the idea, the mathematical steps (technical ones folded), or every step.
   const [zoom, setZoom] = useState<Zoom>("steps");
   // Which reading the statement card shows: the word reader's sentence or the IR statement.
-  const [reading, setReading] = useState<"words" | "ir">("words");
+  const [reading, setReading] = useState<"words" | "ir">("ir");
   const shownWords = reading === "ir" && ir ? ir : plain || ir;
   const isIr = !!ir && (reading === "ir" || !plain);
   const [open, setOpen] = useState<Set<number>>(() => new Set());
@@ -329,15 +329,15 @@ export function DeclReader({
           <section aria-label="In mathematics">
             <div className="reader-h">
               <h3>In mathematics</h3>
-              {rules.statement && !/\\texttt/.test(rules.statement) && <CopyTex statement={rules.statement} name={decl.fullName} kind={decl.kind} />}
+              {(ir || (rules.statement && !/\\texttt/.test(rules.statement))) && <CopyTex statement={ir ? readingTex(ir) : rules.statement} name={decl.fullName} kind={decl.kind} />}
             </div>
             {plain && ir && (
               <div className="seg reading-switch" role="group" aria-label="How to read the statement">
-                <button type="button" aria-pressed={reading === "words"} onClick={() => setReading("words")}>
-                  In words
-                </button>
                 <button type="button" aria-pressed={reading === "ir"} onClick={() => setReading("ir")}>
-                  IR statement
+                  Exact statement
+                </button>
+                <button type="button" aria-pressed={reading === "words"} onClick={() => setReading("words")}>
+                  In one sentence
                 </button>
               </div>
             )}
@@ -359,19 +359,19 @@ export function DeclReader({
               </div>
             )}
             {isIr && (
-              <p className="ir-credit">
+              <details className="ir-credit">
+                <summary>How this statement is made</summary>
                 Controlled English in the style of the{" "}
                 <a href="https://github.com/pengzhang91/lean-ir-tool" target="_blank" rel="noreferrer">
                   IR Tool
                 </a>{" "}
                 (Wang and Zhang): each sentence comes from one rule of its grammar, and every relation stays a formula. The IR Tool also checks its
                 readings with the Lean kernel; this page cannot run Lean, so this one is not checked.
-              </p>
+              </details>
             )}
             {/* With a plain reading and the parts list below, the symbolic sentence would be a third copy. */}
-            {!(shownWords && rules.parts.length > 2) && (
-              <p className={`statement${shownWords ? " after-plain" : ""}`} style={{ margin: 0 }}>
-                {shownWords && <span className="fr-card-formula-label">In symbols</span>}
+            {!shownWords && (
+              <p className="statement" style={{ margin: 0 }}>
                 <MathText text={rules.statement || "This declaration has no statement to translate."} />
               </p>
             )}
@@ -386,8 +386,9 @@ export function DeclReader({
               </p>
             ) : null}
             {/* The parts repeat the sentence above; they help only when the statement is long. */}
-            {rules.parts.length > 2 && shownWords && <span className="fr-card-formula-label parts-label">In symbols</span>}
-            {rules.parts.length > 2 && (
+            {rules.parts.length > 1 && (
+              <details className="parts-fold">
+              <summary>Match each part to the Lean</summary>
               <ul className="parts">
                 {rules.parts.map((p, i) => (
                   <li key={i}>
@@ -408,6 +409,7 @@ export function DeclReader({
                   </li>
                 ))}
               </ul>
+              </details>
             )}
             <p className="source-note">
               Translated from the Lean by rules{partial ? "; parts it could not read are shown as code" : ""}.

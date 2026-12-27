@@ -2,6 +2,20 @@
 
 import { useState } from "react";
 
+/** A reading as LaTeX: links become their words, bullets an itemize, `code` \texttt. */
+export function readingTex(text: string): string {
+  const out: string[] = [];
+  let list = false;
+  for (const line of text.replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/`([^`]+)`/g, (_, c: string) => `\\texttt{${c.replace(/[_&%#]/g, "\\$&")}}`).split("\n")) {
+    const item = line.startsWith("• ");
+    if (item !== list) out.push(item ? "\\begin{itemize}" : "\\end{itemize}");
+    list = item;
+    out.push(item ? `  \\item ${line.slice(2)}` : line);
+  }
+  if (list) out.push("\\end{itemize}");
+  return out.join("\n");
+}
+
 /**
  * Copies a statement as LaTeX, ready to paste into a paper: a theorem environment with the Lean
  * name in a comment, so the source can always be found again.

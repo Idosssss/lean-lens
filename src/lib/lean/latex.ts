@@ -340,7 +340,8 @@ function tokenize(text: string): Tok[] {
     out.push(f === "pre" ? { t: "op", v: from(i, j), pre: true } : f === "post" ? { t: "op", v: from(i, j), post: true } : { t: "op", v: from(i, j) });
     i = j;
   }
-  return out;
+  // (M * N)ᵀ: after a bracket the superscript letter closes the term; it is not an argument.
+  return out.map((t, k) => (t.t === "id" && /^[ᵀᴴˣ]$/.test(t.v) && out[k - 1]?.t === "close" ? { t: "op", v: t.v, post: true } : t));
 }
 
 /* ---------------- Syntax tree ---------------- */
@@ -1169,7 +1170,7 @@ function textSafe(sym: string): string {
   return sym.replace(/[\\{}$&#%_^~]/g, (ch) => TEXT_ESC[ch]);
 }
 /** Symbols written after a term, as superscripts. */
-const POST_TEX: Record<string, string> = { "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" };
+const POST_TEX: Record<string, string> = { "ᵀ": "T", "ᴴ": "H", "ˣ": "\\times", "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" };
 /** The LaTeX for an operator symbol: a KaTeX command when there is one with the same glyph. */
 const UNI_OP: Record<string, string> = {
   "◇": "\\Diamond", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⊨": "\\models", "⇓": "\\Downarrow", "⊩": "\\Vdash", "⊧": "\\models", "⟂": "\\perp", "⨁": "\\bigoplus", "⨂": "\\bigotimes", "▷": "\\triangleright", "◁": "\\triangleleft", "≫": "\\gg", "⋙": "\\ggg", "≪": "\\ll", "⊻": "\\veebar", "⊼": "\\barwedge", "□": "\\square", "○": "\\circ", "⊗": "\\otimes",
@@ -1355,6 +1356,8 @@ const FN: Record<string, (a: string[]) => string> = {
     for (let k = 1; k < a.length; k += cols) rows.push(a.slice(k, k + cols).join(" & "));
     return `\\begin{pmatrix} ${rows.join(" \\\\ ")} \\end{pmatrix}`;
   },
+  EuclideanSpace: (a) => (a.length === 2 ? `${a[0]}^{${/^\\\{0, \\dots, (.*) - 1\\\}$/.exec(a[1])?.[1] ?? a[1]}}` : `\\mathrm{EuclideanSpace}`),
+  sSup: (a) => `\\sup ${a[0]}`, sInf: (a) => `\\inf ${a[0]}`, "Finset.powerset": (a) => `\\mathcal{P}(${a[0]})`, powerset: (a) => `\\mathcal{P}(${a[0]})`,
   "let:": (a) => `${a[2]} \\quad \\text{where } ${a[0]} = ${a[1]}`,
   "CategoryTheory.shift": (a) => `${p(a[0])}[${a[1]}]`,
   // Calculus on manifolds. The models with corners I, J come first and are not shown.
@@ -1574,7 +1577,7 @@ function p(s: string): string {
 
 /** Mathlib's superscript suffixes on a name: Mˣ (units), Gᵐᵒᵖ (opposite), αᵒᵈ (order dual), Aᵀ. */
 const SUP_SUFFIX: [string, string][] = [
-  ["ᵐᵒᵖ", "\\mathrm{mop}"], ["ᵃᵒᵖ", "\\mathrm{aop}"], ["ᵒᵖ", "\\mathrm{op}"], ["ᵒᵈ", "\\mathrm{od}"], ["ˣ", "\\times"], ["ᵀ", "T"], ["ᴴ", "H"], ["ᶜ", "c"],
+  ["ᵐᵒᵖ", "\\mathrm{mop}"], ["ᵃᵒᵖ", "\\mathrm{aop}"], ["ᵒᵖ", "\\mathrm{op}"], ["ᵒᵈ", "\\mathrm{od}"], ["ˣ", "\\times"], ["ᵀ", "T"], ["ᴴ", "H"], ["ᶜ", "c"], ["ᗮ", "\\perp"],
 ];
 
 function ident(v: string): string {
@@ -1611,6 +1614,62 @@ interface Ctx {
   misses: Set<string>;
 }
 
+/* What needs brackets on paper although Lean's precedence does not ask for them. */
+const TRIG = /^\\(sin|cos|tan|cot|sinh|cosh|tanh)\s+/;
+/** Operators written without brackets around their argument: log x, det M. What follows would join the argument. */
+const OPEN_FN = /^\\(?:sin|cos|tan|cot|sinh|cosh|tanh|arcsin|arccos|arctan|log|ln|exp|det|deg|dim|ker)\s+\S/;
+const isOp = (n: Node, op: string): boolean => n.k === "bin" && n.op === op;
+const SET_OPS = new Set(["∪", "∩", "\\"]);
+/** s ∖ t ∪ u, s ∪ t ∩ u: mixed set operations have no agreed order. */
+const mixedSets = (op: string, x: Node): boolean => SET_OPS.has(op) && x.k === "bin" && SET_OPS.has(x.op) && (x.op !== op || op === "\\");
+/** Whether a factor ends in an unbracketed argument: log x, 2 log x. */
+function openEnded(n: Node, c: Ctx): boolean {
+  if (n.k === "app") return OPEN_FN.test(printApp(n, c, 70));
+  return n.k === "bin" && n.op === "*" && openEnded(n.r, c);
+}
+/** ℕ → ℝ, Finset α → β: a type of functions, not an implication. Single letters stay undecided (A → B may be logic). */
+const TYPE_MAKERS = /^(Finset|Set|Fin|List|Multiset|Option|Matrix|EuclideanSpace|Submodule|Polynomial|ZMod|Bool|Type|Prop)$/;
+function isTypeArrow(n: Node): boolean {
+  const isType = (x: Node): boolean =>
+    x.k === "id" ? x.v in TYPE_WORDS || TYPE_MAKERS.test(x.v) : x.k === "app" ? x.f.k === "id" && TYPE_MAKERS.test(x.f.v) : x.k === "bin" && (x.op === "×" || x.op === "→") && (isType(x.l) || isType(x.r));
+  return n.k === "bin" && (isType(n.l) || isType(n.r));
+}
+/** The conditions under a sum: B ∈ D ∧ B ⊆ A is "B ∈ D, B ⊆ A". */
+const underSum = (n: Node, c: Ctx): string => conjuncts(n).map((x) => print(x, c, 31)).join(",\\ ");
+/** ∑ f(i) + c: does c belong to the sum? */
+const endsInBig = (n: Node): boolean => n.k === "big" || (n.k === "bin" && (n.op === "+" || n.op === "-" || n.op === "*") && endsInBig(n.r));
+const startsWithBig = (n: Node): boolean => n.k === "big" || (n.k === "bin" && startsWithBig(n.l));
+/** Whether the first \\left( closes at the very end. */
+function wholeBracket(s: string): boolean {
+  let depth = 0;
+  for (const m of s.matchAll(/\\(left|right)(?![a-z])/g)) {
+    depth += m[1] === "left" ? 1 : -1;
+    if (depth === 0) return m.index! + m[0].length + 1 === s.length;
+  }
+  return false;
+}
+/** Names a set comprehension may bind when Lean left the variable out: (i ∈ ·). */
+const FRESH = ["x", "y", "z", "u", "w"];
+function fresh(n: Node[]): string {
+  const src = JSON.stringify(n);
+  return FRESH.find((v) => !localNames.has(v) && !src.includes(`"${v}"`)) ?? "\\xi";
+}
+function fillHole(n: Node, v: string): Node {
+  if (n.k === "id") return n.v === "·" ? { k: "id", v } : n;
+  if (n.k === "bin") return { ...n, l: fillHole(n.l, v), r: fillHole(n.r, v) };
+  if (n.k === "un" || n.k === "post" || n.k === "wrap" || n.k === "cast") return { ...n, e: fillHole(n.e, v) };
+  if (n.k === "app") return { ...n, f: fillHole(n.f, v), args: n.args.map((a) => fillHole(a, v)) };
+  return n;
+}
+/** s.filter p, Finset.filter p s: the set { x ∈ s | p x }. */
+function comprehension(pred: Node, set: Node, c: Ctx): string {
+  const v = pred.k === "bind" && pred.q === "λ" && pred.vars.length === 1 ? pred.vars[0] : fresh([pred, set]);
+  const holed = fillHole(pred, v);
+  const body = pred.k === "bind" && pred.q === "λ" ? pred.body : JSON.stringify(holed) !== JSON.stringify(pred) ? holed : ({ k: "app", f: pred, args: [{ k: "id", v }] } as Node);
+  const all = set.k === "id" && /^(Finset\.)?univ$/.test(set.v);
+  return `\\{ ${ident(v)}${all ? "" : ` \\in ${print(set, c, 51)}`} \\mid ${print(body, c)} \\}`;
+}
+
 function print(n: Node, c: Ctx, prec = 0): string {
   // ∀ [Field F], P: the instance is in the setting, not in the formula.
   if (n.k === "bin" && n.inst) return print(n.r, c, prec);
@@ -1635,7 +1694,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.v === "·") return "\\cdot";
       if (n.v === "True") return "\\text{true}";
       if (n.v === "False") return "\\text{false}";
-      if (n.v === "Set.univ") return "\\text{everything}";
+      if (n.v === "Set.univ" || n.v === "Finset.univ" || n.v === "univ") return "\\text{everything}";
       if (n.v === "Real.pi" || n.v === "π") return "\\pi";
       if (n.v === "Filter.atTop" || n.v === "atTop") return "\\infty";
       if (n.v === "Complex.I") return "i";
@@ -1654,7 +1713,8 @@ function print(n: Node, c: Ctx, prec = 0): string {
       if (n.op === "↑") return c.casts ? `{\\uparrow}${print(n.e, c, 95)}` : print(n.e, c, prec); // casts are invisible on paper
       if (n.op === "¬") return `\\neg ${print(n.e, c, 90)}`;
       if (n.op !== "-") return `${opTex(n.op).replace(/^\\mathbin/, "\\mathop")}${print(n.e, c, 95)}`;
-      return `-${print(n.e, c, 90)}`;
+      // (-x)², a · (-b), a - (-b): a negated term beside another operator keeps its brackets.
+      return prec > 65 ? `\\left(-${print(n.e, c, 90)}\\right)` : `-${print(n.e, c, 90)}`;
     case "post":
       if (n.op === "!") return `${print(n.e, c, 95)}!`;
       if (n.op === "⁻¹") return `${supBase(print(n.e, c, 95))}^{-1}`;
@@ -1692,12 +1752,23 @@ function print(n: Node, c: Ctx, prec = 0): string {
       }
       const sym = { "∑": "\\sum", "∏": "\\prod", "⋃": "\\bigcup", "⋂": "\\bigcap", "∑'": "\\sum", "∏'": "\\prod", "⨆": "\\sup", "⨅": "\\inf", "∑ᶠ": "\\sum", "∏ᶠ": "\\prod" }[n.op] ?? "\\sum";
       const v = ident(n.v || "i");
-      const lim = n.dom
+      // ∑ x, if p then a else 0 is the sum of a over the x with p (and ∏ … else 1 the product).
+      const ite = n.body.k === "app" && n.body.f.k === "id" && n.body.f.v === "ite" && n.body.args.length === 3 ? n.body.args : null;
+      const neutral = ite?.[2].k === "num" ? ite[2].v : "";
+      if (ite && ((/^∑/.test(n.op) && neutral === "0") || (/^∏/.test(n.op) && neutral === "1"))) {
+        const range = n.dom ? `${v} ${REL[n.dom.op] ?? n.dom.op} ${print(n.dom.e, c)}` : n.ty ? `${v} \\in ${print(n.ty, c)}` : v;
+        const out = `${sym}_{${n.dom || n.ty ? `${range},\\ ` : `${v} :\\ `}${underSum(ite[0], c)}} ${print(ite[1], c, ite[1].k === "big" ? 0 : 66)}`;
+        return prec > 65 ? `\\left(${out}\\right)` : out;
+      }
+      // ⨆ B : {B // B ∈ D ∧ B ⊆ A}: the conditions are the range.
+      const sub = !n.dom && n.ty?.k === "setb" && n.ty.v === n.v ? n.ty : null;
+      const lim = sub ? `_{${underSum(sub.body, c)}}` : n.dom
         ? n.dom.op === "∈" ? `_{${v} \\in ${print(n.dom.e, c)}}` : `_{${v} ${REL[n.dom.op] ?? n.dom.op} ${print(n.dom.e, c)}}`
         // ∑' over ℕ runs from 0 to ∞; over any other type (or one not written) it is a sum over all of it.
         : n.ty && n.op === "∑'" && n.ty.k === "id" && n.ty.v === "ℕ" ? `_{${v}=0}^{\\infty}`
         : n.ty ? `_{${v} \\in ${print(n.ty, c)}}` : `_{${v}}`;
-      const out = `${sym}${lim} ${print(n.body, c, 66)}`;
+      // A sum of a sum needs no brackets; a sum of a difference does.
+      const out = `${sym}${lim} ${print(n.body, c, n.body.k === "big" ? 0 : 66)}`;
       return prec > 65 ? `\\left(${out}\\right)` : out;
     }
     case "bind": {
@@ -1706,7 +1777,7 @@ function print(n: Node, c: Ctx, prec = 0): string {
         // fun _ => c ignores its argument: the constant function c (IR's ConstFun).
         const fn = n.vars.every((v) => v === "_")
           ? `\\text{the constant function } ${print(n.body, c, 70)}`
-          : `${n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
+          : `${n.vars.length > 1 ? `(${n.vars.map(ident).join(", ")})` : n.vars.map(ident).join(", ")} \\mapsto ${print(n.body, c)}`;
         return prec > 0 ? `\\left(${fn}\\right)` : fn;
       }
       if (n.q === "∀ᶠ" || n.q === "∃ᶠ") {
@@ -1736,7 +1807,9 @@ function print(n: Node, c: Ctx, prec = 0): string {
     case "bin": {
       const bp = infixOf(n.op)?.[0] ?? 50;
       let out: string;
-      if (n.op === "→") out = `${print(n.l, c, bp + 1)} \\implies ${print(n.r, c, bp)}`;
+      if (n.op === "→") out = `${print(n.l, c, bp + 1)} ${isTypeArrow(n) ? "\\to" : "\\implies"} ${print(n.r, c, bp)}`;
+      // cos² θ, as on paper: cos θ² would be the cosine of θ².
+      else if (n.op === "^" && n.r.k === "num" && /^[2-9]$/.test(n.r.v) && TRIG.test(print(n.l, c, 96))) out = print(n.l, c, 96).replace(TRIG, `\\$1^{${n.r.v}} `);
       else if (n.op === "^") out = `${supBase(print(n.l, c, 96))}^{${print(n.r, c)}}`;
       else if (n.op === "/") out = `\\frac{${print(n.l, c)}}{${print(n.r, c)}}`;
       else if (n.op === "on") {
@@ -1753,10 +1826,10 @@ function print(n: Node, c: Ctx, prec = 0): string {
       else if (n.op === "⁻¹'") out = `${print(n.l, c, 95)}^{-1}(${print(n.r, c)})`;
       else if (n.op === "*" && juxtaposable(n.l, n.r)) {
         const r = print(n.r, c, bp + 1);
-        const l = print(n.l, c, bp);
+        const l = openEnded(n.l, c) ? `\\left(${print(n.l, c)}\\right)` : print(n.l, c, bp);
         // 2·2⁻¹ must not read "22", and \varepsilon followed by r must not become the command \varepsilonr.
         // A number after anything else is a factor, not a subscript: ε · 3^{d+1}, not ε3^{d+1}.
-        const gap = /^[\d.]/.test(r) && n.l.k !== "num" ? " \\cdot "
+        const gap = (/^[\d.]/.test(r) || /^\|/.test(r)) && n.l.k !== "num" ? " \\cdot "
           : /\d\}*$/.test(l) && /^[\d.]/.test(r) ? " \\cdot "
           : (n.r.k === "id" && n.l.k !== "num") || /^\\(mathrm|operatorname)/.test(r) ? "\\,"
           : /\\[a-zA-Z]+$/.test(l) ? " " : "";
@@ -1769,7 +1842,15 @@ function print(n: Node, c: Ctx, prec = 0): string {
       else {
         // `f ≫ g ≫ h` groups to the right: only a left side of the same strength needs brackets.
         const right = infixOf(n.op)?.[1] === "r";
-        out = `${print(n.l, c, right ? bp + 1 : bp)} ${REL[n.op] ?? opTex(n.op)} ${print(n.r, c, right ? bp : bp + 1)}`;
+        const plusMinus = n.op === "+" || n.op === "-" || n.op === "*";
+        // c + ∑ f(i): nothing follows the sum, so it needs no brackets.
+        const [l, r] = [print(n.l, c, right ? bp + 1 : bp), print(n.r, c, plusMinus && n.r.k === "big" ? 0 : right ? bp : bp + 1)];
+        const boxed = (x: string) => (/^\\left\(/.test(x) && wholeBracket(x) ? x : `\\left(${x}\\right)`);
+        const bl = mixedSets(n.op, n.l) || (n.op === "∨" && isOp(n.l, "∧")) || (n.op === "*" && openEnded(n.l, c)) || (plusMinus && endsInBig(n.l) && !startsWithBig(n.r));
+        const br = mixedSets(n.op, n.r) || (n.op === "∨" && isOp(n.r, "∧"));
+        out = `${bl ? boxed(l) : l} ${REL[n.op] ?? opTex(n.op)} ${br ? boxed(r) : r}`;
+        // (a mod b) + c: without brackets it reads as a mod (b + c).
+        if (n.op === "%" && prec >= 65) return `\\left(${out}\\right)`;
       }
       // A fraction or a power raised to a power needs brackets: (a/b)², (aᵇ)ᶜ.
       return prec > bp && ((n.op !== "/" && n.op !== "^") || prec >= 96) ? `\\left(${out}\\right)` : out;
@@ -1884,6 +1965,7 @@ function supBase(s: string): string {
   // FN printers given too few arguments pass undefined; the caller detects that and falls back.
   if (typeof s !== "string") return s;
   if (/^\\left\(.*\\right\)$/.test(s)) return s;
+  if (OPEN_FN.test(s)) return `\\left(${s}\\right)`;
   if (/^\\sqrt\{.*\}$/.test(s)) return `\\left(${s}\\right)`;
   // a' squared is {a'}^{2}, as in print; brackets would read as a product.
   if (/^[\p{L}\\{}\w]+'+$/u.test(s) && !s.includes("^")) return `{${s}}`;
@@ -1934,7 +2016,36 @@ function printApp(n: Extract<Node, { k: "app" }>, c: Ctx, prec: number): string 
       args = [{ k: "id", v: r.recv }, ...args];
     }
   }
-  if (name && /^\d+$/.test(name)) return subOf(print(args[0], c, 95), name);
+  if (name && /^\d+$/.test(name)) {
+    const comp = subOf(print(args[0], c, 95), name);
+    return args.length > 1 ? `${comp}(${args.slice(1).map((a) => print(a, c)).join(", ")})` : comp;
+  }
+  // i.val, X.val: the element itself, seen in the larger type. Hidden like every other conversion.
+  if (name === "val" && args.length && !c.casts && n.f.k === "id" && (n.f.v.startsWith(".") || splitReceiver(n.f.v))) {
+    return args.length === 1 ? print(args[0], c, prec) : `${print(args[0], c, 96)}(${args.slice(1).map((a) => print(a, c)).join(", ")})`;
+  }
+  // Finset.univ.filter p: the set { x | p x }.
+  if (name && /^(Finset\.)?univ\.filter$/.test(name) && args.length === 1) return comprehension(args[0], { k: "id", v: "Finset.univ" }, c);
+  // s.sum f, s.prod f: ∑ over s. s.image f: f(s), or { f(x) | x ∈ s } for a formula.
+  if ((args.length === 2 || (args.length === 1 && /^(Finset\.)?univ\./.test(n.f.k === "id" ? n.f.v : ""))) && n.f.k === "id" && /\.(sum|prod|image)$/.test(n.f.v) && !/^(Finset|Set|Multiset|List)\.(sum|prod|image)$/.test(n.f.v)) {
+    const univ = /^(Finset\.)?univ\./.test(n.f.v);
+    const [set, f]: Node[] = univ ? [{ k: "id", v: "Finset.univ" }, args[args.length - 1]] : args;
+    const field = n.f.v.replace(/^.*\./, "");
+    if (!(set.k === "id" && localLists.has(set.v))) {
+      const lam = f.k === "bind" && f.q === "λ" && f.vars.length === 1 ? f : null;
+      const v = lam ? lam.vars[0] : fresh([set, f]);
+      const body: Node = lam ? lam.body : { k: "app", f, args: [{ k: "id", v }] };
+      const all = set.k === "id" && /^(Finset\.)?univ$/.test(set.v);
+      if (field !== "image") return print({ k: "big", op: field === "sum" ? "∑" : "∏", v, ...(all ? {} : { dom: { op: "∈", e: set } }), body }, c, prec);
+      if (!lam && !all) return `${print(f, c, 96)}(${print(set, c)})`;
+      return `\\{ ${print(body, c)} \\mid ${ident(v)}${all ? "" : ` \\in ${print(set, c, 51)}`} \\}`;
+    }
+  }
+  if (name && /^(Finset\.|Set\.)?filter$/.test(name) && args.length === 2) {
+    const onSet = n.f.k === "id" && n.f.v !== "Finset.filter" && n.f.v !== "filter";
+    const [set, pred] = onSet ? args : [args[1], args[0]];
+    if (!(set.k === "id" && localLists.has(set.v))) return comprehension(pred, set, c);
+  }
 
   if (name) {
     // Tendsto f atTop (𝓝 l): lim f = l
@@ -2619,9 +2730,17 @@ export function usedAsData(name: string, statement: string, type = ""): boolean 
  */
 let localNames: Set<string> = new Set();
 let localProofs: Set<string> = new Set();
-export function setStatementNames(names: Set<string>, proofs: Set<string> = new Set()): void {
+/** Names of lists and multisets: filtering one is not a set comprehension. */
+let localLists: Set<string> = new Set();
+export function setStatementNames(names: Set<string>, proofs: Set<string> = new Set(), lists: Set<string> = new Set()): void {
   localNames = names;
   localProofs = proofs;
+  localLists = lists;
+}
+
+/** The names the binders declare as lists or multisets. */
+export function listBinders(bs: { names: string[]; type: string }[]): Set<string> {
+  return new Set(bs.filter((b) => /^(List|Multiset|Array)\b/.test(b.type.trim())).flatMap((b) => b.names));
 }
 
 /** The binders whose names stand for proofs: (hm : m ≥ 3), (hP : is_symmetricB P). */
@@ -2631,13 +2750,16 @@ export function proofBinders(binders: string, type: string): Set<string> {
     if (b.open === "[" || !b.names.length || !b.names.every((n) => /^h/.test(n))) continue;
     if (b.type.trim() in TYPE_WORDS || isTypeLike(b.type) || b.names.some((n) => usedAsData(n, type, b.type))) continue;
     if (/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim())) continue;
+    // h : β → ℝ is a function that happens to be called h: its values are numbers.
+    const value = /→\s*([^→]+)$/.exec(b.type)?.[1].trim();
+    if (value && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type) && (value in TYPE_WORDS || /^(Set|Finset|List|Fin)\b/.test(value))) continue;
     for (const n of b.names) out.add(n);
   }
   return out;
 }
 
 export function ruleStatement(kind: string, name: string, binders: string, type: string, body = ""): RuleStatement {
-  setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type));
+  setStatementNames(new Set(splitBinders(binders).flatMap((b) => b.names)), proofBinders(binders, type), listBinders(splitBinders(binders)));
   const parts: StatementPart[] = [];
   let unknown = 0;
   let total = 0;
@@ -2748,7 +2870,9 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       const many = b.names.length > 1;
       const t = b.type.trim();
       const words = TYPE_WORDS[t];
-      const setOf = /^(Set|Finset)\s+(.+)$/.exec(t);
+      // Finset α → ℝ is a function, not a finite subset: the arrow must sit inside brackets to belong to the set.
+      const outer = t.replace(/\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, "");
+      const setOf = /→/.test(outer) ? null : /^(Set|Finset)\s+(.+)$/.exec(t);
       const noun = nounType(t, many);
       const math = words
         ? `$${vs}$ be ${many ? words[1] : `${article(words[0])} ${words[0]}`}`

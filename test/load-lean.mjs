@@ -16,5 +16,7 @@ for (const f of readdirSync(join(repo, "src/lib/lean"))) {
 }
 
 export const { parseLean } = await import(join(lib, "parse.ts"));
-export const { readStatement, readDefinition } = await import(join(lib, "ir.ts"));
+export const { readStatement, readDefinition, irWords } = await import(join(lib, "ir.ts"));
+export const { exactStatement, definitionsUsed, lookupIn } = await import(join(lib, "exact.ts"));
+export const { readmeResults } = await import(join(lib, "results.ts"));
 export const repoRoot = repo;
