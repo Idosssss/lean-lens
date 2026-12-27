@@ -2,8 +2,20 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SignInButton } from "@/components/SignIn";
-import { featureCounts, pairedComparison, summaryOf, toCsv, wilson, type ConditionStats, type StudySummary } from "@/lib/study/analysis";
-import { LOCAL_RESPONSES, STUDY_VERSION, inRound, type StudyResponse } from "@/lib/study/items";
+import {
+  abilityShift,
+  aidUse,
+  byFamiliarity,
+  featureCounts,
+  pairedComparison,
+  reasonCounts,
+  summaryOf,
+  toCsv,
+  wilson,
+  type ConditionStats,
+  type StudySummary,
+} from "@/lib/study/analysis";
+import { LOCAL_RESPONSES, REASONS, STUDY_VERSION, inRound, type Aid, type StudyResponse } from "@/lib/study/items";
 
 type Access =
   | { state: "loading" }
@@ -60,20 +72,21 @@ function Comparison({ plain, lens }: { plain: ConditionStats; lens: ConditionSta
       <tbody>
         <Row label="Judged correctly" plain={`${pct(plain.correct, plain.judged)} (${plain.correct}/${plain.judged})`} lens={`${pct(lens.correct, lens.judged)} (${lens.correct}/${lens.judged})`} />
         <Row
-          label="Flawed proofs caught"
-          hint="Answered “No” to a proof that does not prove its claim"
+          label="Flawed proofs caught (sensitivity)"
+          hint="Answered “Flawed” to a proof that does not prove its claim"
           plain={`${pct(plain.flawedCaught, plain.flawed)} (${plain.flawedCaught}/${plain.flawed})`}
           lens={`${pct(lens.flawedCaught, lens.flawed)} (${lens.flawedCaught}/${lens.flawed})`}
         />
         <Row
-          label="Sound proofs trusted"
-          hint="Answered “Yes” to a proof that does prove its claim"
+          label="Sound proofs accepted (specificity)"
+          hint="Answered “Proves the claim” to a proof that does"
           plain={`${pct(plain.soundTrusted, plain.sound)} (${plain.soundTrusted}/${plain.sound})`}
           lens={`${pct(lens.soundTrusted, lens.sound)} (${lens.soundTrusted}/${lens.sound})`}
         />
+        <Row label="Answered “Not sure”" hint="Counted as not right" plain={`${pct(plain.unsure, plain.judged)} (${plain.unsure}/${plain.judged})`} lens={`${pct(lens.unsure, lens.judged)} (${lens.unsure}/${lens.judged})`} />
         <Row label="Confidence when right" hint="1 to 5" plain={fmt(plain.meanConfidenceRight)} lens={fmt(lens.meanConfidenceRight)} />
         <Row label="Confidence when wrong" hint="Lower is better calibrated" plain={fmt(plain.meanConfidenceWrong)} lens={fmt(lens.meanConfidenceWrong)} />
-        <Row label="Median time per proof" plain={plain.medianSeconds === null ? "–" : `${Math.round(plain.medianSeconds)} s`} lens={lens.medianSeconds === null ? "–" : `${Math.round(lens.medianSeconds)} s`} />
+        <Row label="Median time per proof" hint="From v6, without time the tab was hidden" plain={plain.medianSeconds === null ? "–" : `${Math.round(plain.medianSeconds)} s`} lens={lens.medianSeconds === null ? "–" : `${Math.round(lens.medianSeconds)} s`} />
       </tbody>
     </table>
   );
@@ -122,8 +135,8 @@ function ConditionChart({ plain, lens }: { plain: ConditionStats; lens: Conditio
         <span className="note">Thin line: 95% interval</span>
       </div>
       <ChartRow label="Judged correctly" hint="All proofs" lens={[lens.correct, lens.judged]} plain={[plain.correct, plain.judged]} />
-      <ChartRow label="Flawed proofs caught" hint="Answered “No” to a flawed proof" lens={[lens.flawedCaught, lens.flawed]} plain={[plain.flawedCaught, plain.flawed]} />
-      <ChartRow label="Sound proofs trusted" hint="Answered “Yes” to a sound proof" lens={[lens.soundTrusted, lens.sound]} plain={[plain.soundTrusted, plain.sound]} />
+      <ChartRow label="Flawed proofs caught" hint="Sensitivity: “Flawed” on a flawed proof" lens={[lens.flawedCaught, lens.flawed]} plain={[plain.flawedCaught, plain.flawed]} />
+      <ChartRow label="Sound proofs accepted" hint="Specificity: “Proves the claim” on a sound proof" lens={[lens.soundTrusted, lens.sound]} plain={[plain.soundTrusted, plain.sound]} />
     </figure>
   );
 }
@@ -141,6 +154,145 @@ function Paired({ rows }: { rows: StudyResponse[] }) {
         : `Two-sided sign test: p = ${p < 0.001 ? "< 0.001" : p.toFixed(3)}${p < 0.05 ? ", unlikely to be chance alone." : ", which could still be chance."}`}{" "}
       <span className="note">Each person judges only two proofs per condition, so with fewer than about 20 participants read any difference, or its absence, with care.</span>
     </p>
+  );
+}
+
+const AID_NAMES: Record<Aid, string> = {
+  seen: "Scrolled the reading into view",
+  statement: "The statement and its parts",
+  findings: "Warnings and hidden assumptions",
+  traps: "Places to check",
+  definitions: "Definitions it relies on",
+  glossary: "Glossary on a keyword",
+};
+
+const share = ([k, n]: [number, number]) => (n ? `${pct(k, n)} (${k}/${n})` : "–");
+
+/** For researchers: the measures that need a participant's background or their per-proof details. */
+function ResearcherView({ rows }: { rows: StudyResponse[] }) {
+  const fam = byFamiliarity(rows);
+  const reasons = reasonCounts(rows).filter((r) => r.plain.flawed + r.plain.sound + r.lens.flawed + r.lens.sound > 0);
+  const aids = aidUse(rows);
+  const ability = abilityShift(rows);
+  return (
+    <>
+      <section className="card" aria-labelledby="fam-h">
+        <div className="card-head">
+          <h2 id="fam-h">By Lean familiarity</h2>
+          <span className="note">None: never used Lean · Some: tried it or uses it</span>
+        </div>
+        <div className="study-table-scroll">
+          <table className="table">
+            <thead>
+              <tr>
+                <th></th>
+                <th className="right">Right, plain</th>
+                <th className="right">Right, Lean Lens</th>
+                <th className="right">Flaws caught, plain</th>
+                <th className="right">Flaws caught, Lean Lens</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fam.map((f) => (
+                <tr key={f.group}>
+                  <td>
+                    {f.group}
+                    <div className="note">
+                      {f.participants} {f.participants === 1 ? "participant" : "participants"}
+                    </div>
+                  </td>
+                  <td className="right num">{share([f.plain.correct, f.plain.judged])}</td>
+                  <td className="right num">{share([f.lens.correct, f.lens.judged])}</td>
+                  <td className="right num">{share([f.plain.flawedCaught, f.plain.flawed])}</td>
+                  <td className="right num">{share([f.lens.flawedCaught, f.lens.flawed])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="study-results-grid">
+        <section className="card" aria-labelledby="reasons-h">
+          <div className="card-head">
+            <h2 id="reasons-h">Reasons given for “Flawed”</h2>
+            <span className="note">From v6; a right reason separates detection from a lucky guess</span>
+          </div>
+          {reasons.length === 0 ? (
+            <div className="card-body">
+              <p className="muted">No “Flawed” answers yet.</p>
+            </div>
+          ) : (
+            <div className="study-table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Reason</th>
+                    <th className="right">Plain: flawed · sound</th>
+                    <th className="right">Lean Lens: flawed · sound</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reasons.map((r) => (
+                    <tr key={r.tag}>
+                      <td>{r.tag === "none" ? <span className="muted">No reason given</span> : REASONS[r.tag]}</td>
+                      <td className="right num">
+                        {r.plain.flawed} · {r.plain.sound}
+                      </td>
+                      <td className="right num">
+                        {r.lens.flawed} · {r.lens.sound}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="card" aria-labelledby="aids-h">
+          <div className="card-head">
+            <h2 id="aids-h">Lean Lens aids used</h2>
+            <span className="note">From v6; counted without asking, on proofs judged with Lean Lens</span>
+          </div>
+          {aids[0].judged === 0 ? (
+            <div className="card-body">
+              <p className="muted">No proofs judged with Lean Lens since v6.</p>
+            </div>
+          ) : (
+            <div className="study-table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Aid</th>
+                    <th className="right">Used on</th>
+                    <th className="right">Right when used</th>
+                    <th className="right">Right otherwise</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {aids.map((a) => (
+                    <tr key={a.aid}>
+                      <td>{AID_NAMES[a.aid]}</td>
+                      <td className="right num">{share([a.used, a.judged])}</td>
+                      <td className="right num">{share(a.rightWith)}</td>
+                      <td className="right num">{share(a.rightWithout)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {ability.n > 0 && (
+        <p className="note study-small">
+          Self-assessed ability to judge a Lean proof (1–5), before → after: {fmt(ability.before)} → {fmt(ability.after)}, over {ability.n}{" "}
+          {ability.n === 1 ? "participant" : "participants"}. The aids are observational: who points at what is not randomized.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -186,7 +338,7 @@ function SummaryView({ summary, rows }: { summary: StudySummary; rows?: StudyRes
 
       <section className="card" aria-labelledby="items-h">
         <div className="card-head">
-          <h2 id="items-h">By proof</h2>
+          <h2 id="items-h">By proof and kind of flaw</h2>
         </div>
         <div className="study-table-scroll">
         <table className="table">
@@ -325,6 +477,7 @@ export function StudyResults() {
       ) : (
         <>
           <SummaryView summary={summaryOf(rows)} rows={rows} />
+          <ResearcherView rows={rows} />
 
           <div className="study-results-grid">
             <section className="card" aria-labelledby="feat-h">

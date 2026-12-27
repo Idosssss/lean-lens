@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STUDY_ITEMS, isTestRun } from "./items";
+import { AIDS, REASON_TAGS, STUDY_ITEMS, isTestRun } from "./items";
 
 const ids = STUDY_ITEMS.map((i) => i.id) as [string, ...string[]];
 const scale = z.number().int().min(1).max(5);
@@ -19,6 +19,7 @@ export const StudyResponseSchema = z.object({
     field: text(120),
     lean: text(40),
     trustBefore: scale,
+    abilityBefore: scale.optional(),
   }),
   items: z
     .array(
@@ -29,7 +30,10 @@ export const StudyResponseSchema = z.object({
         answer: z.enum(["yes", "no", "unsure"]),
         confidence: scale,
         reason: text(2000),
+        reasonTag: z.enum(REASON_TAGS).optional(),
         ms: z.number().int().min(0).max(24 * 3600 * 1000),
+        wallMs: z.number().int().min(0).max(24 * 3600 * 1000).optional(),
+        aids: z.partialRecord(z.enum(AIDS), z.number().int().min(0).max(10000)).optional(),
       }),
     )
     .length(4)
@@ -38,8 +42,9 @@ export const StudyResponseSchema = z.object({
     .refine((xs) => new Set(xs.map((x) => `${x.condition}:${STUDY_ITEMS.find((i) => i.id === x.id)?.correct}`)).size === 4, "one of each kind in each condition"),
   after: z.object({
     trustAfter: scale,
-    easier: scale,
-    wouldUse: scale,
+    abilityAfter: scale.optional(),
+    easier: scale.optional(),
+    wouldUse: scale.optional(),
     helped: z.array(text(80)).max(10),
     missing: text(4000),
   }),

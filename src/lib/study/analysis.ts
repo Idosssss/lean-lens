@@ -1,4 +1,4 @@
-import { STUDY_ITEMS, isCorrect, type Answer, type Condition, type ItemResponse, type StudyResponse } from "./items";
+import { AIDS, REASON_TAGS, STUDY_ITEMS, familiarity, isCorrect, type Aid, type Answer, type Condition, type ItemResponse, type ReasonTag, type StudyResponse } from "./items";
 
 /**
  * Summary numbers for /study/results, and the CSV export (one row per judged proof, so it opens
@@ -14,6 +14,8 @@ export interface ConditionStats {
   /** Sound proofs answered "yes". */
   soundTrusted: number;
   sound: number;
+  /** Answered "Not sure" (counted as not right). */
+  unsure: number;
   meanConfidenceRight: number | null;
   meanConfidenceWrong: number | null;
   medianSeconds: number | null;
@@ -42,6 +44,7 @@ export function conditionStats(rows: StudyResponse[], condition: Condition): Con
     flawed: flawed.length,
     soundTrusted: sound.filter((i) => i.answer === "yes").length,
     sound: sound.length,
+    unsure: items.filter((i) => i.answer === "unsure").length,
     meanConfidenceRight: mean(items.filter(isCorrect).map((i) => i.confidence)),
     meanConfidenceWrong: mean(items.filter((i) => !isCorrect(i)).map((i) => i.confidence)),
     medianSeconds: median(items.map((i) => i.ms / 1000)),
@@ -72,6 +75,50 @@ export function trustShift(rows: StudyResponse[]): { before: number | null; afte
   return { before: mean(rows.map((r) => r.about.trustBefore)), after: mean(rows.map((r) => r.after.trustAfter)) };
 }
 
+/** Mean self-assessed ability to judge a Lean proof, before and after, over participants who answered both (v6 on). */
+export function abilityShift(rows: StudyResponse[]): { before: number | null; after: number | null; n: number } {
+  const both = rows.filter((r) => r.about.abilityBefore && r.after.abilityAfter);
+  return { before: mean(both.map((r) => r.about.abilityBefore!)), after: mean(both.map((r) => r.after.abilityAfter!)), n: both.length };
+}
+
+/** The comparison split by Lean familiarity: "None" never used Lean, "Some" has at least tried it. */
+export function byFamiliarity(rows: StudyResponse[]): { group: "None" | "Some"; participants: number; plain: ConditionStats; lens: ConditionStats }[] {
+  return (["None", "Some"] as const).map((group) => {
+    const xs = rows.filter((r) => familiarity(r.about.lean) === group);
+    return { group, participants: xs.length, plain: conditionStats(xs, "plain"), lens: conditionStats(xs, "lens") };
+  });
+}
+
+/** The one-tap reasons given with a "Flawed" answer, per condition, split by whether the proof really was flawed. */
+export function reasonCounts(rows: StudyResponse[]): { tag: ReasonTag | "none"; plain: { flawed: number; sound: number }; lens: { flawed: number; sound: number } }[] {
+  const truth = new Map(STUDY_ITEMS.map((i) => [i.id, i.correct]));
+  const flagged = rows.flatMap((r) => r.items).filter((i) => i.answer === "no");
+  return [...REASON_TAGS, "none" as const].map((tag) => {
+    const xs = flagged.filter((i) => (i.reasonTag ?? "none") === tag);
+    const count = (c: Condition) => ({
+      flawed: xs.filter((i) => i.condition === c && truth.get(i.id) === "no").length,
+      sound: xs.filter((i) => i.condition === c && truth.get(i.id) === "yes").length,
+    });
+    return { tag, plain: count("plain"), lens: count("lens") };
+  });
+}
+
+/** For proofs judged with Lean Lens (v6 on): how often each aid was used, and the share judged right with and without it. */
+export function aidUse(rows: StudyResponse[]): { aid: Aid; judged: number; used: number; rightWith: [number, number]; rightWithout: [number, number] }[] {
+  const lens = rows.flatMap((r) => r.items).filter((i) => i.condition === "lens" && i.aids);
+  return AIDS.map((aid) => {
+    const used = lens.filter((i) => (i.aids?.[aid] ?? 0) > 0);
+    const unused = lens.filter((i) => !((i.aids?.[aid] ?? 0) > 0));
+    return {
+      aid,
+      judged: lens.length,
+      used: used.length,
+      rightWith: [used.filter(isCorrect).length, used.length],
+      rightWithout: [unused.filter(isCorrect).length, unused.length],
+    };
+  });
+}
+
 export function featureCounts(rows: StudyResponse[]): { feature: string; count: number }[] {
   const counts = new Map<string, number>();
   for (const r of rows) for (const f of r.after.helped) counts.set(f, (counts.get(f) ?? 0) + 1);
@@ -90,6 +137,8 @@ const COLUMNS = [
   "role", "field", "lean_familiarity", "trust_before",
   "position", "item", "condition", "truth", "answer", "is_correct", "confidence", "seconds", "reason",
   "earlier_on_device", "trust_after", "easier_with_lean_lens", "would_use", "helped", "missing",
+  // Added in v6 (empty for earlier rows), at the end so that scripts reading the earlier columns keep working.
+  "lean_bucket", "ability_before", "ability_after", "reason_tag", "wall_seconds", "kind", ...AIDS.map((a) => `aid_${a}`),
 ];
 
 /** One row per judged proof; the participant's other answers repeat on each of their rows. */
@@ -103,7 +152,10 @@ export function toCsv(rows: StudyResponse[]): string {
           r.id, r.version, r.group, r.source, r.startedAt, r.finishedAt,
           r.about.role, r.about.field, r.about.lean, r.about.trustBefore,
           i.position, i.id, i.condition, truth.get(i.id) ?? "", i.answer, isCorrect(i) ? 1 : 0, i.confidence, (i.ms / 1000).toFixed(1), i.reason,
-          r.earlier ?? 0, r.after.trustAfter, r.after.easier, r.after.wouldUse, r.after.helped.join("; "), r.after.missing,
+          r.earlier ?? 0, r.after.trustAfter, r.after.easier ?? "", r.after.wouldUse ?? "", r.after.helped.join("; "), r.after.missing,
+          familiarity(r.about.lean), r.about.abilityBefore ?? "", r.after.abilityAfter ?? "", i.reasonTag ?? "",
+          i.wallMs === undefined ? "" : (i.wallMs / 1000).toFixed(1), STUDY_ITEMS.find((x) => x.id === i.id)?.kind ?? "",
+          ...AIDS.map((a) => (i.aids ? (i.aids[a] ?? 0) : "")),
         ]
           .map(cell)
           .join(","),
