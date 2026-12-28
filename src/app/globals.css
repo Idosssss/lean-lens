@@ -1911,7 +1911,7 @@ body {
   background: var(--surface); border: 1px solid var(--edge-strong, var(--stroke-strong)); font-size: 15px; font-weight: 500; text-align: left;
   transition: border-color 150ms ease, background 150ms ease;
 }
-.study-answer::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--faint); flex: none; transition: border 150ms ease; }
+.study-answer::before { content: ""; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--faint); flex: none; transition: border 150ms ease; }
 .study-answer:hover { border-color: var(--blue); }
 .study-answer[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); }
 .study-answer[aria-checked="true"]::before { border: 5px solid var(--blue); }
@@ -2012,7 +2012,7 @@ body {
 .study-comment { padding: 10px 0 4px; }
 .study-comment summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--blue); }
 /* Submit stays in view even when a short screen makes the panel scroll. */
-.study-submit-bar { position: sticky; bottom: 0; padding: 10px 0 2px; background: linear-gradient(transparent, var(--surface) 12px); }
+.study-submit-bar { position: sticky; bottom: 0; padding: 10px 0 2px; background: linear-gradient(transparent, rgba(246, 249, 254, 0.94) 12px); border-radius: 0 0 10px 10px; }
 /* The traps card is a list that is also the card body: give it the body's padding. */
 .study-traps ul.card-body { padding: 4px var(--pad) 18px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; }
 

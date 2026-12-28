@@ -64,7 +64,9 @@ function letLines(src: string): string {
   return lines.map((l, k) => (ends.has(k) ? `${l} ;` : l)).join("\n");
 }
 
-function tokenize(text: string): Tok[] {
+function tokenize(source: string): Tok[] {
+  // The image of ℚ in ℝ is what a paper calls ℚ.
+  const text = source.replace(/\bSet\.range\s*\(\s*\(?↑\)?\s*:\s*([ℕℤℚℝ])\s*→\s*[ℤℚℝℂ]\s*\)/g, "$1");
   // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
   const src = Array.from(text);
   const from = (i: number, j: number) => src.slice(i, j).join("");

@@ -46,6 +46,8 @@ const MATHLIB = "/leanprover-community/mathlib4?ref=aad247f928b1eb7c58478742119f
 const EUCLID_FILE = `${MATHLIB}&file=Mathlib%2FData%2FNat%2FPrime%2FInfinite.lean`;
 const PAGES = {
   home: "/",
+  "paper-saved": "/YuvalFilmus/chvatal-lean?ref=ce14d99e2712a46c52f859bfc3d2f2ef4ec5afc3&view=paper&file=Chvatal%2FMain.lean",
+  "paper-sheet": "/laughinggas/Lean_TCS?ref=b1b97ced4ba0c95ed73c70f72f7d014bbd9a2d67&view=paper&file=LeanTCS%2FWeek1.lean",
   paste: "/paste",
   "paste-case": "/paste?case=hidden-sorry",
   search: "/search?q=prime",
@@ -168,6 +170,8 @@ class Page {
     const loaded = this.waitFor("Page.loadEventFired", 30000);
     await this.send("Page.navigate", { url });
     await loaded;
+    // The paper view lays out entries only near the screen; lay out all of them, or their boxes are guesses.
+    await this.send("Runtime.evaluate", { expression: `document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".paper-entry { content-visibility: visible !important; }" }))` });
     await sleep(settle);
   }
 

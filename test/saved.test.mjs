@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { nameInfo, repoRoot } from "./load-lean.mjs";
+import { nameInfo, parseLean, readStatement, repoRoot } from "./load-lean.mjs";
 
 const dir = join(repoRoot, "src/data/saved");
 const names = readdirSync(dir).filter((f) => f.endsWith(".json"));
@@ -37,4 +37,11 @@ test("the home page opens files that have explanations", () => {
 
 test("a Lean name that JavaScript objects inherit is not found, rather than a function", () => {
   for (const n of ["constructor", "toString", "valueOf", "hasOwnProperty"]) assert.equal(nameInfo(n), null, n);
+});
+
+test("the image of ℚ in ℝ reads as ℚ, not as the range of ι", () => {
+  const d = parseLean("theorem t : Dense (Set.range ((↑) : ℚ → ℝ)) := by simp").decls[0];
+  const { text } = readStatement(d.kind, d.binders, d.type);
+  assert.ok(!text.includes("iota"), text);
+  assert.match(text, /mathbb\{?.?Q|ℚ|rational/i);
 });
