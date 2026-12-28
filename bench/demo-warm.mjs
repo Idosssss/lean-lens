@@ -14,7 +14,7 @@ await Promise.all(
       const p = pages[next++];
       const html = await fetch(site + p, { signal: AbortSignal.timeout(60_000) }).then((r) => r.text()).catch((e) => `fetch failed: ${e}`);
       const file = p.includes("file=");
-      if (/Could not open|GitHub is busy|Something went wrong|fetch failed/.test(html) || (file && !html.includes("Proof, explained") && !html.includes("What it"))) failed.push(p);
+      if (/Could not open|GitHub is busy|Something went wrong|fetch failed/.test(html) || (file && !html.includes("pe-means"))) failed.push(p);
     }
   }),
 );
