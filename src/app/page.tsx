@@ -4,7 +4,7 @@ import { RecentList } from "@/components/OpenForm";
 import { OpenTabs } from "@/components/OpenTabs";
 import { HeroSketch } from "@/components/HeroSketch";
 import { ArrowIcon, ChatIcon, CheckIcon, FileIcon } from "@/components/icons";
-import { ALSO_EXPLAINED, EXAMPLES, EXPLAINED, FLAWS, TOUR_HREF, exampleHref, explainedHref } from "@/lib/examples";
+import { EXAMPLES, EXPLAINED, FLAWS, TOUR_HREF, exampleHref, explainedHref } from "@/lib/examples";
 import { leanSpans } from "@/components/LeanSnippet";
 
 const SOURCES = [
@@ -68,40 +68,6 @@ export default function Home() {
 
       <section className="home-showcase" aria-label="How a theorem is read">
         <HeroSketch />
-      </section>
-
-      <section className="home-section" id="explained" aria-labelledby="explained-h">
-        <div className="home-head">
-          <h2 id="explained-h">Research proofs, one step at a time</h2>
-          <p>Yuval Filmus&apos;s formalizations, every step explained beside the Lean line that carries it out. Nothing to set up.</p>
-        </div>
-        <ul className="home-cards">
-          {EXPLAINED.map((e) => (
-            <li key={e.repo}>
-              <Link href={explainedHref(e)} className="home-card">
-                <span className="home-card-math" aria-hidden="true">
-                  {e.preview}
-                </span>
-                <span className="home-card-title">{e.title}</span>
-                <span className="home-card-text">{e.what}</span>
-                <span className="home-card-foot">
-                  <code>{e.repo}</code>
-                  <span className="btn-line home-go">
-                    Read <ArrowIcon size={15} />
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <p className="home-also">
-          Also explained:
-          {ALSO_EXPLAINED.map((e) => (
-            <Link key={e.repo} href={explainedHref(e)} className="btn-line">
-              {e.title} <ArrowIcon size={15} />
-            </Link>
-          ))}
-        </p>
       </section>
 
       <section className="home-section" id="examples" aria-labelledby="examples-h">
@@ -236,6 +202,17 @@ export default function Home() {
           {EXAMPLES.filter((e) => e.group === "cs").map((e) => (
             <li key={e.file}>
               <Link href={exampleHref(e)}>
+                <span className="home-list-title">{e.title}</span>
+                <span className="home-list-text">{e.what}</span>
+                <span className="btn-line">
+                  Open <ArrowIcon size={15} />
+                </span>
+              </Link>
+            </li>
+          ))}
+          {EXPLAINED.map((e) => (
+            <li key={e.file}>
+              <Link href={explainedHref(e)}>
                 <span className="home-list-title">{e.title}</span>
                 <span className="home-list-text">{e.what}</span>
                 <span className="btn-line">
