@@ -12,7 +12,7 @@ await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (next < pages.length) {
       const p = pages[next++];
-      const html = await fetch(site + p, { signal: AbortSignal.timeout(60_000) }).then((r) => r.text(), (e) => String(e));
+      const html = await fetch(site + p, { signal: AbortSignal.timeout(60_000) }).then((r) => r.text()).catch((e) => `fetch failed: ${e}`);
       const file = p.includes("file=");
       if (/Could not open|GitHub is busy|Something went wrong|fetch failed/.test(html) || (file && !html.includes("Proof, explained") && !html.includes("What it"))) failed.push(p);
     }

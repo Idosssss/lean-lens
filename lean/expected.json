@@ -15,6 +15,7 @@
   "StudyEvenSquare.even_sq": { "axioms": "standard" },
   "StudySinBounded.sin_bounded": { "axioms": "standard" },
   "StudyDouble.double_uniformly_continuous": { "axioms": "standard" },
+  "StudyRationals.IsDenseSet": { "trivial": "always" },
   "StudyRationals.rationals_dense": { "axioms": "standard" },
   "StudyHalves.half_add_half": { "axioms": "standard" },
   "StudyPrimes.primes_three_mod_four": { "axioms": "standard" },
