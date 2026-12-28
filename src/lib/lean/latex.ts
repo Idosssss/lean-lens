@@ -66,7 +66,7 @@ function letLines(src: string): string {
 
 function tokenize(source: string): Tok[] {
   // The image of ℚ in ℝ is what a paper calls ℚ.
-  const text = source.replace(/\bSet\.range\s*\(\s*\(?↑\)?\s*:\s*([ℕℤℚℝ])\s*→\s*[ℤℚℝℂ]\s*\)/g, "$1");
+  const text = source.replace(/\bSet\.range\s*\(\s*\(?↑\)?\s*:\s*([ℕℤℚℝ])\s*→\s*[ℤℚℝℂ]\s*\)/g, (_, n: string) => `imageOf${"NZQR"["ℕℤℚℝ".indexOf(n)]}`);
   // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
   const src = Array.from(text);
   const from = (i: number, j: number) => src.slice(i, j).join("");
@@ -1554,6 +1554,7 @@ const FN: Record<string, (a: string[]) => string> = table({
 
 /** Standard functions named on their own (not applied), as in `log '' s` or `Periodic cos (2π)`. */
 const OPNAME: Record<string, string> = table({
+  imageOfN: "\\mathbb{N}", imageOfZ: "\\mathbb{Z}", imageOfQ: "\\mathbb{Q}", imageOfR: "\\mathbb{R}",
   log: "\\log", "Real.log": "\\log", exp: "\\exp", "Real.exp": "\\exp", "Complex.exp": "\\exp", sin: "\\sin", "Real.sin": "\\sin",
   cos: "\\cos", "Real.cos": "\\cos", tan: "\\tan", "Real.tan": "\\tan", sinh: "\\sinh", cosh: "\\cosh", arctan: "\\arctan",
   "Real.arctan": "\\arctan", arcsin: "\\arcsin", arccos: "\\arccos", "Real.sqrt": "\\sqrt{\\cdot}", sqrt: "\\sqrt{\\cdot}",
