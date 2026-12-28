@@ -1,6 +1,7 @@
 import { cacheLife } from "next/cache";
 import { fetchedError, rawFileCached, unwrap, getReportCommit, getRepoInfo, getFolderTree, getTree, resolveCommit, type Fetched, type ReportCommit, type RepoInfo, type RepoTree, type TreeFile } from "./github";
 import { DEFINITION_KINDS, parseLean, type Decl, type ParsedFile, type ScopedCommand } from "./lean/parse";
+import { resolveName, scopeOf } from "./lean/names";
 import { getVerifiedReport, verifiedFileFor, type ReportSource, type VerifiedFile, type VerifiedReport } from "./verified";
 
 /** Parse a file at a commit. Pinned to a commit, so the parse is cached for good. */
@@ -98,7 +99,10 @@ export interface IndexedDecl {
   isDefinition: boolean;
   signatureTokens: string[];
   bodyTokens: string[];
+  /** The namespace its own text is read in (see `scopeOf`). */
   namespace: string;
+  /** Declared `protected`: its last part alone never means it. */
+  isProtected: boolean;
   /** `sorry` or `admit` is written in it (text check). */
   hasSorry: boolean;
 }
@@ -180,7 +184,8 @@ export async function loadFileContext(snapshot: RepoSnapshot, path: string): Pro
           isDefinition: DEFINITION_KINDS.includes(d.kind),
           signatureTokens: d.signatureTokens,
           bodyTokens: d.bodyTokens,
-          namespace: d.namespace,
+          namespace: scopeOf(d),
+          isProtected: d.modifiers.includes("protected"),
           hasSorry: d.flags.some((f) => f.kind === "sorry" || f.kind === "admit"),
         });
     }
@@ -199,19 +204,10 @@ export async function loadFileContext(snapshot: RepoSnapshot, path: string): Pro
   };
 }
 
-/** Resolve a token the way a reader would: exact name, then the enclosing namespaces, then `open`s, then dot notation. */
+/** Resolve a token the way Lean does (see `resolveName`: the enclosing namespaces come first), then dot notation. */
 export function resolveToken(token: string, namespace: string, opens: string[], index: Map<string, IndexedDecl>): IndexedDecl | null {
-  const direct = index.get(token);
-  if (direct) return direct;
-  const parts = namespace ? namespace.split(".") : [];
-  for (let k = parts.length; k > 0; k--) {
-    const hit = index.get(parts.slice(0, k).join(".") + "." + token);
-    if (hit) return hit;
-  }
-  for (const o of opens) {
-    const hit = index.get(o + "." + token);
-    if (hit) return hit;
-  }
+  const named = resolveName(token, namespace, opens, (n) => index.get(n), (d) => d.isProtected);
+  if (named) return named;
   // Generalized field notation: `lts.IsTerminal` means `LTS.IsTerminal lts`.
   if (token.includes(".")) {
     const last = token.split(".").pop()!;
@@ -266,7 +262,7 @@ export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
 
   const readFirst: ReadFirst[] = [];
   const seen = new Set<string>([decl.fullName]);
-  let frontier: { token: string; via: string | null; ns: string }[] = decl.signatureTokens.map((t) => ({ token: t, via: null, ns: decl.namespace }));
+  let frontier: { token: string; via: string | null; ns: string }[] = decl.signatureTokens.map((t) => ({ token: t, via: null, ns: scopeOf(decl) }));
   const outside = new Set<string>();
   for (let depth = 1; depth <= 3 && frontier.length; depth++) {
     const next: typeof frontier = [];
@@ -290,7 +286,7 @@ export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
   const uses: IndexedDecl[] = [];
   const usedSeen = new Set<string>();
   for (const t of [...decl.signatureTokens, ...decl.bodyTokens]) {
-    const hit = resolveToken(t, decl.namespace, opens, index);
+    const hit = resolveToken(t, scopeOf(decl), opens, index);
     if (hit && hit.fullName !== decl.fullName && !usedSeen.has(hit.fullName)) {
       usedSeen.add(hit.fullName);
       uses.push(hit);
@@ -300,7 +296,7 @@ export function analyzeDecl(ctx: FileContext, decl: Decl): DeclAnalysis {
   const usedBy = parsed.decls
     .filter((d) => d !== decl)
     .filter((d) =>
-      [...d.signatureTokens, ...d.bodyTokens].some((t) => resolveToken(t, d.namespace, opens, index)?.fullName === decl.fullName),
+      [...d.signatureTokens, ...d.bodyTokens].some((t) => resolveToken(t, scopeOf(d), opens, index)?.fullName === decl.fullName),
     )
     .map((d) => ({ name: d.fullName, line: d.startLine }));
 

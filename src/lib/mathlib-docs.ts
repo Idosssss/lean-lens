@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { resolveName } from "./lean/names";
 
 /**
  * The first sentence of the docstring of every Mathlib definition, structure, class and inductive
@@ -21,14 +22,11 @@ export function mathlibDocs(): Promise<Docs> {
 }
 
 /**
- * The docstring for a name as written in a file: the name itself, or the name inside one of the
- * namespaces it may be relative to (`card` under `open Finset` is `Finset.card`).
+ * The docstring for a name as written in a file, found in Lean's order: inside the namespace it is
+ * written in, then the name itself, then the other namespaces it may be relative to (`card` under
+ * `open Finset` is `Finset.card`).
  */
-export function lookupDoc(docs: Docs, word: string, namespaces: readonly string[]): { full: string; doc: string } | null {
-  const name = word.replace(/^@/, "").replace(/^_root_\./, "");
-  for (const ns of ["", ...namespaces]) {
-    const full = ns ? `${ns}.${name}` : name;
-    if (Object.prototype.hasOwnProperty.call(docs, full)) return { full, doc: docs[full] };
-  }
-  return null;
+export function lookupDoc(docs: Docs, word: string, namespace: string, others: readonly string[]): { full: string; doc: string } | null {
+  const name = word.replace(/^@/, "");
+  return resolveName(name, namespace, others, (full) => (Object.prototype.hasOwnProperty.call(docs, full) ? { full, doc: docs[full] } : undefined)) ?? null;
 }

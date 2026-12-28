@@ -20,4 +20,17 @@ export const { readStatement, readDefinition, irWords } = await import(join(lib,
 export const { exactStatement, definitionsUsed, lookupIn } = await import(join(lib, "exact.ts"));
 export const { readmeResults } = await import(join(lib, "results.ts"));
 export const { nameInfo } = await import(join(lib, "words.ts"));
+export const { resolveName, scopeOf, matchesLean } = await import(join(lib, "names.ts"));
 export const repoRoot = repo;
+
+/** Loads a server module of src/lib with what it takes from Next, GitHub and the reports left out: only its pure functions work. */
+export async function loadServer(file) {
+  const s = readFileSync(join(repo, "src/lib", file), "utf8")
+    .replace(/^import "server-only";$/m, "")
+    .replace(/^import \{ cacheLife \} from "next\/cache";$/m, "const cacheLife = () => {};")
+    .replace(/^import .* from "\.\/(github|verified)";$/gm, "")
+    .replace(/from "\.\/lean\/([a-z-]+)"/g, 'from "./$1.ts"');
+  const to = join(lib, `server-${file}`);
+  writeFileSync(to, s);
+  return import(to);
+}

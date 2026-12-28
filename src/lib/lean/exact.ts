@@ -1,6 +1,7 @@
 import type { Decl } from "./parse";
 import { irWords, readDefinition } from "./ir";
 import { ruleStatement } from "./latex";
+import { resolveName, scopeOf } from "./names";
 import { plainStatement } from "./words";
 
 /**
@@ -13,7 +14,8 @@ export interface ExactReading {
   uses: string[];
 }
 
-export type Lookup = (name: string) => Decl | undefined;
+/** `from` is the declaration whose text writes the name: its namespaces decide what the name means. */
+export type Lookup = (name: string, from?: Decl) => Decl | undefined;
 
 const isTheorem = (d: Decl) => ["theorem", "lemma", "example"].includes(d.kind);
 const bodyOf = (d: Decl) => d.source.slice(d.bodyOffset);
@@ -22,7 +24,7 @@ const bodyOf = (d: Decl) => d.source.slice(d.bodyOffset);
 function unfolded(d: Decl, lookup?: Lookup): ExactReading | null {
   const name = d.type.trim();
   if (!lookup || d.binders.trim() || !/^[\p{L}_][\p{L}\p{N}_.'₀-₉]*$/u.test(name)) return null;
-  const def = lookup(name);
+  const def = lookup(name, d);
   if (!def || !["def", "abbrev"].includes(def.kind) || def.binders.trim() || !/^\s*Prop\s*$/.test(def.type)) return null;
   const value = bodyOf(def).replace(/^\s*:=\s*/, "").trim();
   return !value || /^by\b/.test(value) ? null : irWords("theorem", "", value);
@@ -66,7 +68,7 @@ export function definitionsUsed(d: Decl, lookup: Lookup, max = 4, skip: Set<stri
     for (const from of layer) {
       const names = from === d ? (isTheorem(d) ? d.signatureTokens : [...d.signatureTokens, ...d.bodyTokens]) : [...from.signatureTokens, ...from.bodyTokens];
       for (const n of names) {
-        const def = lookup(n);
+        const def = lookup(n, from);
         if (!def || seen.has(def.fullName) || !["def", "abbrev"].includes(def.kind)) continue;
         // The statement already is this proposition's content.
         seen.add(def.fullName);
@@ -81,7 +83,10 @@ export function definitionsUsed(d: Decl, lookup: Lookup, max = 4, skip: Set<stri
   return out;
 }
 
-/** Finds a declaration by the name a statement writes: the full name, or its last part(s), in the order given. */
+/**
+ * Finds a declaration by the name a statement writes: as Lean would from where it is written, when that
+ * is given; else the full name, or its last part(s), in the order given.
+ */
 export function lookupIn(decls: Decl[]): Lookup {
   const byFull = new Map<string, Decl>();
   const byTail = new Map<string, Decl>();
@@ -94,5 +99,6 @@ export function lookupIn(decls: Decl[]): Lookup {
       if (!byTail.has(tail)) byTail.set(tail, d);
     }
   }
-  return (n) => byFull.get(n) ?? byTail.get(n);
+  const get = (n: string) => byFull.get(n);
+  return (n, from) => (from && resolveName(n, scopeOf(from), [], get, (d) => d.modifiers.includes("protected"))) ?? byFull.get(n) ?? byTail.get(n);
 }
