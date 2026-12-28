@@ -1,0 +1,3838 @@
+{
+ "repo": "laughinggas/Lean_TCS",
+ "files": {
+  "LeanTCS/Basic.lean": {
+   "about": "A first look at Lean: how to ask for the type of an object (`#check`), how to compute (`#eval`), and how to give names to values and types. It is a short early version of the Week 1 sheet and contains only three small definitions.",
+   "decls": {
+    "hello": {
+     "of": "b186dbcbc8cd3f04",
+     "plainReading": "`hello` is a name for the text `\"world\"`. It shows the general pattern `def name : type := value`. The type may be left out here because Lean sees that a quoted text is a `String`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "edges": {
+     "of": "7d0b31bcd6a56b81",
+     "plainReading": "`edges` is a second name (an `abbrev`, that is, an alias) for the type of pairs of natural numbers. One value, such as $(1,2)$, stands for one edge from vertex $1$ to vertex $2$. Despite the plural name, a value is a single edge.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "graph": {
+     "of": "29b5bf84d16fdf1f",
+     "plainReading": "A first example of a `structure`, a record that bundles several values. A `graph` here stores a number `vertices` and one pair `edges`. For example, `vertices` $=3$ and `edges` $=(0,1)$. The Week 1 sheet gives a proper definition, `Graph`.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "unusual_definition",
+       "message": "The field `edges` holds exactly one pair of numbers, not a set or a list of edges, and nothing requires the two numbers to be smaller than `vertices`. So this is not yet a graph in the usual sense.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  },
+  "LeanTCS/Week1.lean": {
+   "about": "The first exercise sheet. It introduces types, functions, statements as types, and the first tactics: `rfl`, `rw`, `intro`, `apply`, `exact`, `cases` and `simp`. It ends with structures (records), such as a graph and a person. Worked examples and exercises alternate. A few lines give an error on purpose, or until you add your own definitions.",
+   "decls": {
+    "hello": {
+     "of": "b186dbcbc8cd3f04",
+     "plainReading": "`hello` is a name for the text `\"world\"`. It shows the general pattern `def name : type := value`. The type may be left out here because Lean sees that a quoted text is a `String`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "addOne": {
+     "of": "35053f74596f6be2",
+     "plainReading": "The function $n\\mapsto n+1$ on natural numbers. For example, `addOne 5` is $6$. It shows how a function is defined by writing its input `(n : Nat)` before the colon.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "addOne'": {
+     "of": "5ae22b665b73fd69",
+     "plainReading": "The same function $n\\mapsto n+1$ as `addOne`, written differently: `fun n => n + 1` is a function without a name (a lambda), and its type `Nat → Nat` is written in full.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "f": {
+     "of": "62fcf183aefc9838",
+     "plainReading": "`f` turns a natural number into its text in decimal digits. For example, $12$ becomes the text `12`. It is used together with `g` to show how two functions are composed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "g": {
+     "of": "37953b8132901bd5",
+     "plainReading": "`g` takes a text and answers `true` if it has at least one character and `false` if it is empty. After `f`, the composition $n\\mapsto g(f(n))$ is a function from natural numbers to `Bool`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "two_plus_two_is_four": {
+     "of": "74063516f28678f3",
+     "plainReading": "The name `two_plus_two_is_four` stands for a proof of $2+2=4$. It is written with `def` on purpose: a proposition is a type, and a proof is a value of that type.",
+     "proofSketch": [
+      {
+       "step": "Both sides are concrete numbers. Computing $2+2$ gives $4$, so the two sides are the same, and `rfl` (equality by computation) proves it.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "two_plus_two_is_four'": {
+     "of": "b5affb3262532ca3",
+     "plainReading": "The same fact, $2+2=4$, now stated with the usual keyword `theorem`. Lean remembers it under this name, so later proofs can use it.",
+     "proofSketch": [
+      {
+       "step": "Computing $2+2$ gives $4$, so both sides are the same value; `rfl` proves such equations.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "conning": {
+     "of": "5d9a96f6ddeedaa4",
+     "plainReading": "`conning` takes a type `α`, a list `h` of elements of `α` and one more element `a`, and returns the list with `a` attached at the front. For example, with the list $[2,3]$ and the element $1$ it gives $[1,2,3]$. The point is that the types of `h` and `a` depend on the first input `α`: this is a dependent type.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "other",
+       "message": "The comment above the definition says that `a` is added to the end of the list. `List.cons` adds it at the front.",
+       "lean": "List.cons a h"
+      }
+     ]
+    },
+    "of_implies": {
+     "of": "f72a162d44d4e270",
+     "plainReading": "If $P$ is true and $P$ implies $Q$, then $Q$ is true. This is the classical rule modus ponens. It practises how to use an implication: `apply` it, and then prove what it needs.",
+     "proofSketch": [
+      {
+       "step": "The goal is $Q$. Since $P\\Rightarrow Q$ is known, it is enough to prove $P$. The tactic `apply` does this step: it replaces the goal $Q$ by the goal $P$.",
+       "lean": "apply hPQ"
+      },
+      {
+       "step": "$P$ is one of our assumptions, so it is proved. The tactic `exact` hands Lean exactly this proof.",
+       "lean": "exact hP"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment inside the proof describes the implication backwards. The assumption `hPQ` says: if you have a proof of $P$, you have a proof of $Q$. That is why it is enough to prove $P$.",
+       "lean": "if you have a proof of Q, you have a proof of P"
+      }
+     ]
+    },
+    "myRule": {
+     "of": "543c905ef360653b",
+     "plainReading": "`myRule` is the rule `of_implies'` with both $P$ and $Q$ chosen to be the proposition `True`. So it says: from `True` and `True` implies `True`, conclude `True`. It shows the sign `@`, which lets you write down arguments that are normally left for Lean to guess.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "edges": {
+     "of": "7d0b31bcd6a56b81",
+     "plainReading": "`edges` is a second name (an `abbrev`, that is, an alias) for the type of pairs of natural numbers. One value, such as $(1,2)$, stands for one edge from vertex $1$ to vertex $2$. The name is plural, but a value is a single edge.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Graph": {
+     "of": "12057c666842af76",
+     "plainReading": "An undirected graph on a set of vertices, given by the type `Vertices`. It has two parts: `Edges u v` says that $u$ and $v$ are joined, and `IsSymm` is a proof that if $u$ is joined to $v$ then $v$ is joined to $u$. So a structure can carry a proof as well as data.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "Loops are allowed: nothing forbids an edge from a vertex to itself. So this is slightly more general than a simple graph.",
+       "lean": "IsSymm : ∀ u v, Edges u v → Edges v u"
+      }
+     ]
+    },
+    "example@L161": {
+     "of": "5a5b0a65210e937d",
+     "plainReading": "The same fact $2+2=4$, this time proved by using the theorem `two_plus_two_is_four'`. It practises `rw`, which replaces the left-hand side of a known equation by its right-hand side.",
+     "proofSketch": [
+      {
+       "step": "The known equation $2+2=4$ lets us replace $2+2$ by $4$. The goal becomes $4=4$, which is true because both sides are the same; `rw` checks this last step by itself.",
+       "lean": "rw [two_plus_two_is_four']"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment below this example says that `rw` replaces the first occurrence of the left-hand side. In fact the first match only fixes what the pattern is; then every copy of that same expression in the goal is replaced.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L166": {
+     "of": "60d33018940ec2e8",
+     "plainReading": "The number $4$ equals $2+2$: the previous fact with its sides exchanged. An `example` is a theorem without a name, so it cannot be used later.",
+     "proofSketch": [
+      {
+       "step": "Computing $2+2$ gives $4$, so both sides are the same value, and `rfl` proves it. The direction of the equation makes no difference.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L205": {
+     "of": "5d05f2f6d6d50ecf",
+     "plainReading": "Let $n=0$, and suppose we know that $n=0$ implies $n+1=1$. Then $n+1=1$. This is `of_implies` used on concrete statements. It practises the sign `_`, which asks Lean to fill in an argument itself.",
+     "proofSketch": [
+      {
+       "step": "Use `of_implies` with $P$ the statement $n=0$ and $Q$ the statement $n+1=1$. Its two assumptions are exactly `hZero` and `hStep`. Lean finds $P$ and $Q$ from them, so they are written as `_`.",
+       "lean": "apply of_implies _ _ hZero hStep"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L214": {
+     "of": "a7ba57b08402fba0",
+     "plainReading": "The same statement as the example before: from $n=0$ and the implication from $n=0$ to $n+1=1$, conclude $n+1=1$. Now `of_implies'` is used, where $P$ and $Q$ are implicit, so they are not written at all.",
+     "proofSketch": [
+      {
+       "step": "Use `of_implies'` with $P$ the statement $n=0$ and $Q$ the statement $n+1=1$. Its two assumptions are `hZero` and `hStep`, and Lean reads $P$ and $Q$ off from them.",
+       "lean": "apply of_implies' hZero hStep"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L240": {
+     "of": "8fa1b3f5b856ba27",
+     "plainReading": "If $P$ implies $R$ and $Q$ implies $R$, and we know that $P$ or $Q$ holds, then $R$ holds. It practises how to use an 'or': look at each possibility separately. The tactic `cases` makes this split.",
+     "proofSketch": [
+      {
+       "step": "We know $P\\lor Q$ but not which one holds. So split into two cases; in each one the goal is still $R$.",
+       "lean": "cases h with"
+      },
+      {
+       "step": "Case 1: $P$ holds. Since $P$ implies $R$, we get $R$.",
+       "lean": "exact hPR hP"
+      },
+      {
+       "step": "Case 2: $Q$ holds. Since $Q$ implies $R$, we get $R$. Both cases are done, so $R$ is proved.",
+       "lean": "exact hQR hQ"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L255": {
+     "of": "93a6b2b7db6c120d",
+     "plainReading": "If both $P$ and $Q$ hold, then $Q$ holds. It practises how to use an 'and': a proof of $P\\land Q$ is a pair of proofs, and `cases` opens the pair. There is only one case, because an 'and' can be built in only one way.",
+     "proofSketch": [
+      {
+       "step": "Open the proof of $P\\land Q$. This gives a proof `hP` of $P$ and a proof `hQ` of $Q$.",
+       "lean": "| intro hP hQ =>"
+      },
+      {
+       "step": "The goal is $Q$, and `hQ` proves it. The proof of $P$ is not needed.",
+       "lean": "exact hQ"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L261": {
+     "of": "94232a5f00e03698",
+     "plainReading": "Again: if both $P$ and $Q$ hold, then $Q$ holds. It shows a shorter way to use an 'and': `h.1` is the proof of the first part and `h.2` the proof of the second part.",
+     "proofSketch": [
+      {
+       "step": "The assumption $P\\land Q$ is a pair of proofs. Its second part is a proof of $Q$, which is the goal.",
+       "lean": "exact h.2"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L265": {
+     "of": "1999b5fb92b674f7",
+     "plainReading": "Negating a truth value twice gives it back. It shows that `cases` works on data too: a `Bool` is either `false` or `true`, so it is enough to check both.",
+     "proofSketch": [
+      {
+       "step": "If $b$ is `false`, then not $b$ is `true`, and negating again gives `false`, which is $b$. This is a computation, so `rfl` proves it.",
+       "lean": "| false => rfl"
+      },
+      {
+       "step": "If $b$ is `true`, then not $b$ is `false`, and negating again gives `true`, which is $b$.",
+       "lean": "| true => rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L292": {
+     "of": "713716c0cee0263c",
+     "plainReading": "Adding $0$ on the left and on the right of $n$ changes nothing. It introduces `simp`, which rewrites with many known simplification rules until nothing more can be simplified.",
+     "proofSketch": [
+      {
+       "step": "Use the two rules $0+n=n$ and $n+0=n$. They turn the left side $(0+n)+0$ into $n$, and the goal becomes $n=n$.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L295": {
+     "of": "3b4d6f345bbfa71b",
+     "plainReading": "The statement '$P$ and true' is equivalent to $P$ itself. It shows that `simp` can simplify logical statements and not only numbers.",
+     "proofSketch": [
+      {
+       "step": "One way to see it: from left to right, take the first part of the 'and'. From right to left, pair the proof of $P$ with the trivial proof of `True`. This equivalence is one of the rules that `simp` knows.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L300": {
+     "of": "43fc0c6b5945555e",
+     "plainReading": "If $n=0$ then $n+3=3$. It practises `simp [h]`, which lets `simp` use an assumption `h` as an extra rule.",
+     "proofSketch": [
+      {
+       "step": "By assumption $n=0$, so replace $n$ by $0$. The goal becomes $0+3=3$, which is a computation.",
+       "lean": "simp [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L305": {
+     "of": "1072ef3b31de9581",
+     "plainReading": "Suppose $n=0$. Then the expression 'if $n=0$ then $7$ else $9$' cannot be equal to $9$. In Lean, 'not $A$' means '$A$ implies false', and that is how it is written here. It shows that `simp [h]` can decide which branch of an 'if' is taken.",
+     "proofSketch": [
+      {
+       "step": "Since $n=0$, the condition of the 'if' is true, so the expression is $7$.",
+       "lean": "simp [h]"
+      },
+      {
+       "step": "The equation then says $7=9$, which is false. So assuming it leads to a contradiction, which is what had to be shown.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L308": {
+     "of": "51508555f822e354",
+     "plainReading": "Suppose $n\\neq 0$. Then the expression 'if $n=0$ then $7$ else $9$' equals $9$. Here the assumption tells `simp` that the condition of the 'if' is false.",
+     "proofSketch": [
+      {
+       "step": "Since $n\\ne 0$, the condition $n=0$ is false, so the 'else' branch is taken and the expression is $9$. The goal becomes $9=9$.",
+       "lean": "simp [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L313": {
+     "of": "36cd204c233d5353",
+     "plainReading": "The function `addOne` sends $4$ to $5$. It shows that `simp` can be given the name of a definition, and then replaces that name by its meaning.",
+     "proofSketch": [
+      {
+       "step": "By definition `addOne 4` is $4+1$, and this is $5$.",
+       "lean": "simp [addOne]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L318": {
+     "of": "43c4664e931d2d11",
+     "plainReading": "If '$P$ and true' holds, then $P$ holds. It shows `simp at h`, which simplifies an assumption `h` and leaves the goal as it is.",
+     "proofSketch": [
+      {
+       "step": "The assumption '$P$ and true' is equivalent to $P$, so it can be replaced by $P$.",
+       "lean": "simp at h"
+      },
+      {
+       "step": "Now the assumption is exactly the goal, so it proves it.",
+       "lean": "exact h"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L56": {
+     "of": "e5c18a73014b5322",
+     "plainReading": "The numbers $0+1$ and $1$ are the same. This is the first proof in the course: it practises `rfl`, which proves an equation when both sides compute to the same value.",
+     "proofSketch": [
+      {
+       "step": "In Lean, $1$ is the successor of $0$, and $0+1$ computes to the same thing. So the two sides are equal by computation.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "simple_addition": {
+     "of": "db1111a96563c35e",
+     "plainReading": "Exercise. Given that $m=0$, show that $n+0=n+m$. It practises `rw`, the tactic that replaces one side of a known equation by the other side inside the goal.",
+     "proofSketch": [
+      {
+       "step": "Hint: the assumption `h` is itself an equation. What does the goal look like if you use it?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the sheet suggests the lemma `Nat.add_zero`, which says $n+0=n$. Where in the goal do you see something of this shape?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "add_zero_left": {
+     "of": "4ec8e5ba33e4b421",
+     "plainReading": "Exercise. Show that $0+n=n$ for every natural number $n$. It practises choosing the right lemma: the known rule `Nat.add_zero` is about a zero on the right, but here the zero is on the left.",
+     "proofSketch": [
+      {
+       "step": "Hint: compare the goal with $n+0=n$. What is different?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the sheet suggests `Nat.add_comm`, which says that the order in a sum does not matter.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "of_implies'": {
+     "of": "6b2b20f927e9c627",
+     "plainReading": "Exercise. The same rule as `of_implies`: from $P$ and $P\\Rightarrow Q$, prove $Q$. New here are the curly brackets around $P$ and $Q$: they make these arguments implicit, so Lean works them out and you do not write them. It practises using an implication.",
+     "proofSketch": [
+      {
+       "step": "Hint: only the brackets have changed, not the mathematics. Reread the proof of `of_implies` above.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: look at the goal $Q$. Which assumption can produce a proof of $Q$, and what does it need?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L275": {
+     "of": "ce2680893bb9a53d",
+     "plainReading": "Exercise. From '$P$ or $Q$', prove '$Q$ or $P$'. It practises both sides of an 'or': using one that you know (split it with `cases`) and proving one (choose the side that you can prove, with `Or.inl` or `Or.inr`).",
+     "proofSketch": [
+      {
+       "step": "Hint: you do not know which of $P$, $Q$ holds, so you need an argument for each possibility.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: in each case, ask which side of the new statement '$Q$ or $P$' you can prove.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L279": {
+     "of": "5c618ec40e29ebac",
+     "plainReading": "Exercise. From '$P$ and $Q$', prove $P$. It practises using an 'and': a proof of it contains a proof of each part.",
+     "proofSketch": [
+      {
+       "step": "Hint: two worked examples a little above take the second part out of an 'and'. Read them again.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L329": {
+     "of": "68b4e0e6db6a85a0",
+     "plainReading": "The number $0+n$ equals $n$, for every natural number $n$. It shows `simp?`, which does what `simp` does and also tells you which rules it used.",
+     "proofSketch": [
+      {
+       "step": "The rule needed is $0+n=n$ itself, which is already in the library as `Nat.zero_add`.",
+       "lean": "simp?"
+      },
+      {
+       "step": "One way to see it: use induction on $n$. For $n=0$ we have $0+0=0$. If $0+n=n$, then $0+(n+1)=(0+n)+1=n+1$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L334": {
+     "of": "f0748c9869f1427c",
+     "plainReading": "If $n=0$ then $n+3=3$. It shows that `simp? [h]` uses the assumption `h` and then suggests a short list of rules that is enough.",
+     "proofSketch": [
+      {
+       "step": "Replace $n$ by $0$, using the assumption. The goal becomes $0+3=3$, which is a computation.",
+       "lean": "simp? [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L338": {
+     "of": "7f0a041e49eec729",
+     "plainReading": "Exercise. Show that $0+(n+0)=n$. It practises `simp` on numbers: adding zero on either side should disappear.",
+     "proofSketch": [
+      {
+       "step": "Hint: compare with the first `simp` example of this section, where the zeros are placed a little differently.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L341": {
+     "of": "5b644f2cf9f8410b",
+     "plainReading": "Exercise. Given $n=m$, show that $n+0=m$. It practises giving an assumption to `simp`.",
+     "proofSketch": [
+      {
+       "step": "Hint: without the assumption the goal is not true in general. How do you tell `simp` about an assumption?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L344": {
+     "of": "402251b70555aaa7",
+     "plainReading": "Exercise. From 'true and $P$', prove $P$. It practises simplifying an assumption: the part 'true' carries no information.",
+     "proofSketch": [
+      {
+       "step": "Hint: here the assumption is what needs to become simpler, not the goal.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: this section has a worked example with the two parts in the other order.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L347": {
+     "of": "6eae534a6e229d19",
+     "plainReading": "Exercise. Show that $n+0=n$. It practises `simp` on the simplest rule about zero.",
+     "proofSketch": [
+      {
+       "step": "Hint: try `simp?` as well, and look at which rule it reports.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L350": {
+     "of": "2f5fd5558cdfaa73",
+     "plainReading": "Exercise. We know that either $u=2$ and $v=3$, or $u=3$ and $v=2$. Show that either $v=2$ and $u=3$, or $v=3$ and $u=2$. It mixes the ideas of the sheet: split an 'or' that you know, choose a side of the 'or' that you prove, and simplify.",
+     "proofSketch": [
+      {
+       "step": "Hint: first look only at the logic. Which of the two possibilities of the assumption fits which side of the goal?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: this is close to the exercise of Section 6 that swaps the two sides of an 'or'.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "myFirstGraph": {
+     "of": "8ae579d1c383fd11",
+     "plainReading": "The graph on the five vertices $0,1,2,3,4$ whose only edge joins $0$ and $1$. The edge relation is given. The exercise is to prove the field `IsSymm`: if $u$ is joined to $v$, then $v$ is joined to $u$.",
+     "proofSketch": [
+      {
+       "step": "Hint: the statement speaks about all $u$, $v$ and has an implication. The tactic `intro` gives names to such things.",
+       "lean": "IsSymm := by"
+      },
+      {
+       "step": "Hint: say in words when $u$ and $v$ are joined, and then what changes when $u$ and $v$ are exchanged.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L430": {
+     "of": "8c863749c9799fce",
+     "plainReading": "Exercise. A birthday does not change a person's name. It practises reading your own definition of `birthday`: the proof depends on how you wrote it.",
+     "proofSketch": [
+      {
+       "step": "Hint: what does the field `name` of `birthday p` compute to under your definition?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This exercise uses `Person` and `birthday`, which the student has to define earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L433": {
+     "of": "190a12d288166da7",
+     "plainReading": "Exercise. After a birthday, the age is one more than before. It is a check that your definition of `birthday` does what it should.",
+     "proofSketch": [
+      {
+       "step": "Hint: what does the field `age` of `birthday p` compute to under your definition?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This exercise uses `Person` and `birthday`, which the student has to define earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L437": {
+     "of": "0db5bf6cbf53e108",
+     "plainReading": "Exercise. A person who is an adult (age at least $18$) is still an adult after a birthday. It practises turning a yes/no answer (`isAdult p` is a `Bool`) into an inequality between numbers, and then arguing with inequalities.",
+     "proofSketch": [
+      {
+       "step": "Hint: first write on paper which inequality you know and which one you must prove.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the sheet suggests `Nat.le_trans`: if $a\\le b$ and $b\\le c$, then $a\\le c$.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This exercise uses `Person`, `isAdult` and `birthday`, which the student has to define earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  },
+  "LeanTCS/Week1Solutions.lean": {
+   "about": "Solutions to the first exercise sheet. It covers types, functions, statements as types, the first tactics (`rfl`, `rw`, `intro`, `apply`, `exact`, `cases`, `simp`) and simple records such as a graph and a person. A few errors are left in on purpose, because the comments discuss them.",
+   "decls": {
+    "hello": {
+     "of": "5cea52fee4f362e0",
+     "plainReading": "`hello` is a name for the text `\"world\"`. It shows the general pattern `def name : type := value`. The type may be left out here because Lean sees that a quoted text is a `String`. In this file it appears twice: first without a type, then with the type `String` written out.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The second definition repeats a name that is already used, so Lean reports an error there. This is on purpose: the comment below it explains that every name can be defined only once.",
+       "lean": ""
+      }
+     ]
+    },
+    "addOne": {
+     "of": "35053f74596f6be2",
+     "plainReading": "The function $n\\mapsto n+1$ on natural numbers. For example, `addOne 5` is $6$. It shows how a function is defined by writing its input `(n : Nat)` before the colon.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "addOne'": {
+     "of": "5ae22b665b73fd69",
+     "plainReading": "The same function $n\\mapsto n+1$ as `addOne`, written differently: `fun n => n + 1` is a function without a name (a lambda), and its type `Nat → Nat` is written in full.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "f": {
+     "of": "62fcf183aefc9838",
+     "plainReading": "`f` turns a natural number into its text in decimal digits. For example, $12$ becomes the text `12`. It is used together with `g` to show how two functions are composed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "g": {
+     "of": "37953b8132901bd5",
+     "plainReading": "`g` takes a text and answers `true` if it has at least one character and `false` if it is empty. After `f`, the composition $n\\mapsto g(f(n))$ is a function from natural numbers to `Bool`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "two_plus_two_is_four": {
+     "of": "74063516f28678f3",
+     "plainReading": "The name `two_plus_two_is_four` stands for a proof of $2+2=4$. It is written with `def` on purpose: a proposition is a type, and a proof is a value of that type.",
+     "proofSketch": [
+      {
+       "step": "Both sides are concrete numbers. Computing $2+2$ gives $4$, so the two sides are the same, and `rfl` (equality by computation) proves it.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "two_plus_two_is_four'": {
+     "of": "b5affb3262532ca3",
+     "plainReading": "The same fact, $2+2=4$, now stated with the usual keyword `theorem`. Lean remembers it under this name, so later proofs can use it.",
+     "proofSketch": [
+      {
+       "step": "Computing $2+2$ gives $4$, so both sides are the same value; `rfl` proves such equations.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "conning": {
+     "of": "5d9a96f6ddeedaa4",
+     "plainReading": "`conning` takes a type `α`, a list `h` of elements of `α` and one more element `a`, and returns the list with `a` attached at the front. For example, with the list $[2,3]$ and the element $1$ it gives $[1,2,3]$. The point is that the types of `h` and `a` depend on the first input `α`: this is a dependent type.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "other",
+       "message": "The comment above the definition says that `a` is added to the end of the list. `List.cons` adds it at the front.",
+       "lean": "List.cons a h"
+      }
+     ]
+    },
+    "of_implies": {
+     "of": "f72a162d44d4e270",
+     "plainReading": "If $P$ is true and $P$ implies $Q$, then $Q$ is true. This is the classical rule modus ponens. It practises how to use an implication: `apply` it, and then prove what it needs.",
+     "proofSketch": [
+      {
+       "step": "The goal is $Q$. Since $P\\Rightarrow Q$ is known, it is enough to prove $P$. The tactic `apply` does this step: it replaces the goal $Q$ by the goal $P$.",
+       "lean": "apply hPQ"
+      },
+      {
+       "step": "$P$ is one of our assumptions, so it is proved. The tactic `exact` hands Lean exactly this proof.",
+       "lean": "exact hP"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment inside the proof describes the implication backwards. The assumption `hPQ` says: if you have a proof of $P$, you have a proof of $Q$. That is why it is enough to prove $P$.",
+       "lean": "if you have a proof of Q, you have a proof of P"
+      }
+     ]
+    },
+    "myRule": {
+     "of": "543c905ef360653b",
+     "plainReading": "`myRule` is the rule `of_implies'` with both $P$ and $Q$ chosen to be the proposition `True`. So it says: from `True` and `True` implies `True`, conclude `True`. It shows the sign `@`, which lets you write down arguments that are normally left for Lean to guess.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "edges": {
+     "of": "7d0b31bcd6a56b81",
+     "plainReading": "`edges` is a second name (an `abbrev`, that is, an alias) for the type of pairs of natural numbers. One value, such as $(1,2)$, stands for one edge from vertex $1$ to vertex $2$. The name is plural, but a value is a single edge.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Graph": {
+     "of": "12057c666842af76",
+     "plainReading": "An undirected graph on a set of vertices, given by the type `Vertices`. It has two parts: `Edges u v` says that $u$ and $v$ are joined, and `IsSymm` is a proof that if $u$ is joined to $v$ then $v$ is joined to $u$. So a structure can carry a proof as well as data.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "Loops are allowed: nothing forbids an edge from a vertex to itself. So this is slightly more general than a simple graph.",
+       "lean": "IsSymm : ∀ u v, Edges u v → Edges v u"
+      }
+     ]
+    },
+    "example@L186": {
+     "of": "5a5b0a65210e937d",
+     "plainReading": "The same fact $2+2=4$, this time proved by using the theorem `two_plus_two_is_four'`. It practises `rw`, which replaces the left-hand side of a known equation by its right-hand side.",
+     "proofSketch": [
+      {
+       "step": "The known equation $2+2=4$ lets us replace $2+2$ by $4$. The goal becomes $4=4$, which is true because both sides are the same; `rw` checks this last step by itself.",
+       "lean": "rw [two_plus_two_is_four']"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment below this example says that `rw` replaces the first occurrence of the left-hand side. In fact the first match only fixes what the pattern is; then every copy of that same expression in the goal is replaced.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L191": {
+     "of": "60d33018940ec2e8",
+     "plainReading": "The number $4$ equals $2+2$: the previous fact with its sides exchanged. An `example` is a theorem without a name, so it cannot be used later.",
+     "proofSketch": [
+      {
+       "step": "Computing $2+2$ gives $4$, so both sides are the same value, and `rfl` proves it. The direction of the equation makes no difference.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L235": {
+     "of": "5d05f2f6d6d50ecf",
+     "plainReading": "Let $n=0$, and suppose we know that $n=0$ implies $n+1=1$. Then $n+1=1$. This is `of_implies` used on concrete statements. It practises the sign `_`, which asks Lean to fill in an argument itself.",
+     "proofSketch": [
+      {
+       "step": "Use `of_implies` with $P$ the statement $n=0$ and $Q$ the statement $n+1=1$. Its two assumptions are exactly `hZero` and `hStep`. Lean finds $P$ and $Q$ from them, so they are written as `_`.",
+       "lean": "apply of_implies _ _ hZero hStep"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L246": {
+     "of": "a7ba57b08402fba0",
+     "plainReading": "The same statement as the example before: from $n=0$ and the implication from $n=0$ to $n+1=1$, conclude $n+1=1$. Now `of_implies'` is used, where $P$ and $Q$ are implicit, so they are not written at all.",
+     "proofSketch": [
+      {
+       "step": "Use `of_implies'` with $P$ the statement $n=0$ and $Q$ the statement $n+1=1$. Its two assumptions are `hZero` and `hStep`, and Lean reads $P$ and $Q$ off from them.",
+       "lean": "apply of_implies' hZero hStep"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L277": {
+     "of": "8fa1b3f5b856ba27",
+     "plainReading": "If $P$ implies $R$ and $Q$ implies $R$, and we know that $P$ or $Q$ holds, then $R$ holds. It practises how to use an 'or': look at each possibility separately. The tactic `cases` makes this split.",
+     "proofSketch": [
+      {
+       "step": "We know $P\\lor Q$ but not which one holds. So split into two cases; in each one the goal is still $R$.",
+       "lean": "cases h with"
+      },
+      {
+       "step": "Case 1: $P$ holds. Since $P$ implies $R$, we get $R$.",
+       "lean": "exact hPR hP"
+      },
+      {
+       "step": "Case 2: $Q$ holds. Since $Q$ implies $R$, we get $R$. Both cases are done, so $R$ is proved.",
+       "lean": "exact hQR hQ"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L292": {
+     "of": "93a6b2b7db6c120d",
+     "plainReading": "If both $P$ and $Q$ hold, then $Q$ holds. It practises how to use an 'and': a proof of $P\\land Q$ is a pair of proofs, and `cases` opens the pair. There is only one case, because an 'and' can be built in only one way.",
+     "proofSketch": [
+      {
+       "step": "Open the proof of $P\\land Q$. This gives a proof `hP` of $P$ and a proof `hQ` of $Q$.",
+       "lean": "| intro hP hQ =>"
+      },
+      {
+       "step": "The goal is $Q$, and `hQ` proves it. The proof of $P$ is not needed.",
+       "lean": "exact hQ"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L298": {
+     "of": "94232a5f00e03698",
+     "plainReading": "Again: if both $P$ and $Q$ hold, then $Q$ holds. It shows a shorter way to use an 'and': `h.1` is the proof of the first part and `h.2` the proof of the second part.",
+     "proofSketch": [
+      {
+       "step": "The assumption $P\\land Q$ is a pair of proofs. Its second part is a proof of $Q$, which is the goal.",
+       "lean": "exact h.2"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L302": {
+     "of": "1999b5fb92b674f7",
+     "plainReading": "Negating a truth value twice gives it back. It shows that `cases` works on data too: a `Bool` is either `false` or `true`, so it is enough to check both.",
+     "proofSketch": [
+      {
+       "step": "If $b$ is `false`, then not $b$ is `true`, and negating again gives `false`, which is $b$. This is a computation, so `rfl` proves it.",
+       "lean": "| false => rfl"
+      },
+      {
+       "step": "If $b$ is `true`, then not $b$ is `false`, and negating again gives `true`, which is $b$.",
+       "lean": "| true => rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L333": {
+     "of": "713716c0cee0263c",
+     "plainReading": "Adding $0$ on the left and on the right of $n$ changes nothing. It introduces `simp`, which rewrites with many known simplification rules until nothing more can be simplified.",
+     "proofSketch": [
+      {
+       "step": "Use the two rules $0+n=n$ and $n+0=n$. They turn the left side $(0+n)+0$ into $n$, and the goal becomes $n=n$.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L336": {
+     "of": "3b4d6f345bbfa71b",
+     "plainReading": "The statement '$P$ and true' is equivalent to $P$ itself. It shows that `simp` can simplify logical statements and not only numbers.",
+     "proofSketch": [
+      {
+       "step": "One way to see it: from left to right, take the first part of the 'and'. From right to left, pair the proof of $P$ with the trivial proof of `True`. This equivalence is one of the rules that `simp` knows.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L341": {
+     "of": "43fc0c6b5945555e",
+     "plainReading": "If $n=0$ then $n+3=3$. It practises `simp [h]`, which lets `simp` use an assumption `h` as an extra rule.",
+     "proofSketch": [
+      {
+       "step": "By assumption $n=0$, so replace $n$ by $0$. The goal becomes $0+3=3$, which is a computation.",
+       "lean": "simp [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L346": {
+     "of": "1072ef3b31de9581",
+     "plainReading": "Suppose $n=0$. Then the expression 'if $n=0$ then $7$ else $9$' cannot be equal to $9$. In Lean, 'not $A$' means '$A$ implies false', and that is how it is written here. It shows that `simp [h]` can decide which branch of an 'if' is taken.",
+     "proofSketch": [
+      {
+       "step": "Since $n=0$, the condition of the 'if' is true, so the expression is $7$.",
+       "lean": "simp [h]"
+      },
+      {
+       "step": "The equation then says $7=9$, which is false. So assuming it leads to a contradiction, which is what had to be shown.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L349": {
+     "of": "51508555f822e354",
+     "plainReading": "Suppose $n\\neq 0$. Then the expression 'if $n=0$ then $7$ else $9$' equals $9$. Here the assumption tells `simp` that the condition of the 'if' is false.",
+     "proofSketch": [
+      {
+       "step": "Since $n\\ne 0$, the condition $n=0$ is false, so the 'else' branch is taken and the expression is $9$. The goal becomes $9=9$.",
+       "lean": "simp [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L354": {
+     "of": "36cd204c233d5353",
+     "plainReading": "The function `addOne` sends $4$ to $5$. It shows that `simp` can be given the name of a definition, and then replaces that name by its meaning.",
+     "proofSketch": [
+      {
+       "step": "By definition `addOne 4` is $4+1$, and this is $5$.",
+       "lean": "simp [addOne]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L359": {
+     "of": "43c4664e931d2d11",
+     "plainReading": "If '$P$ and true' holds, then $P$ holds. It shows `simp at h`, which simplifies an assumption `h` and leaves the goal as it is.",
+     "proofSketch": [
+      {
+       "step": "The assumption '$P$ and true' is equivalent to $P$, so it can be replaced by $P$.",
+       "lean": "simp at h"
+      },
+      {
+       "step": "Now the assumption is exactly the goal, so it proves it.",
+       "lean": "exact h"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L67": {
+     "of": "4491303fad882500",
+     "plainReading": "The numbers $0+1$ and $1$ are the same. This is the first proof in the course: it practises `rfl`, which proves an equation when both sides compute to the same value.",
+     "proofSketch": [
+      {
+       "step": "In Lean, $1$ is the successor of $0$, and $0+1$ computes to the same thing. So the two sides are equal by computation, and the proof is complete.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The second `rfl` gives the error 'no goals' on purpose. The sheet asks students to try this: after the first `rfl` nothing is left to prove.",
+       "lean": ""
+      }
+     ]
+    },
+    "double": {
+     "of": "1d4e1ad68b069c92",
+     "plainReading": "The function $n\\mapsto 2n$. For example, `double 7` is $14$. The type of the result is not written, because Lean sees that it is a natural number.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L195": {
+     "of": "d580dad64d7e78bf",
+     "plainReading": "The number $4$ equals $2+2$, proved from the theorem `two_plus_two_is_four'`. It practises using an equation from right to left, which is written with a left arrow inside `rw`.",
+     "proofSketch": [
+      {
+       "step": "The theorem says $2+2=4$. Read from right to left, it lets us replace $4$ by $2+2$. The goal becomes $2+2=2+2$, and both sides are the same.",
+       "lean": "rw [← two_plus_two_is_four']"
+      }
+     ],
+     "warnings": []
+    },
+    "simple_addition": {
+     "of": "caa4a1a92ce13e48",
+     "plainReading": "If $m=0$ then $n+0=n+m$. It practises `rw`, which replaces one side of a known equation by the other side inside the goal.",
+     "proofSketch": [
+      {
+       "step": "First replace $n+0$ by $n$, using the lemma `Nat.add_zero`. The goal becomes $n=n+m$.",
+       "lean": "rw [Nat.add_zero, h, Nat.add_zero]"
+      },
+      {
+       "step": "Then use the assumption $m=0$ to replace $m$ by $0$. The goal becomes $n=n+0$.",
+       "lean": ""
+      },
+      {
+       "step": "Use $n+0=n$ once more. The goal becomes $n=n$, which is true.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "add_zero_left": {
+     "of": "427bce76402cf6db",
+     "plainReading": "The number $0+n$ equals $n$, for every natural number $n$. It practises combining two lemmas: the known rule is about a zero on the right, so first the two terms are exchanged.",
+     "proofSketch": [
+      {
+       "step": "Addition is commutative (`Nat.add_comm`), so $0+n$ can be replaced by $n+0$.",
+       "lean": "rw [Nat.add_comm, Nat.add_zero]"
+      },
+      {
+       "step": "By `Nat.add_zero`, $n+0=n$. The goal becomes $n=n$, which is true.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "of_implies'": {
+     "of": "c71d048758359349",
+     "plainReading": "The same rule as `of_implies`: from $P$ and $P\\Rightarrow Q$, conclude $Q$. The curly brackets make $P$ and $Q$ implicit: Lean works them out, so you do not write them when you use the rule.",
+     "proofSketch": [
+      {
+       "step": "The goal is $Q$. Since $P$ implies $Q$, it is enough to prove $P$; `apply` changes the goal in this way.",
+       "lean": "apply hPQ"
+      },
+      {
+       "step": "$P$ is an assumption, so it is proved.",
+       "lean": "apply hP"
+      }
+     ],
+     "warnings": []
+    },
+    "pip": {
+     "of": "fd285ecab213934e",
+     "plainReading": "If $P$ implies $Q$ and $Q$ implies $R$, then $P$ implies $R$: implications can be chained. It practises how to prove an implication: assume the left side with `intro`, and then prove the right side.",
+     "proofSketch": [
+      {
+       "step": "To prove that $P$ implies $R$, assume $P$ and call its proof `hP`. The goal is now $R$.",
+       "lean": "intro hP"
+      },
+      {
+       "step": "Since $Q$ implies $R$, it is enough to prove $Q$.",
+       "lean": "apply h2"
+      },
+      {
+       "step": "Since $P$ implies $Q$, it is enough to prove $P$.",
+       "lean": "apply h1"
+      },
+      {
+       "step": "$P$ was assumed in the first step, so the proof is complete.",
+       "lean": "apply hP"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L312": {
+     "of": "e6733ca3858f7aa7",
+     "plainReading": "From '$P$ or $Q$' we get '$Q$ or $P$'. It practises both sides of an 'or': `cases` uses one that you know, and `Or.inl` or `Or.inr` proves one by choosing a side.",
+     "proofSketch": [
+      {
+       "step": "Split the assumption into its two possibilities. In both cases the goal is '$Q$ or $P$'.",
+       "lean": "cases h with"
+      },
+      {
+       "step": "Case 1: $P$ holds. Then the right side of '$Q$ or $P$' holds, and `Or.inr` chooses the right side.",
+       "lean": "apply Or.inr h"
+      },
+      {
+       "step": "Case 2: $Q$ holds. Then the left side of '$Q$ or $P$' holds, and `Or.inl` chooses the left side.",
+       "lean": "apply Or.inl h"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L320": {
+     "of": "3dc15819ec163aa3",
+     "plainReading": "From '$P$ and $Q$' we get $P$. It practises using an 'and': a proof of it is a pair, and `h.1` is the first part.",
+     "proofSketch": [
+      {
+       "step": "The assumption is a pair of a proof of $P$ and a proof of $Q$. Its first part proves the goal.",
+       "lean": "exact h.1"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L370": {
+     "of": "c32360c10fd9d26e",
+     "plainReading": "The number $0+n$ equals $n$, for every natural number $n$. It shows `simp only [...]`, which uses only the rules that you list.",
+     "proofSketch": [
+      {
+       "step": "The library already has this fact under the name `Nat.zero_add`; using it as a rule turns the goal into $n=n$.",
+       "lean": "simp only [Nat.zero_add]"
+      },
+      {
+       "step": "One way to see it: use induction on $n$. For $n=0$ we have $0+0=0$. If $0+n=n$, then $0+(n+1)=(0+n)+1=n+1$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L375": {
+     "of": "657d464c089d3ae8",
+     "plainReading": "If $n=0$ then $n+3=3$. It shows `simp only` with an assumption and a lemma in the list.",
+     "proofSketch": [
+      {
+       "step": "Replace $n$ by $0$, using the assumption. The goal becomes $0+3=3$.",
+       "lean": "simp only [h, Nat.zero_add]"
+      },
+      {
+       "step": "The rule $0+a=a$ turns $0+3$ into $3$, and $3=3$ is true.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L380": {
+     "of": "63a571f7a3dc4e67",
+     "plainReading": "The number $0+(n+0)$ equals $n$. It practises `simp` on sums with zeros.",
+     "proofSketch": [
+      {
+       "step": "Use $n+0=n$ inside the bracket and then $0+n=n$. The goal becomes $n=n$.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L383": {
+     "of": "8a1cbd838c93fd74",
+     "plainReading": "If $n=m$ then $n+0=m$. It practises giving an assumption to `simp`.",
+     "proofSketch": [
+      {
+       "step": "First $n+0=n$. By the assumption, $n$ can be replaced by $m$, and the goal becomes $m=m$.",
+       "lean": "simp [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L386": {
+     "of": "4091f5d4ed90fc22",
+     "plainReading": "From 'true and $P$' we get $P$. It practises simplifying an assumption instead of the goal.",
+     "proofSketch": [
+      {
+       "step": "The statement 'true and $P$' is equivalent to $P$, so the assumption can be replaced by $P$.",
+       "lean": "simp at h"
+      },
+      {
+       "step": "Now the assumption is exactly the goal.",
+       "lean": "apply h"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L390": {
+     "of": "69ecd81e167af102",
+     "plainReading": "The number $n+0$ equals $n$. It practises `simp only` with a single named rule.",
+     "proofSketch": [
+      {
+       "step": "This is exactly the lemma `Nat.add_zero`; it holds by the definition of addition. Using it turns the goal into $n=n$.",
+       "lean": "simp only [Nat.add_zero]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L393": {
+     "of": "e0e1a2c644302cfa",
+     "plainReading": "Suppose that $u=2$ and $v=3$, or that $u=3$ and $v=2$. Then $v=2$ and $u=3$, or $v=3$ and $u=2$. It mixes the ideas of the sheet: split an 'or' that you know, choose a side of the 'or' that you prove, and simplify.",
+     "proofSketch": [
+      {
+       "step": "Split the assumption into its two possibilities.",
+       "lean": "cases h with"
+      },
+      {
+       "step": "Case 1: $u=2$ and $v=3$. The right side of the goal, $v=3$ and $u=2$, says the same thing in the other order. So choose the right side; putting in the values proves it.",
+       "lean": "apply Or.inr"
+      },
+      {
+       "step": "Case 2: $u=3$ and $v=2$. Now the left side of the goal, $v=2$ and $u=3$, holds, for the same reason.",
+       "lean": "apply Or.inl"
+      }
+     ],
+     "warnings": []
+    },
+    "myFirstGraph": {
+     "of": "942e4f5e1b0a1b62",
+     "plainReading": "The graph on the five vertices $0,1,2,3,4$ whose only edge joins $0$ and $1$. Besides the edge relation, we must give a proof that it is symmetric.",
+     "proofSketch": [
+      {
+       "step": "Take any two vertices $u$ and $v$. We must show: if $u$ is joined to $v$, then $v$ is joined to $u$.",
+       "lean": "intro u v"
+      },
+      {
+       "step": "Write out what 'joined' means. The claim becomes: if ($u=0$ and $v=1$) or ($u=1$ and $v=0$), then ($v=0$ and $u=1$) or ($v=1$ and $u=0$).",
+       "lean": "simp only [Fin.isValue, beq_iff_eq, ite_false_right, and_true]"
+      },
+      {
+       "step": "Assume the first statement and split it into its two cases.",
+       "lean": "cases h with"
+      },
+      {
+       "step": "If $u=0$ and $v=1$, then the right side of the goal holds.",
+       "lean": "apply Or.inr"
+      },
+      {
+       "step": "If $u=1$ and $v=0$, then the left side of the goal holds.",
+       "lean": "apply Or.inl"
+      }
+     ],
+     "warnings": []
+    },
+    "Point2D": {
+     "of": "4e45545eea9be20e",
+     "plainReading": "A point in the plane with integer coordinates: a record with two fields `x` and `y`. For example, `x` $=3$ and `y` $=-1$. The sheet allows `Float` or `Int`; this solution takes `Int`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "origin": {
+     "of": "163f28ea1a21e500",
+     "plainReading": "The point with both coordinates $0$. It shows how to build a value of a structure by giving a value to each field.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Person": {
+     "of": "5cf6ad766ef8081b",
+     "plainReading": "A record for a person, with a `name` (a text) and an `age` (a natural number, so it is never negative).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "alice": {
+     "of": "1128e9cf4f73f247",
+     "plainReading": "The person with name Alice and age $20$. It is used to try out `isAdult`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "bob": {
+     "of": "5af0d135a4f66340",
+     "plainReading": "The person with name Bob and age $17$. He is not yet an adult, but he is after one `birthday`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PersonPair": {
+     "of": "ceecae3a7271da25",
+     "plainReading": "The pair whose first part is `alice` and whose second part is `bob`. So `PersonPair.2.name` is the text `Bob`.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "other",
+       "message": "The exercise asks for two things: an alias `PersonPair` for the type `Person × Person`, and then a pair of that type. Here `PersonPair` is the pair itself, not a name for the type.",
+       "lean": "PersonPair : Person × Person := (alice, bob)"
+      }
+     ]
+    },
+    "isAdult": {
+     "of": "b9c752204ecb8b03",
+     "plainReading": "The test whether a person is at least $18$ years old. The answer is a `Bool`, so it can be computed: it is `true` for `alice` (age $20$) and `false` for `bob` (age $17$).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "birthday": {
+     "of": "99483cb601231dc5",
+     "plainReading": "`birthday` takes a person and returns a new person with the same name and with age one larger. For example, `birthday bob` has age $18$. The original person is not changed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L520": {
+     "of": "7fc629af84a06d2c",
+     "plainReading": "A birthday does not change a person's name. It practises proofs by computation.",
+     "proofSketch": [
+      {
+       "step": "By definition, the field `name` of `birthday p` is `p.name`. So both sides are the same by definition, and `rfl` proves it.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L523": {
+     "of": "664e5b9b8c801b11",
+     "plainReading": "After a birthday, the age is one more than before.",
+     "proofSketch": [
+      {
+       "step": "By definition, the field `age` of `birthday p` is `p.age` plus $1$. So both sides are the same by definition.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L527": {
+     "of": "c2db3e41f8300e36",
+     "plainReading": "A person who is an adult is still an adult after a birthday. It practises turning a `Bool` answer into an inequality between numbers, and then chaining inequalities. Let $a$ be the age of the person.",
+     "proofSketch": [
+      {
+       "step": "Write out the assumption: `isAdult p` is `true` exactly when $18\\le a$. So we know $18\\le a$.",
+       "lean": "decide_eq_true_eq] at h"
+      },
+      {
+       "step": "Write out the goal in the same way: it says $18\\le a+1$. Taking $1$ from both sides, this is the same as $17\\le a$.",
+       "lean": "simp only [isAdult, birthday, ge_iff_le, Nat.reduceLeDiff, decide_true, decide_false,"
+      },
+      {
+       "step": "Inequalities can be chained (`Nat.le_trans`): since $18\\le a$, it is enough to show $17\\le 18$.",
+       "lean": "apply Nat.le_trans _ h"
+      },
+      {
+       "step": "The inequality $17\\le 18$ is a fact about two concrete numbers, checked by computation.",
+       "lean": "simp only [Nat.reduceLeDiff]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "LeanTCS/Week2.lean": {
+   "about": "The second exercise sheet builds a small platform where users read, edit and delete documents. It states a permission policy, turns it into a program that checks it, and proves that the checked program respects the policy. Along the way it practises inductive types, induction, classes and decidable statements. Many definitions are left for the student, so parts of the file give errors until they are written.",
+   "decls": {
+    "AccessControl.User": {
+     "of": "e631faa1569fd5f4",
+     "plainReading": "The three people in our small world: `alice`, `bob` and `eve`. An `inductive` type lists all ways to build a value; here there are exactly three. The line `deriving` asks Lean to provide printing and a test for equality.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Action": {
+     "of": "81747288e8b61c9d",
+     "plainReading": "The three kinds of permission that the policy speaks about: `read`, `edit` and `delete`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Resource": {
+     "of": "081ecf12403534e0",
+     "plainReading": "A document on the platform. It is a record with an `owner`, a flag `isPublic`, and a `body`, which here is only a version number. For example: owner Alice, public, version $10$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.replaceBody": {
+     "of": "bb55fd427a74e16c",
+     "plainReading": "`replaceBody r n` is the document `r` with its version number changed to `n`. The owner and the visibility are copied. The old document `r` is not changed: a new one is returned.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Request": {
+     "of": "b5810508b746673d",
+     "plainReading": "What a user can ask for: `read` the document, `modify` it by a function on version numbers, or `setVisibility` to public or private. For example, `modify` with $n\\mapsto n+1$ asks to raise the version by one. A constructor can carry data, and even a function. The request only stores the function; it does not run it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.requiredAction": {
+     "of": "f9734618a9ec860f",
+     "plainReading": "The permission that a request needs: reading needs `read`; modifying and changing the visibility both need `edit`. No request needs `delete`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.runRequest": {
+     "of": "1f194e5156ef45b3",
+     "plainReading": "The effect of a request on a document, without any permission check. `read` changes nothing, `modify f` replaces the version number $x$ by $f(x)$, and `setVisibility b` sets the visibility to `b`. The owner is never changed.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `setVisibility`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.matchesAction": {
+     "of": "24ca4b1948253987",
+     "plainReading": "A yes/no test whether a request is paired with the action it needs. It answers `true` for the three correct kinds of pairs (read with `read`, modify with `edit`, change of visibility with `edit`) and `false` for all others. The theorem `matchesAction_correct` shows that it agrees with `requiredAction`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.matchesAction_correct": {
+     "of": "f21bbc448384bcaf",
+     "plainReading": "The test `matchesAction` answers `true` exactly when the given action is the one that `requiredAction` returns. It practises a proof by cases on two values at once.",
+     "proofSketch": [
+      {
+       "step": "There are $3$ kinds of requests and $3$ actions, so there are $9$ combinations. `cases` lists them, and the sign `<;>` applies the next tactic to every case.",
+       "lean": "cases q <;> cases a"
+      },
+      {
+       "step": "In each combination, look up both tables. For the pairs (read, `read`), (modify, `edit`) and (change of visibility, `edit`) both sides are true. For the other $6$ pairs both sides are false. So the two sides always agree.",
+       "lean": "simp [matchesAction, requiredAction]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.RequestBatch": {
+     "of": "6a3f0fcd052e82f8",
+     "plainReading": "A finite list of requests, to be run one after the other. A batch is either `empty`, or it is a `step`: a first request (`head`) followed by a smaller batch (`tail`). The type is recursive because a batch contains a batch.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.batchLength": {
+     "of": "2c3bc2e068549bed",
+     "plainReading": "The number of requests in a batch. The empty batch has length $0$; a batch with a first request and a rest has length $1$ plus the length of the rest. This is a recursive function: it calls itself on a smaller batch.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.BatchLemmas.batchLength_append": {
+     "of": "1d9b301181a15282",
+     "plainReading": "If two batches are joined, the length of the result is the sum of the two lengths. It practises induction on a batch: prove the claim for the empty batch, and then show that adding one request in front keeps it true.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the first batch `xs`; the second batch `ys` stays fixed.",
+       "lean": "induction xs with"
+      },
+      {
+       "step": "If `xs` is empty, joining gives just `ys`. Its length $k$ equals $0+k$, and $0$ is the length of the empty batch.",
+       "lean": "| empty => simp only [appendBatch, batchLength, Nat.zero_add]"
+      },
+      {
+       "step": "If `xs` is a request followed by `rest`, joining gives the same request followed by the join of `rest` and `ys`. By the induction hypothesis, the join of `rest` and `ys` has length $m+k$, where $m$ is the length of `rest` and $k$ the length of `ys`. So the whole length is $1+(m+k)=(1+m)+k$, and $1+m$ is the length of `xs`.",
+       "lean": "simp only [appendBatch, batchLength, ih, Nat.add_assoc]"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `appendBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchLemmas.runBatch_append": {
+     "of": "872e3e5611d2c327",
+     "plainReading": "Running two joined batches is the same as running the first batch and then running the second one on the result. It practises induction where the starting document may change from step to step.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the first batch `xs`, and prove the claim for all starting documents `r` at once. This is needed because after the first request the document is a different one; the word `generalizing` does this.",
+       "lean": "induction xs generalizing r with"
+      },
+      {
+       "step": "If `xs` is empty, both sides run only `ys` on `r`. They are equal by definition.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "If `xs` starts with the request `q`, both sides first run `q`. What is left is the claim for `rest`, with the new document `runRequest q r` as the starting point. This is the induction hypothesis.",
+       "lean": "using ih (runRequest q r)"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `appendBatch` and `runBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchLemmas.runBatch_owner": {
+     "of": "e68f7e94634e326d",
+     "plainReading": "Running a batch never changes the owner of the document. Later this shows that an owner keeps their permissions during the whole batch. It practises induction together with `calc`, which writes a chain of equalities line by line.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents at once.",
+       "lean": "induction xs generalizing r with"
+      },
+      {
+       "step": "The empty batch changes nothing, so the owner is the same.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "Suppose the batch starts with the request `q`. By the induction hypothesis, used for the document `runRequest q r`, running the rest does not change the owner of that document.",
+       "lean": "= (runRequest q r).owner := ih (runRequest q r)"
+      },
+      {
+       "step": "The single request `q` does not change the owner either. Check the three kinds: reading changes nothing, modifying changes only the version number, and the third changes only the visibility. The chain of the two equalities gives the claim.",
+       "lean": "_ = r.owner := by cases q <;> rfl"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `runBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.Allowed": {
+     "of": "311d3cf138a6f48a",
+     "plainReading": "`Allowed u a r` is the statement that user `u` may do action `a` on document `r`. The policy: reading needs a public resource or its owner; editing needs the owner; deleting needs the owner and a private resource. It is a proposition (something to prove), not yet a program. For example, Eve may read a public document of Alice, but may not edit it.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "Even the owner may not delete a public resource. The text at the top of the sheet says this is a product rule: it must be made private first.",
+       "lean": "u = r.owner ∧ r.isPublic = false"
+      }
+     ]
+    },
+    "AccessControl.Owned": {
+     "of": "07485e7b845805ff",
+     "plainReading": "A type `α` is `Owned` if there is a function that gives every element an owner. It is a `class`: once Lean is told how a certain type is owned, it finds this by itself. This lets us write statements about anything that has an owner, not only about documents.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.resourceOwned": {
+     "of": "355c86c3bfc34e75",
+     "plainReading": "Tells Lean how a `Resource` is owned: its owner is the field `owner` of the record. An `instance` is an entry that Lean can find by itself.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Issue": {
+     "of": "385399927df1defd",
+     "plainReading": "A second kind of object on the platform: a record with an `author` (a user) and a flag `closed`. It is there to show that the class `Owned` works for more than one type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.issueOwned": {
+     "of": "df0ad948d05838fd",
+     "plainReading": "Tells Lean how an `Issue` is owned: its owner is its author.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.IsOwner": {
+     "of": "2abb1547c7d35989",
+     "plainReading": "`IsOwner u x` says that user `u` is the owner of `x`. Here `x` can be of any type that is `Owned`, such as a `Resource` or an `Issue`. The square brackets ask Lean to find by itself how the type is owned.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.Wrapped": {
+     "of": "2ff4750143ae6522",
+     "plainReading": "A box around one value of a type `α`, with a single field `value`. It is used for an exercise: if things of type `α` have owners, then boxed things should have owners too.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.allowedDecidable": {
+     "of": "4eee5f06d3d514b2",
+     "plainReading": "For every user, action and document, Lean can compute whether the action is allowed. `Decidable P` holds either a proof of $P$ or a proof of 'not $P$', so it is data and can be used in a program. This is needed to turn the policy `Allowed` into a real check.",
+     "proofSketch": [
+      {
+       "step": "Write out the definition of `Allowed` and look at each of the three actions.",
+       "lean": "cases a <;> infer_instance"
+      },
+      {
+       "step": "In each case the statement is built with 'and' and 'or' from equalities between users or between truth values. Such equalities can be tested, because for both types Lean has an equality test (for users it comes from the line `deriving DecidableEq`).",
+       "lean": ""
+      },
+      {
+       "step": "If two statements can be tested, then so can their 'and' and their 'or'. Lean's library knows these rules, and `infer_instance` asks Lean to combine them.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.canAccess": {
+     "of": "669eae53cefc4886",
+     "plainReading": "The program version of the policy: `canAccess u a r` computes `true` if the action is allowed and `false` if not. For example, Bob can read the public document of Alice (`true`) but cannot edit it (`false`).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.returnedBody": {
+     "of": "f344952505cdd971",
+     "plainReading": "A document may or may not be there (`Option Resource`). This function returns its version number if there is one, and `none` otherwise. For example, `some r` becomes `some r.body`, and `none` stays `none`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.protectedRun": {
+     "of": "3f367234c2d69a36",
+     "plainReading": "The safe version of `runRequest`. It first checks the permission. If the user may do the request, it returns `some` of the new document; if not, it returns `none` and nothing is run.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.runWithProof": {
+     "of": "6b0467a1d7fcba73",
+     "plainReading": "Another way to run a request safely: the caller must hand over a proof that the request is allowed. No check is made while running, because a call without a proof is not even accepted by Lean. Compare it with `protectedRun`, which checks the permission itself.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The proof `_permission` is not used to compute the result. It only restricts who may call the function; the result is the same as that of `runRequest q r`.",
+       "lean": "_permission"
+      }
+     ]
+    },
+    "AccessControl.BatchAllowed": {
+     "of": "7f7c611218e56cd6",
+     "plainReading": "The statement that user `u` may run every request of a batch, one after the other, starting from the document `r`. Each request must be allowed on the document as it is at that moment, not only on the first one. The empty batch is always allowed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.batchCanRun": {
+     "of": "6fbd47828a138cb2",
+     "plainReading": "The program version of `BatchAllowed`: it computes `true` if every request of the batch is allowed at the moment it is run, and `false` otherwise.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `requestCanRun`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.protectedBatch": {
+     "of": "d4e3706bf22dd3fe",
+     "plainReading": "Runs a batch with a permission check before each request. If one request is refused, the whole result is `none` and the rest is not run. If all are accepted, the result is `some` of the final document.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.ClassicalExamples.readerExists": {
+     "of": "5b927f1ae7e9531b",
+     "plainReading": "Every document can be read by at least one user. It practises proving 'there exists': name a concrete example and prove that it works.",
+     "proofSketch": [
+      {
+       "step": "Take the owner of the document. By `ownerMayRead`, an owner may always read, so this user is an example.",
+       "lean": "exact ⟨r.owner, PolicyLogic.ownerMayRead r.owner r rfl⟩"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses the theorem `ownerMayRead`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.ClassicalExamples.chosenReader": {
+     "of": "1cdaedc069f80a60",
+     "plainReading": "Some user who may read the document `r`. We know from `readerExists` that such a user exists, and `Classical.choose` picks one. But it does not tell us which one, so this cannot be computed; the word `noncomputable` records this. We only know that the chosen user may read `r`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L68": {
+     "of": "4e749d0d493f6d63",
+     "plainReading": "An example that builds data and not a proof: a private document of Eve with version number $0$. It shows that `example` checks any value against its type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L487": {
+     "of": "4d6851ec04a01d06",
+     "plainReading": "The function `returnedBody` is the same as the library function `map` with the field `body`: apply a function to the value if there is one, and keep `none` otherwise. It practises cases on an `Option`.",
+     "proofSketch": [
+      {
+       "step": "There are two cases. If there is no document, both sides are `none`. If there is a document `r`, both sides are `some r.body`. In both cases they are equal by definition.",
+       "lean": "cases result <;> rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L650": {
+     "of": "ac1518f2e06e0810",
+     "plainReading": "For any policy and any document, either the policy holds for it or it does not. This is the law of excluded middle. It is true for every statement, but the proof does not tell us which of the two sides holds.",
+     "proofSketch": [
+      {
+       "step": "This is exactly the law of excluded middle for the statement 'the policy holds for $r$'. In Lean it is called `Classical.em`.",
+       "lean": "exact Classical.em (policy r)"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L64": {
+     "of": "2d81466d30abe41e",
+     "plainReading": "Exercise. Show that the owner of `publicDoc` is Alice. First you define `publicDoc` yourself, just above. It practises a proof by computation on your own definition.",
+     "proofSketch": [
+      {
+       "step": "Hint: what do you get when you compute the left side by hand?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `publicDoc`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L78": {
+     "of": "2fe56a51dae43e7d",
+     "plainReading": "Exercise. Build a document together with a proof that its owner is Alice. The type is a subtype: its elements are pairs of a document and a proof. It practises giving data and a proof at the same time, with the brackets described in the sheet.",
+     "proofSketch": [
+      {
+       "step": "Hint: any document of Alice will do. Do you already have one?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the second part of the pair is a proof about the first part.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchLemmas.batchLength_eq_zero_iff": {
+     "of": "c15c17837795f91c",
+     "plainReading": "Exercise. A batch has length $0$ exactly when it is the empty batch. It practises proving an 'if and only if', and looking at the ways in which a batch can be built.",
+     "proofSketch": [
+      {
+       "step": "Hint: the sheet suggests `cases` on `xs`. A batch can be built in only two ways.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: for each way, what does `batchLength` give?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment above says 'if and only if the batch length is empty'. It means: if and only if the batch is empty, as the Lean statement says.",
+       "lean": "xs = RequestBatch.empty"
+      }
+     ]
+    },
+    "example@L227": {
+     "of": "e2d84d47fb80dd87",
+     "plainReading": "Exercise. Build a document with `Resource.mk` and take its owner: you get back the owner that you put in, here Alice. It practises how a constructor (which packs the fields) and a field (which unpacks them) fit together.",
+     "proofSketch": [
+      {
+       "step": "Hint: `Resource.mk` takes the fields in the order owner, visibility, version number.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L233": {
+     "of": "59e9221a6a1a0eee",
+     "plainReading": "Exercise. If two documents that are built from their fields are equal, then their visibility flags are equal. It practises using the fact that a constructor is injective: equal results come from equal inputs.",
+     "proofSketch": [
+      {
+       "step": "Hint: look at the type of `Resource.mk.inj` with `#check`. What does it give you when you hand it `h`?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: you will get several facts joined by 'and'. Which one do you need?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L245": {
+     "of": "9de242e8457c6d61",
+     "plainReading": "Exercise. If two documents are equal, then their owners are equal. The sheet asks you to do it by applying one function to both sides of the equation, with `congrArg`.",
+     "proofSketch": [
+      {
+       "step": "Hint: which function turns a document into its owner?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L251": {
+     "of": "17d3be56ad1bcd3d",
+     "plainReading": "Exercise. Again build a document together with a proof that its owner is Alice, this time by calling the constructor `Resource.mk` directly.",
+     "proofSketch": [
+      {
+       "step": "Hint: use `#check Resource.mk` to see which arguments it wants and in which order.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: an element of a subtype has two parts, a value and a proof.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L275": {
+     "of": "8fbfb1724d249fbe",
+     "plainReading": "Exercise. If a document is public or `u` is its owner, then `u` may read it. It practises seeing through a definition: compare the assumption with the meaning of `Allowed` for the action `read`.",
+     "proofSketch": [
+      {
+       "step": "Hint: write down what `Allowed u Action.read r` means by its definition, and put it next to `h`.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.isOwner_resource": {
+     "of": "1a2aed785a2df244",
+     "plainReading": "Exercise. For a document, 'to be its owner' in the general sense of `IsOwner` is the same as being equal to its field `owner`. It practises seeing through definitions and instances.",
+     "proofSketch": [
+      {
+       "step": "Hint: what does `IsOwner u r` become when you replace `IsOwner` and `Owned.owner` by their definitions?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L356": {
+     "of": "826bb7e9dd6cb29b",
+     "plainReading": "Exercise. Let $x$ be anything that has an owner. Show that the owner of $x$ is an owner of $x$ in the sense of `IsOwner`. It practises reasoning about a general type, where only the class `Owned` is known.",
+     "proofSketch": [
+      {
+       "step": "Hint: replace `IsOwner` by its definition. What equation is left?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.isOwner_map": {
+     "of": "50c2909725ea40e6",
+     "plainReading": "Exercise. Suppose a conversion `f` keeps the owner of every element. Show that `u` owns $f(x)$ exactly when `u` owns $x$. It practises using a statement that holds for all $x$ on the one $x$ that you need, and rewriting with it.",
+     "proofSketch": [
+      {
+       "step": "Hint: the sheet suggests writing out `IsOwner` first. What are the two equations then?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: `preserves` is a statement about every element. For which element do you need it?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Decisions.manualEditDecision": {
+     "of": "a4d79fcf2b2fa9b9",
+     "plainReading": "Exercise. Build by hand the decision whether `u` may edit `r`: either give a proof that it is allowed, or a proof that it is not. It practises `by_cases`, which splits into the case where a statement holds and the case where it does not.",
+     "proofSketch": [
+      {
+       "step": "Hint: in each case, `h` is a proof. What kind of value of `Decidable` can you build from it?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: read again the two constructors of `Decidable`, listed in the sheet above.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The text of the exercise speaks about `Allowed u (requiredAction q) r`, but there is no request `q` here. The Lean statement is about the action `edit`.",
+       "lean": "Allowed u Action.edit r"
+      }
+     ]
+    },
+    "example@L440": {
+     "of": "141005062a4e18ba",
+     "plainReading": "Exercise. For any statement $P$ that can be tested, let the number be $1$ if $P$ holds and $0$ if not. Show that this number is $1$ exactly when $P$ holds. It practises reasoning about an 'if' with an unknown condition.",
+     "proofSketch": [
+      {
+       "step": "Hint: what is the number when $P$ holds, and what is it when $P$ does not hold?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L470": {
+     "of": "68bb595950dfeeb4",
+     "plainReading": "Exercise. Bob may delete `privateDoc`; but after its visibility is set to public, he may not delete it any more. It practises proving an 'and', and disproving a claim with a concrete example.",
+     "proofSketch": [
+      {
+       "step": "Hint: which two conditions does the policy ask for before a document may be deleted?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: which of them is changed by the request, and which is not?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `privateDoc` and `setVisibility`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.ProtectedOperations.protectedRun_of_allowed": {
+     "of": "a0a0b2d73b7b427c",
+     "plainReading": "Exercise. If the request is allowed, then `protectedRun` accepts it and returns exactly the result of `runRequest`. It practises using a proof to decide which branch of an 'if' is taken.",
+     "proofSketch": [
+      {
+       "step": "Hint: write out the definition of `protectedRun`. What is the condition of its 'if'?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L532": {
+     "of": "7ee074da4aecd1ce",
+     "plainReading": "Exercise. Alice raises the version of `publicDoc` by one, using `runWithProof`; show that the new version is $11$. The word `rfl` inside the statement is the proof that Alice is allowed to edit. It practises computing with a function that also takes a proof.",
+     "proofSketch": [
+      {
+       "step": "Hint: `publicDoc` has version $10$. Follow the definitions step by step.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `publicDoc`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L539": {
+     "of": "bbd32761fa69e8b5",
+     "plainReading": "Exercise. The owner of a document can run any request of the form `modify f` on it, and gets the expected result. It practises finding and using an earlier theorem.",
+     "proofSketch": [
+      {
+       "step": "Hint: the sheet tells you to look among the earlier theorems. Which one has a conclusion of this shape?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: what permission does `modify f` need, and why does the owner have it?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ProtectedOperations.successfulRequestIsSafe": {
+     "of": "e00061d25da65a4b",
+     "plainReading": "Exercise. Suppose `protectedRun` succeeded and returned the document `r'`. Show three things: the request was allowed, `r'` is exactly the result of running it, and the owner is still the same. This is the main safety theorem for one request.",
+     "proofSketch": [
+      {
+       "step": "Hint: look at the 'if' in `protectedRun`. In which of its branches can the result be `some r'`?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the goal is an 'and' of three parts; you may prove them one after the other. The last part should remind you of an earlier theorem.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L559": {
+     "of": "227d04eeaafa361b",
+     "plainReading": "Exercise. If the request is allowed, the checking method `protectedRun` and the method `runWithProof` return the same document. It practises recognising that a new statement is an old one in other words.",
+     "proofSketch": [
+      {
+       "step": "Hint: what is `runWithProof u q r h` by definition?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: an earlier exercise has almost the same statement.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.protectedBatch_sound": {
+     "of": "effcc9b5b551b736",
+     "plainReading": "Exercise. Suppose running a batch with checks succeeded and returned `r'`. Show that `r'` is the result of running the batch without checks, that every request was allowed at its moment, and that the owner did not change. In short: success can be trusted.",
+     "proofSketch": [
+      {
+       "step": "Hint: use induction on the batch. The starting document changes after each request, so think about what must stay general.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: for one request you already have `successfulRequestIsSafe`.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `runBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchVerification.protectedBatch_complete": {
+     "of": "bb02e44009121529",
+     "plainReading": "Exercise. If every request of the batch is allowed at its moment, then running with checks succeeds and gives the same result as running without checks. This excludes a useless program that refuses everything.",
+     "proofSketch": [
+      {
+       "step": "Hint: use induction on the batch, for all starting documents.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the assumption for a non-empty batch is an 'and'. What does each part tell you?",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `runBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchVerification.protectedBatch_accepts_iff": {
+     "of": "221b653962cacaba",
+     "plainReading": "Exercise. Running a batch with checks succeeds with the expected result exactly when the test `batchCanRun` answers `true`. It practises combining earlier theorems: no new induction is necessary.",
+     "proofSketch": [
+      {
+       "step": "Hint: prove the two directions separately. Which earlier theorem fits which direction?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: you will want the exercise `batchCanRun_iff`, which connects the test with `BatchAllowed`.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `runBatch`, and also `requestCanRun` through `batchCanRun`. The student has to write both earlier in the sheet. Until that is done, Lean reports an error here. The hint also needs the exercise `batchCanRun_iff`.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchVerification.protectedBatch_append": {
+     "of": "e99d2451b0511ef2",
+     "plainReading": "Exercise. Running two joined batches with checks is the same as running the first one, and then, if it succeeded, the second one. If the first fails, everything fails. It practises induction together with cases on a possible failure.",
+     "proofSketch": [
+      {
+       "step": "Hint: use induction on the first batch. What does `protectedBatch` do with the first request?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: one request can fail or succeed. Look at both possibilities.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This uses `appendBatch`, which the student has to write earlier in the sheet. Until that is done, Lean reports an error here.",
+       "lean": ""
+      }
+     ]
+    },
+    "AccessControl.BatchVerification.owner_batchAllowed": {
+     "of": "803f9d2bc4e0612c",
+     "plainReading": "Exercise. The owner of a document may run any batch of requests on it. The reason it needs a proof is that the document changes during the batch, so the user must still be the owner at every step.",
+     "proofSketch": [
+      {
+       "step": "Hint: use induction on the batch, for all starting documents.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: after the first request the document is a new one. What do you need to know about it to go on?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ClassicalExamples.chosenReader_allowed": {
+     "of": "3adf5c1933377d78",
+     "plainReading": "Exercise. The user picked by `chosenReader` may indeed read the document. It practises the only thing one knows about a value picked by `Classical.choose`: it has the property for which it was picked.",
+     "proofSketch": [
+      {
+       "step": "Hint: the sheet suggests `Classical.choose_spec`. Which existence proof was used in the definition of `chosenReader`?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L676": {
+     "of": "f4bce82e3920b2ae",
+     "plainReading": "Exercise to think about: is the user picked by `chosenReader` always the owner of the document? The sheet asks whether you can prove it. It practises asking what is really known about a value picked by `Classical.choose`.",
+     "proofSketch": [
+      {
+       "step": "Hint: what does `chosenReader_allowed` tell you about the chosen user, and what does it not tell you?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: think about a public document and a private document separately.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The sheet asks whether this can be proved; it does not promise that it can. Decide that first, before you look for a proof.",
+       "lean": "chosenReader r = r.owner"
+      },
+      {
+       "severity": "note",
+       "topic": "implicit_variables",
+       "message": "The variable `r` is not declared in the statement. Lean adds it silently as an arbitrary document.",
+       "lean": "chosenReader r = r.owner"
+      }
+     ]
+    },
+    "AccessControl.FinalWorkflow.verifiedOwnerWorkflow": {
+     "of": "89f25216eecb7aba",
+     "plainReading": "The final theorem puts the sheet together. If `u` owns the document `r`, then running the joined batch `xs`, `ys` with permission checks succeeds. The result can be reached in two stages, `u` still owns it, all requests were allowed, the lengths add up, and the result can be read by `u` and by the user that `chosenReader` picks. Exercise: prove it from the earlier results.",
+     "proofSketch": [
+      {
+       "step": "Hint: 'there exists' asks you for a concrete output. Which document do you expect, and why does `u` own it?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: go through the list of claims one by one, and write next to each one the earlier theorem that it reminds you of.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The statement uses `appendBatch`, `runBatch` and, through `batchCanRun`, `requestCanRun`. The student has to write them earlier in the sheet. Until that is done, Lean reports an error here. The proof also needs several earlier exercises.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  },
+  "LeanTCS/Week2Solutions.lean": {
+   "about": "Solutions to the second exercise sheet. It models a small platform where users read, edit and delete documents, states a permission policy, and proves that the program with checks respects it. The last theorem, `verifiedOwnerWorkflow`, combines all earlier results for a user who owns the document.",
+   "decls": {
+    "AccessControl.User": {
+     "of": "e631faa1569fd5f4",
+     "plainReading": "The three people in our small world: `alice`, `bob` and `eve`. An `inductive` type lists all ways to build a value; here there are exactly three. The line `deriving` asks Lean to provide printing and a test for equality.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Action": {
+     "of": "81747288e8b61c9d",
+     "plainReading": "The three kinds of permission that the policy speaks about: `read`, `edit` and `delete`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Resource": {
+     "of": "081ecf12403534e0",
+     "plainReading": "A document on the platform. It is a record with an `owner`, a flag `isPublic`, and a `body`, which here is only a version number. For example: owner Alice, public, version $10$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.replaceBody": {
+     "of": "bb55fd427a74e16c",
+     "plainReading": "`replaceBody r n` is the document `r` with its version number changed to `n`. The owner and the visibility are copied. The old document `r` is not changed: a new one is returned.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Request": {
+     "of": "b5810508b746673d",
+     "plainReading": "What a user can ask for: `read` the document, `modify` it by a function on version numbers, or `setVisibility` to public or private. For example, `modify` with $n\\mapsto n+1$ asks to raise the version by one. A constructor can carry data, and even a function. The request only stores the function; it does not run it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.requiredAction": {
+     "of": "f9734618a9ec860f",
+     "plainReading": "The permission that a request needs: reading needs `read`; modifying and changing the visibility both need `edit`. No request needs `delete`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.runRequest": {
+     "of": "1f194e5156ef45b3",
+     "plainReading": "The effect of a request on a document, without any permission check. `read` changes nothing, `modify f` replaces the version number $x$ by $f(x)$, and `setVisibility b` sets the visibility to `b`. The owner is never changed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.matchesAction": {
+     "of": "24ca4b1948253987",
+     "plainReading": "A yes/no test whether a request is paired with the action it needs. It answers `true` for the three correct kinds of pairs (read with `read`, modify with `edit`, change of visibility with `edit`) and `false` for all others. The theorem `matchesAction_correct` shows that it agrees with `requiredAction`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.matchesAction_correct": {
+     "of": "f21bbc448384bcaf",
+     "plainReading": "The test `matchesAction` answers `true` exactly when the given action is the one that `requiredAction` returns. It practises a proof by cases on two values at once.",
+     "proofSketch": [
+      {
+       "step": "There are $3$ kinds of requests and $3$ actions, so there are $9$ combinations. `cases` lists them, and the sign `<;>` applies the next tactic to every case.",
+       "lean": "cases q <;> cases a"
+      },
+      {
+       "step": "In each combination, look up both tables. For the pairs (read, `read`), (modify, `edit`) and (change of visibility, `edit`) both sides are true. For the other $6$ pairs both sides are false. So the two sides always agree.",
+       "lean": "simp [matchesAction, requiredAction]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.RequestBatch": {
+     "of": "6a3f0fcd052e82f8",
+     "plainReading": "A finite list of requests, to be run one after the other. A batch is either `empty`, or it is a `step`: a first request (`head`) followed by a smaller batch (`tail`). The type is recursive because a batch contains a batch.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.batchLength": {
+     "of": "2c3bc2e068549bed",
+     "plainReading": "The number of requests in a batch. The empty batch has length $0$; a batch with a first request and a rest has length $1$ plus the length of the rest. This is a recursive function: it calls itself on a smaller batch.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.BatchLemmas.batchLength_append": {
+     "of": "1d9b301181a15282",
+     "plainReading": "If two batches are joined, the length of the result is the sum of the two lengths. It practises induction on a batch: prove the claim for the empty batch, and then show that adding one request in front keeps it true.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the first batch `xs`; the second batch `ys` stays fixed.",
+       "lean": "induction xs with"
+      },
+      {
+       "step": "If `xs` is empty, joining gives just `ys`. Its length $k$ equals $0+k$, and $0$ is the length of the empty batch.",
+       "lean": "| empty => simp only [appendBatch, batchLength, Nat.zero_add]"
+      },
+      {
+       "step": "If `xs` is a request followed by `rest`, joining gives the same request followed by the join of `rest` and `ys`. By the induction hypothesis, the join of `rest` and `ys` has length $m+k$, where $m$ is the length of `rest` and $k$ the length of `ys`. So the whole length is $1+(m+k)=(1+m)+k$, and $1+m$ is the length of `xs`.",
+       "lean": "simp only [appendBatch, batchLength, ih, Nat.add_assoc]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchLemmas.runBatch_append": {
+     "of": "872e3e5611d2c327",
+     "plainReading": "Running two joined batches is the same as running the first batch and then running the second one on the result. It practises induction where the starting document may change from step to step.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the first batch `xs`, and prove the claim for all starting documents `r` at once. This is needed because after the first request the document is a different one; the word `generalizing` does this.",
+       "lean": "induction xs generalizing r with"
+      },
+      {
+       "step": "If `xs` is empty, both sides run only `ys` on `r`. They are equal by definition.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "If `xs` starts with the request `q`, both sides first run `q`. What is left is the claim for `rest`, with the new document `runRequest q r` as the starting point. This is the induction hypothesis.",
+       "lean": "using ih (runRequest q r)"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchLemmas.runBatch_owner": {
+     "of": "e68f7e94634e326d",
+     "plainReading": "Running a batch never changes the owner of the document. Later this shows that an owner keeps their permissions during the whole batch. It practises induction together with `calc`, which writes a chain of equalities line by line.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents at once.",
+       "lean": "induction xs generalizing r with"
+      },
+      {
+       "step": "The empty batch changes nothing, so the owner is the same.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "Suppose the batch starts with the request `q`. By the induction hypothesis, used for the document `runRequest q r`, running the rest does not change the owner of that document.",
+       "lean": "= (runRequest q r).owner := ih (runRequest q r)"
+      },
+      {
+       "step": "The single request `q` does not change the owner either. Check the three kinds: reading changes nothing, modifying changes only the version number, and the third changes only the visibility. The chain of the two equalities gives the claim.",
+       "lean": "_ = r.owner := by cases q <;> rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Allowed": {
+     "of": "311d3cf138a6f48a",
+     "plainReading": "`Allowed u a r` is the statement that user `u` may do action `a` on document `r`. The policy: reading needs a public resource or its owner; editing needs the owner; deleting needs the owner and a private resource. It is a proposition (something to prove), not yet a program. For example, Eve may read a public document of Alice, but may not edit it.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "Even the owner may not delete a public resource. The text at the top of the sheet says this is a product rule: it must be made private first.",
+       "lean": "u = r.owner ∧ r.isPublic = false"
+      }
+     ]
+    },
+    "AccessControl.Owned": {
+     "of": "07485e7b845805ff",
+     "plainReading": "A type `α` is `Owned` if there is a function that gives every element an owner. It is a `class`: once Lean is told how a certain type is owned, it finds this by itself. This lets us write statements about anything that has an owner, not only about documents.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.resourceOwned": {
+     "of": "355c86c3bfc34e75",
+     "plainReading": "Tells Lean how a `Resource` is owned: its owner is the field `owner` of the record. An `instance` is an entry that Lean can find by itself.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Issue": {
+     "of": "385399927df1defd",
+     "plainReading": "A second kind of object on the platform: a record with an `author` (a user) and a flag `closed`. It is there to show that the class `Owned` works for more than one type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.issueOwned": {
+     "of": "df0ad948d05838fd",
+     "plainReading": "Tells Lean how an `Issue` is owned: its owner is its author.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.IsOwner": {
+     "of": "2abb1547c7d35989",
+     "plainReading": "`IsOwner u x` says that user `u` is the owner of `x`. Here `x` can be of any type that is `Owned`, such as a `Resource` or an `Issue`. The square brackets ask Lean to find by itself how the type is owned.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.Wrapped": {
+     "of": "2ff4750143ae6522",
+     "plainReading": "A box around one value of a type `α`, with a single field `value`. It is used for an exercise: if things of type `α` have owners, then boxed things should have owners too.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.allowedDecidable": {
+     "of": "4eee5f06d3d514b2",
+     "plainReading": "For every user, action and document, Lean can compute whether the action is allowed. `Decidable P` holds either a proof of $P$ or a proof of 'not $P$', so it is data and can be used in a program. This is needed to turn the policy `Allowed` into a real check.",
+     "proofSketch": [
+      {
+       "step": "Write out the definition of `Allowed` and look at each of the three actions.",
+       "lean": "cases a <;> infer_instance"
+      },
+      {
+       "step": "In each case the statement is built with 'and' and 'or' from equalities between users or between truth values. Such equalities can be tested, because for both types Lean has an equality test (for users it comes from the line `deriving DecidableEq`).",
+       "lean": ""
+      },
+      {
+       "step": "If two statements can be tested, then so can their 'and' and their 'or'. Lean's library knows these rules, and `infer_instance` asks Lean to combine them.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.canAccess": {
+     "of": "669eae53cefc4886",
+     "plainReading": "The program version of the policy: `canAccess u a r` computes `true` if the action is allowed and `false` if not. For example, Bob can read the public document of Alice (`true`) but cannot edit it (`false`).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.returnedBody": {
+     "of": "f344952505cdd971",
+     "plainReading": "A document may or may not be there (`Option Resource`). This function returns its version number if there is one, and `none` otherwise. For example, `some r` becomes `some r.body`, and `none` stays `none`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.protectedRun": {
+     "of": "3f367234c2d69a36",
+     "plainReading": "The safe version of `runRequest`. It first checks the permission. If the user may do the request, it returns `some` of the new document; if not, it returns `none` and nothing is run.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.runWithProof": {
+     "of": "6b0467a1d7fcba73",
+     "plainReading": "Another way to run a request safely: the caller must hand over a proof that the request is allowed. No check is made while running, because a call without a proof is not even accepted by Lean. Compare it with `protectedRun`, which checks the permission itself.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The proof `_permission` is not used to compute the result. It only restricts who may call the function; the result is the same as that of `runRequest q r`.",
+       "lean": "_permission"
+      }
+     ]
+    },
+    "AccessControl.BatchAllowed": {
+     "of": "7f7c611218e56cd6",
+     "plainReading": "The statement that user `u` may run every request of a batch, one after the other, starting from the document `r`. Each request must be allowed on the document as it is at that moment, not only on the first one. The empty batch is always allowed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.batchCanRun": {
+     "of": "6fbd47828a138cb2",
+     "plainReading": "The program version of `BatchAllowed`: it computes `true` if every request of the batch is allowed at the moment it is run, and `false` otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.protectedBatch": {
+     "of": "d4e3706bf22dd3fe",
+     "plainReading": "Runs a batch with a permission check before each request. If one request is refused, the whole result is `none` and the rest is not run. If all are accepted, the result is `some` of the final document.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.ClassicalExamples.readerExists": {
+     "of": "5b927f1ae7e9531b",
+     "plainReading": "Every document can be read by at least one user. It practises proving 'there exists': name a concrete example and prove that it works.",
+     "proofSketch": [
+      {
+       "step": "Take the owner of the document. By `ownerMayRead`, an owner may always read, so this user is an example.",
+       "lean": "exact ⟨r.owner, PolicyLogic.ownerMayRead r.owner r rfl⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ClassicalExamples.chosenReader": {
+     "of": "1cdaedc069f80a60",
+     "plainReading": "Some user who may read the document `r`. We know from `readerExists` that such a user exists, and `Classical.choose` picks one. But it does not tell us which one, so this cannot be computed; the word `noncomputable` records this. We only know that the chosen user may read `r`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.publicDoc": {
+     "of": "f540f7753c30c7e4",
+     "plainReading": "A public document of Alice with version number $10$. It is the test example for most computations in the sheet.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.privateDoc": {
+     "of": "f9f142256f2e42e0",
+     "plainReading": "A private document of Bob with version number $20$. Only Bob may read, edit or delete it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.setVisibility": {
+     "of": "c50a22f7fb5e6cf5",
+     "plainReading": "`setVisibility r b` is the document `r` with its visibility changed to `b` (`true` means public). The owner and the version number stay the same.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L67": {
+     "of": "4910791001c73275",
+     "plainReading": "The owner of `publicDoc` is Alice. It practises a proof by computation.",
+     "proofSketch": [
+      {
+       "step": "By definition, the field `owner` of `publicDoc` is Alice. So both sides are the same, and `rfl` proves it.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L71": {
+     "of": "4e749d0d493f6d63",
+     "plainReading": "An example that builds data and not a proof: a private document of Eve with version number $0$. It shows that `example` checks any value against its type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L75": {
+     "of": "c529954ba7fd6888",
+     "plainReading": "Changing the version number of a document does not change its owner.",
+     "proofSketch": [
+      {
+       "step": "By definition, `replaceBody` copies the owner from `r`. So both sides are the same by definition.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.replaceBody_setVisibility_comm": {
+     "of": "150f1b80609d20fd",
+     "plainReading": "Changing the visibility and changing the version number can be done in either order; the result is the same. The two operations touch different fields.",
+     "proofSketch": [
+      {
+       "step": "On both sides the resulting document has the owner of `r`, the visibility `b` and the version number `n`. So the two sides are equal by definition, and `rfl` proves it.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L84": {
+     "of": "c881f822509e79c0",
+     "plainReading": "A document together with a proof that its owner is Alice. The type is a subtype: its elements are pairs of a value and a proof about that value.",
+     "proofSketch": [
+      {
+       "step": "As the document take `publicDoc`.",
+       "lean": "⟨publicDoc,"
+      },
+      {
+       "step": "Its owner is Alice by definition, so the proof part is a computation.",
+       "lean": "rfl⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.appendBatch": {
+     "of": "a13b2b7afce4a0a7",
+     "plainReading": "Joins two batches: first all requests of `xs`, then all requests of `ys`. It is recursive: joining the empty batch with `ys` gives `ys`; otherwise keep the first request and join the rest.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.runBatch": {
+     "of": "348781a08431c028",
+     "plainReading": "Runs the requests of a batch from first to last, without permission checks. Each request acts on the document that the previous one produced. The empty batch returns the document unchanged.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.exampleBatch": {
+     "of": "f3a23a2d02a24b48",
+     "plainReading": "A batch with two requests: raise the version number by one, and make the document public. On `privateDoc` it gives version $21$, public.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "other",
+       "message": "The exercise asks to set the visibility first and then modify. This solution has the other order: `modify` is the first request. The final document is the same, because the two changes touch different fields.",
+       "lean": "Request.modify (fun n => n + 1)"
+      }
+     ]
+    },
+    "AccessControl.BatchLemmas.batchLength_eq_zero_iff": {
+     "of": "adbaf59c0e6c01ca",
+     "plainReading": "A batch has length $0$ exactly when it is the empty batch. It practises looking at the ways in which a batch can be built, with `cases`.",
+     "proofSketch": [
+      {
+       "step": "If the batch is empty, its length is $0$ and it is the empty batch, so both sides are true.",
+       "lean": "| empty => simp [batchLength]"
+      },
+      {
+       "step": "If the batch has a first request, its length is $1$ plus something, so it is not $0$. It is also not the empty batch, because the two ways of building a batch give different batches. So both sides are false.",
+       "lean": "| step head tail => simp [batchLength]"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The comment above says 'if and only if the batch length is empty'. It means: if and only if the batch is empty, as the Lean statement says.",
+       "lean": "xs = RequestBatch.empty"
+      }
+     ]
+    },
+    "example@L252": {
+     "of": "03da05f2fcb5793a",
+     "plainReading": "Build a document with `Resource.mk` and take its owner: you get back the owner that you put in.",
+     "proofSketch": [
+      {
+       "step": "The first argument of `Resource.mk` is the owner, and the field `owner` returns it. So both sides are Alice by definition.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L258": {
+     "of": "a82143270fc0afb0",
+     "plainReading": "If two documents that are built from their fields are equal, then their visibility flags are equal. It practises that a constructor is injective, and shows `have`, which proves a helpful fact in the middle of a proof.",
+     "proofSketch": [
+      {
+       "step": "Since the two documents are equal, all their fields are equal: $u=v$, $b=c$ and $n=m$. This is what `Resource.mk.inj` says.",
+       "lean": "have h' := Resource.mk.inj h"
+      },
+      {
+       "step": "The middle one of these three facts is $b=c$. Using it, the goal becomes $c=c$, which is true.",
+       "lean": "rw [h'.2.1]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L265": {
+     "of": "daeab91cb90f207a",
+     "plainReading": "Two requests of the form `modify` are equal exactly when they carry the same function. It uses that the constructor `modify` is injective.",
+     "proofSketch": [
+      {
+       "step": "From left to right: a request `modify f` stores `f`, so equal requests store equal functions. From right to left: if $f=g$, the two requests are the same. Lean has both directions as one rule, `Request.modify.injEq`.",
+       "lean": "simp only [Request.modify.injEq]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L275": {
+     "of": "bc7db493fd4f85b6",
+     "plainReading": "If two documents are equal, then their owners are equal. It practises `congrArg`: applying one function to both sides of an equation.",
+     "proofSketch": [
+      {
+       "step": "Apply the function that takes a document to its owner to both sides of $r=s$. This gives that the owner of $r$ equals the owner of $s$.",
+       "lean": "have h1 := congrArg Resource.owner h"
+      },
+      {
+       "step": "This is exactly the goal.",
+       "lean": "apply h1"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L280": {
+     "of": "d1b49206e8ca0dd0",
+     "plainReading": "If the requests `modify f` and `modify g` are equal, then running them has the same effect.",
+     "proofSketch": [
+      {
+       "step": "Apply the function `runRequest` to both sides of the equation between the two requests. This gives that the two effects, as functions on documents, are equal.",
+       "lean": "apply congrArg _ h"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The exercise speaks about the effect on a document `r`. The Lean statement says that the two effects are equal as functions, so for all documents at once, and the given `r` is not used. This is slightly stronger, and it implies what is asked.",
+       "lean": "(r : Resource)"
+      }
+     ]
+    },
+    "example@L284": {
+     "of": "e1cb21be515885e4",
+     "plainReading": "Again a document together with a proof that its owner is Alice, now built directly with the constructor `Resource.mk`.",
+     "proofSketch": [
+      {
+       "step": "Take the public document of Alice with version $10$. The arguments of `Resource.mk` are the owner, the visibility and the version number, in this order. Its owner is Alice by definition.",
+       "lean": "⟨Resource.mk User.alice true 10, by rfl ⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L307": {
+     "of": "480532f11192a4cd",
+     "plainReading": "If a document is public or `u` is its owner, then `u` may read it. It practises seeing through the definition of `Allowed`.",
+     "proofSketch": [
+      {
+       "step": "By definition, `Allowed` for the action `read` says: the document is public, or `u` is its owner. This is exactly the assumption `h`.",
+       "lean": "simp [Allowed, h]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.PolicyLogic.ownerMayRead": {
+     "of": "98942d5ba80f003e",
+     "plainReading": "The owner of a document may read it, even when it is private. It practises proving an 'or' by choosing a side.",
+     "proofSketch": [
+      {
+       "step": "To be allowed to read means: the document is public, or `u` is its owner. We choose to prove the second one; the tactic `right` makes this choice.",
+       "lean": "right"
+      },
+      {
+       "step": "By assumption `u` is the owner, so this side holds.",
+       "lean": "rw [h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L318": {
+     "of": "dc147f3a74fb9484",
+     "plainReading": "If `u` may delete a document, then `u` is its owner. It practises using an 'and' that is hidden in a definition.",
+     "proofSketch": [
+      {
+       "step": "By definition, permission to delete says: `u` is the owner, and the document is private. The first part, `h.1`, is what we want; using it, the goal becomes a trivial equation.",
+       "lean": "rw [h.1]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L325": {
+     "of": "0d20a3e4c724a533",
+     "plainReading": "After a document is made private, its owner may delete it. It practises proving an 'and': the tactic `constructor` splits it into two goals.",
+     "proofSketch": [
+      {
+       "step": "To be allowed to delete, two things are needed: the user is the owner, and the document is private.",
+       "lean": "constructor"
+      },
+      {
+       "step": "Changing the visibility keeps the owner, so the first part holds by definition.",
+       "lean": "· rfl"
+      },
+      {
+       "step": "The visibility was just set to `false`, so the document is private by definition.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The exercise speaks about a private document. This solution takes any document `r` and makes it private first. This covers the claim, since making a private document private changes nothing.",
+       "lean": "setVisibility r false"
+      }
+     ]
+    },
+    "example@L331": {
+     "of": "e227117f58884102",
+     "plainReading": "If `u` may delete a document, then `u` may also edit it and read it. It practises both sides of an 'and': using one and proving one.",
+     "proofSketch": [
+      {
+       "step": "The goal is an 'and', so prove its two parts separately.",
+       "lean": "constructor"
+      },
+      {
+       "step": "Permission to delete says in its first part that `u` is the owner. The owner may edit, by the definition of `Allowed`.",
+       "lean": "· simp [Allowed, h.1]"
+      },
+      {
+       "step": "The owner may also read, because reading is allowed when the document is public or the user is the owner.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L342": {
+     "of": "efa17a2fd03f5661",
+     "plainReading": "Not everyone who may read may also edit: Eve may read `publicDoc` but may not edit it. It practises refuting a general claim with one example. In Lean, 'not $P$' means that $P$ implies a contradiction.",
+     "proofSketch": [
+      {
+       "step": "First part: assume that Eve may edit. Then Eve would be the owner of `publicDoc`. But the owner is Alice, and Eve and Alice are different users, a contradiction.",
+       "lean": "simp [Allowed, publicDoc] at h"
+      },
+      {
+       "step": "Second part: `publicDoc` is public, so everyone may read it, and so may Eve.",
+       "lean": "· simp [Allowed, publicDoc]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.isOwner_resource": {
+     "of": "065488c3b05c5cea",
+     "plainReading": "For a document, being the owner in the general sense of `IsOwner` is the same as being equal to its field `owner`.",
+     "proofSketch": [
+      {
+       "step": "By definition, `IsOwner u r` says that `u` equals the owner that the class `Owned` gives to `r`. For documents this is the field `owner`. So both sides are the same statement.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L401": {
+     "of": "a23d1c350117c6d5",
+     "plainReading": "Alice is the owner of an issue that Alice has written, whatever its flag `closed` is.",
+     "proofSketch": [
+      {
+       "step": "The owner of an issue is its author, by `issueOwned`. The author is Alice, so the claim is that Alice equals Alice.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L409": {
+     "of": "bf3299008d2b5ca1",
+     "plainReading": "Let $x$ be anything that has an owner. Then the owner of $x$ is an owner of $x$ in the sense of `IsOwner`.",
+     "proofSketch": [
+      {
+       "step": "By definition, the claim says that the owner of $x$ equals the owner of $x$. This is true for every type with owners.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Interfaces.isOwner_map": {
+     "of": "81fd32ea7189f9b8",
+     "plainReading": "Suppose a conversion `f` keeps the owner of every element. Then `u` owns $f(x)$ exactly when `u` owns $x$. It is used later with `f` being 'run a request' or 'run a batch'.",
+     "proofSketch": [
+      {
+       "step": "Write out the meaning of `IsOwner`. The left side says that `u` equals the owner of $f(x)$; the right side says that `u` equals the owner of $x$.",
+       "lean": "simp [IsOwner]"
+      },
+      {
+       "step": "By the assumption, used for this $x$, the owner of $f(x)$ is the owner of $x$. After this replacement both sides are the same statement.",
+       "lean": "rw [preserves x]"
+      }
+     ],
+     "warnings": []
+    },
+    "instance@L426": {
+     "of": "f11638bcd38d79c6",
+     "plainReading": "If things of type `α` have owners, then boxed things of type `Wrapped α` have owners too: the owner of a box is the owner of the value inside. Lean can now find this rule by itself, also for boxes inside boxes.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AccessControl.requestCanRun": {
+     "of": "cbd058411f1fdbab",
+     "plainReading": "The program that decides whether a user may run a request on a document. It finds the action that the request needs and computes whether it is allowed. For example, Alice may raise the version of `publicDoc` (`true`), Eve may not (`false`).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L479": {
+     "of": "74710044d6e2eda8",
+     "plainReading": "Eve may not edit `privateDoc`. It practises the tactic `decide`, which proves a statement by computing whether it is true.",
+     "proofSketch": [
+      {
+       "step": "To edit, Eve would have to be the owner. The owner is Bob, and Eve is not Bob. This is a comparison of two concrete users, so Lean can compute the answer.",
+       "lean": "decide"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L483": {
+     "of": "93ff0e39caf060b0",
+     "plainReading": "If an action is allowed by the policy, then the program `canAccess` answers `true`.",
+     "proofSketch": [
+      {
+       "step": "By definition, `canAccess` computes whether the action is allowed.",
+       "lean": "unfold canAccess"
+      },
+      {
+       "step": "By assumption it is allowed, so the computed answer is `true`.",
+       "lean": "simp only [h, decide_true]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Decisions.manualEditDecision": {
+     "of": "88097041ffaeb0d7",
+     "plainReading": "A decision whether `u` may edit `r`: either a proof that it is allowed, or a proof that it is not. It shows `by_cases`, which splits into the case where a statement holds and the case where it does not. This is data, not a proposition, so it cannot be stated as a `theorem`.",
+     "proofSketch": [
+      {
+       "step": "Split into two cases: `u` may edit `r`, or `u` may not.",
+       "lean": "by_cases h : Allowed u Action.edit r"
+      },
+      {
+       "step": "In both cases a decision must be returned. Here Lean is asked to find one, and it takes the general rule `allowedDecidable`. The fact `h` is not needed.",
+       "lean": "· infer_instance"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The exercise says not to solve the whole goal with `infer_instance`, but to split first. This solution does split, and then calls `infer_instance` in each case, so the two constructors of `Decidable` stay hidden. To show them, one can return `isTrue h` in the first case and `isFalse h` in the second.",
+       "lean": "· infer_instance"
+      },
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The text of the exercise speaks about `Allowed u (requiredAction q) r`, but the Lean statement is about the action `edit`.",
+       "lean": "Allowed u Action.edit r"
+      }
+     ]
+    },
+    "example@L503": {
+     "of": "0bfd5994e28214f0",
+     "plainReading": "The program `requestCanRun` answers `true` exactly when the policy allows the action that the request needs. So the program and the policy agree.",
+     "proofSketch": [
+      {
+       "step": "By definition, `requestCanRun` is the computed answer to the question whether the action is allowed. Such an answer is `true` exactly when the statement holds.",
+       "lean": "simp [requestCanRun]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L508": {
+     "of": "e2920d5896adfad1",
+     "plainReading": "For a statement $P$ that can be tested, take the number $1$ if $P$ holds and $0$ if not. This number is $1$ exactly when $P$ holds. The part `[Decidable P]` is needed because an 'if' must be able to test its condition.",
+     "proofSketch": [
+      {
+       "step": "One way to see it: if $P$ holds, the number is $1$, and both sides are true. If $P$ does not hold, the number is $0$, which is not $1$, and both sides are false.",
+       "lean": "simp"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Decisions.canAccess_iff": {
+     "of": "82d2cffa5ee7ca1d",
+     "plainReading": "The program `canAccess` answers `true` exactly when the policy allows the action. So one can use the program and the policy interchangeably.",
+     "proofSketch": [
+      {
+       "step": "Split into two cases: the action is allowed, or it is not. The sign `<;>` treats both cases with the same tactic.",
+       "lean": "by_cases h : Allowed u a r <;> simp [canAccess]"
+      },
+      {
+       "step": "`canAccess` is by definition the computed answer to this question. If the action is allowed, the answer is `true`; if not, the answer is `false`. In both cases the two sides agree.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.Decisions.requestCanRun_iff": {
+     "of": "61a2a51a64505260",
+     "plainReading": "The program `requestCanRun` answers `true` exactly when the user may do the action that the request needs. It is the same fact as the example above, now with a name.",
+     "proofSketch": [
+      {
+       "step": "`requestCanRun` is by definition the computed answer to the question whether this action is allowed, and this answer is `true` exactly when it is.",
+       "lean": "simp [requestCanRun]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.RequestReasoning.runRequest_owner": {
+     "of": "89a92b6fef5e0d11",
+     "plainReading": "Running one request never changes the owner of the document. This is the key fact behind all later statements about owners.",
+     "proofSketch": [
+      {
+       "step": "Look at the three kinds of requests.",
+       "lean": "cases q <;> rfl"
+      },
+      {
+       "step": "Reading returns the same document. Modifying changes only the version number. The third kind changes only the visibility. So in each case the owner is copied, and the claim holds by definition.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L534": {
+     "of": "04217645f903ae34",
+     "plainReading": "Running a request does not change who may edit: `u` may edit the new document exactly when `u` may edit the old one. It practises `change`, which rewrites the goal into another form with the same meaning.",
+     "proofSketch": [
+      {
+       "step": "To be allowed to edit means to be the owner. So the claim says: `u` is the owner of the new document exactly when `u` is the owner of the old one.",
+       "lean": "change u = (runRequest q r).owner ↔ u = r.owner"
+      },
+      {
+       "step": "By `runRequest_owner` the two documents have the same owner, so both sides are the same statement.",
+       "lean": "rw [runRequest_owner]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L539": {
+     "of": "b677eba9716026f8",
+     "plainReading": "Everyone may read a document after it has been made public.",
+     "proofSketch": [
+      {
+       "step": "Reading is allowed if the document is public or the user is the owner. The visibility was just set to `true`, so the first condition holds.",
+       "lean": "simp [Allowed, setVisibility]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L543": {
+     "of": "3147acf109c73d3d",
+     "plainReading": "A read request changes nothing.",
+     "proofSketch": [
+      {
+       "step": "By definition, running `read` returns the document `r` itself.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L547": {
+     "of": "6cbeee780816a69d",
+     "plainReading": "Modifying with `f` and then with `g` is the same as modifying once with the composition $n\\mapsto g(f(n))$. The order matters: `f` acts first.",
+     "proofSketch": [
+      {
+       "step": "Let $x$ be the version number of `r`. On the left it becomes $f(x)$ and then $g(f(x))$. On the right it becomes $g(f(x))$ at once. The owner and the visibility are not changed on either side, so the documents are equal.",
+       "lean": "simp [runRequest, replaceBody]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L551": {
+     "of": "15af041a475e3360",
+     "plainReading": "After a user has run a request that was allowed, the same user may read the resulting document. So nobody can lock themselves out with an allowed request. It practises cases on the kind of request.",
+     "proofSketch": [
+      {
+       "step": "Look at the three kinds of requests separately.",
+       "lean": "cases q with"
+      },
+      {
+       "step": "For `read` the document does not change. The assumption says that `u` may read it, and this is the goal.",
+       "lean": "| read => apply h"
+      },
+      {
+       "step": "For `modify` the assumption says that `u` is the owner. The owner is not changed, and an owner may always read; so choose the side 'is the owner' of the 'or'.",
+       "lean": "| modify update =>"
+      },
+      {
+       "step": "For `setVisibility` the needed permission is also `edit`, so again `u` is the owner. The owner is not changed, so `u` may read the result, even if it has become private.",
+       "lean": "| setVisibility b =>"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L568": {
+     "of": "b3ac8d9d0348919b",
+     "plainReading": "A change of visibility can take away a permission: Bob may delete `privateDoc`, but after it is made public he may not. This does not contradict the fact that the owner stays the same: Bob is still the owner, but deleting also needs a private document.",
+     "proofSketch": [
+      {
+       "step": "First part: Bob is the owner of `privateDoc` and it is private, so both conditions for deleting hold.",
+       "lean": "simp [Allowed, runRequest, setVisibility, privateDoc]"
+      },
+      {
+       "step": "Second part: after the request, the document is public. Deleting needs a private document, so this condition fails, and Bob may not delete it.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.RequestReasoning.owner_may_request": {
+     "of": "73c56b5b3d9938a5",
+     "plainReading": "The owner of a document may run every request on it.",
+     "proofSketch": [
+      {
+       "step": "Look at the three kinds of requests, and at the action that each one needs.",
+       "lean": "cases q <;> simp [h]"
+      },
+      {
+       "step": "`read` needs that the document is public or that `u` is the owner; the second holds. The other two kinds need the action `edit`, which asks only that `u` is the owner. No request needs the action `delete`, so the extra condition for deleting never appears.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.RequestReasoning.owner_after_request": {
+     "of": "8ac9b6f8c59e67ca",
+     "plainReading": "If `u` owns the document, then `u` still owns it after a request has run.",
+     "proofSketch": [
+      {
+       "step": "By `runRequest_owner`, running the request `q` keeps the owner of every document. So the theorem `isOwner_map` applies with 'run `q`' as the conversion: `u` owns the new document exactly when `u` owns the old one. The old one is owned by assumption.",
+       "lean": "exact (Interfaces.isOwner_map (runRequest q) (@runRequest_owner q) u r).2 howner"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L591": {
+     "of": "4d6851ec04a01d06",
+     "plainReading": "The function `returnedBody` is the same as the library function `map` with the field `body`: apply a function to the value if there is one, and keep `none` otherwise. It practises cases on an `Option`.",
+     "proofSketch": [
+      {
+       "step": "There are two cases. If there is no document, both sides are `none`. If there is a document `r`, both sides are `some r.body`. In both cases they are equal by definition.",
+       "lean": "cases result <;> rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ProtectedOperations.protectedRun_of_allowed": {
+     "of": "098166df12cd1c16",
+     "plainReading": "If the request is allowed, then `protectedRun` accepts it and returns exactly the result of `runRequest`.",
+     "proofSketch": [
+      {
+       "step": "`protectedRun` is an 'if' whose condition is that the action is allowed. By assumption the condition holds, so the first branch is taken, and this branch is `some (runRequest q r)`.",
+       "lean": "simp [protectedRun, h]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L636": {
+     "of": "cdb6e6f7619ee374",
+     "plainReading": "Alice raises the version of `publicDoc` by one, using `runWithProof`, and the new version is $11$. The word `rfl` in the statement is the proof that Alice may edit: she is the owner by definition.",
+     "proofSketch": [
+      {
+       "step": "`runWithProof` just runs the request. The version number of `publicDoc` is $10$, and $10+1=11$. This is a computation.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L643": {
+     "of": "b8432445ba01a598",
+     "plainReading": "The owner of a document can run any request of the form `modify f` on it, and gets the expected result.",
+     "proofSketch": [
+      {
+       "step": "By the definition of `protectedRun`, the claim holds as soon as the owner is allowed to run the request.",
+       "lean": "simp [protectedRun]"
+      },
+      {
+       "step": "By `owner_may_request`, an owner may run every request. It remains to say that the owner of `r` is the owner of `r`, which is true by definition.",
+       "lean": "apply RequestReasoning.owner_may_request"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L651": {
+     "of": "5e4cbd637310cbc6",
+     "plainReading": "If a request is not allowed, then `protectedRun` refuses it: the result is `none`.",
+     "proofSketch": [
+      {
+       "step": "`protectedRun` is an 'if' whose condition is that the action is allowed. By assumption this is false, so the 'else' branch is taken, and this branch is `none`.",
+       "lean": "simp [protectedRun, h]"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ProtectedOperations.successfulRequestIsSafe": {
+     "of": "a08f4cf81ca6f7e1",
+     "plainReading": "Suppose `protectedRun` succeeded and returned the document `r'`. Then the request was allowed, `r'` is exactly the result of running it, and the owner is still the same. This is the main safety theorem for one request.",
+     "proofSketch": [
+      {
+       "step": "`protectedRun` returns `some` only when its condition holds. So from the assumption we learn two facts: the request was allowed, and the result of running it is `r'`.",
+       "lean": "simp [protectedRun] at h"
+      },
+      {
+       "step": "The first fact is the first claim.",
+       "lean": "· apply h.1"
+      },
+      {
+       "step": "The second fact, read from right to left, is the second claim.",
+       "lean": "· rw [h.2]"
+      },
+      {
+       "step": "For the third claim, write `r'` as the result of running the request. By `runRequest_owner`, running a request does not change the owner.",
+       "lean": "apply RequestReasoning.runRequest_owner"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.batchCanRun_iff": {
+     "of": "a4d70151fe8ff84c",
+     "plainReading": "The program `batchCanRun` answers `true` exactly when every request of the batch is allowed at its moment. It connects the computation with the statement `BatchAllowed`.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents at once, because the document changes after each request.",
+       "lean": "induction rb generalizing r with"
+      },
+      {
+       "step": "For the empty batch, the program answers `true` and the statement is `True`.",
+       "lean": "simp [batchCanRun, BatchAllowed]"
+      },
+      {
+       "step": "For a batch with a first request, both sides say 'the first request is allowed, and the rest is fine on the new document'. The first halves agree, since `requestCanRun` computes exactly this permission.",
+       "lean": "simp [batchCanRun, BatchAllowed, requestCanRun]"
+      },
+      {
+       "step": "The second halves agree by the induction hypothesis, used for the document after the first request.",
+       "lean": "apply ih"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.protectedBatch_sound": {
+     "of": "30b247d9b6cd411a",
+     "plainReading": "Suppose running a batch with checks succeeded and returned `r'`. Then `r'` is the result of running the batch without checks, every request was allowed at its moment, and the owner did not change. In short: success can be trusted.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents and all results at once.",
+       "lean": "induction xs generalizing r r' with"
+      },
+      {
+       "step": "Empty batch: the result is `some r`, so $r'=r$. The document is unchanged, there is nothing to allow, and the owner is the same.",
+       "lean": "have heq : r = r' := Option.some.inj h"
+      },
+      {
+       "step": "Batch with a first request `q`: look at what `protectedRun` does with it. If it refuses, the whole batch gives `none`. But we assumed that it gives `some r'`, so this is impossible.",
+       "lean": "| none => simp [protectedBatch, hstep] at h"
+      },
+      {
+       "step": "If it accepts and returns a document `mid`, then running the rest on `mid` returned `r'`.",
+       "lean": "have htail : protectedBatch u rest mid = some r' := by"
+      },
+      {
+       "step": "By `successfulRequestIsSafe`, the request `q` was allowed, `mid` is the result of running `q`, and `mid` has the same owner as `r`.",
+       "lean": "have one := ProtectedOperations.successfulRequestIsSafe u q r mid hstep"
+      },
+      {
+       "step": "The induction hypothesis for the rest, starting at `mid`, gives the three claims for the rest.",
+       "lean": "have tailSafe := ih (runRequest q r) r' htail"
+      },
+      {
+       "step": "Put the parts together: running `q` and then the rest is running the batch; `q` and all later requests were allowed; and the owner of `r'` is the owner of `mid`, which is the owner of `r`.",
+       "lean": "exact ⟨tailSafe.1, ⟨one.1, tailSafe.2.1⟩,"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.protectedBatch_complete": {
+     "of": "949bf10d1ca0d482",
+     "plainReading": "If every request of the batch is allowed at its moment, then running with checks succeeds and gives the same result as running without checks. This excludes a useless program that refuses everything.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents. For the empty batch both sides are `some r`.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "For a batch that starts with `q`, the assumption has two parts: `q` is allowed on `r`, and the rest is allowed on the document after `q`. By the first part and `protectedRun_of_allowed`, the check accepts `q` and returns `runRequest q r`.",
+       "lean": "have hhead := ProtectedOperations.protectedRun_of_allowed u q r h.1"
+      },
+      {
+       "step": "By the second part and the induction hypothesis, the rest succeeds on this new document with the expected result.",
+       "lean": "using ih (runRequest q r) h.2"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.protectedBatch_accepts_iff": {
+     "of": "436a279d54169ef7",
+     "plainReading": "Running a batch with checks succeeds with the expected result exactly when the test `batchCanRun` answers `true`. It practises proving an 'if and only if' from earlier theorems.",
+     "proofSketch": [
+      {
+       "step": "The goal has two directions; prove each one.",
+       "lean": "constructor"
+      },
+      {
+       "step": "If running with checks succeeds, then by `protectedBatch_sound` every request was allowed. By `batchCanRun_iff` the test answers `true`.",
+       "lean": "exact batchCanRun_iff.2 (protectedBatch_sound u xs r _ h).2.1"
+      },
+      {
+       "step": "If the test answers `true`, then by `batchCanRun_iff` every request is allowed. By `protectedBatch_complete` running with checks succeeds with the expected result.",
+       "lean": "exact protectedBatch_complete u xs r (batchCanRun_iff.1 h)"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.protectedBatch_append": {
+     "of": "0f79ce15573f0be2",
+     "plainReading": "Running two joined batches with checks is the same as running the first one, and then, if it succeeded, the second one on its result. If the first fails, everything fails.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the first batch, for all starting documents. If it is empty, it succeeds and returns `r`, and both sides run `ys` on `r`.",
+       "lean": "| empty => rfl"
+      },
+      {
+       "step": "If it starts with `q`, look at what `protectedRun` does with `q`.",
+       "lean": "cases hstep : protectedRun u q r with"
+      },
+      {
+       "step": "If `q` is refused, then both sides are `none`.",
+       "lean": "| none => simp [appendBatch, protectedBatch, hstep]"
+      },
+      {
+       "step": "If `q` is accepted with result `mid`, then both sides continue from `mid`. What remains is the claim for the rest of the first batch, which is the induction hypothesis.",
+       "lean": "using ih mid"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.owner_batchAllowed": {
+     "of": "ec56a85948fd87b4",
+     "plainReading": "The owner of a document may run any batch of requests on it. A proof is needed because the document changes during the batch, so the user must still be the owner at every step.",
+     "proofSketch": [
+      {
+       "step": "Use induction on the batch, for all starting documents. For the empty batch there is nothing to show.",
+       "lean": "| empty => exact True.intro"
+      },
+      {
+       "step": "If the batch starts with `q`, then `q` is allowed, because the owner may run every request (`owner_may_request`).",
+       "lean": "have hhead := @RequestReasoning.owner_may_request u q r howner"
+      },
+      {
+       "step": "After `q`, the user is still the owner (`owner_after_request`).",
+       "lean": "have hnext := RequestReasoning.owner_after_request u q r howner"
+      },
+      {
+       "step": "So the induction hypothesis applies to the rest of the batch and the new document. Both parts together are the claim.",
+       "lean": "exact ⟨hhead, ih (runRequest q r) hnext⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.BatchVerification.appended_length_zero_iff": {
+     "of": "a87bfb5f7575c7c8",
+     "plainReading": "Two joined batches have length $0$ together exactly when both of them are empty.",
+     "proofSketch": [
+      {
+       "step": "By `batchLength_append` the length of the joined batch is the sum of the two lengths.",
+       "lean": "simp only [BatchLemmas.batchLength_append, Nat.add_eq_zero_iff,"
+      },
+      {
+       "step": "A sum of two natural numbers is $0$ exactly when both are $0$. By `batchLength_eq_zero_iff`, a batch has length $0$ exactly when it is empty.",
+       "lean": "BatchLemmas.batchLength_eq_zero_iff]"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L801": {
+     "of": "ac1518f2e06e0810",
+     "plainReading": "For any policy and any document, either the policy holds for it or it does not. This is the law of excluded middle. It is true for every statement, but the proof does not tell us which of the two sides holds.",
+     "proofSketch": [
+      {
+       "step": "This is exactly the law of excluded middle for the statement 'the policy holds for $r$'. In Lean it is called `Classical.em`.",
+       "lean": "exact Classical.em (policy r)"
+      }
+     ],
+     "warnings": []
+    },
+    "AccessControl.ClassicalExamples.chosenReader_allowed": {
+     "of": "5cd5eb425edbc1ab",
+     "plainReading": "The user picked by `chosenReader` may indeed read the document. This is the only thing one knows about this user.",
+     "proofSketch": [
+      {
+       "step": "`chosenReader` was picked from the existence proof `readerExists r`. The rule `Classical.choose_spec` says that a value picked in this way has the property for which it was picked; here, that it may read `r`.",
+       "lean": "apply Classical.choose_spec (readerExists r)"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L829": {
+     "of": "f4bce82e3920b2ae",
+     "plainReading": "A question to think about: is the user picked by `chosenReader` always the owner of the document? It is left without a proof, and the comment explains that it cannot be proved: the chosen user may read the document, but need not be its owner.",
+     "proofSketch": [
+      {
+       "step": "Hint: for a private document, who may read it? For a public document, who may read it?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: compare what `chosenReader_allowed` says in these two cases.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "serious",
+       "topic": "other",
+       "message": "The statement is false for general `r`. For any two public documents, 'may read' is true for every user. So it is the same property (equivalent statements are equal in Lean), and `Classical.choose` picks the same user for both. If the documents have different owners, this user cannot be both owners. For a private document the statement is true.",
+       "lean": "chosenReader r = r.owner"
+      },
+      {
+       "severity": "note",
+       "topic": "implicit_variables",
+       "message": "The variable `r` is not declared in the statement; Lean adds it silently as an arbitrary document. The comment after the example mentions `DecidableEq`, but stating an equality of two users does not need it.",
+       "lean": "chosenReader r = r.owner"
+      }
+     ]
+    },
+    "AccessControl.FinalWorkflow.verifiedOwnerWorkflow": {
+     "of": "84f6547af1d59688",
+     "plainReading": "The final theorem puts the sheet together. If `u` owns the document `r`, then running the joined batch `xs`, `ys` with permission checks succeeds. The result can be reached in two stages, `u` still owns it, all requests were allowed, the lengths add up, and the result can be read by `u` and by the user that `chosenReader` picks.",
+     "proofSketch": [
+      {
+       "step": "Let the result be what you get by running the joined batch without checks. By `runBatch_owner` it has the same owner as `r`, so `u` owns it too. This is the output whose existence is claimed.",
+       "lean": "let result := runBatch (appendBatch xs ys) r"
+      },
+      {
+       "step": "By `owner_batchAllowed`, the owner may run the whole joined batch. By `batchCanRun_iff` the test for it answers `true`.",
+       "lean": "have hpermissions := BatchVerification.owner_batchAllowed u (appendBatch xs ys) r howner"
+      },
+      {
+       "step": "First stage: the owner may also run `xs` alone. By `protectedBatch_accepts_iff`, running `xs` with checks succeeds and gives the same document as running it without checks.",
+       "lean": "have hprefix := (BatchVerification.protectedBatch_accepts_iff u xs r).mpr hprefixCheck"
+      },
+      {
+       "step": "The user still owns the document after the first stage, by `isOwner_map` and `runBatch_owner`.",
+       "lean": "have hmidOwner : IsOwner u (runBatch xs r) :="
+      },
+      {
+       "step": "Second stage: therefore the user may run `ys` on this document, and running it with checks succeeds as well.",
+       "lean": "have hsuffix0 :="
+      },
+      {
+       "step": "By `runBatch_append`, the result of the joined batch is the result of running `xs` and then `ys`. So the second stage returns exactly our result.",
+       "lean": "have hsequence : result = runBatch ys (runBatch xs r) :="
+      },
+      {
+       "step": "By `protectedBatch_append`, running the joined batch with checks is the same as running the two stages with checks. Both succeed, so the whole run returns our result.",
+       "lean": "have hwhole : protectedBatch u (appendBatch xs ys) r = some result := by"
+      },
+      {
+       "step": "Since `u` owns the result, `u` may read it (`ownerMayRead`), and `canAccess` answers `true` by `canAccess_iff`.",
+       "lean": "have hread : Allowed u Action.read result :="
+      },
+      {
+       "step": "The two claims about lengths are `batchLength_append` and `appended_length_zero_iff`. The claim about the chosen reader is `chosenReader_allowed`.",
+       "lean": "have hchosen := ClassicalExamples.chosenReader_allowed result"
+      },
+      {
+       "step": "Finally, give the result together with the proof that `u` owns it, and list the proofs of all claims in order.",
+       "lean": "exact ⟨⟨result, hresultOwner⟩, hwhole, hprefix, hsuffix, hsequence,"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "LeanTCS/Week3.lean": {
+   "about": "The third exercise sheet verifies a small model of a router that puts packets in a queue of limited size and sends them on. The goal is to prove how many bytes are saved when two fragments share a header, and that, starting from a safe state, no valid sequence of events overflows the queue or loses a descriptor. It practises the strong tactics `ring`, `omega`, `grind` and `positivity`, and uses transition systems from the library CSLib.",
+   "decls": {
+    "PacketRouter.splitBytes": {
+     "of": "8aae693a47ab6b38",
+     "plainReading": "The number of bytes needed to send $n$ pairs of fragments, of sizes $a$ and $b$, when every fragment gets its own header of size $h$: $n(a+h)+n(b+h)$. For example, with $n=1$, $a=10$, $b=20$, $h=5$ it is $40$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.packedBytes": {
+     "of": "c9c187c3e1de8f7a",
+     "plainReading": "The number of bytes needed to send $n$ pairs of fragments, of sizes $a$ and $b$, when the two fragments of a pair share one header of size $h$: $n(a+b+h)$. For example, with $n=1$, $a=10$, $b=20$, $h=5$ it is $35$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.enqueue": {
+     "of": "ec545842a94827ff",
+     "plainReading": "One descriptor arrives: the counters `queued` and `received` both go up by one, and `forwarded` stays the same. There is no check here that the queue still has room; that check is part of `RouterStep`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.forward": {
+     "of": "2cf3a62aa76afff9",
+     "plainReading": "One descriptor is sent on: `queued` goes down by one and `forwarded` goes up by one; `received` stays the same.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "natural_subtraction",
+       "message": "With natural numbers, $0-1=0$. So on an empty queue `forward` leaves `queued` at $0$ but still counts one more forwarded descriptor. This is why later results assume that the queue is not empty.",
+       "lean": "s.queued - 1"
+      }
+     ]
+    },
+    "PacketRouter.Safe": {
+     "of": "8afa272a0d1e1036",
+     "plainReading": "The state is safe for a given capacity if two things hold: at most `capacity` descriptors are waiting, and `queued` plus `forwarded` equals `received`. The second part says that no descriptor is lost and none is invented.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.Event": {
+     "of": "d364959a9c5c05a0",
+     "plainReading": "The two things that can happen in the router: `arrive` (a descriptor comes in) and `transmit` (a descriptor is sent on). They are the labels of the steps.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.RouterStep": {
+     "of": "a7b6f6f52e942325",
+     "plainReading": "The rules for one valid step of the router. `receive`: if fewer than `capacity` descriptors are waiting, one may arrive. `send`: if the queue is not empty and the `flow` is permitted, one may be transmitted. A proof of such a step contains the proofs of these conditions.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.router": {
+     "of": "988f6f1def74adcb",
+     "plainReading": "The router as a labelled transition system from the library CSLib: the states are the buffers, the labels are the events, and the steps are given by `RouterStep`. Now general definitions and theorems about such systems can be used.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.two_step_trace": {
+     "of": "c1adea91112f82f1",
+     "plainReading": "If the router can go from `s` to `mid` by an arrival, and from `mid` to `t` by a transmission, then it has an execution from `s` to `t` with the list of events: arrive, transmit. It practises building an execution (written `MTr`) from single steps.",
+     "proofSketch": [
+      {
+       "step": "An execution is built from the end. Staying at `t` without any event is an execution with the empty list (`refl`).",
+       "lean": "Cslib.LTS.MTr.refl"
+      },
+      {
+       "step": "Put the step from `mid` to `t` in front of it (`stepL`). This is an execution with the single event 'transmit'.",
+       "lean": "Cslib.LTS.MTr.stepL h2"
+      },
+      {
+       "step": "Put the step from `s` to `mid` in front of that. This is the execution we want.",
+       "lean": "exact Cslib.LTS.MTr.stepL h1"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.trace_safe": {
+     "of": "cee604e9be6d05c3",
+     "plainReading": "If the router starts in a safe state, then it is in a safe state after any finite execution, however long. This follows from `step_safe`, which is about a single step.",
+     "proofSketch": [
+      {
+       "step": "By `step_safe`, every single step keeps the state safe.",
+       "lean": "step_safe capacity Permit flow"
+      },
+      {
+       "step": "CSLib has a general theorem for this situation: a property that is kept by every single step is kept by every execution. The reason is induction on the execution: with no steps nothing changes, and one more step in front keeps the property.",
+       "lean": "exact Cslib.LTS.mtrInv_of_trInv"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Buffer": {
+     "of": "2e1ac29bf8af5859",
+     "plainReading": "The state of the router, kept as three counters: how many batch descriptors are waiting (`queued`), how many were sent on (`forwarded`), and how many came in (`received`). For example, $5$ received, $3$ forwarded and $2$ queued. The record itself does not force the numbers to fit together; that is the job of `Safe`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "example@L66": {
+     "of": "4be61477266ba642",
+     "plainReading": "The cost of $n$ packets can be split into payload cost and header cost: $n(p+h)=np+nh$. It introduces `ring`, which proves equations that follow from the usual rules of algebra.",
+     "proofSketch": [
+      {
+       "step": "This is the distributive law: multiply out the bracket on the left.",
+       "lean": "ring"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L86": {
+     "of": "654989dbe6742a45",
+     "plainReading": "If fewer than `capacity` descriptors are waiting, then after one more there are at most `capacity`. It introduces `omega`, which proves simple facts about whole numbers with sums and inequalities.",
+     "proofSketch": [
+      {
+       "step": "For natural numbers, $q<c$ means the same as $q+1\\le c$.",
+       "lean": "omega"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L124": {
+     "of": "b57e262b33c4850d",
+     "plainReading": "If `als` equals `flow` and `als` has been checked, then `flow` has been checked. It introduces `grind`, which combines known equations and facts by itself.",
+     "proofSketch": [
+      {
+       "step": "The two names stand for the same number, so what is known about `als` also holds for `flow`: replace one by the other.",
+       "lean": "grind"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L203": {
+     "of": "1004e45b52e80ce7",
+     "plainReading": "Optional exercise. If the flow is not permitted, then the router has no valid step with the event 'transmit', from any state `s` to any state `t`. It practises proving a negation: assume the thing and reach a contradiction.",
+     "proofSketch": [
+      {
+       "step": "Hint: 'not $A$' means that $A$ leads to a contradiction. So what may you assume at the start?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: a valid step carries evidence. What evidence does each rule of `RouterStep` ask for?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L209": {
+     "of": "325fe39d8ca23d7b",
+     "plainReading": "Optional exercise. If there is at least one pair ($n>0$) and headers are not empty ($h>0$), then packing uses strictly fewer bytes than splitting. It practises turning an exact formula into a strict inequality.",
+     "proofSketch": [
+      {
+       "step": "Hint: an earlier theorem says exactly by how much the two sizes differ.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the sheet suggests `positivity`, which proves that an expression is greater than zero. Which expression should that be?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Wire.split_expanded": {
+     "of": "0573e8cfcf5fcb94",
+     "plainReading": "Exercise. Show that the split layout costs $na+nb+2nh$ bytes, with $h$ the header size: all payload bytes, plus two headers for each of the $n$ pairs. It practises `ring`, which proves equations by the rules of algebra.",
+     "proofSketch": [
+      {
+       "step": "Hint: `ring` does not know what `splitBytes` means. The sheet suggests `unfold`, which replaces a name by its definition.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Wire.savings": {
+     "of": "dcebf19d91354485",
+     "plainReading": "Exercise. Show that the split layout costs exactly $n\\cdot h$ bytes more than the packed layout, with $h$ the header size: one header for each pair. It is written as a sum and not as a difference, because subtraction of natural numbers is delicate.",
+     "proofSketch": [
+      {
+       "step": "Hint: first write both sizes as formulas on paper and compare them.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the theorem before this one is about the same expression. Its proof may give you an idea.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.permission_from_rule": {
+     "of": "98bbf35db9e6ea44",
+     "plainReading": "Exercise. The flow has a second name `als`, this name has been checked, and every checked flow is permitted. Show that the flow is permitted. It practises using a rule 'for all' on one particular case, and `grind`, which combines such facts by itself.",
+     "proofSketch": [
+      {
+       "step": "Hint: say in words how the three assumptions fit together.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the worked example just before uses the same tactic.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.step_safe": {
+     "of": "2d3f6373cd03c2dd",
+     "plainReading": "Exercise. Show that every valid step of the router keeps the state safe: if the state before the step is safe, so is the state after it. This is the main argument of the sheet; `trace_safe` uses it for executions of any length.",
+     "proofSketch": [
+      {
+       "step": "Hint: there are only two kinds of steps. What evidence do you get in each case?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: 'safe' has two parts. For each kind of step, see how the three counters change.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Final.verified_batch_cycle": {
+     "of": "bb2303ed89a7b8d7",
+     "plainReading": "One full cycle of the router. Start in a safe state with room in the queue, and let the flow be checked, where checked flows are permitted. Then 'arrive, transmit' is a valid execution, it ends in a safe state, the queue length is as before and one more descriptor is forwarded. Also, the packed layout fits in the budget of the split layout, and it saves exactly $n\\cdot h$ bytes, with $h$ the header size.",
+     "proofSketch": [
+      {
+       "step": "Hint: the goal is a long 'and'. Prove the parts one at a time; the sheet lists a possible order.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: before you start, find for each part the earlier theorem that it reminds you of.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "natural_subtraction",
+       "message": "The last claim subtracts natural numbers, and such a subtraction would give $0$ if the second number were larger. This does not happen here, because the packed size is never larger than the split size.",
+       "lean": "splitBytes n a b header - packedBytes n a b header = n * header"
+      },
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The claims about bytes and the claims about the queue are independent. Nothing in the model connects the batch with sizes $n,a,b$ to the descriptor that is received or forwarded.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  },
+  "LeanTCS/Week3Solutions.lean": {
+   "about": "Solutions to the third exercise sheet, which verifies a small model of a router with a queue of limited size. It proves how many bytes are saved when two fragments share a header, that every valid step keeps the counters correct, and finally one full cycle of receiving and forwarding. The two optional exercises at the end are left open.",
+   "decls": {
+    "PacketRouter.splitBytes": {
+     "of": "8aae693a47ab6b38",
+     "plainReading": "The number of bytes needed to send $n$ pairs of fragments, of sizes $a$ and $b$, when every fragment gets its own header of size $h$: $n(a+h)+n(b+h)$. For example, with $n=1$, $a=10$, $b=20$, $h=5$ it is $40$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.packedBytes": {
+     "of": "c9c187c3e1de8f7a",
+     "plainReading": "The number of bytes needed to send $n$ pairs of fragments, of sizes $a$ and $b$, when the two fragments of a pair share one header of size $h$: $n(a+b+h)$. For example, with $n=1$, $a=10$, $b=20$, $h=5$ it is $35$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.enqueue": {
+     "of": "ec545842a94827ff",
+     "plainReading": "One descriptor arrives: the counters `queued` and `received` both go up by one, and `forwarded` stays the same. There is no check here that the queue still has room; that check is part of `RouterStep`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.forward": {
+     "of": "2cf3a62aa76afff9",
+     "plainReading": "One descriptor is sent on: `queued` goes down by one and `forwarded` goes up by one; `received` stays the same.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "natural_subtraction",
+       "message": "With natural numbers, $0-1=0$. So on an empty queue `forward` leaves `queued` at $0$ but still counts one more forwarded descriptor. This is why later results assume that the queue is not empty.",
+       "lean": "s.queued - 1"
+      }
+     ]
+    },
+    "PacketRouter.Safe": {
+     "of": "8afa272a0d1e1036",
+     "plainReading": "The state is safe for a given capacity if two things hold: at most `capacity` descriptors are waiting, and `queued` plus `forwarded` equals `received`. The second part says that no descriptor is lost and none is invented.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.Event": {
+     "of": "d364959a9c5c05a0",
+     "plainReading": "The two things that can happen in the router: `arrive` (a descriptor comes in) and `transmit` (a descriptor is sent on). They are the labels of the steps.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.RouterStep": {
+     "of": "a7b6f6f52e942325",
+     "plainReading": "The rules for one valid step of the router. `receive`: if fewer than `capacity` descriptors are waiting, one may arrive. `send`: if the queue is not empty and the `flow` is permitted, one may be transmitted. A proof of such a step contains the proofs of these conditions.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.router": {
+     "of": "988f6f1def74adcb",
+     "plainReading": "The router as a labelled transition system from the library CSLib: the states are the buffers, the labels are the events, and the steps are given by `RouterStep`. Now general definitions and theorems about such systems can be used.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.two_step_trace": {
+     "of": "c1adea91112f82f1",
+     "plainReading": "If the router can go from `s` to `mid` by an arrival, and from `mid` to `t` by a transmission, then it has an execution from `s` to `t` with the list of events: arrive, transmit. It practises building an execution (written `MTr`) from single steps.",
+     "proofSketch": [
+      {
+       "step": "An execution is built from the end. Staying at `t` without any event is an execution with the empty list (`refl`).",
+       "lean": "Cslib.LTS.MTr.refl"
+      },
+      {
+       "step": "Put the step from `mid` to `t` in front of it (`stepL`). This is an execution with the single event 'transmit'.",
+       "lean": "Cslib.LTS.MTr.stepL h2"
+      },
+      {
+       "step": "Put the step from `s` to `mid` in front of that. This is the execution we want.",
+       "lean": "exact Cslib.LTS.MTr.stepL h1"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.trace_safe": {
+     "of": "cee604e9be6d05c3",
+     "plainReading": "If the router starts in a safe state, then it is in a safe state after any finite execution, however long. This follows from `step_safe`, which is about a single step.",
+     "proofSketch": [
+      {
+       "step": "By `step_safe`, every single step keeps the state safe.",
+       "lean": "step_safe capacity Permit flow"
+      },
+      {
+       "step": "CSLib has a general theorem for this situation: a property that is kept by every single step is kept by every execution. The reason is induction on the execution: with no steps nothing changes, and one more step in front keeps the property.",
+       "lean": "exact Cslib.LTS.mtrInv_of_trInv"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Buffer": {
+     "of": "2e1ac29bf8af5859",
+     "plainReading": "The state of the router, kept as three counters: how many batch descriptors are waiting (`queued`), how many were sent on (`forwarded`), and how many came in (`received`). For example, $5$ received, $3$ forwarded and $2$ queued. The record itself does not force the numbers to fit together; that is the job of `Safe`.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "other",
+       "message": "The comment above the definition calls these the numbers of queued, forwarded and received bytes. They count batch descriptors, as the introduction of the sheet says: one place in the queue holds one descriptor, not one byte.",
+       "lean": ""
+      }
+     ]
+    },
+    "example@L67": {
+     "of": "4be61477266ba642",
+     "plainReading": "The cost of $n$ packets can be split into payload cost and header cost: $n(p+h)=np+nh$. It introduces `ring`, which proves equations that follow from the usual rules of algebra.",
+     "proofSketch": [
+      {
+       "step": "This is the distributive law: multiply out the bracket on the left.",
+       "lean": "ring"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L90": {
+     "of": "654989dbe6742a45",
+     "plainReading": "If fewer than `capacity` descriptors are waiting, then after one more there are at most `capacity`. It introduces `omega`, which proves simple facts about whole numbers with sums and inequalities.",
+     "proofSketch": [
+      {
+       "step": "For natural numbers, $q<c$ means the same as $q+1\\le c$.",
+       "lean": "omega"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L146": {
+     "of": "b57e262b33c4850d",
+     "plainReading": "If `als` equals `flow` and `als` has been checked, then `flow` has been checked. It introduces `grind`, which combines known equations and facts by itself.",
+     "proofSketch": [
+      {
+       "step": "The two names stand for the same number, so what is known about `als` also holds for `flow`: replace one by the other.",
+       "lean": "grind"
+      }
+     ],
+     "warnings": []
+    },
+    "example@L264": {
+     "of": "1004e45b52e80ce7",
+     "plainReading": "Optional exercise. If the flow is not permitted, then the router has no valid step with the event 'transmit', from any state `s` to any state `t`. It practises proving a negation: assume the thing and reach a contradiction.",
+     "proofSketch": [
+      {
+       "step": "Hint: 'not $A$' means that $A$ leads to a contradiction. So what may you assume at the start?",
+       "lean": ""
+      },
+      {
+       "step": "Hint: a valid step carries evidence. What evidence does each rule of `RouterStep` ask for?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "example@L270": {
+     "of": "325fe39d8ca23d7b",
+     "plainReading": "Optional exercise. If there is at least one pair ($n>0$) and headers are not empty ($h>0$), then packing uses strictly fewer bytes than splitting. It practises turning an exact formula into a strict inequality.",
+     "proofSketch": [
+      {
+       "step": "Hint: an earlier theorem says exactly by how much the two sizes differ.",
+       "lean": ""
+      },
+      {
+       "step": "Hint: the sheet suggests `positivity`, which proves that an expression is greater than zero. Which expression should that be?",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Wire.split_expanded": {
+     "of": "04d97786fe647f6c",
+     "plainReading": "The split layout costs $na+nb+2nh$ bytes, with $h$ the header size: all payload bytes, plus two headers for each of the $n$ pairs.",
+     "proofSketch": [
+      {
+       "step": "Write out the definition: the split layout costs $n(a+h)+n(b+h)$. The tactic `unfold` replaces the name by its definition.",
+       "lean": "unfold splitBytes"
+      },
+      {
+       "step": "Multiply out: $na+nh+nb+nh=na+nb+2nh$. The tactic `ring` proves such equations of algebra.",
+       "lean": "ring"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Wire.savings": {
+     "of": "a694b4c1660432f4",
+     "plainReading": "The split layout costs exactly $n\\cdot h$ bytes more than the packed layout, with $h$ the header size: one header for each pair.",
+     "proofSketch": [
+      {
+       "step": "By `split_expanded`, the split layout costs $na+nb+2nh$.",
+       "lean": "rw [split_expanded]"
+      },
+      {
+       "step": "By definition, the packed layout costs $n(a+b+h)=na+nb+nh$.",
+       "lean": "unfold packedBytes"
+      },
+      {
+       "step": "Adding $nh$ to this gives $na+nb+2nh$, so the two sides are equal.",
+       "lean": "ring"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Buffers.enqueue_safe": {
+     "of": "21709c8cd81c7f27",
+     "plainReading": "If the state is safe and the queue is not full, then the state after an arrival is safe too. It practises proving an 'and' with `constructor`, and `omega` for simple facts about whole numbers. Write $q,f,r$ for the numbers queued, forwarded and received, and $c$ for the capacity.",
+     "proofSketch": [
+      {
+       "step": "'Safe' has two parts, so there are two goals.",
+       "lean": "constructor"
+      },
+      {
+       "step": "First part: after the arrival, $q+1$ descriptors are waiting. Since $q<c$, we have $q+1\\le c$.",
+       "lean": "· change s.queued + 1 ≤ _"
+      },
+      {
+       "step": "Second part: we must show $(q+1)+f=r+1$. Because the old state is safe, $q+f=r$; add $1$ to both sides.",
+       "lean": "· change s.queued + 1 + s.forwarded = s.received + 1"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Buffers.forward_safe": {
+     "of": "1f8a02a7e71bf74e",
+     "plainReading": "If the state is safe and the queue is not empty, then the state after a transmission is safe too. Write $q,f,r$ for the numbers queued, forwarded and received, and $c$ for the capacity.",
+     "proofSketch": [
+      {
+       "step": "Read the assumption as an 'and': $q\\le c$ and $q+f=r$. The goal also has two parts.",
+       "lean": "change _ ∧ _ at hs"
+      },
+      {
+       "step": "First part: now $q-1$ descriptors are waiting, and $q-1\\le q\\le c$.",
+       "lean": "· change s.queued - 1 ≤ _"
+      },
+      {
+       "step": "Second part: we must show $(q-1)+(f+1)=r$. Since $q>0$, taking away one really lowers $q$ by one, so the left side is $q+f$, which is $r$. For $q=0$ this would fail, because $0-1=0$ for natural numbers.",
+       "lean": "· change s.queued - 1 + (s.forwarded + 1) = s.received"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.permission_from_rule": {
+     "of": "23ff65d7b39245bf",
+     "plainReading": "The flow has a second name `als`, this name has been checked, and every checked flow is permitted. Then the flow is permitted. It practises using a rule 'for all' on one particular case.",
+     "proofSketch": [
+      {
+       "step": "Use the rule for the number `als`: it has been checked, so it is permitted. Since `als` equals `flow`, the flow is permitted. The tactic `grind` finds this combination by itself.",
+       "lean": "grind"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Protocol.step_safe": {
+     "of": "c6a5de8957d06111",
+     "plainReading": "Every valid step of the router keeps the state safe: if the state before the step is safe, so is the state after it. Write $q,f,r$ for the numbers queued, forwarded and received, and $c$ for the capacity.",
+     "proofSketch": [
+      {
+       "step": "Take a valid step from `s1` to `s2`, and assume that `s1` is safe: $q\\le c$ and $q+f=r$.",
+       "lean": "intro s1 ev s2 h1 h2"
+      },
+      {
+       "step": "There are only two kinds of steps, so look at each one.",
+       "lean": "cases h1 with"
+      },
+      {
+       "step": "An arrival: the step contains the evidence $q<c$. The new numbers are $q+1$, $f$, $r+1$. Then $q+1\\le c$ and $(q+1)+f=r+1$, so the new state is safe.",
+       "lean": "change s1.queued + 1 ≤ _ ∧ s1.queued + 1 + s1.forwarded = s1.received + 1"
+      },
+      {
+       "step": "A transmission: the step contains the evidence $q>0$. The new numbers are $q-1$, $f+1$, $r$. Then $q-1\\le c$, and $(q-1)+(f+1)=q+f=r$ because $q>0$. So the new state is safe. The permission is not needed for this.",
+       "lean": "dsimp [forward]"
+      }
+     ],
+     "warnings": []
+    },
+    "PacketRouter.Final.verified_batch_cycle": {
+     "of": "ff728221e947556d",
+     "plainReading": "One full cycle of the router. Start in a safe state with room in the queue, and let the flow be checked, where checked flows are permitted. Then 'arrive, transmit' is a valid execution, it ends in a safe state, the queue length is as before and one more descriptor is forwarded. Also, the packed layout fits in the budget of the split layout, and it saves exactly $n\\cdot h$ bytes, with $h$ the header size.",
+     "proofSketch": [
+      {
+       "step": "The flow is permitted, by `permission_from_rule`: it has been checked, and checked flows are permitted.",
+       "lean": "have h1 := Protocol.permission_from_rule Checked Permit _ _ hid hcheck rule"
+      },
+      {
+       "step": "The arrival is a valid step from `s`, because the queue has room.",
+       "lean": "have hreceive := @RouterStep.receive _ Permit flow s room"
+      },
+      {
+       "step": "After the arrival the queue is not empty: its length is the old length plus $1$. Since the flow is also permitted, the transmission is a valid step.",
+       "lean": "have hsend := @RouterStep.send capacity _ _ _ h2 h1"
+      },
+      {
+       "step": "By `two_step_trace`, the two steps form an execution with the events arrive, transmit. This is the first claim.",
+       "lean": "have h3 := Protocol.two_step_trace _ _ _ _ _ _ hreceive hsend"
+      },
+      {
+       "step": "Second claim: the state after the arrival is safe by `enqueue_safe`, since there was room. The state after the transmission is then safe by `forward_safe`, since the queue is not empty.",
+       "lean": "refine Buffers.forward_safe capacity (enqueue s) ?_ h2"
+      },
+      {
+       "step": "Third and fourth claims: the queue length goes from $q$ to $q+1$ and back to $(q+1)-1=q$. The number of forwarded descriptors goes up by one, only in the second step.",
+       "lean": "· dsimp [forward, enqueue]"
+      },
+      {
+       "step": "Fifth claim: by `savings`, the split size is the packed size plus $nh$, with $h$ the header size. So the packed size plus the reserve is at most the split size plus the reserve, and this is within the budget by assumption.",
+       "lean": "· rw [h4] at hbudget"
+      },
+      {
+       "step": "Sixth claim: again by `savings`, the split size is the packed size plus $nh$. Taking away the packed size leaves $nh$.",
+       "lean": "have h4 := Wire.savings n a b header"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "natural_subtraction",
+       "message": "The last claim subtracts natural numbers, and such a subtraction would give $0$ if the second number were larger. This does not happen here, because the packed size is never larger than the split size.",
+       "lean": "splitBytes n a b header - packedBytes n a b header = n * header"
+      },
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The claims about bytes and the claims about the queue are independent. Nothing in the model connects the batch with sizes $n,a,b$ to the descriptor that is received or forwarded.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  }
+ }
+}

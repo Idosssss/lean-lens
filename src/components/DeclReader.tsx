@@ -281,7 +281,7 @@ export function DeclReader({
       .then(async (res) => {
         const j = await res.json().catch(() => ({}));
         if (res.ok && j.result) done({ phase: "ready", explanation: j.result, by: byline(j.meta) });
-        else if (res.ok && j.none && attempt === 0 && shouldRunNow()) setAttempt(1);
+        else if (res.ok && j.none && attempt === 0 && shouldRunNow(j.meta?.provider)) setAttempt(1);
         else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
         else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
         else done({ phase: "error", message: j.error ?? `The AI request failed (${res.status}).` });

@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "audit:layout": "node bench/layout-audit.mjs",
-    "test": "node --experimental-strip-types --no-warnings --test test/*.test.mjs"
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.mjs",
+    "demo": "LEAN_LENS_OFFLINE=.demo next start --port 3218",
+    "demo:warm": "node bench/demo-warm.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

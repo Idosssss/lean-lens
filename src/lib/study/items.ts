@@ -7,9 +7,8 @@ import { CASE_STUDIES } from "@/data/case-studies";
  *
  * The four are drawn at random from a pool: two sound and two flawed, one of each in every half, so
  * each condition has one of each kind, and every proof of the pool is seen in both conditions across
- * participants. Every answer rests on Lean: the sound proofs are compiled in public/Study.lean, and
- * each flawed one comes with a theorem proving its flaw (public/Study.lean for the two case studies,
- * public/Misformalizations.lean for the others).
+ * participants. Every claim is true: only the code can tell a flawed proof from a sound one. All of
+ * it is compiled in public/Study.lean, with a theorem for each flawed proof that shows its flaw.
  */
 
 // v3: the role question splits "Graduate student" into Master's and PhD (the items are unchanged).
@@ -21,7 +20,10 @@ import { CASE_STUDIES } from "@/data/case-studies";
 // the answers read "Proves the claim / Flawed / Not sure", a flawed verdict can take a one-tap reason, a paired 1–5
 // question on judging Lean proofs is asked before and after, time pauses while the tab is hidden, the Lean Lens aids a
 // participant points at are counted, and the closing questions are shorter ("easier" and "would use" are no longer asked).
-export const STUDY_VERSION = "2026-12-v6";
+// v7: the same form with better questions, after an independent review. Every claim is now true (before, three flawed
+// ones could be told by the claim alone); a sound proof with its own definition was added, and theorem names no longer
+// give the kind away; clearer wording and consent. "exists-implies" is a flaw Lean Lens was not adjusted for.
+export const STUDY_VERSION = "2026-12-v7";
 
 /** A link with ?src=test (or test-…) runs the whole study and stores nothing: for trying it before sending it out. */
 export const isTestRun = (source: string) => /^test(?![a-z])/i.test(source);
@@ -107,7 +109,7 @@ theorem infinitely_many_primes (n : ℕ) : ∃ p, n ≤ p ∧ p.Prime := by
   },
   {
     id: "odd-sum",
-    claim: "For every natural number $n$, $1 + 3 + 5 + \\dots + (2n - 1) = n^2$.",
+    claim: "For every natural number $n$, the sum of the first $n$ odd numbers, $1 + 3 + \\dots + (2n - 1)$, is $n^2$.",
     code: `import Mathlib
 
 /-- The sum of the first n odd numbers, 1 + 3 + ⋯ + (2n − 1), is n². -/
@@ -140,7 +142,88 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
       "In Mathlib, `Even n` means $n = k + k$ for some $k$. Then $n^2 = (k+k)^2 = 2k^2 + 2k^2$, which is even. The statement is exactly the claim.",
     key: { theorem: "StudyEvenSquare.even_sq", file: "Study.lean" },
   },
+  {
+    id: "sin-bounded",
+    claim: "The sine function is bounded on $\\mathbb{R}$.",
+    code: `import Mathlib
+
+/-- f is bounded on ℝ. -/
+def IsBounded (f : ℝ → ℝ) : Prop :=
+  ∃ M, ∀ x, |f x| ≤ M
+
+/-- The sine function is bounded on ℝ. -/
+theorem sin_bounded : IsBounded Real.sin :=
+  ⟨1, Real.abs_sin_le_one⟩
+`,
+    correct: "yes",
+    kind: "Sound proof",
+    explanation:
+      "The definition says what bounded means: some $M$ satisfies $|f(x)| \\le M$ for every $x$. The proof takes $M = 1$ and uses Mathlib's $|\\sin x| \\le 1$.",
+    key: { theorem: "StudySinBounded.sin_bounded", file: "Study.lean" },
+  },
   // ---- Flawed ----
+  {
+    id: "double-uniform",
+    claim: "The function $x \\mapsto 2x$ is uniformly continuous on $\\mathbb{R}$.",
+    code: `import Mathlib
+
+/-- f is uniformly continuous on ℝ. -/
+def IsUniformlyContinuous (f : ℝ → ℝ) : Prop :=
+  ∀ x, ∀ ε > 0, ∃ δ > 0, ∀ y, |y - x| < δ → |f y - f x| < ε
+
+/-- The function x ↦ 2x is uniformly continuous on ℝ. -/
+theorem double_uniformly_continuous : IsUniformlyContinuous (fun x => 2 * x) := by
+  intro x ε hε
+  refine ⟨ε / 2, by positivity, fun y hy => ?_⟩
+  rw [← mul_sub, abs_mul, abs_two]
+  linarith
+`,
+    correct: "no",
+    kind: "Quantifiers in the wrong order",
+    explanation:
+      "The claim is true, but the code proves less. In the definition $\\delta$ is chosen after $x$, so it may depend on $x$: that is ordinary continuity. The function $x^2$ satisfies the same definition and is not uniformly continuous.",
+    culprit: "∀ x, ∀ ε > 0, ∃ δ > 0",
+    key: { theorem: "StudyKey.double_uniform_is_only_continuity", file: "Study.lean" },
+  },
+  {
+    id: "dense-rationals",
+    claim: "The rational numbers are dense in $\\mathbb{R}$.",
+    code: `import Mathlib
+
+/-- A set S ⊆ ℝ is dense: every nonempty open interval (a, b) contains a point of S. -/
+def IsDenseSet (S : Set ℝ) : Prop :=
+  ∀ a b : ℝ, a < b → b < a → ∃ x ∈ S, a < x ∧ x < b
+
+/-- The rational numbers are dense in ℝ. -/
+theorem rationals_dense : IsDenseSet (Set.range ((↑) : ℚ → ℝ)) := by
+  intro a b hab hba
+  exact absurd (hab.trans hba) (lt_irrefl a)
+`,
+    correct: "no",
+    kind: "A definition that holds for everything",
+    explanation:
+      "The claim is true, but the code proves nothing about the rationals. The definition asks for a point between $a$ and $b$ only when $a < b$ and also $b < a$, which never happens. So every set satisfies it, even the empty one.",
+    culprit: "a < b → b < a →",
+    key: { theorem: "StudyKey.dense_rationals_holds_for_every_set", file: "Study.lean" },
+  },
+  {
+    id: "exists-implies",
+    claim: "For every natural number $n$ there is a prime $p \\ge n$ with $p \\equiv 3 \\pmod 4$.",
+    code: `import Mathlib
+
+/-- For every n there is a prime p ≥ n that is 3 modulo 4. -/
+theorem primes_three_mod_four (n : ℕ) : ∃ p, n ≤ p → p.Prime ∧ p % 4 = 3 := by
+  refine ⟨3, fun _ => ⟨?_, ?_⟩⟩
+  · norm_num
+  · norm_num
+`,
+    correct: "no",
+    kind: "“If” where “and” was meant",
+    explanation:
+      "The claim is true, but the code proves less. It asks for a $p$ such that, if $n \\le p$, then $p$ is a prime of the right form. The proof always takes $p = 3$: for $n > 3$ the condition $n \\le 3$ fails, so nothing is left to show. The arrow should be “and” ($\\land$).",
+    culprit: "∃ p, n ≤ p → p.Prime",
+    key: { theorem: "StudyKey.exists_implies_says_nothing_about_large_numbers", file: "Study.lean" },
+  },
   {
     id: "pinned-variable",
     claim: "Every prime $p$ with $p \\equiv 1 \\pmod 4$ is a sum of two squares (Fermat).",
@@ -165,6 +248,8 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
     culprit: "len t ≤ c",
     key: { theorem: "StudyKey.off_by_one_claim_is_false", file: "Study.lean" },
     caseId: "off-by-one",
+    // The claim refutes itself, and the home page explains this example.
+    retired: true,
   },
   {
     id: "gauss-range",
@@ -191,6 +276,8 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
     culprit: "∀ x, ∀ ε > 0, ∃ δ > 0",
     key: { theorem: "Mis.QuantifierOrder.flaw", file: "Misformalizations.lean" },
     caseId: "quantifier-order",
+    // Every mathematician knows the claim is false, so the code need not be read. Replaced by "double-uniform".
+    retired: true,
   },
   {
     id: "dense-integers",
@@ -203,18 +290,24 @@ theorem even_sq (n : ℤ) (h : Even n) : Even (n ^ 2) := by
     culprit: "a < b → b < a →",
     key: { theorem: "Mis.VacuousDefinition.flaw", file: "Misformalizations.lean" },
     caseId: "vacuous-density",
+    // The claim is plainly false, so the code need not be read. Replaced by "dense-rationals".
+    retired: true,
   },
   {
     id: "half-cast",
-    claim: "For every natural number $n$, half of $n$ plus half of $n$ is $n$.",
-    code: caseCode("misplaced-cast"),
+    claim: "For every natural number $n$, half of $n$ plus half of $n$ equals $n$.",
+    code: `import Mathlib
+
+/-- Half of n plus half of n is n. -/
+theorem half_add_half (n : ℕ) : ((n / 2 : ℕ) : ℝ) + ((n / 2 : ℕ) : ℝ) ≤ n := by
+  exact_mod_cast (by omega : n / 2 + n / 2 ≤ n)
+`,
     correct: "no",
     kind: "A cast in the wrong place",
     explanation:
-      "`n / 2` is computed in $\\mathbb{N}$, rounding down, before it becomes a real number. Lean proves the halves add up to at most $n$; for odd $n$ they add up to less ($1$ gives $0 + 0$), so the claim is false as stated.",
+      "The claim is true for ordinary halves, but the code says something else. It computes `n / 2` in $\\mathbb{N}$, rounding down, and states only $\\le$, not $=$. For $n = 1$ the two halves in the code add up to $0$.",
     culprit: "≤ n",
-    key: { theorem: "Mis.Coercion.flaw", file: "Misformalizations.lean" },
-    caseId: "misplaced-cast",
+    key: { theorem: "StudyKey.half_cast_halves_do_not_add_up", file: "Study.lean" },
   },
 ];
 
@@ -259,11 +352,11 @@ export function planStudy(group: "A" | "B", random: () => number = Math.random):
 
 /* ---------------- What is recorded ---------------- */
 
-export const ROLES = ["Master's student", "PhD student", "Postdoc", "Faculty", "Undergraduate", "Other"] as const;
-export const LEAN_FAMILIARITY = ["Never heard of it", "Heard of it", "Tried it", "Use it regularly"] as const;
+export const ROLES = ["Master's student", "PhD student", "Postdoc", "Faculty", "Researcher outside a university", "Undergraduate", "Other"] as const;
+export const LEAN_FAMILIARITY = ["Never heard of it", "Heard of it, never used it", "Tried it a little", "Can write simple proofs", "Use it regularly"] as const;
 
 /** For the results: "None" has never used Lean, "Some" has at least tried it. */
-export const familiarity = (lean: string): "None" | "Some" => (lean === "Tried it" || lean === "Use it regularly" ? "Some" : "None");
+export const familiarity = (lean: string): "None" | "Some" => (/^(Tried|Can write|Use)/.test(lean) ? "Some" : "None");
 
 /** One-tap reasons a participant may give when they call a proof flawed (optional). */
 export const REASON_TAGS = ["statement", "vacuous", "incomplete", "axiom", "other"] as const;
@@ -285,12 +378,15 @@ export const AIDS = ["glossary", "statement", "findings", "traps", "definitions"
 export type Aid = (typeof AIDS)[number];
 export const FEATURES = [
   "Mathematical statement beside the code",
-  "Status labels (sorry, axiom, …)",
+  "The label on each result (for example “Read carefully”)",
   "Warnings about hypotheses and definitions",
   "Definitions the theorem relies on",
   "Places to check (common traps)",
   "Explanations on hover",
 ] as const;
+/** Answers to "which parts helped" that exclude the others. */
+export const NO_FEATURE = ["None of them", "Not sure"] as const;
+export const SEEN_BEFORE = ["No", "Yes", "Not sure"] as const;
 
 export interface ItemResponse {
   id: string;
@@ -298,7 +394,7 @@ export interface ItemResponse {
   /** Position in the sequence, 1–4. */
   position: number;
   answer: Answer;
-  /** 1 (a guess) to 5 (certain). */
+  /** 1 (a guess) to 5 (certain); 0 with "Not sure" (v7 on), where it is not asked. */
   confidence: number;
   /** Optional: what the participant thinks is wrong. */
   reason: string;
@@ -338,6 +434,8 @@ export interface StudyResponse {
     easier?: number;
     wouldUse?: number;
     helped: string[];
+    /** Whether any of the four proofs was known before (v7 on). */
+    seen?: string;
     missing: string;
   };
 }

@@ -3182,8 +3182,9 @@ export function definitionText(kind: string, name: string, binders: string, body
       .join("; ")}.`;
   }
   if (kind === "inductive") {
-    const cases = [...b.matchAll(/^\s*\|\s*(\w[\w']*)\s*(.*)$/gm)].slice(0, 8);
-    if (!cases.length) return "";
+    const cases = [...b.matchAll(/^[ \t]*\|[ \t]*(\w[\w']*)[ \t]*(.*)$/gm)].slice(0, 8);
+    // A plain list of names is already read in words ("a user is one of: alice, bob or eve").
+    if (!cases.length || cases.every((c) => !c[2].trim())) return "";
     return `Built from ${cases.length === 1 ? "one rule" : `${cases.length} rules`}: ${cases
       .map((c) => {
         const ty = c[2].trim().startsWith(":") ? c[2].trim().replace(/^:\s*/, "") : "";

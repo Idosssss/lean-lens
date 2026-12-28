@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { githubFetch } from "./offline";
 
 /**
  * Read-only access to public GitHub repositories.
@@ -94,7 +95,7 @@ export async function getRepoInfo(owner: string, repo: string): Promise<RepoInfo
 async function repoInfoCached(owner: string, repo: string): Promise<Fetched<RepoInfo>> {
   "use cache: remote";
   try {
-    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: apiHeaders() });
+    const res = await githubFetch(`https://api.github.com/repos/${owner}/${repo}`, { headers: apiHeaders() });
     if (!res.ok) throw await apiError(res, `${owner}/${repo}`);
     const j = await res.json();
     cacheLife("hours");
@@ -124,7 +125,7 @@ export async function resolveCommit(owner: string, repo: string, ref: string): P
 async function commitCached(owner: string, repo: string, ref: string): Promise<Fetched<string>> {
   "use cache: remote";
   try {
-    const res = await fetch(
+    const res = await githubFetch(
       `https://api.github.com/repos/${owner}/${repo}/commits/${encodeURIComponent(ref)}`,
       { headers: apiHeaders("application/vnd.github.sha") },
     );
@@ -160,7 +161,7 @@ export interface ReportCommit {
 export async function getReportCommit(owner: string, repo: string, sha: string): Promise<ReportCommit | null> {
   "use cache: remote";
   try {
-    const res = await fetch(
+    const res = await githubFetch(
       `https://api.github.com/repos/${owner}/${repo}/commits?path=${encodeURIComponent(".lean-lens/report.json")}&sha=${sha}&per_page=1`,
       { headers: apiHeaders() },
     );
@@ -228,7 +229,7 @@ async function treeCached(owner: string, repo: string, sha: string): Promise<Fet
 type TreeEntry = { path: string; type: string; sha: string; size?: number };
 
 async function treeListing(owner: string, repo: string, sha: string, recursive: boolean): Promise<{ truncated: boolean; tree: TreeEntry[] }> {
-  const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${sha}${recursive ? "?recursive=1" : ""}`, {
+  const res = await githubFetch(`https://api.github.com/repos/${owner}/${repo}/git/trees/${sha}${recursive ? "?recursive=1" : ""}`, {
     headers: apiHeaders(),
   });
   if (!res.ok) throw await apiError(res, "the file list");
@@ -376,7 +377,7 @@ export async function rawFileCached(owner: string, repo: string, sha: string, pa
     .map(encodeURIComponent)
     .join("/")}`;
   try {
-    const res = await fetch(url, { headers: { "User-Agent": "lean-lens" } });
+    const res = await githubFetch(url, { headers: { "User-Agent": "lean-lens" } });
     if (res.status === 404) {
       cacheLife("max"); // absent at this commit, for good
       return { ok: true, value: null };

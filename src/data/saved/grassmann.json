@@ -1,0 +1,1891 @@
+{
+ "repo": "YuvalFilmus/grassmann-degree-one",
+ "files": {
+  "GrassmannDegreeOne/Basic.lean": {
+   "about": "This file fixes the objects of the paper: the Grassmann scheme $J_q(n,k)$, projective points, the coordinate functions $x_p$, and what it means for a function to be Boolean and of degree one. Everything is stated for a vector space $V$ over a field. The main theorems use $V=\\mathbb F_q^n$.",
+   "decls": {
+    "GrassmannDegreeOne.Grassmannian": {
+     "of": "48eadc4cac99be9a",
+     "plainReading": "The set of $k$-dimensional subspaces of $V$. For $V=\\mathbb F_q^n$ this is the vertex set of the Grassmann scheme $J_q(n,k)$. For example, $J_q(n,2)$ is the set of lines of the projective space $\\mathrm{PG}(n-1,q)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Point": {
+     "of": "715a8083448859a1",
+     "plainReading": "A projective point of $V$, that is, a one-dimensional subspace, given as a nonzero vector up to scaling. Over $\\mathbb F_q$ the space $\\mathbb F_q^n$ has $[n]_q=\\frac{q^n-1}{q-1}$ points.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.memSubspace": {
+     "of": "93f8eea3f9d5c8fe",
+     "plainReading": "The point $p$ lies in the subspace $W$: the one-dimensional space $p$ is contained in $W$. This is the incidence relation behind the functions $x_p$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.pointIndicator": {
+     "of": "5bacb670b5c21e7d",
+     "plainReading": "The function $x_p$ of the paper: $x_p(W)=1$ if the point $p$ lies in $W$, and $x_p(W)=0$ otherwise. It is the $q$-analogue of the coordinate $x_i$ on the Johnson scheme, which records whether $i\\in S$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsBoolean": {
+     "of": "01d14bc1c0830c2c",
+     "plainReading": "The function $f$ is Boolean: it takes only the real values $0$ and $1$. So $f$ is the indicator function of a family of $k$-dimensional subspaces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.HasDegreeOne": {
+     "of": "0ecae9074f42e39f",
+     "plainReading": "The function $f$ is a real linear combination $\\sum_p c_p x_p$ of the point indicators. This is degree at most one. No constant term is needed when $k\\ge 1$, because every $k$-space contains exactly $[k]_q$ points, so $\\sum_p x_p=[k]_q$ is a nonzero constant.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "For $k=0$ all functions $x_p$ vanish, so only the zero function has degree one here, and the constant $1$ does not. All the main theorems assume $k\\ge 2$, so this does not affect them.",
+       "lean": "∑ p, c p * pointIndicator 𝔽 V p W"
+      }
+     ]
+    }
+   }
+  },
+  "GrassmannDegreeOne/Restriction.lean": {
+   "about": "This file defines the eight trivial functions of Definition 1.1 and degree-one triviality (DOT). It also shows that restricting a function to the subspaces of a fixed $U\\le V$ keeps it Boolean and of degree one. That is the starting point of the restriction argument for Proposition 4.1.",
+   "decls": {
+    "GrassmannDegreeOne.Covector": {
+     "of": "6a46a9b38001d3d9",
+     "plainReading": "A nonzero linear functional on $V$ up to scaling. It plays the role of the parameter $r$ in the paper's $y_r$: a projective covector is the same thing as a hyperplane of $V$, namely its kernel. Using functionals avoids choosing an inner product.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Incident": {
+     "of": "a217ad60e7ec8dd8",
+     "plainReading": "The point $p$ lies in the hyperplane $\\ker r$. In the notation of the paper this is $p\\perp r$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.hyperplaneIndicator": {
+     "of": "5f339509f9a0c57e",
+     "plainReading": "The function $y_r$ of the paper: $y_r(W)=1$ if $W\\le\\ker r$, and $0$ otherwise. It is dual to $x_p$: one asks whether $W$ contains a given point, the other whether $W$ is contained in a given hyperplane.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.TrivialForm": {
+     "of": "82d6cf28e3d0fd70",
+     "plainReading": "A formal list of the eight trivial functions of Definition 1.1: $0$, $1$, $x_p$, $1-x_p$, $y_r$, $1-y_r$, $x_p+y_r$ and $1-x_p-y_r$. The last two are allowed only when $p$ is not in $\\ker r$. Without that condition, $x_p+y_r$ could take the value $2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.TrivialForm.eval": {
+     "of": "289d278e600431d2",
+     "plainReading": "Turns a formal expression from `TrivialForm` into the actual function on $k$-dimensional subspaces. Keeping the expression and the function apart lets later files speak about the point $p$ or the hyperplane $r$ that appears in a local description.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.TrivialForm.complement": {
+     "of": "bce6001940aebbee",
+     "plainReading": "The operation $f\\mapsto 1-f$ on formal trivial expressions. It pairs the eight forms: $0$ with $1$, $x_p$ with $1-x_p$, $y_r$ with $1-y_r$, and $x_p+y_r$ with $1-x_p-y_r$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.TrivialForm.eval_complement": {
+     "of": "b38ac98d14b04db1",
+     "plainReading": "The formal complement really evaluates to $1-f$. So the family of trivial functions is closed under complementation.",
+     "proofSketch": [
+      {
+       "step": "Check the eight forms one at a time. The only ones needing any algebra are of the type $1-(1-x_p-y_r)=x_p+y_r$.",
+       "lean": "cases t"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.TrivialForm.isBoolean_eval": {
+     "of": "e1ba569710a84fad",
+     "plainReading": "All eight trivial functions are Boolean. This explains why the last two forms require $p\\notin\\ker r$.",
+     "proofSketch": [
+      {
+       "step": "The functions $0$, $1$, $x_p$, $y_r$ and the complements $1-x_p$, $1-y_r$ are Boolean because an indicator takes only the values $0$ and $1$.",
+       "lean": "| hyperplaneComplement r =>"
+      },
+      {
+       "step": "For $x_p+y_r$, suppose both indicators equal $1$ on $W$. Then $p\\le W\\le\\ker r$, so $p$ lies in $\\ker r$, against the assumption. Hence at most one of them is $1$, and both $x_p+y_r$ and $1-x_p-y_r$ are Boolean.",
+       "lean": "exact False.elim (h (hp.trans hr))"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsTrivial": {
+     "of": "46bff9340777fd0a",
+     "plainReading": "The function $f$ is trivial in the sense of Definition 1.1: it equals one of the eight functions $0$, $1$, $x_p$, $1-x_p$, $y_r$, $1-y_r$, $x_p+y_r$, $1-x_p-y_r$, with $p\\notin\\ker r$ in the last two.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsTrivial.isBoolean": {
+     "of": "138975eae035b243",
+     "plainReading": "Every trivial function is Boolean. So none of the eight forms has to be excluded when Boolean functions are classified.",
+     "proofSketch": [
+      {
+       "step": "Write $f$ as one of the eight forms and apply `TrivialForm.isBoolean_eval`.",
+       "lean": "exact t.isBoolean_eval"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.functionComplement": {
+     "of": "6f38fb60e643af8b",
+     "plainReading": "The complement $1-f$ of a function $f$ on the Grassmannian. If $f$ is the indicator of a family of subspaces, this is the indicator of the complementary family.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsBoolean.complement": {
+     "of": "cf893b17a4aeb4f6",
+     "plainReading": "If $f$ is Boolean then so is $1-f$. Several proofs replace $f$ by $1-f$ to put its coefficients in a normal form.",
+     "proofSketch": [
+      {
+       "step": "At each $W$ the value $0$ becomes $1$, and the value $1$ becomes $0$.",
+       "lean": "rcases hf W with h | h"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsTrivial.complement": {
+     "of": "6178409ca9626dae",
+     "plainReading": "If $f$ is trivial then so is $1-f$. So to prove that $f$ is trivial, it is enough to prove it for $1-f$.",
+     "proofSketch": [
+      {
+       "step": "Write $f$ as one of the eight forms and take its formal complement. By `TrivialForm.eval_complement` this form evaluates to $1-f$.",
+       "lean": "TrivialForm.eval_complement"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.IsDOT": {
+     "of": "9fda2fe68bdd0efe",
+     "plainReading": "The Grassmann scheme of $k$-dimensional subspaces of $V$ is degree-one trivial (DOT): every Boolean function of degree one on it is one of the eight trivial functions. This is the property that Theorem 1.2 proves for $J_q(n,k)$ when $n$ is large.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.includeGrassmannian": {
+     "of": "ea175fe1b6f6a829",
+     "plainReading": "A $k$-dimensional subspace $W$ of $U$ is also a $k$-dimensional subspace of the larger space $V$. This is that inclusion.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.restrict": {
+     "of": "75b8579ee86a493c",
+     "plainReading": "The restriction $f|_U$: the function $f$ evaluated only on those $k$-spaces that lie inside $U$. In the proof of Proposition 4.1, $f$ is studied through its restrictions to all subspaces $U$ of a fixed dimension.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.isBoolean_restrict": {
+     "of": "6ecd4afe6f607372",
+     "plainReading": "The restriction of a Boolean function to a subspace $U$ is Boolean.",
+     "proofSketch": [
+      {
+       "step": "The values of $f|_U$ are among the values of $f$.",
+       "lean": "fun W => hf (includeGrassmannian U W)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.includePoint": {
+     "of": "9a4650209697d35a",
+     "plainReading": "A projective point of $U$, seen as a projective point of $V$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.pointEquivContained": {
+     "of": "e4d1170274373ab0",
+     "plainReading": "The points of $U$ are the same as the points of $V$ that lie in $U$. This is the change of index set used when a sum over points of $V$ is cut down to a sum over points of $U$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.pointIndicator_includePoint": {
+     "of": "868092dd2f1f0a90",
+     "plainReading": "For a point $p$ of $U$ and a subspace $W\\le U$, it does not matter whether $x_p(W)$ is computed inside $U$ or inside $V$.",
+     "proofSketch": [
+      {
+       "step": "The point $p$ lies in $W$ as a subspace of $U$ exactly when it does so as a subspace of $V$, because $U\\to V$ is injective. This is `memSubspace_includePoint_iff`.",
+       "lean": "memSubspace_includePoint_iff U p W"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.pointIndicator_eq_zero_of_not_mem": {
+     "of": "6f49f89dda7a12f9",
+     "plainReading": "If the point $p$ is not in $U$, then $x_p$ vanishes on every $W\\le U$. So points outside $U$ play no part in the restriction $f|_U$.",
+     "proofSketch": [
+      {
+       "step": "If $p$ were in $W$, then $p\\le W\\le U$, a contradiction.",
+       "lean": "exact hp (hpW.trans (includeGrassmannian_le U W))"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.hasDegreeOne_restrict": {
+     "of": "00163aa5d18c7e11",
+     "plainReading": "If $f$ has degree one on $V$, then its restriction to $U$ has degree one, with the same coefficients on the points of $U$. Together with `isBoolean_restrict` this lets one apply DOT inside $U$.",
+     "proofSketch": [
+      {
+       "step": "Write $f=\\sum_p c_p x_p$, and keep only the coefficients $c_p$ with $p\\in U$.",
+       "lean": "refine ⟨fun p => c (includePoint U p), fun W => ?_⟩"
+      },
+      {
+       "step": "For $W\\le U$, the terms with $p\\notin U$ are zero by `pointIndicator_eq_zero_of_not_mem`. So the sum over all points of $V$ equals the sum over the points in $U$.",
+       "lean": "simp [term, pointIndicator_eq_zero_of_not_mem U p hp]"
+      },
+      {
+       "step": "The points of $V$ in $U$ are exactly the points of $U$, and $x_p(W)$ is the same in both spaces. This gives $f|_U=\\sum_{p\\in U}c_p x_p$.",
+       "lean": "simp [term, pointIndicator_includePoint]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Restriction.isTrivial_restrict_of_isDOT": {
+     "of": "f960d96f0c966602",
+     "plainReading": "If the Grassmann scheme inside $U$ is DOT, then every Boolean degree one function on $V$ becomes trivial when restricted to $U$. This is the first step of the propagation argument for Proposition 4.1.",
+     "proofSketch": [
+      {
+       "step": "The restriction is Boolean by `isBoolean_restrict` and has degree one by `hasDegreeOne_restrict`. Since $U$ is DOT, it is trivial.",
+       "lean": "hU _ (isBoolean_restrict U hfb) (hasDegreeOne_restrict U hfd)"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/MainReduction.lean": {
+   "about": "This file contains the numerical part of Theorem 1.2. It names the three inputs of the proof (DOT for lines in large dimension, restriction propagation, and duality) and shows that together they give DOT for all $J_q(n,k)$ with $n$ large and $\\min(k,n-k)\\ge 2$.",
+   "decls": {
+    "GrassmannDegreeOne.CoordinateDOT": {
+     "of": "7b92fb7b7bafea20",
+     "plainReading": "The statement that $J_q(n,k)$ is DOT: every Boolean degree one function on the $k$-dimensional subspaces of $\\mathbb F_q^n$ is trivial. This is `IsDOT` for the coordinate space $\\mathbb F_q^n$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.CoordinateRestrictionStep3": {
+     "of": "f32ac4c39147c98c",
+     "plainReading": "The statement of Proposition 4.1. Fix $b\\ge 2$. If $J_q(a+b,b)$ is DOT for some $a\\ge 2$, then $J_q(a'+b,b)$ is DOT for every $a'\\ge a$. In words: with the dimension $b$ of the subspaces fixed, DOT passes to larger ambient spaces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.CoordinateDOTDuality": {
+     "of": "ecf76c4f9d81f6e2",
+     "plainReading": "The statement of Lemma 4.2, for $a,b\\ge 1$: if $J_q(a+b,b)$ is DOT then so is $J_q(a+b,a)$. This exchanges the dimension and the codimension of the subspaces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.EventuallyLineDOT": {
+     "of": "649c4a21c6429755",
+     "plainReading": "The statement that $J_q(n,2)$ is DOT for all large $n$. Here $n=a+2$ and the bound is on the codimension $a\\ge A$. This is the base case of the main theorem.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.exists_main_bound_of_eventuallyLineDOT": {
+     "of": "7dd22f85205afa7d",
+     "plainReading": "If lines are DOT in large dimension, and restriction propagation and duality hold, then $J_q(n,k)$ is DOT for all large $n$ with $\\min(k,n-k)\\ge 2$. If the line result holds from codimension $A$ on, then $N=2A$ works.",
+     "proofSketch": [
+      {
+       "step": "Let $a=n-k$, so $a,k\\ge 2$ and $a+k=n\\ge 2A$. Hence $a\\ge A$ or $k\\ge A$. The only DOT statement taken from the base case is that $J_q(A+2,2)$ is DOT.",
+       "lean": "have hbase0 : CoordinateDOT K (A + 2) 2 := hbaseA A le_rfl"
+      },
+      {
+       "step": "Suppose $a\\ge A$. Restriction propagation with subspace dimension $2$ raises the codimension from $A$ to $a$, so $J_q(a+2,2)$ is DOT.",
+       "lean": "have h₁ : CoordinateDOT K (a + 2) 2 :="
+      },
+      {
+       "step": "Duality turns this into DOT for $J_q(a+2,a)$. Here the subspaces have dimension $a$ and codimension $2$.",
+       "lean": "have h₂ : CoordinateDOT K (2 + a) a := hduality a 2 (by omega) (by omega) h₁"
+      },
+      {
+       "step": "Restriction propagation, now with subspace dimension $a$, raises the codimension from $2$ to $k$. So $J_q(k+a,a)$ is DOT.",
+       "lean": "have h₃ : CoordinateDOT K (k + a) a :="
+      },
+      {
+       "step": "A second use of duality gives DOT for $J_q(a+k,k)=J_q(n,k)$.",
+       "lean": "have h₄ : CoordinateDOT K (a + k) k := hduality k a (by omega) (by omega) h₃"
+      },
+      {
+       "step": "Suppose instead $k\\ge A$. Propagation gives DOT for $J_q(k+2,2)$, duality gives it for $J_q(k+2,k)$, and propagation with subspace dimension $k$ raises the codimension from $2$ to $a$. This is again $J_q(n,k)$, and one duality step was enough.",
+       "lean": "have hAk : A ≤ k := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/MainTheorem.lean": {
+   "about": "This file proves Theorem 1.2: over every finite field, the Boolean degree one functions on $J_q(n,k)$ are trivial once $n$ is large and $\\min(k,n-k)\\ge 2$. It combines the line case (Propositions 2.1 and 3.1), restriction propagation (Proposition 4.1) and duality (Lemma 4.2).",
+   "decls": {
+    "GrassmannDegreeOne.finiteField_two_le_card": {
+     "of": "31c72f6e852bcbda",
+     "plainReading": "A finite field has $q\\ge 2$ elements. This is recorded because the line classification takes $q\\ge 2$ as a hypothesis.",
+     "proofSketch": [
+      {
+       "step": "In a field $0\\ne 1$, so there are at least two elements.",
+       "lean": "have h := Finite.one_lt_card (α := K)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.theorem_1_2_coordinate": {
+     "of": "47abc5b584e178e9",
+     "plainReading": "Theorem 1.2. For every finite field $\\mathbb F_q$ there is an $N$ such that $J_q(n,k)$ is DOT for all $n\\ge N$ and all $k$ with $\\min(k,n-k)\\ge 2$. That is, every Boolean degree one function there is one of the eight trivial ones. The bound $N$ depends only on the field, not on $k$.",
+     "proofSketch": [
+      {
+       "step": "Start with $k=2$, a Boolean $f=\\sum_p c_p x_p$ on lines. The restriction of $f$ to a plane determines the coefficients $c_p$ in it, because the point-line incidence matrix of a projective plane is invertible. So all $c_p$ lie in a finite set that depends only on $q$ (`PlaneCoefficientPalette`).",
+       "lean": "eventuallyLineDOT_of_coordinateRestrictionStep3 K"
+      },
+      {
+       "step": "Colour each point $p$ by $c_p$. Projective Ramsey (`projectiveRamsey`) gives a large subspace on which $c$ is constant. A line in it has $q+1$ points and value $0$ or $1$, so the constant is $0$ or $\\frac1{q+1}$. In the second case pass to $1-f$, whose coefficients are $\\frac1{q+1}-c_p$, so the constant becomes $0$.",
+       "lean": ""
+      },
+      {
+       "step": "Iterated affine Ramsey finds, for every point $p$, a line through $p$ whose other coefficients are one $0$ and $q-1$ copies of a number $d\\in\\{0,\\frac1q\\}$. Hence $c_p\\in\\{0,1,\\frac1q,-\\frac{q-1}q\\}$ for every $p$. This is Proposition 2.1, `exists_eventualOrientedGlobalFourValues`.",
+       "lean": ""
+      },
+      {
+       "step": "With only four values, a line can be filled in just six ways. The points with $c_p\\in\\{0,1\\}$ therefore form the whole space or a hyperplane $\\ker r$. In the four resulting cases $f$ is $0$, $x_p$, $1-y_r$ or $1-x_p-y_r$. This is Proposition 3.1, and it gives an $N_0$ with $J_q(N_0,2)$ DOT (`exists_coordinate_lineDOT`).",
+       "lean": ""
+      },
+      {
+       "step": "Proposition 4.1: DOT passes from $J_q(a+b,b)$ to $J_q(a'+b,b)$ for $a'\\ge a$ and $a,b\\ge2$. The restrictions of $f$ to all $(a+b)$-dimensional subspaces are trivial, and their points $p$ and hyperplanes $r$ glue to one point and one hyperplane of the large space. This is `coordinateRestrictionStep3_scalarFree`.",
+       "lean": "have hstep3 : CoordinateRestrictionStep3 K :="
+      },
+      {
+       "step": "Applied to $J_q(N_0,2)$, Proposition 4.1 shows that $J_q(n,2)$ is DOT for all $n\\ge N_0$.",
+       "lean": "have hlines : EventuallyLineDOT K :="
+      },
+      {
+       "step": "Lemma 4.2: sending $W$ to its annihilator exchanges $x_p$ and $y_r$, so $J_q(n,k)$ is DOT if and only if $J_q(n,n-k)$ is. This is `coordinateDOTDuality`.",
+       "lean": "(coordinateDOTDuality K)"
+      },
+      {
+       "step": "Finally move from $k=2$ to all $k$. Propagation raises the codimension, duality exchanges dimension and codimension, and alternating them reaches every $(n,k)$ with $\\min(k,n-k)\\ge2$ and $n\\ge 2(N_0-2)$. This is `exists_main_bound_of_eventuallyLineDOT`.",
+       "lean": "obtain ⟨N, hN⟩ := exists_main_bound_of_eventuallyLineDOT K hlines hstep3"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/CoefficientPolarityNormalization.lean": {
+   "about": "This file proves Proposition 2.1: in a suitable large dimension, the coefficients of a Boolean degree one function on lines take only the four values $0$, $1$, $\\frac1q$, $-\\frac{q-1}q$, possibly after replacing $f$ by $1-f$. It joins the projective Ramsey step and the affine Ramsey step.",
+   "decls": {
+    "GrassmannDegreeOne.GeneralQ.reflectedRealCoefficient": {
+     "of": "9f46230b1da19d4f",
+     "plainReading": "The coefficients $c'_p=\\frac1{q+1}-c_p$. If $c$ gives $f$ on lines, then $c'$ gives $1-f$, because a line has $q+1$ points.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.reflectedRealCoefficient_expansion": {
+     "of": "0e55af9f1b8d04f1",
+     "plainReading": "If $f=\\sum_p c_px_p$ on lines, then $1-f=\\sum_p\\left(\\frac1{q+1}-c_p\\right)x_p$. This lets the proof pass freely between $f$ and its complement.",
+     "proofSketch": [
+      {
+       "step": "Each line has $q+1$ points, so $\\sum_p x_p=q+1$ and $1=\\sum_p\\frac1{q+1}x_p$. Subtract $\\sum_p c_px_p$.",
+       "lean": "have hcount := sum_pointIndicator K V 2 L"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.reflectedRealCoefficient_mem_palette": {
+     "of": "2986ebe0f1da9e49",
+     "plainReading": "The finite set of coefficients that occur in Boolean functions on a projective plane is closed under $x\\mapsto\\frac1{q+1}-x$. So the finite palette survives when $f$ is replaced by $1-f$.",
+     "proofSketch": [
+      {
+       "step": "A palette element is a coefficient of some Boolean function $g$ on the lines of the plane. Its reflection is a coefficient of $1-g$, which is again Boolean.",
+       "lean": "hg.complement (reflectedRealCoefficient_expansion K hc) p"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.InRealFourValues": {
+     "of": "5709e17d5998e47b",
+     "plainReading": "The number $x$ is one of $0$, $1$, $-\\frac{q-1}q$, $\\frac1q$. These are exactly the coefficients seen in $0$, $x_p$, $1-y_r$ and $1-x_p-y_r$ on lines. For example, $1-y_r=\\frac1q\\sum_{p\\notin\\ker r}x_p$, since a line not in the hyperplane $\\ker r$ has $q$ points outside it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.exists_uniformOrientedGlobalFourValueDimensionBound": {
+     "of": "47e7d7cd01e50dc7",
+     "plainReading": "There is a bound $n$, depending only on the field, with this property. Suppose $f$ is Boolean on the lines of $V$, its coefficients lie in the finite plane palette, and they are constantly $0$ or constantly $\\frac1{q+1}$ on a subspace $S$ with $\\dim S\\ge n+1$. Then all coefficients of $f$, or all those of $1-f$, are among the four standard values.",
+     "proofSketch": [
+      {
+       "step": "The case where $c=0$ on $S$ is `exists_uniformGlobalFourValueDimensionBound_of_zeroReference`. Points of $S$ have coefficient $0$ already. For $p\\notin S$, affine Ramsey gives a line through $p$ on which the other coefficients are one $0$ and $q-1$ equal numbers from $\\{0,\\frac1q\\}$, and this leaves four values for $c_p$.",
+       "lean": "exact hn V S f c hbool hc hpalette hconstant hdim"
+      },
+      {
+       "step": "If $c=\\frac1{q+1}$ on $S$, pass to $1-f$. Its coefficients $\\frac1{q+1}-c_p$ still lie in the palette, and they are $0$ on $S$. The first case applies to $1-f$.",
+       "lean": "exact hn V S f' c' hbool' hc' hpalette' hzero' hdim"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.exists_eventualOrientedGlobalFourValues": {
+     "of": "0434b9db1e2f6f99",
+     "plainReading": "Proposition 2.1. There is a dimension $N\\ge4$ such that for every Boolean $f=\\sum_pc_px_p$ on the lines of $\\mathbb F_q^N$, all the coefficients $c_p$ lie in $\\{0,1,\\frac1q,-\\frac{q-1}q\\}$, or all the coefficients $\\frac1{q+1}-c_p$ of $1-f$ do. This reduces the problem to placing four known values on the points.",
+     "proofSketch": [
+      {
+       "step": "In a plane, two points lie on one line and two lines meet in one point. So the point-line incidence matrix is invertible, and the coefficients are determined by the $0/1$ values on the lines. Hence only finitely many coefficients occur in Boolean functions on a plane. Call this finite set the palette.",
+       "lean": "let B := ProjectivePlaneGeometry.planeIncidenceBasis K U₃"
+      },
+      {
+       "step": "Every point of $\\mathbb F_q^N$ lies in a three-dimensional subspace, and restricting $f$ to it keeps the coefficients. So every $c_p$ is in the palette.",
+       "lean": "have hpalette : ∀ q : Point K (Fin N → K),"
+      },
+      {
+       "step": "Colour the points by $c_p$. For $N$ large, projective Ramsey gives a subspace $W$ of any prescribed dimension $m$ on which $c$ is a constant $d$. A line in $W$ gives $(q+1)d\\in\\{0,1\\}$, so $d$ is $0$ or $\\frac1{q+1}$. After passing to $1-f$ if needed, $d=0$.",
+       "lean": "obtain ⟨W, d, hW, hconstant, hd⟩ := hN f c hbool hc"
+      },
+      {
+       "step": "Fix $p\\notin W$, use the letter $p$ also for a vector representing it, and colour $z\\in W$ by $c_{[z+p]}$. For $W$ large, repeated affine Ramsey gives vectors $e,t,u\\in W$, with $e$ and $u$ independent, such that, for each scalar $\\alpha\\neq0$, $c$ is constant on the points $[se+\\beta t+\\alpha u+p]$ with $s,\\beta\\in\\mathbb F_q$. It is also constant on the points $[se+t+p]$.",
+       "lean": "obtain ⟨a, ha⟩ := exists_uniformOrientedGlobalFourValueDimensionBound"
+      },
+      {
+       "step": "For each scalar $\\alpha$, the line through $[e]$ and $[\\alpha u+t+p]$ has coefficient $0$ at $[e]\\in W$ and $q$ equal coefficients elsewhere. Their sum is $0$ or $1$, so $c_{[\\alpha u+t+p]}\\in\\{0,\\frac1q\\}$.",
+       "lean": ""
+      },
+      {
+       "step": "The line through $[u]$ and $[t+p]$ consists of $[u]$, with coefficient $0$, and the $q$ points $[\\alpha u+t+p]$. Each of these has coefficient $0$ or $\\frac1q$ and the sum is $0$ or $1$. So they all have the same coefficient $d$. For $\\alpha\\ne0$, homogeneity gives $c_{[\\alpha u+p]}=c_{[\\alpha u+t+p]}=d$.",
+       "lean": ""
+      },
+      {
+       "step": "The line through $[u]$ and $p$ now gives $c_p+(q-1)d\\in\\{0,1\\}$. If $d=0$ then $c_p\\in\\{0,1\\}$. If $d=\\frac1q$ then $c_p\\in\\{-\\frac{q-1}q,\\frac1q\\}$. For points of $W$ the coefficient is $0$. This is the four-value conclusion.",
+       "lean": "exact ha (Fin N → K) W f c d hbool hc hpalette hconstant hd hdim"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The Lean statement gives one dimension $N$, not all $n\\ge N$. This is enough: restriction propagation (`coordinateRestrictionStep3_scalarFree`) carries DOT for lines from that one dimension to all larger ones.",
+       "lean": "∃ N : ℕ,"
+      }
+     ]
+    }
+   }
+  },
+  "GrassmannDegreeOne/CoefficientPlacementTriviality.lean": {
+   "about": "This file proves Proposition 3.1: if the coefficients of a Boolean function on lines take only the four values from Proposition 2.1, or their reflections, then the function is trivial. It turns each possible placement of the four values on the points into one of the trivial forms.",
+   "decls": {
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.RationalCoefficientExpansion": {
+     "of": "2427d7cec4dfbf1a",
+     "plainReading": "The function $f$ on lines equals $\\sum_pc_px_p$ with rational coefficients $c_p$. The four values are rational, and the divisibility argument on a line is done with rational numbers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.exists_covector_kernel_eq": {
+     "of": "13b16605db32a1f8",
+     "plainReading": "Every subspace $S$ of codimension one is the kernel of some nonzero linear functional. (It is unique up to scaling, but that is not part of this statement.) This turns the hyperplane found in the classification into the parameter $r$ of $y_r$.",
+     "proofSketch": [
+      {
+       "step": "The annihilator of $S$ in the dual space has dimension $\\dim V-\\dim S=1$, so it is a projective covector $r$.",
+       "lean": "have hdual : Module.finrank K S.dualAnnihilator = 1 := by omega"
+      },
+      {
+       "step": "The common kernel of the functionals that vanish on $S$ is $S$ itself. So $\\ker r=S$.",
+       "lean": "exact Subspace.dualAnnihilator_dualCoannihilator_eq"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.uniform_outside_expansion": {
+     "of": "288c2b0f2d476806",
+     "plainReading": "If the coefficients are $0$ on the hyperplane $\\ker r$ and $\\frac1q$ at every point outside it, then the function on lines is $1-y_r$.",
+     "proofSketch": [
+      {
+       "step": "The sum over a line $W$ is $\\frac1q$ times the number of points of $W$ outside $\\ker r$.",
+       "lean": "∑ p : Point K V, pointOutsideHyperplaneTerm K V p r W := by"
+      },
+      {
+       "step": "If $W\\le\\ker r$ there are no such points and the value is $0$. Otherwise $W$ meets the hyperplane in one point, so $q$ of its $q+1$ points are outside and the value is $1$. In both cases this is $1-y_r(W)$.",
+       "lean": "rw [counts.points_outside_hyperplane]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.exceptional_outside_expansion": {
+     "of": "b028a8901af2e41f",
+     "plainReading": "Suppose the coefficients are as in `uniform_outside_expansion`, except that one point $p_0\\notin\\ker r$ has coefficient $-\\frac{q-1}q$ in place of $\\frac1q$. Then the function on lines is $1-x_{p_0}-y_r$.",
+     "proofSketch": [
+      {
+       "step": "Since $-\\frac{q-1}q=\\frac1q-1$, these coefficients are the uniform ones with $1$ subtracted at $p_0$.",
+       "lean": "have hc : ∀ p, (c p : ℝ) = (base p : ℝ) -"
+      },
+      {
+       "step": "The uniform part contributes $1-y_r$ by `uniform_outside_expansion`. The change at $p_0$ contributes $-x_{p_0}$.",
+       "lean": "rw [uniform_outside_expansion K V hK base r hbase W]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.positive_pointwise_classification_isTrivial": {
+     "of": "1698bfb9901fbfb3",
+     "plainReading": "Let $\\dim V\\ge3$, and let $f$ be a function on lines whose coefficients all lie in $\\{-\\frac{q-1}q,0,\\frac1q,1\\}$ and add up to $0$ or $1$ on every line. Then $f$ is one of $0$, $x_p$, $1-y_r$, $1-x_p-y_r$. This is the main case of Proposition 3.1.",
+     "proofSketch": [
+      {
+       "step": "Let a line have $a,b,c,d$ points with coefficients $-\\frac{q-1}q,\\frac1q,1,0$. The sum is an integer only if $q\\mid a+b$, and $a+b\\le q+1$. Checking when the sum is $0$ or $1$ leaves $(a,b,c,d)$ equal to $(0,0,0,q{+}1)$, $(0,0,1,q)$, $(0,q,0,1)$, $(1,q{-}1,0,1)$, $(1,q{-}1,1,0)$ or $(2,q{-}2,1,0)$.",
+       "lean": "(D : PointwiseLineCertificateFamily K V c) :"
+      },
+      {
+       "step": "Let $Z$ be the set of points with coefficient $0$ or $1$. By the list, each line has $1$ or $q+1$ points in $Z$. So a line with two points in $Z$ lies in $Z$, and $Z$ is the point set of a subspace $S$. Every line meets $S$, so $S$ has codimension at most one: a complement of dimension two would contain a line missing $S$.",
+       "lean": "PostFourValueComposition.exists_zeroOne_locus_top_or_hyperplane"
+      },
+      {
+       "step": "If $S=V$, all coefficients are $0$ or $1$. No line has two points with coefficient $1$, and any two points lie on a line. So at most one point $p_0$ has coefficient $1$, and $f=0$ or $f=x_{p_0}$.",
+       "lean": "rcases top_locus_coefficient_classification K V hK c hall D with"
+      },
+      {
+       "step": "Let $S$ be a hyperplane, and suppose some $p\\in S$ has coefficient $1$. Since $\\dim V\\ge3$, there are two lines $L\\ne M$ through $p$ not contained in $S$. By the list, each has a point with coefficient $-\\frac{q-1}q$. The line joining these two points has two negative coefficients, so it also has a point with coefficient $1$.",
+       "lean": "rcases hyperplane_locus_coefficient_classification_unconditional"
+      },
+      {
+       "step": "That point must be $p$, since no line has two points with coefficient $1$. But then the joining line equals both $L$ and $M$, a contradiction. So all coefficients on $S$ are $0$, and those outside are $\\frac1q$ or $-\\frac{q-1}q$.",
+       "lean": ""
+      },
+      {
+       "step": "There is at most one negative coefficient, because two of them would force a coefficient $1$ on their line. If there is none, $f=1-y_r$ with $\\ker r=S$, by `uniform_outside_expansion`.",
+       "lean": "apply uniform_outside_expansion K V hK c r"
+      },
+      {
+       "step": "If there is exactly one, at $p_0\\notin S$, then $f=1-x_{p_0}-y_r$ by `exceptional_outside_expansion`.",
+       "lean": "apply exceptional_outside_expansion K V hK c r p₀ hp₀r hp₀"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.reflectedCoefficient_expansion": {
+     "of": "3436e984cec03254",
+     "plainReading": "If the rational coefficients $c_p$ give $f$ on lines, then $\\frac1{q+1}-c_p$ give $1-f$. This is the rational version of `reflectedRealCoefficient_expansion`.",
+     "proofSketch": [
+      {
+       "step": "A line has $q+1$ points, so adding $\\frac1{q+1}$ over its points gives $1$. Subtracting the expansion of $f$ gives $1-f$.",
+       "lean": "rw [← Finset.mul_sum, sum_pointIndicator K V 2 W]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.CoefficientPlacementTriviality.oriented_pointwise_classification_isTrivial": {
+     "of": "91c31100d2592956",
+     "plainReading": "Proposition 3.1. Let $C_+=\\{-\\frac{q-1}q,0,\\frac1q,1\\}$ and $C_-=\\frac1{q+1}-C_+$. If $\\dim V\\ge3$, all coefficients of $f$ lie in $C_+\\cup C_-$, and they add up to $0$ or $1$ on every line, then $f$ is trivial. The remaining hypotheses are facts about four-value lines that are supplied when the theorem is applied.",
+     "proofSketch": [
+      {
+       "step": "First, no line mixes the two sets. If $s$ of its $q+1$ coefficients lie in $C_-$, the sum has the form $\\frac{s}{q+1}+\\frac zq$ with $z$ an integer. The sum is an integer, so $q+1$ divides $qs$. As $q$ and $q+1$ are coprime, $q+1$ divides $s$, so $s=0$ or $s=q+1$.",
+       "lean": "rcases Geometric.all_coefficients_in_one_reflectedPalette_of_booleanLineSums"
+      },
+      {
+       "step": "Any two points lie on a common line. So all coefficients of $f$ lie in $C_+$, or all lie in $C_-$.",
+       "lean": "with hplus | hminus"
+      },
+      {
+       "step": "If all lie in $C_+$, then $f$ is one of $0$, $x_p$, $1-y_r$, $1-x_p-y_r$ by `positive_pointwise_classification_isTrivial`.",
+       "lean": "hplus (Dplus hplus)"
+      },
+      {
+       "step": "If all lie in $C_-$, the coefficients $\\frac1{q+1}-c_p$ of $1-f$ lie in $C_+$. So $1-f$ is trivial by the same theorem.",
+       "lean": "have hreflected : IsTrivial K V (functionComplement K V f) :="
+      },
+      {
+       "step": "Trivial functions are closed under complement, so $f=1-(1-f)$ is trivial as well.",
+       "lean": "have htwice := IsTrivial.complement K V hreflected"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/EventualLineDOT.lean": {
+   "about": "This file joins Propositions 2.1 and 3.1 into DOT for lines. First it finds one dimension $N$ for which $J_q(N,2)$ is DOT. Then restriction propagation extends this to all larger dimensions, which is the base case of Theorem 1.2.",
+   "decls": {
+    "GrassmannDegreeOne.GeneralQ.EventualLineDOT.exists_rational_CPlus_of_realFourValues": {
+     "of": "bc71170aef481098",
+     "plainReading": "Each of the four real values $0$, $1$, $-\\frac{q-1}q$, $\\frac1q$ is a rational number in the set $C_+$. Proposition 2.1 speaks about real coefficients and Proposition 3.1 about rational ones, and this joins them.",
+     "proofSketch": [
+      {
+       "step": "Name the rational number in each of the four cases.",
+       "lean": "rcases hx with rfl | rfl | rfl | rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.EventualLineDOT.rationalizeFourValues": {
+     "of": "29979d2c4e3a4e44",
+     "plainReading": "The same four-value coefficients $c_p$, now regarded as rational numbers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.EventualLineDOT.rationalized_expansion_and_cover": {
+     "of": "02481184a2b1d624",
+     "plainReading": "Passing to rational coefficients changes neither the function $f$ nor the fact that the coefficients lie in $C_+$. So the hypotheses of Proposition 3.1 on the coefficients are met.",
+     "proofSketch": [
+      {
+       "step": "Each rational coefficient equals the real one, so the sums $\\sum_pc_px_p$ agree term by term.",
+       "lean": "rw [rationalizeFourValues_cast K hK c hfour p]"
+      },
+      {
+       "step": "Each rational coefficient was chosen in $C_+$.",
+       "lean": "exact Or.inl (rationalizeFourValues_inCPlus K hK c hfour p)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.GeneralQ.EventualLineDOT.exists_coordinate_lineDOT": {
+     "of": "53588b03a23e65d5",
+     "plainReading": "There is a dimension $N\\ge4$ for which $J_q(N,2)$ is DOT: every Boolean degree one function on the lines of $\\mathbb F_q^N$ is trivial. This is where Propositions 2.1 and 3.1 meet.",
+     "proofSketch": [
+      {
+       "step": "Take $N$ from Proposition 2.1, `exists_eventualOrientedGlobalFourValues`. Let $f=\\sum_pc_px_p$ be Boolean on the lines of $\\mathbb F_q^N$.",
+       "lean": "obtain ⟨N, hN3, hN⟩ := exists_eventualOrientedGlobalFourValues K"
+      },
+      {
+       "step": "Then the coefficients of $f$, or those of $1-f$, all lie in $\\{0,1,\\frac1q,-\\frac{q-1}q\\}$.",
+       "lean": "rcases hN f c hbool hexp with hfour | hfour"
+      },
+      {
+       "step": "In the first case Proposition 3.1, `oriented_pointwise_classification_isTrivial`, shows that $f$ is trivial. Its hypothesis on lines holds because the coefficients on a line add up to the value of $f$ there.",
+       "lean": "exact oriented_pointwise_classification_isTrivial K (Fin N → K)"
+      },
+      {
+       "step": "In the second case the same argument shows that $1-f$ is trivial. Hence so is $f$, because the trivial functions are closed under complement.",
+       "lean": "have := htriv.complement"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.eventuallyLineDOT_of_coordinateRestrictionStep3": {
+     "of": "da3c042fbe967b8c",
+     "plainReading": "If restriction propagation holds, then $J_q(n,2)$ is DOT for all large $n$. The Ramsey argument gives a single dimension, and propagation extends it to all larger ones.",
+     "proofSketch": [
+      {
+       "step": "Take $N\\ge4$ with $J_q(N,2)$ DOT from `exists_coordinate_lineDOT`, and put $A=N-2\\ge2$.",
+       "lean": "GeneralQ.EventualLineDOT.exists_coordinate_lineDOT K hK"
+      },
+      {
+       "step": "For $a\\ge A$, restriction propagation with subspace dimension $2$ takes $J_q(A+2,2)$ to $J_q(a+2,2)$.",
+       "lean": "apply hstep3 (a := A) (b := 2) (a' := a) hA (by omega) ha"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/ScalarFreeMarkerGluing.lean": {
+   "about": "This file completes Proposition 4.1: for a fixed subspace dimension, DOT passes to larger ambient spaces. It joins the case where some local description contains a point with the case where only hyperplanes occur. The hyperplanes are glued through their kernels, so no choice of scalars is needed.",
+   "decls": {
+    "GrassmannDegreeOne.ambientMarkerGluingLaw_scalarFree": {
+     "of": "91e65c0eed348e68",
+     "plainReading": "The gluing statement behind Proposition 4.1. Suppose that, on every subspace of a fixed dimension $n\\ge k+2$, with $k\\ge 2$, a function agrees with some trivial form, and that these forms have one sign: all are among $0,x_p,1-y_r,1-x_p-y_r$, or all are among the complements. Then they come from one trivial form on the whole space.",
+     "proofSketch": [
+      {
+       "step": "If some local form contains a point $p$ (it is $x_p$, $1-x_p$, $x_p+y_r$ or $1-x_p-y_r$), then all $n$-dimensional subspaces through $p$ carry that same point. Their functionals, scaled to be $1$ at $p$, agree on overlaps and glue to one functional. This is `pointBearingMarkerGluingLaw`.",
+       "lean": "(pointBearingMarkerGluingLaw K universeWitness)"
+      },
+      {
+       "step": "If no local form contains a point but some contain a hyperplane, let $H$ be the set of vectors on which the local functionals vanish. This does not depend on the chosen subspace, and $H$ is a hyperplane of the whole space. It gives back every local hyperplane. This is `covectorBearingMarkerGluingLaw_kernel`.",
+       "lean": "(RestrictionTable.covectorBearingMarkerGluingLaw_kernel K universeWitness)"
+      },
+      {
+       "step": "If the local forms contain neither, they are constants of the same sign, so all are $0$ or all are $1$, and the global form is that constant. The three cases are combined in `ambientMarkerGluingLaw_of_point_and_covector`.",
+       "lean": "ambientMarkerGluingLaw_of_point_and_covector K universeWitness"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.coordinateRestrictionStep3_scalarFree": {
+     "of": "a1ce835fbbc4ddc0",
+     "plainReading": "Proposition 4.1. For $a,b\\ge2$ and $a'\\ge a$, if $J_q(a+b,b)$ is DOT then $J_q(a'+b,b)$ is DOT. So a classification in one ambient dimension gives it in all larger ones, for the same subspace dimension $b$.",
+     "proofSketch": [
+      {
+       "step": "Write $k=b$ and $n=a+b$, so $n\\ge k+2$. Let $f$ be Boolean of degree one on the $k$-subspaces of $V=\\mathbb F_q^{a'+b}$. For each $n$-dimensional $U\\le V$, the restriction $f|_U$ is Boolean of degree one and $U\\cong\\mathbb F_q^n$. So $f|_U$ is one of the eight trivial forms.",
+       "lean": "coordinateRestrictionStep3_of_markerGluing_finiteField K"
+      },
+      {
+       "step": "Call $0$, $x_p$, $1-y_r$, $1-x_p-y_r$ positive and their complements negative. Restricting a form to a smaller subspace keeps its sign. Moreover, on a space of dimension $k+1$ no function is both positive and negative: the positive forms are $1$ on $0$, $[k]_q$, $q[k]_q$ or $q^k-1$ subspaces, the negative ones on $[k+1]_q$, $q^k$, $1$ or $[k]_q+1$, and for $k\\ge2$ these lists are disjoint.",
+       "lean": ""
+      },
+      {
+       "step": "Two $n$-dimensional subspaces $U,U'$ that meet in dimension $n-1\\ge k+1$ therefore have the same sign. Any two $n$-dimensional subspaces are joined by a chain of such pairs, so all local forms have the same sign.",
+       "lean": ""
+      },
+      {
+       "step": "Suppose some local form contains a point $p$. Neighbouring subspaces through $p$ then both contain $p$ in their forms, with the same sign, and those through $p$ are connected. So all of them carry $p$. In the same way, either all of them carry a hyperplane or none does.",
+       "lean": "(fun n => ambientMarkerGluingLaw_scalarFree K (Fin n → K))"
+      },
+      {
+       "step": "If they do, scale the local functionals to be $1$ at $p$. This is possible since $p\\notin\\ker r$. They then agree on overlaps and glue to one functional $\\varphi$ on $V$ with $\\varphi(p)=1$. Every $k$-subspace $X$ lies in an $n$-dimensional subspace containing $X+p$. So $f$ is one of $x_p$, $1-x_p$, $x_p+y_r$, $1-x_p-y_r$ on all of $V$.",
+       "lean": ""
+      },
+      {
+       "step": "Suppose no local form contains a point, but some contain a hyperplane. Let $H$ be the set of vectors killed by the local functional of a subspace containing them, taking the functional $0$ for a constant form. Neighbouring functionals have the same kernel on the overlap, so $H$ is well defined.",
+       "lean": ""
+      },
+      {
+       "step": "The set $H$ is a subspace, since two vectors lie in a common $n$-dimensional subspace. If $x_0\\notin H$ and $y\\in V$, then $y-cx_0\\in H$ for some scalar $c$, so $H$ has codimension one. Write $H=\\ker r$. Then $f$ is $1-y_r$ or $y_r$, depending on the sign.",
+       "lean": ""
+      },
+      {
+       "step": "If the local forms contain neither points nor hyperplanes, all are $0$ or all are $1$ because they have the same sign. So $f$ is constant. In every case $f$ is trivial.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/CoordinateDuality.lean": {
+   "about": "This file proves Lemma 4.2 for coordinate spaces: $J_q(n,k)$ is DOT if and only if $J_q(n,n-k)$ is. In Theorem 1.2 this is what carries the result from lines to subspaces of any dimension.",
+   "decls": {
+    "GrassmannDegreeOne.isDOT_zero": {
+     "of": "11f8171dea0270b4",
+     "plainReading": "The degenerate case $k=0$: the only zero-dimensional subspace is $\\{0\\}$, so every Boolean function is constant, hence trivial.",
+     "proofSketch": [
+      {
+       "step": "The Grassmannian has one element. A Boolean function on it is the constant $0$ or the constant $1$.",
+       "lean": "let Wzero : Grassmannian K V 0 := ⟨⊥, by simp⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.isDOT_of_finrank_eq": {
+     "of": "3a0cfb3e3f84914c",
+     "plainReading": "The degenerate case $k=\\dim V$: the only such subspace is $V$ itself, so every Boolean function is constant, hence trivial.",
+     "proofSketch": [
+      {
+       "step": "The Grassmannian has one element, namely $V$. A Boolean function on it is the constant $0$ or the constant $1$.",
+       "lean": "let Wtop : Grassmannian K V n := ⟨⊤, by simpa [hn]⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.coordinateDOTDuality": {
+     "of": "5baf3e34ae186a3f",
+     "plainReading": "Lemma 4.2. For $a,b\\ge1$, if $J_q(a+b,b)$ is DOT then $J_q(a+b,a)$ is DOT. The idea is that taking annihilators turns points into hyperplanes and reverses inclusions.",
+     "proofSketch": [
+      {
+       "step": "Let $V=\\mathbb F_q^{a+b}$. The map $W\\mapsto W^0$ to the annihilator is a bijection from the $b$-dimensional subspaces of $V$ to the $a$-dimensional subspaces of the dual space $V^*$. A point $p\\in V$ lies in $W$ exactly when $W^0$ lies in the hyperplane of functionals vanishing at $p$. Also $W\\le\\ker r$ exactly when the point $r$ of $V^*$ lies in $W^0$.",
+       "lean": "(isDOT_duality K Vab (a + b) b hn hb hblt).mp habDOT"
+      },
+      {
+       "step": "So the bijection exchanges the functions $x_p$ and $y_r$, and it keeps functions Boolean.",
+       "lean": ""
+      },
+      {
+       "step": "It also preserves degree one, because the $y_r$ are combinations of the $x_p$. With $k=b\\ge1$, a $k$-space has $[k]_q$ points, and it has $q^{k-1}$ points outside $\\ker r$ unless it lies in $\\ker r$. Hence $y_r=\\sum_p\\left(\\frac1{[k]_q}-\\frac{[p\\notin\\ker r]}{q^{k-1}}\\right)x_p$. The dual formula holds because $a\\ge1$.",
+       "lean": ""
+      },
+      {
+       "step": "The eight trivial forms are exchanged among themselves: $x_p$ with $y_r$, and $x_p+y_r$ with a form of the same type. The condition $p\\notin\\ker r$ is symmetric under duality. So the $a$-dimensional subspaces of $V^*$ are DOT.",
+       "lean": "have hdualA : IsDOT K (Module.Dual K Vab) a := by"
+      },
+      {
+       "step": "The dual space is isomorphic to $V$, and a linear isomorphism carries Boolean, degree one and trivial functions to functions of the same kind. So $J_q(a+b,a)$ is DOT.",
+       "lean": "(LinearEquivTransport.isDOT_iff K e a).mp hdualA"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/Binary.lean": {
+   "about": "This file contains the finite geometry of $\\mathrm{PG}(3,2)$ used for Proposition 5.1, and states that proposition. In particular it shows how the coefficients $-\\frac12,0,\\frac12,1$ can be placed on the $15$ points. It also defines the eight trivial forms on $J_2(4,2)$, with planes $H$ in place of functionals $r$.",
+   "decls": {
+    "GrassmannDegreeOne.Binary.hyperplaneIndicator": {
+     "of": "53d02b8f7871ba94",
+     "plainReading": "The function $y_r$ on the lines of $\\mathrm{PG}(3,2)$, with the hyperplane given directly as a three-dimensional subspace $H$ of $\\mathbb F_2^4$. It is $1$ on the lines contained in $H$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Binary.IsTrivial": {
+     "of": "aaed973874502eb5",
+     "plainReading": "The eight trivial functions of Definition 1.1 on $J_2(4,2)$: $0$, $1$, $x_p$, $1-x_p$, $y_H$, $1-y_H$, and, for $p\\notin H$, $x_p+y_H$ and $1-x_p-y_H$. The hyperplane is given as a subspace $H$ and not as a functional. The two versions are related by `proposition51CoordinateBridge`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Binary.DOT": {
+     "of": "c8c094aa99261c3f",
+     "plainReading": "The statement of Proposition 5.1: every Boolean degree one function on the lines of $\\mathrm{PG}(3,2)$ is one of the eight trivial functions.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/BinaryDOTComposition.lean": {
+   "about": "This file completes Proposition 5.1: $J_2(4,2)$ is DOT. It uses no Ramsey theory. The coefficients are found plane by plane from the Fano plane, and then combined over the $15$ planes of $\\mathrm{PG}(3,2)$.",
+   "decls": {
+    "GrassmannDegreeOne.Binary.IsTrivial.complement": {
+     "of": "3b5666875d5473f2",
+     "plainReading": "On $J_2(4,2)$ the complement of a trivial function is trivial.",
+     "proofSketch": [
+      {
+       "step": "Complementing exchanges $0$ with $1$, $x_p$ with $1-x_p$, $y_H$ with $1-y_H$, and $x_p+y_H$ with $1-x_p-y_H$. The condition $p\\notin H$ is unchanged.",
+       "lean": "rcases hf with hzero | hone | hpoint | hplane | hcombined"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Binary.isTrivial_of_complement_isTrivial": {
+     "of": "cf7bda55405138fb",
+     "plainReading": "If $1-f$ is trivial then $f$ is trivial. This is used when the coefficients of $f$ are in the reflected set $C_-$.",
+     "proofSketch": [
+      {
+       "step": "Apply `IsTrivial.complement` to $1-f$ and use $1-(1-f)=f$.",
+       "lean": "have hcc : binaryFunctionComplement (binaryFunctionComplement f) = f := by"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Binary.dot_of_coefficient_bridges": {
+     "of": "6b064841c24c6761",
+     "plainReading": "Proposition 5.1, assuming one step as a hypothesis: if all plane coefficients are in $C_+\\cup C_-$, then all coefficients of $f$, or all those of $1-f$, are in $C_+$. The hypothesis is proved as `uniformCToCPlusOrComplementData`.",
+     "proofSketch": [
+      {
+       "step": "Let $f=\\sum_pc_px_p$ be Boolean on the lines of $\\mathrm{PG}(3,2)$. In each plane, which is a Fano plane, the coefficients are determined by the seven line values. If $T$ is the sum of all seven and $S_p$ the sum of the three on lines through $p$, then $c_p=\\frac{3S_p-T}6$.",
+       "lean": "exists_globalCoefficientExpansion_of_hasDegreeOne f hdegree"
+      },
+      {
+       "step": "Let $C_+=\\{-\\frac12,0,\\frac12,1\\}$, $C_-=\\frac13-C_+=\\{-\\frac23,-\\frac16,\\frac13,\\frac56\\}$ and $D=\\{-\\frac13,\\frac16,\\frac23\\}$. A check of all $2^7$ Boolean functions on the Fano plane shows that the coefficients in a plane all lie in $C_+\\cup C_-$, or all lie in $D$ with exactly four of them equal to $\\frac16$. This is `fano_coefficient_certificate`.",
+       "lean": ""
+      },
+      {
+       "step": "Two planes share a line, and $D$ is disjoint from $C_+\\cup C_-$. So all $15$ planes are of the same type.",
+       "lean": "ambientPlane_coefficientType_uniform hbool' hexp"
+      },
+      {
+       "step": "Type $D$ cannot occur. Let $N$ be the number of points with coefficient $\\frac16$. Each point is in $7$ planes and each of the $15$ planes would contain four such points, so $7N=60$, which is impossible.",
+       "lean": "exact globalDCountingExclusion f c hbool' hexp ht"
+      },
+      {
+       "step": "So all coefficients lie in $C_+\\cup C_-$. A check of the $8^3$ triples from this set shows that a triple with sum $0$ or $1$ lies entirely in $C_+$ or entirely in $C_-$. So every line has a type. Two lines that meet share a coefficient, so they have the same type, and any two lines are joined by a chain of meeting lines. Hence all coefficients are in $C_+$ or all are in $C_-$.",
+       "lean": "rcases hCbridge f c hbool' hexp htypeC with hdata | hdata"
+      },
+      {
+       "step": "Suppose all are in $C_+$, and let $Z$ be the set of points with coefficient $0$ or $1$. By a check of the triples from $C_+$, each line has one or three points in $Z$. So $Z$ is the whole space or a plane $H$. If it is the whole space, at most one point has coefficient $1$, and $f$ is $0$ or $x_p$.",
+       "lean": "exact data.isTrivial (chartTransportLaws standardPG4Chart)"
+      },
+      {
+       "step": "If $Z$ is a plane $H$, no point $p$ of $H$ has coefficient $1$. Otherwise two lines through $p$ outside $H$ would each contain a point with coefficient $-\\frac12$. The third point on the line through these two must have coefficient $1$, and it is not $p$. But two points with coefficient $1$ cannot lie on a line.",
+       "lean": ""
+      },
+      {
+       "step": "So the coefficients are $0$ on $H$ and $\\pm\\frac12$ outside. Two values $-\\frac12$ would force a coefficient $1$ on their line, so there is at most one of them. If there is none, $f=1-y_H$. If it is at $p\\notin H$, then $f=1-x_p-y_H$.",
+       "lean": ""
+      },
+      {
+       "step": "If all coefficients are in $C_-$, then $1-f$ has the coefficients $\\frac13-c_p\\in C_+$, because a line has three points. So $1-f$ is trivial, and hence so is $f$.",
+       "lean": "apply isTrivial_of_complement_isTrivial"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses finite checks done with `native_decide` (in `BinaryFinite.lean`, `BinaryGeometryFinite.lean`, `BinaryPG4Chart.lean` and others). This trusts the Lean compiler through an extra axiom, while the README says that no additional axioms are used.",
+       "lean": ""
+      }
+     ]
+    },
+    "GrassmannDegreeOne.Binary.dot": {
+     "of": "346e25f161915b35",
+     "plainReading": "Proposition 5.1. Every Boolean degree one function on $J_2(4,2)$, the lines of $\\mathrm{PG}(3,2)$, is one of the eight trivial functions. This is the smallest case in the range $\\min(k,n-k)\\ge2$, and it is the base case of the binary theorem.",
+     "proofSketch": [
+      {
+       "step": "Let $f=\\sum_pc_px_p$ be Boolean on the lines of $\\mathrm{PG}(3,2)$. In each plane, which is a Fano plane, the coefficients are determined by the seven line values. If $T$ is the sum of all seven and $S_p$ the sum of the three on lines through $p$, then $c_p=\\frac{3S_p-T}6$.",
+       "lean": ""
+      },
+      {
+       "step": "Let $C_+=\\{-\\frac12,0,\\frac12,1\\}$, $C_-=\\frac13-C_+=\\{-\\frac23,-\\frac16,\\frac13,\\frac56\\}$ and $D=\\{-\\frac13,\\frac16,\\frac23\\}$. A check of all $2^7$ Boolean functions on the Fano plane shows that the coefficients in a plane all lie in $C_+\\cup C_-$, or all lie in $D$ with exactly four of them equal to $\\frac16$. This is `fano_coefficient_certificate`.",
+       "lean": ""
+      },
+      {
+       "step": "Two planes share a line, and $D$ is disjoint from $C_+\\cup C_-$. So all $15$ planes are of the same type.",
+       "lean": ""
+      },
+      {
+       "step": "Type $D$ cannot occur. Let $N$ be the number of points with coefficient $\\frac16$. Each point is in $7$ planes and each of the $15$ planes would contain four such points, so $7N=60$, which is impossible.",
+       "lean": ""
+      },
+      {
+       "step": "So all coefficients lie in $C_+\\cup C_-$. A check of the $8^3$ triples from this set shows that a triple with sum $0$ or $1$ lies entirely in $C_+$ or entirely in $C_-$. So every line has a type. Two lines that meet share a coefficient, so they have the same type, and any two lines are joined by a chain of meeting lines. Hence all coefficients are in $C_+$ or all are in $C_-$.",
+       "lean": "uniformCToCPlusOrComplementData"
+      },
+      {
+       "step": "Suppose all are in $C_+$, and let $Z$ be the set of points with coefficient $0$ or $1$. By a check of the triples from $C_+$, each line has one or three points in $Z$. So $Z$ is the whole space or a plane $H$. If it is the whole space, at most one point has coefficient $1$, and $f$ is $0$ or $x_p$.",
+       "lean": ""
+      },
+      {
+       "step": "If $Z$ is a plane $H$, no point $p$ of $H$ has coefficient $1$. Otherwise two lines through $p$ outside $H$ would each contain a point with coefficient $-\\frac12$. The third point on the line through these two must have coefficient $1$, and it is not $p$. But two points with coefficient $1$ cannot lie on a line.",
+       "lean": ""
+      },
+      {
+       "step": "So the coefficients are $0$ on $H$ and $\\pm\\frac12$ outside. Two values $-\\frac12$ would force a coefficient $1$ on their line, so there is at most one of them. If there is none, $f=1-y_H$. If it is at $p\\notin H$, then $f=1-x_p-y_H$.",
+       "lean": ""
+      },
+      {
+       "step": "If all coefficients are in $C_-$, then $1-f$ has the coefficients $\\frac13-c_p\\in C_+$, because a line has three points. So $1-f$ is trivial, and hence so is $f$.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses finite checks done with `native_decide` (in `BinaryFinite.lean`, `BinaryGeometryFinite.lean`, `BinaryPG4Chart.lean` and others). This trusts the Lean compiler through an extra axiom, while the README says that no additional axioms are used.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  },
+  "GrassmannDegreeOne/BinaryMainTheorem.lean": {
+   "about": "This file proves Theorem 1.2 for $q=2$ with the bound $N(2)=4$. Proposition 5.1 gives $J_2(4,2)$, and restriction propagation and duality carry it to every $J_2(n,k)$ with $\\min(k,n-k)\\ge2$. Ramsey theory is not needed here.",
+   "decls": {
+    "GrassmannDegreeOne.binary_coordinateDOT_of_min_two": {
+     "of": "a99d3bae58995262",
+     "plainReading": "Over $\\mathbb F_2$, $J_2(n,k)$ is DOT whenever $\\min(k,n-k)\\ge2$, with no further condition on $n$. So the word eventual in Theorem 1.2 is not needed for $q=2$.",
+     "proofSketch": [
+      {
+       "step": "The base case is $J_2(4,2)$, which is DOT by Proposition 5.1 (`Binary.dot`). The bridge `proposition51CoordinateBridge` only rewrites planes as kernels of functionals.",
+       "lean": "Binary.proposition51CoordinateBridge Binary.dot"
+      },
+      {
+       "step": "Put $a=n-k\\ge2$. Proposition 4.1 with subspace dimension $2$ raises the codimension from $2$ to $a$, so $J_2(a+2,2)$ is DOT.",
+       "lean": "have h₁ : CoordinateDOT (ZMod 2) (a + 2) 2 :="
+      },
+      {
+       "step": "By Lemma 4.2, $J_2(a+2,a)$ is DOT.",
+       "lean": "have h₂ : CoordinateDOT (ZMod 2) (2 + a) a :="
+      },
+      {
+       "step": "Proposition 4.1 with subspace dimension $a$ raises the codimension from $2$ to $k$, so $J_2(k+a,a)$ is DOT.",
+       "lean": "have h₃ : CoordinateDOT (ZMod 2) (k + a) a :="
+      },
+      {
+       "step": "By Lemma 4.2 again, $J_2(a+k,k)=J_2(n,k)$ is DOT.",
+       "lean": "have h₄ : CoordinateDOT (ZMod 2) (a + k) k :="
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses finite checks done with `native_decide` (in `BinaryFinite.lean`, `BinaryGeometryFinite.lean`, `BinaryPG4Chart.lean` and others). This trusts the Lean compiler through an extra axiom, while the README says that no additional axioms are used.",
+       "lean": "Binary.dot"
+      }
+     ]
+    },
+    "GrassmannDegreeOne.theorem_1_2_binary_coordinate": {
+     "of": "b8d26b3fb606ac87",
+     "plainReading": "Theorem 1.2 for $q=2$ with $N(2)=4$: for all $n\\ge4$ and $\\min(k,n-k)\\ge2$, $J_2(n,k)$ is DOT. The number $4$ is where the range begins, since $k\\ge2$ and $n-k\\ge2$ already give $n\\ge4$.",
+     "proofSketch": [
+      {
+       "step": "This is `binary_coordinateDOT_of_min_two`. The hypothesis $n\\ge4$ is not used, because it follows from $\\min(k,n-k)\\ge2$.",
+       "lean": "exact binary_coordinateDOT_of_min_two hrange"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses finite checks done with `native_decide` (in `BinaryFinite.lean`, `BinaryGeometryFinite.lean`, `BinaryPG4Chart.lean` and others). This trusts the Lean compiler through an extra axiom, while the README says that no additional axioms are used.",
+       "lean": "binary_coordinateDOT_of_min_two"
+      }
+     ]
+    }
+   }
+  },
+  "GrassmannDegreeOne/Johnson.lean": {
+   "about": "This file proves Theorem A.1, the analogue for sets of the main theorem. On the Johnson scheme $J(n,k)$ with $\\min(k,n-k)\\ge2$, the only Boolean degree one functions are $0$, $1$, $x_i$ and $1-x_i$. The proof is elementary: it exchanges one or two elements of a $k$-set.",
+   "decls": {
+    "GrassmannDegreeOne.Johnson.Scheme": {
+     "of": "a0e132623dbd8d02",
+     "plainReading": "The Johnson scheme $J(n,k)$: the $k$-element subsets of an $n$-element set. The Grassmann scheme $J_q(n,k)$ is its $q$-analogue.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coordinate": {
+     "of": "2ae45cff90190977",
+     "plainReading": "The function $x_i$: $x_i(S)=1$ if $i\\in S$, and $0$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.IsBoolean": {
+     "of": "4838bac6e1f69b89",
+     "plainReading": "The function $f$ on $J(n,k)$ takes only the values $0$ and $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.HasDegreeOne": {
+     "of": "53b52d3e598cc1e0",
+     "plainReading": "The function $f$ is a linear combination of the coordinates: $f(S)=\\sum_{i\\in S}c_i$, that is, $f=\\sum_ic_ix_i$. No constant term is needed when $k\\ge1$, because $\\sum_ix_i=k$ on $J(n,k)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.IsTrivial": {
+     "of": "b3454c0818831cad",
+     "plainReading": "The function $f$ is $0$, $1$, a coordinate $x_i$, or $1-x_i$. There are only these four kinds, compared with eight on the Grassmann scheme. The analogue of $y_r$ is $1-x_i$, which says that $S$ is contained in the complement of $\\{i\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.sum_coordinate": {
+     "of": "25576252ce15b025",
+     "plainReading": "On $J(n,k)$ the coordinates satisfy $\\sum_ix_i=k$. This is why constants have degree one without a separate constant term.",
+     "proofSketch": [
+      {
+       "step": "The sum counts the elements of $S$, and $|S|=k$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coordinate_isBoolean": {
+     "of": "43541a4e5f794a0f",
+     "plainReading": "Each coordinate $x_i$ is Boolean.",
+     "proofSketch": [
+      {
+       "step": "Its value is $1$ or $0$ according to whether $i\\in S$.",
+       "lean": "by_cases hi : i ∈ S.1"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coordinate_hasDegreeOne": {
+     "of": "623ab57c5d9ff4c0",
+     "plainReading": "Each coordinate $x_i$ has degree one.",
+     "proofSketch": [
+      {
+       "step": "Take the coefficients $c_i=1$ and $c_j=0$ for $j\\ne i$.",
+       "lean": "refine ⟨fun j ↦ if j = i then 1 else 0, ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.one_sub_coordinate_isBoolean": {
+     "of": "bb5eca9c914b2136",
+     "plainReading": "The function $1-x_i$ is Boolean.",
+     "proofSketch": [
+      {
+       "step": "Its value is $0$ if $i\\in S$ and $1$ otherwise.",
+       "lean": "by_cases hi : i ∈ S.1"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.zero_isBoolean": {
+     "of": "9593fa3fc0cc1a14",
+     "plainReading": "The constant function $0$ is Boolean.",
+     "proofSketch": [
+      {
+       "step": "All its values are $0$.",
+       "lean": "exact Or.inl rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.one_isBoolean": {
+     "of": "819ff90c1e09c627",
+     "plainReading": "The constant function $1$ is Boolean.",
+     "proofSketch": [
+      {
+       "step": "All its values are $1$.",
+       "lean": "exact Or.inr rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.boolean_sub": {
+     "of": "3a563694e35c288e",
+     "plainReading": "The difference of two numbers from $\\{0,1\\}$ is $-1$, $0$ or $1$. This is applied to the values of $f$ on two sets that differ by an exchange.",
+     "proofSketch": [
+      {
+       "step": "Check the four cases.",
+       "lean": "rcases ha with rfl | rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.scheme_nonempty": {
+     "of": "f48c30dfdc5aebe7",
+     "plainReading": "If $k\\le n$, there is a $k$-element subset of the $n$-element set.",
+     "proofSketch": [
+      {
+       "step": "An $n$-element set has a subset of each size up to $n$.",
+       "lean": "Finset.exists_subset_card_eq"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.exists_scheme_avoiding": {
+     "of": "632282c40baebee0",
+     "plainReading": "If $k<n$, there is a $k$-set that does not contain a given element $i$.",
+     "proofSketch": [
+      {
+       "step": "Remove $i$. The remaining $n-1\\ge k$ elements contain a $k$-set.",
+       "lean": "obtain ⟨S, hS, hScard⟩ := Finset.exists_subset_card_eq hk"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.exists_scheme_containing": {
+     "of": "36a1fbec9fd1e5dc",
+     "plainReading": "If $1\\le k\\le n$, there is a $k$-set that contains a given element $i$.",
+     "proofSketch": [
+      {
+       "step": "Choose $k-1$ of the other $n-1$ elements and add $i$.",
+       "lean": "obtain ⟨T, hT, hTcard⟩ := Finset.exists_subset_card_eq hsmall"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coefficient_sub_mem": {
+     "of": "fecf3e217b0d4498",
+     "plainReading": "Let $1\\le k<n$ and let $f=\\sum_ic_ix_i$ be Boolean. Then any two coefficients differ by $-1$, $0$ or $1$. This is the one-element exchange in the proof of Theorem A.1.",
+     "proofSketch": [
+      {
+       "step": "Given $i\\ne j$, choose a set $T$ of $k-1$ elements that avoids both. There is room, since $k-1\\le n-2$.",
+       "lean": "obtain ⟨T, hTU, hTcard⟩ := Finset.exists_subset_card_eq hsmall"
+      },
+      {
+       "step": "Compare the $k$-sets $T\\cup\\{i\\}$ and $T\\cup\\{j\\}$. The elements of $T$ cancel, so $f(T\\cup\\{i\\})-f(T\\cup\\{j\\})=c_i-c_j$. A difference of two Boolean values is $-1$, $0$ or $1$.",
+       "lean": "have hd := boolean_sub (f Si) (f Sj) (hbool Si) (hbool Sj)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coefficients_two_levels": {
+     "of": "6564c924fb7a1b87",
+     "plainReading": "If any two of the numbers $c_i$ differ by $-1$, $0$ or $1$, then for some $a$ every $c_i$ is $a$ or $a+1$.",
+     "proofSketch": [
+      {
+       "step": "Compare everything with the first coefficient $c_0$. Each $c_i$ is $c_0-1$, $c_0$ or $c_0+1$.",
+       "lean": "have hbase (i : Fin n) :"
+      },
+      {
+       "step": "If some $c_m=c_0-1$, then no $c_i=c_0+1$, since these two would differ by $2$. So $a=c_0-1$ works.",
+       "lean": "refine ⟨c b - 1, ?_⟩"
+      },
+      {
+       "step": "If no coefficient is $c_0-1$, then $a=c_0$ works.",
+       "lean": "refine ⟨c b, ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.coefficient_pair_sub_mem": {
+     "of": "3a1beb75b05ba985",
+     "plainReading": "Let $k\\ge2$ and $n-k\\ge2$, and let $f=\\sum_ic_ix_i$ be Boolean. For four distinct elements, $c_i+c_j-c_u-c_v$ is $-1$, $0$ or $1$. This is the two-element exchange, and it is where the hypothesis $\\min(k,n-k)\\ge2$ is needed.",
+     "proofSketch": [
+      {
+       "step": "Choose a set $T$ of $k-2$ elements that avoids $i,j,u,v$. There is room, since $k-2\\le n-4$.",
+       "lean": "obtain ⟨T, hTU, hTcard⟩ := Finset.exists_subset_card_eq hsmall"
+      },
+      {
+       "step": "The value of $f$ on $T\\cup\\{i,j\\}$ minus its value on $T\\cup\\{u,v\\}$ is $c_i+c_j-c_u-c_v$. It is a difference of two Boolean values.",
+       "lean": "have hd := boolean_sub (f Sij) (f Suv) (hbool Sij) (hbool Suv)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.one_level_is_unique": {
+     "of": "9b603f0534e6df95",
+     "plainReading": "Consider coefficients on the two levels $a$ and $a+1$. If $c_i+c_j-c_u-c_v\\in\\{-1,0,1\\}$ for all distinct $i,j,u,v$, then at most one coefficient is $a+1$, or at most one coefficient is $a$.",
+     "proofSketch": [
+      {
+       "step": "Suppose two different coefficients $c_i,c_j$ equal $a+1$ and two different ones $c_u,c_v$ equal $a$. The four indices are distinct, and $c_i+c_j-c_u-c_v=2$, which is not allowed.",
+       "lean": "rcases hpair hij hiu hiv hju hjv huv with h | h | h"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Johnson.boolean_degreeOne_classification": {
+     "of": "b0a632237385a4e3",
+     "plainReading": "Theorem A.1. If $k\\ge2$ and $n-k\\ge2$, then every Boolean degree one function on $J(n,k)$ is $0$, $1$, $x_i$ or $1-x_i$ for some $i$. The bounds matter: for $k=1$, for example, every Boolean function on $J(n,1)$ has degree one.",
+     "proofSketch": [
+      {
+       "step": "Write $f(S)=\\sum_{i\\in S}c_i$. Exchanging one element shows that any two coefficients differ by $-1$, $0$ or $1$ (`coefficient_sub_mem`).",
+       "lean": "fun {_ _} hij ↦ coefficient_sub_mem (by omega) hkn c f hc hbool hij"
+      },
+      {
+       "step": "So all coefficients are $a$ or $a+1$ for some $a$ (`coefficients_two_levels`).",
+       "lean": "obtain ⟨a, hlevels⟩ := coefficients_two_levels hn c hdiff"
+      },
+      {
+       "step": "Exchanging two elements shows that $c_i+c_j-c_u-c_v\\in\\{-1,0,1\\}$ for distinct $i,j,u,v$ (`coefficient_pair_sub_mem`). Hence at most one coefficient is $a+1$, or at most one is $a$ (`one_level_is_unique`).",
+       "lean": "rcases one_level_is_unique c a hpair with hhigh | hlow"
+      },
+      {
+       "step": "Suppose exactly one coefficient, at $i_0$, is $a+1$. Then $f=ka+x_{i_0}$. There are $k$-sets with and without $i_0$, so $ka$ and $ka+1$ are both in $\\{0,1\\}$. Hence $ka=0$ and $f=x_{i_0}$.",
+       "lean": "have ha0 : (k : ℝ) * a = 0 := by"
+      },
+      {
+       "step": "Suppose exactly one coefficient, at $i_0$, is $a$. Then $f=k(a+1)-x_{i_0}$, and both $k(a+1)$ and $k(a+1)-1$ are in $\\{0,1\\}$. Hence $k(a+1)=1$ and $f=1-x_{i_0}$.",
+       "lean": "have ha1 : (k : ℝ) * (a + 1) = 1 := by"
+      },
+      {
+       "step": "In the remaining cases all coefficients are equal, so $f$ is constant, because every set has $k$ elements. A Boolean constant is $0$ or $1$.",
+       "lean": "have fconst (T : Scheme n k) : f T = (k : ℝ) * a := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/AffineRamsey.lean": {
+   "about": "This file proves Proposition B.1, the affine Ramsey theorem over a finite field, from the Hales-Jewett theorem. The key remark is that a combinatorial subspace over the alphabet $\\mathbb F_q$ is an affine subspace. The result is then used to prove projective Ramsey, and directly in Proposition 2.1.",
+   "decls": {
+    "GrassmannDegreeOne.HalesJewett.basePoint": {
+     "of": "3dabc792224770f6",
+     "plainReading": "A combinatorial subspace of $\\mathbb F^\\iota$ is given by a word in which each position holds a fixed letter of $\\mathbb F$ or one of the wildcards. Its base point $b$ keeps the fixed letters and puts $0$ at the wildcard positions. For example, the word $(1,*,*)$ has $b=(1,0,0)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.HalesJewett.directionMap": {
+     "of": "1d89ccd6dae73f32",
+     "plainReading": "The linear map $L$ that belongs to a combinatorial subspace. The vector $Lx$ has $x_e$ at each position holding the wildcard $e$, and $0$ at the fixed positions. For example, the word $(1,*,*)$ has $Lx=(0,x,x)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.HalesJewett.apply_eq_basePoint_add_directionMap": {
+     "of": "d316695b3e0b6b76",
+     "plainReading": "The point obtained by putting the values $x$ into the wildcards is $b+Lx$. So a combinatorial subspace is an affine subspace of $\\mathbb F^\\iota$.",
+     "proofSketch": [
+      {
+       "step": "Compare the coordinates. At a fixed position both sides are the fixed letter, plus $0$. At a position with wildcard $e$ both sides are $0+x_e$.",
+       "lean": "cases hi : l.idxFun i"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.HalesJewett.directionMap_injective": {
+     "of": "cb59df2ecb3be129",
+     "plainReading": "The linear map $L$ is injective. So a combinatorial subspace with $r$ wildcards is an affine subspace of dimension exactly $r$.",
+     "proofSketch": [
+      {
+       "step": "By definition, each wildcard $e$ occurs at some position $i$. There $(Lx)_i=x_e$, so $Lx$ determines every $x_e$.",
+       "lean": "obtain ⟨i, hi⟩ := l.proper e"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.exists_monochromatic_affine_embedding": {
+     "of": "3eeb6c35dd9545b9",
+     "plainReading": "Affine Ramsey in parametric form. For a finite field, finitely many colours and a finite index set $\\eta$, there is an $n$ such that every colouring of $\\mathbb F^n$ is constant on $\\{b+Lx:x\\in\\mathbb F^\\eta\\}$ for some $b$ and some injective linear $L$. Later proofs use $b$ and $L$ directly.",
+     "proofSketch": [
+      {
+       "step": "Apply the multidimensional Hales-Jewett theorem with the field as the alphabet. For large $n$, every colouring of $\\mathbb F^n$ has a monochromatic combinatorial subspace with wildcards indexed by $\\eta$.",
+       "lean": "Combinatorics.Subspace.exists_mono_in_high_dimension_fin 𝔽 κ η"
+      },
+      {
+       "step": "Its points are $b+Lx$ by `apply_eq_basePoint_add_directionMap`, and $L$ is injective by `directionMap_injective`.",
+       "lean": "HalesJewett.directionMap_injective l, fun x => ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.affineRamsey": {
+     "of": "1add4c3501c48f45",
+     "plainReading": "Proposition B.1, the affine Ramsey theorem. For every finite field $\\mathbb F$, every $r$ and every finite set of colours, there is an $n$ such that every colouring of $\\mathbb F^n$ has a monochromatic affine subspace of dimension $r$.",
+     "proofSketch": [
+      {
+       "step": "Apply `exists_monochromatic_affine_embedding` with $r$ wildcards. This gives $b$ and an injective linear map $L:\\mathbb F^r\\to\\mathbb F^n$ such that all points $b+Lx$ have the same colour.",
+       "lean": "obtain ⟨b, L, c, hL, hC⟩ := hn C"
+      },
+      {
+       "step": "Let $A$ be the affine subspace $b+L(\\mathbb F^r)$. Its direction space is the image of $L$, which has dimension $r$ because $L$ is injective.",
+       "lean": "LinearMap.finrank_range_of_inj hL"
+      },
+      {
+       "step": "Each $y\\in A$ is $b+Lx$ for some $x$, so it has the common colour.",
+       "lean": "have hyx : y = b + L x := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/ProjectiveRamsey.lean": {
+   "about": "This file states Proposition B.3, the Ramsey theorem for projective points, in the form used by the classification. The proof is in `ProjectiveRamseyFromAffine.lean` and `ProjectiveRamseyPigeonhole.lean`.",
+   "decls": {
+    "GrassmannDegreeOne.ProjectiveRamsey.HasMonochromaticSubspace": {
+     "of": "699c53c3b929524b",
+     "plainReading": "For a colouring of the projective points of $\\mathbb F^n$, there is an $m$-dimensional linear subspace all of whose points have the same colour.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamsey.Statement": {
+     "of": "4c65a3deb7251141",
+     "plainReading": "The statement of Proposition B.3. For each number $r\\ge1$ of colours and each $m$, there is an $n$ such that every $r$-colouring of the points of $\\mathbb F^n$ has a monochromatic $m$-dimensional subspace. This is the case of points in the Graham-Leeb-Rothschild theorem.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/ProjectiveRamseyFromAffine.lean": {
+   "about": "This file proves Lemma B.4: by repeating affine Ramsey one finds independent vectors $v_0,\\dots,v_{l-1}$ such that the colour of the point spanned by a combination depends only on the first vector that occurs in it. Projective Ramsey then follows by the pigeonhole principle.",
+   "decls": {
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.linearCombination": {
+     "of": "f751ecf6e23f2398",
+     "plainReading": "The sum $\\sum_ja_jv_j$ of a finite list of vectors with given coefficients.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.IsLayered": {
+     "of": "5ba89f20f4b21fa7",
+     "plainReading": "The vectors $v_0,\\dots,v_{l-1}$ are linearly independent, and the point spanned by $v_i+\\sum_{j>i}a_jv_j$ has a colour that depends only on $i$, not on the $a_j$. The point set of their span is thus split into $l$ layers by the first nonzero coefficient, and each layer has one colour.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.LayeredStatement": {
+     "of": "ddc9c04811df5f3a",
+     "plainReading": "The statement of Lemma B.4: for every $l$ there is an $n$ such that every colouring of the points of $\\mathbb F^n$ has $l$ independent vectors with the layer property `IsLayered`. Different layers may have different colours.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.linearCombination_ne_zero": {
+     "of": "4d0332e9ea5dc7d9",
+     "plainReading": "A combination of independent vectors with a coefficient equal to $1$ is not zero. So it spans a projective point.",
+     "proofSketch": [
+      {
+       "step": "If it were zero, independence would make every coefficient $0$, but $1\\ne0$.",
+       "lean": "Fintype.linearIndependent_iff.mp hv a hzero i"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.tailInclusion": {
+     "of": "5af808a904a87ca2",
+     "plainReading": "The embedding $x\\mapsto(0,x)$ of $\\mathbb F^n$ in $\\mathbb F^{n+1}$ as the hyperplane of vectors with first coordinate $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.linearCombination_fin_cons": {
+     "of": "daeb29f350bb9599",
+     "plainReading": "A combination of a list with one vector $x$ added in front is $a_0x$ plus the combination of the rest.",
+     "proofSketch": [
+      {
+       "step": "Separate the first term of the sum.",
+       "lean": "Fin.sum_univ_succ"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.linearCombination_map": {
+     "of": "4bfece184ee4c9a0",
+     "plainReading": "Applying a linear map $E$ to each vector of a list applies $E$ to every combination.",
+     "proofSketch": [
+      {
+       "step": "This is linearity of $E$.",
+       "lean": "simp [linearCombination]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.layeredStatement": {
+     "of": "cc7885b13b1fac81",
+     "plainReading": "Lemma B.4. For every finite set of colours and every $l$ there is an $n$ such that every colouring of the points of $\\mathbb F^n$ has independent vectors $v_0,\\dots,v_{l-1}$ for which the colour of $[v_i+\\sum_{j>i}a_jv_j]$ depends only on $i$.",
+     "proofSketch": [
+      {
+       "step": "Use induction on $l$. For $l=0$ there is nothing to show. For the step, let $n$ work for $l$ vectors. Take $N$ from `exists_monochromatic_affine_embedding` for affine copies of $\\mathbb F^n$, and use the ambient space $\\mathbb F^{N+1}$.",
+       "lean": "exists_monochromatic_affine_embedding 𝔽 κ (Fin n)"
+      },
+      {
+       "step": "Give $w\\in\\mathbb F^N$ the colour of the point $[(1,w)]$. Affine Ramsey gives $b$ and an injective linear $L:\\mathbb F^n\\to\\mathbb F^N$ such that all the points $[(1,b+Lx)]$ have one colour $c$.",
+       "lean": "obtain ⟨b, L, c, hL, hmono⟩ := hN affineColor"
+      },
+      {
+       "step": "The map $E(x)=(0,Lx)$ embeds $\\mathbb F^n$ in $\\mathbb F^{N+1}$. Colour the points of $\\mathbb F^n$ through $E$. The induction hypothesis gives layered vectors $u_0,\\dots,u_{l-1}$ there.",
+       "lean": "obtain ⟨u, uc, hu⟩ := hn recursiveColor"
+      },
+      {
+       "step": "Take the new list $(1,b),E(u_0),\\dots,E(u_{l-1})$. The vectors $E(u_i)$ are independent because $E$ is injective. The vector $(1,b)$ is not in their span, because they all have first coordinate $0$.",
+       "lean": "apply htail.fin_cons"
+      },
+      {
+       "step": "First layer: $(1,b)$ plus a combination of the $E(u_i)$ is $(1,b+Lx)$ for some $x$. So its point has colour $c$.",
+       "lean": "linearCombination 𝔽 v a = Fin.cons 1 (b + L x) := by"
+      },
+      {
+       "step": "Later layers: the coefficient of $(1,b)$ is $0$, so the combination is $E(x)$ with $x$ the same combination of the $u_i$. Its colour is given by the layer property of the $u_i$.",
+       "lean": "have hrec := hu.2 i' atail hbefore' hai' hx"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/ProjectiveRamseyPigeonhole.lean": {
+   "about": "This file completes Proposition B.3, projective Ramsey. Starting from the layered vectors of Lemma B.4, the pigeonhole principle selects many layers of the same colour, and the span of their vectors is monochromatic.",
+   "decls": {
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.exists_monochromatic_embedding": {
+     "of": "902be6a7bb1dfe63",
+     "plainReading": "If $rm$ indices are coloured with $r\\ge1$ colours, then some $m$ of them have the same colour. It is applied to the colours of the layers.",
+     "proofSketch": [
+      {
+       "step": "By the pigeonhole principle some colour is used at least $\\frac{rm}r=m$ times. Choose $m$ indices with that colour.",
+       "lean": "Fintype.exists_le_card_fiber_of_mul_le_card (f := layerColor) hcard"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.hasMonochromaticSubspace_of_layered": {
+     "of": "7a39a652b547b000",
+     "plainReading": "Lemma B.4 implies the projective Ramsey statement for $r$ colours and dimension $m$.",
+     "proofSketch": [
+      {
+       "step": "Take $rm$ layered vectors. By `exists_monochromatic_embedding`, $m$ of the layers have the same colour $a_0$. Let $W$ be the span of their vectors. It has dimension $m$ because the vectors are independent.",
+       "lean": "obtain ⟨a₀, e, heColor⟩ := exists_monochromatic_embedding (r := r) (m := m)"
+      },
+      {
+       "step": "Let $p$ be a point of $W$. Write a representative as a combination of the selected vectors, with coefficient $0$ at all the other vectors. Let $i$ be the first index with a nonzero coefficient. It is one of the selected indices.",
+       "lean": "let i : Fin (r * m) := support.min' hsupport"
+      },
+      {
+       "step": "Divide by the coefficient at $i$. The point $p$ does not change, and now $p=[v_i+\\sum_{j>i}a_jv_j]$. By the layer property its colour is that of layer $i$, which is $a_0$.",
+       "lean": "exact (IsLayered.color_normalizedCombination 𝔽 hv i B hbeforeB hiB).trans hiColor"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.projectiveRamsey_of_layered": {
+     "of": "1bd94fde93913704",
+     "plainReading": "If Lemma B.4 holds for every number of colours $r\\ge1$, then projective Ramsey holds.",
+     "proofSketch": [
+      {
+       "step": "Apply `hasMonochromaticSubspace_of_layered` for each $r$ and $m$.",
+       "lean": "exact hasMonochromaticSubspace_of_layered 𝔽 hr (hLayered r hr)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.ProjectiveRamseyFromAffine.projectiveRamsey": {
+     "of": "98614c853e8b49ff",
+     "plainReading": "Proposition B.3, projective Ramsey. For every finite field, every $r\\ge1$ and every $m$, there is an $n$ such that every $r$-colouring of the points of $\\mathbb F^n$ has a monochromatic $m$-dimensional subspace. In Proposition 2.1 the colour of a point is its coefficient.",
+     "proofSketch": [
+      {
+       "step": "By Lemma B.4 (`layeredStatement`), for large $n$ there are $rm$ independent vectors such that the colour of $[v_i+\\sum_{j>i}a_jv_j]$ depends only on $i$. This lemma is a repeated use of affine Ramsey.",
+       "lean": "exact layeredStatement 𝔽 (Fin r)"
+      },
+      {
+       "step": "By pigeonhole, $m$ of the indices $i$ have the same colour. Every point in the span of the corresponding vectors can be scaled so that its first nonzero coefficient is $1$. So it belongs to one of these $m$ layers, and the span is monochromatic.",
+       "lean": "apply projectiveRamsey_of_layered"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/CounterexampleFinite.lean": {
+   "about": "This file does the concrete calculation for the nontrivial example on $J_3(4,2)$, which goes back to Bruen and Drudge. A line of $\\mathrm{PG}(3,3)$ is given by two independent vectors $u,v$, and its four points are $u$, $v$, $u+v$, $u-v$. The file shows that the function is Boolean and is not trivial.",
+   "decls": {
+    "GrassmannDegreeOne.Counterexample.Independent": {
+     "of": "62e41f7fe8cbed74",
+     "plainReading": "The vectors $u,v\\in\\mathbb F_3^4$ are linearly independent: both are nonzero and $v$ is not a multiple of $u$. Such a pair describes a line of $\\mathrm{PG}(3,3)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.quad": {
+     "of": "279c13c775878a26",
+     "plainReading": "The quadratic form $Q(x,y,z,w)=x^2+y^2+z^2-w^2$ on $\\mathbb F_3^4$. Its zeros form an elliptic quadric in $\\mathrm{PG}(3,3)$, that is, a quadric containing no line. The coefficient of a point depends only on the value of $Q$ there.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.cross": {
+     "of": "32169b71fb7dfd81",
+     "plainReading": "The bilinear form $B(u,v)=u_0v_0+u_1v_1+u_2v_2-u_3v_3$ that belongs to $Q$. It satisfies $Q(u\\pm v)=Q(u)+Q(v)\\pm2B(u,v)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.coefficientOfQuad": {
+     "of": "c953a16b9cc456f0",
+     "plainReading": "The coefficient attached to a point $p$ with $Q(p)=t$: it is $\\frac12$ if $t=0$, $\\frac16$ if $t=1$, and $-\\frac16$ if $t=-1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.coefficient": {
+     "of": "24325c9eb5d11170",
+     "plainReading": "The coefficient of the point spanned by $v$, computed from $Q(v)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.coefficient_smul": {
+     "of": "107440b20b360156",
+     "plainReading": "The coefficient does not change when $v$ is multiplied by a nonzero scalar. So it is a function of the projective point.",
+     "proofSketch": [
+      {
+       "step": "We have $Q(av)=a^2Q(v)$, and $a^2=1$ for every nonzero $a\\in\\mathbb F_3$.",
+       "lean": "sq_eq_one_of_ne a ha"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.value": {
+     "of": "5cc35cdf3f333383",
+     "plainReading": "The value of the example on the line spanned by $u$ and $v$: the sum of the coefficients at its four points $u$, $v$, $u+v$, $u-v$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.invariantValue": {
+     "of": "174d47d303f15bdf",
+     "plainReading": "The same value, written as a function of the three field elements $Q(u)$, $Q(v)$ and $B(u,v)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.value_eq_invariantValue": {
+     "of": "552fdc7b8b58d573",
+     "plainReading": "The value on a line depends only on $Q(u)$, $Q(v)$ and $B(u,v)$. This reduces the check over all lines to a table with $27$ rows.",
+     "proofSketch": [
+      {
+       "step": "Use $Q(u\\pm v)=Q(u)+Q(v)\\pm2B(u,v)$ for the points $u+v$ and $u-v$.",
+       "lean": "quad_add, quad_sub"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.invariantValue_isBoolean": {
+     "of": "719ac169fd95eaec",
+     "plainReading": "For every triple $(Q(u),Q(v),B(u,v))\\ne(0,0,0)$ in $\\mathbb F_3^3$, the resulting value is $0$ or $1$.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check of the $26$ nonzero triples.",
+       "lean": "decide +kernel"
+      },
+      {
+       "step": "One way to see it: look at $Q$ on the line. If it is nondegenerate with two zeros, the coefficients are $\\frac12,\\frac12,\\frac16,-\\frac16$ with sum $1$. With no zeros they are $\\frac16,\\frac16,-\\frac16,-\\frac16$ with sum $0$. If $Q$ has rank one, there is one zero and the other three points have the same value, so the sum is $\\frac12\\pm\\frac36$, which is $1$ or $0$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.independent_invariants_ne_zero": {
+     "of": "dcbd2480ac1613c6",
+     "plainReading": "If $u,v$ are independent, then $Q(u)$, $Q(v)$, $B(u,v)$ are not all zero. In geometric terms, the elliptic quadric $Q=0$ contains no line.",
+     "proofSketch": [
+      {
+       "step": "Suppose all three are zero. Nonzero squares in $\\mathbb F_3$ equal $1$. So $Q(u)=0$ with $u\\ne0$ leaves two shapes: $u_3=0$ and $u_0,u_1,u_2$ all nonzero, or $u_3\\ne0$ and exactly one of $u_0,u_1,u_2$ nonzero.",
+       "lean": "have ushape := isotropic_support (u 0) (u 1) (u 2) (u 3) (by simpa [quad] using huq)"
+      },
+      {
+       "step": "First shape: put $X=u_0v_0$, $Y=u_1v_1$, $Z=u_2v_2$. Then $B(u,v)=0$ gives $X+Y+Z=0$, and $Q(v)=0$ gives $X^2+Y^2+Z^2=v_3^2$. Together they give $(X-Y)^2+v_3^2=0$ in $\\mathbb F_3$. A sum of two squares is zero only if both are, so $X=Y=Z$ and $v_3=0$. Then $v$ is a multiple of $u$ (`tangent_at_infinity`).",
+       "lean": "rcases tangent_at_infinity hs0 hs1 hs2 hpolar (by simpa [quad] using hvq) with"
+      },
+      {
+       "step": "Second shape: say $u_0,u_3\\ne0$. Then $B(u,v)=0$ gives $u_0v_0=u_3v_3=:a$, so $v_0=au_0$ and $v_3=au_3$. In $Q(v)=0$ these two terms cancel, which leaves $v_1^2+v_2^2=0$ and so $v_1=v_2=0$. Again $v=au$. The other two positions are the same.",
+       "lean": "rcases two_squares_eq_zero _ _ hrest with ⟨hv1, hv2⟩"
+      },
+      {
+       "step": "In every case $v$ is a multiple of $u$, or $u=0$. This contradicts independence.",
+       "lean": "apply h.2.2 a"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.value_isBoolean": {
+     "of": "0090a4154a2fe6da",
+     "plainReading": "The example takes the value $0$ or $1$ on every line of $\\mathrm{PG}(3,3)$.",
+     "proofSketch": [
+      {
+       "step": "By `value_eq_invariantValue` the value depends only on $(Q(u),Q(v),B(u,v))$. This triple is not zero by `independent_invariants_ne_zero`. The table `invariantValue_isBoolean` then gives $0$ or $1$.",
+       "lean": "exact invariantValue_isBoolean _ _ _ (independent_invariants_ne_zero u v h)"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.pointValue": {
+     "of": "88146d8680d93976",
+     "plainReading": "The function $x_p$ on the line spanned by $u$ and $v$: it is $1$ if the vector $p$ is a combination of $u$ and $v$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.dualValue": {
+     "of": "af7e397da150b89d",
+     "plainReading": "The function $y_r$ on the line spanned by $u$ and $v$, written with the dot product: it is $1$ if both $u$ and $v$ are orthogonal to $r$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.f3_coefficient_pair_classes": {
+     "of": "5c78bf1d64c5c31c",
+     "plainReading": "Each pair $(a,b)\\ne(0,0)$ over $\\mathbb F_3$ is a nonzero multiple of $(1,0)$, $(0,1)$, $(1,1)$ or $(1,-1)$. So a line spanned by $u,v$ has exactly the four points $u$, $v$, $u+v$, $u-v$.",
+     "proofSketch": [
+      {
+       "step": "This is a check of the $8$ nonzero pairs.",
+       "lean": "decide +kernel"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.IsTrivial": {
+     "of": "2ec66e0e1f9c9d20",
+     "plainReading": "The eight trivial functions of Definition 1.1, for functions of a pair $u,v$ that spans a line. The condition $p\\cdot r\\ne0$ says that $p$ is not in the hyperplane $r^\\perp$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.value_not_trivial": {
+     "of": "43e8e7b68b3a2ca1",
+     "plainReading": "The example is not one of the eight trivial functions. Six lines are enough to show it: three with value $1$ and three with value $0$.",
+     "proofSketch": [
+      {
+       "step": "Write $0011$ for the vector $(0,0,1,1)$, and so on. The lines $A=\\langle0001,0010\\rangle$, $B=\\langle0100,1001\\rangle$, $C=\\langle0101,1011\\rangle$ have value $1$. The lines $D=\\langle0001,0110\\rangle$, $E=\\langle0010,1000\\rangle$, $F=\\langle0011,1100\\rangle$ have value $0$. This is computed directly.",
+       "lean": "six_witnesses_independent"
+      },
+      {
+       "step": "Two lines of the same triple share no point, and no hyperplane contains both. This is checked over all nonzero vectors of $\\mathbb F_3^4$. So for each $p$ and $r$, both $x_p$ and $y_r$ are $1$ on at most one line of each triple.",
+       "lean": ""
+      },
+      {
+       "step": "The function is not $0$ because of $A$, and not $1$ because of $D$. It is not $x_p$ or $y_r$, since these cannot be $1$ on both $A$ and $B$. It is not $1-x_p$ or $1-y_r$, since these cannot be $0$ on both $D$ and $E$.",
+       "lean": "rcases point_witnesses p hp with hne | hne"
+      },
+      {
+       "step": "The function $x_p+y_r$ is $1$ on at most two of $A,B,C$, so it differs from the example on one of them.",
+       "lean": "rcases point_add_dual_witnesses p r hp hr hpr with hne | hne | hne"
+      },
+      {
+       "step": "In the same way $1-x_p-y_r$ is $0$ on at most two of $D,E,F$.",
+       "lean": "rcases one_sub_point_sub_dual_witnesses p r hp hr hpr with hne | hne | hne"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "GrassmannDegreeOne/Counterexample.lean": {
+   "about": "This file shows that Theorem 1.2 fails for small $n$ when $q=3$: there is a Boolean degree one function on $J_3(4,2)$ that is not trivial. The calculation is done with pairs of vectors in `CounterexampleFinite.lean`. Here it is carried over to actual projective points and two-dimensional subspaces.",
+   "decls": {
+    "GrassmannDegreeOne.Counterexample.lineOfBasis": {
+     "of": "eb8b9b586379a6d7",
+     "plainReading": "The two-dimensional subspace of $\\mathbb F_3^4$ spanned by two independent vectors $u,v$. It connects pairs of vectors, used for the calculation, with elements of $J_3(4,2)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.projectiveCoefficient": {
+     "of": "3a436e1639bb1a35",
+     "plainReading": "The coefficient of a projective point: $\\frac12$, $\\frac16$ or $-\\frac16$, according to whether $Q=x^2+y^2+z^2-w^2$ is $0$, $1$ or $-1$ there. It is well defined because $Q$ does not change under multiplication by $\\pm1$ (`coefficient_smul`).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.projectiveCoefficient_mk": {
+     "of": "545324d57e00b2c5",
+     "plainReading": "The coefficient of the point spanned by $v$ is the coefficient computed from the vector $v$.",
+     "proofSketch": [
+      {
+       "step": "This is the definition.",
+       "lean": "rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.exists_independent_span_eq": {
+     "of": "c56bfb907927e7c4",
+     "plainReading": "Every two-dimensional subspace of $\\mathbb F_3^4$ is spanned by two independent vectors. So a statement about all pairs covers all of $J_3(4,2)$.",
+     "proofSketch": [
+      {
+       "step": "Take a basis $u,v$ of the subspace. Basis vectors are nonzero, and $v$ is not a multiple of $u$.",
+       "lean": "let b : Module.Basis (Fin 2) F3 W.1 := Module.finBasisOfFinrankEq F3 W.1 W.2"
+      },
+      {
+       "step": "Every vector of the subspace is a combination of $u$ and $v$, and every combination lies in it. So the span is the whole subspace.",
+       "lean": "simpa only [Fin.sum_univ_two] using b.sum_repr xW"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.mem_span_pair_iff_four_points": {
+     "of": "462b99de6eb5ae3b",
+     "plainReading": "The points on the line spanned by independent $u,v$ are exactly $[u]$, $[v]$, $[u+v]$ and $[u-v]$.",
+     "proofSketch": [
+      {
+       "step": "A point of the line is spanned by some $au+bv$ with $(a,b)\\ne(0,0)$. By `f3_coefficient_pair_classes`, $(a,b)$ is a nonzero multiple of $(1,0)$, $(0,1)$, $(1,1)$ or $(1,-1)$. This gives the four points.",
+       "lean": "rcases f3_coefficient_pair_classes a b hab0 with hcase | hcase | hcase | hcase"
+      },
+      {
+       "step": "Conversely, each of the four vectors lies in the span of $u$ and $v$.",
+       "lean": "rcases hp with rfl | rfl | rfl | rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.linePoint": {
+     "of": "8d2302d8cb80e834",
+     "plainReading": "A numbering of the four points $[u]$, $[v]$, $[u+v]$, $[u-v]$ on a line. It is used to write a sum over the points of a line as a sum of four terms.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.linePoint_injective": {
+     "of": "6d0f4ce0be1231d8",
+     "plainReading": "The four points $[u]$, $[v]$, $[u+v]$, $[u-v]$ are different. So none is counted twice in a sum over the line.",
+     "proofSketch": [
+      {
+       "step": "If two of them were equal, the two coefficient pairs would be proportional, because $u,v$ are independent.",
+       "lean": "apply h.combo_injective"
+      },
+      {
+       "step": "A finite check shows that no two of the pairs $(1,0)$, $(0,1)$, $(1,1)$, $(1,-1)$ are proportional over $\\mathbb F_3$.",
+       "lean": "apply lineCoords_projectively_injective i j t ht0"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.mem_line_iff_mem_image": {
+     "of": "a6de1ec82158561a",
+     "plainReading": "A point lies on the line spanned by $u,v$ exactly when it is one of the four numbered points.",
+     "proofSketch": [
+      {
+       "step": "This restates `mem_span_pair_iff_four_points` using the numbering `linePoint`.",
+       "lean": "rw [mem_span_pair_iff_four_points u v h]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.projectiveCoefficientReal": {
+     "of": "7d584c16a21a1ee7",
+     "plainReading": "The coefficient of a point, regarded as a real number. Functions on the Grassmannian are real valued in this repository.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicValue": {
+     "of": "6e09e7e22129fdcb",
+     "plainReading": "The example: the function $f=\\sum_pc_px_p$ on $J_3(4,2)$, where $c_p$ is $\\frac12$, $\\frac16$ or $-\\frac16$ according to whether $Q(p)$ is $0$, $1$ or $-1$. So $f(W)$ is the sum of the coefficients of the four points on the line $W$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicValue_hasDegreeOne": {
+     "of": "2ad8b76c89b50fac",
+     "plainReading": "The example has degree one.",
+     "proofSketch": [
+      {
+       "step": "It is defined as the linear combination $\\sum_pc_px_p$.",
+       "lean": "exact ⟨projectiveCoefficientReal, fun _ ↦ rfl⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.IntrinsicLineSumBridge": {
+     "of": "7fb888bec60d98b2",
+     "plainReading": "On the line spanned by $u,v$, the sum over all points of $\\mathrm{PG}(3,3)$ that defines $f$ equals the sum of the four coefficients at $u$, $v$, $u+v$, $u-v$.",
+     "proofSketch": [
+      {
+       "step": "Only points on the line contribute, and by `mem_line_iff_mem_image` these are the four numbered points.",
+       "lean": "mem_line_iff_mem_image u v h p"
+      },
+      {
+       "step": "They are distinct by `linePoint_injective`, so the sum has exactly these four terms.",
+       "lean": "rw [Finset.sum_image (linePoint_injective u v h).injOn]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.IntrinsicValueBridge": {
+     "of": "0ea2eff3f989da63",
+     "plainReading": "For every $W$ in $J_3(4,2)$ there are independent $u,v$ such that $f(W)$ is the four-term sum for $u,v$.",
+     "proofSketch": [
+      {
+       "step": "Choose $u,v$ spanning $W$ by `exists_independent_span_eq`, and apply `IntrinsicLineSumBridge`.",
+       "lean": "rcases exists_independent_span_eq W with ⟨u, v, huv, hW⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicValue_isBoolean": {
+     "of": "a50a5d0b853fd4db",
+     "plainReading": "The example is Boolean: its value on every line of $\\mathrm{PG}(3,3)$ is $0$ or $1$.",
+     "proofSketch": [
+      {
+       "step": "Let $u,v$ span the line. The value is the sum of the coefficients at $u$, $v$, $u+v$, $u-v$, by `IntrinsicValueBridge`.",
+       "lean": "rcases IntrinsicValueBridge W with ⟨u, v, huv, hW⟩"
+      },
+      {
+       "step": "Since $Q(u\\pm v)=Q(u)+Q(v)\\pm2B(u,v)$, this sum depends only on $(Q(u),Q(v),B(u,v))\\in\\mathbb F_3^3$. The triple is not $(0,0,0)$, because the elliptic quadric $Q=0$ contains no line. A check of the other $26$ triples gives $0$ or $1$ each time. This is `value_isBoolean`.",
+       "lean": "rcases value_isBoolean u v huv with hval | hval"
+      },
+      {
+       "step": "One way to see it: if $Q$ has two zeros on the line, the coefficients are $\\frac12,\\frac12,\\frac16,-\\frac16$ with sum $1$. If it has none, they are $\\frac16,\\frac16,-\\frac16,-\\frac16$ with sum $0$. If it has one zero, $Q$ takes the same value at the other three points, and the sum is $\\frac12\\pm\\frac36\\in\\{0,1\\}$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicDualValue": {
+     "of": "007e549b926f7ea2",
+     "plainReading": "The function $y_r$ of the paper on $J_3(4,2)$, written with the dot product: it is $1$ if every vector of $W$ is orthogonal to $r$. Here the hyperplane is $r^\\perp$ for a point $r$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.pointIndicator_lineOfBasis": {
+     "of": "37a2da55ea6b0bd6",
+     "plainReading": "On the line spanned by $u,v$, the function $x_p$ is $1$ exactly when a vector representing $p$ is a combination of $u$ and $v$.",
+     "proofSketch": [
+      {
+       "step": "The point $p$ lies in the span exactly when its representative does, and the span consists of the vectors $au+bv$.",
+       "lean": "MemSpan p.rep u v := by"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicDualValue_lineOfBasis": {
+     "of": "d61315b0f8884683",
+     "plainReading": "On the line spanned by $u,v$, the function $y_r$ is $1$ exactly when $u$ and $v$ are both orthogonal to $r$.",
+     "proofSketch": [
+      {
+       "step": "If $u\\cdot r=v\\cdot r=0$, then $(au+bv)\\cdot r=a(u\\cdot r)+b(v\\cdot r)=0$ for every vector of the line. The converse holds because $u$ and $v$ are on the line.",
+       "lean": "a * dot u r.rep + b * dot v r.rep := by"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.IntrinsicIsTrivial": {
+     "of": "c4fb0511adb89a28",
+     "plainReading": "The eight trivial functions of Definition 1.1 on $J_3(4,2)$: $0$, $1$, $x_p$, $1-x_p$, $y_r$, $1-y_r$, and, for $p\\cdot r\\ne0$, $x_p+y_r$ and $1-x_p-y_r$. As in the paper, the hyperplane is $r^\\perp$ for the dot product.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "This is a separate definition from the general `IsTrivial` in `Restriction.lean`, which uses functionals in place of the dot product. The two agree mathematically, because every functional on $\\mathbb F_3^4$ is a dot product with some $r$, but the repository does not contain a proof of this.",
+       "lean": "def IntrinsicIsTrivial"
+      }
+     ]
+    },
+    "GrassmannDegreeOne.Counterexample.IntrinsicTrivialityBridge": {
+     "of": "061e006fba4856b8",
+     "plainReading": "If the example were one of the eight trivial functions on $J_3(4,2)$, then the four-term sum on pairs $u,v$ would be one of the eight trivial functions on pairs. This reduces nontriviality to the calculation in `value_not_trivial`.",
+     "proofSketch": [
+      {
+       "step": "Take the eight cases in turn and evaluate at the line spanned by independent $u,v$. The left side becomes the four-term sum by `IntrinsicLineSumBridge`.",
+       "lean": "rcases h with hzero | hone | hpoint | hpointc | hdual | hdualc | hsum | hsumc"
+      },
+      {
+       "step": "On the right side, $x_p$ and $y_r$ become their versions for pairs by `pointIndicator_lineOfBasis` and `intrinsicDualValue_lineOfBasis`. The condition $p\\cdot r\\ne0$ is the same on both sides.",
+       "lean": "_ = _ := by rw [pointIndicator_lineOfBasis, intrinsicDualValue_lineOfBasis]"
+      }
+     ],
+     "warnings": []
+    },
+    "GrassmannDegreeOne.Counterexample.intrinsicValue_not_trivial": {
+     "of": "b3e378b508310a6e",
+     "plainReading": "The example on $J_3(4,2)$ is not one of the eight trivial functions. Since it is Boolean and has degree one, $J_3(4,2)$ is not DOT. So Theorem 1.2 needs $n$ to be large, in contrast with $q=2$, where $n\\ge4$ is enough.",
+     "proofSketch": [
+      {
+       "step": "If it were trivial, the corresponding function on pairs $u,v$ would be trivial by `IntrinsicTrivialityBridge`.",
+       "lean": "exact value_not_trivial (IntrinsicTrivialityBridge h)"
+      },
+      {
+       "step": "There are three lines on which the example is $1$ such that no two share a point and no two lie in a common hyperplane. So each of $x_p$ and $y_r$ is $1$ on at most one of them, and $x_p+y_r$ is $1$ on at most two. This excludes $0$, $x_p$, $y_r$ and $x_p+y_r$.",
+       "lean": ""
+      },
+      {
+       "step": "There are also three lines on which the example is $0$, with the same property. So each of $1-x_p$ and $1-y_r$ is $0$ on at most one of them, and $1-x_p-y_r$ on at most two. This excludes the other four forms. The six lines are given in `value_not_trivial`.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The statement is about `IntrinsicIsTrivial`, not about the general `IsTrivial`. So the Lean files do not literally contain the statement that `CoordinateDOT` fails for $q=3$, $n=4$, $k=2$, although it follows mathematically.",
+       "lean": "IntrinsicIsTrivial"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

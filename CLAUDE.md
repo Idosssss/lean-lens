@@ -132,7 +132,7 @@ ourselves.
   found by Lean's own scoping rules. Explanations must account for all of them (the PFR measure ℙ was the
   example Ashvni caught). `src/lib/ai/revision.ts` versions saved explanations by prompt revision.
 - **Study** at `/study` (`src/components/study/`, `src/lib/study/`, `supabase/study.sql`): each participant
-  gets two sound and two flawed proofs drawn from a pool (`STUDY_ITEMS`, version `2026-12-v6`; retired items stay in the list for old responses), one of each
+  gets two sound and two flawed proofs drawn from a pool (`STUDY_ITEMS`, version `2026-12-v7`; every claim is true, so only the code gives a flaw away; retired items stay in the list for old responses), one of each
   per condition; each item names the Lean theorem that settles it (`key`) and, if flawed, the piece of code
   to highlight (`culprit`). Change the items or the Lean Lens condition only between rounds of sessions,
   and bump `STUDY_VERSION`; the results count only the current version. `/study?src=test` runs it and stores nothing. The results page shows 95% Wilson intervals and, for researchers, a paired sign

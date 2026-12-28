@@ -16,8 +16,8 @@ export interface KeyRow {
 
 /** Free AI in one click or any key in one field; then the keys already saved. Secrets go to the server once and never come back. */
 export function KeyManager({ initial, storageReady }: { initial: KeyRow[]; storageReady: boolean }) {
-  const [auto, setAuto] = useAutoAi();
   const hasFree = initial.some((k) => k.provider === "openrouter");
+  const [auto, setAuto] = useAutoAi(initial.some((k) => k.provider === "openrouter" && k.is_default));
   return (
     <div className="key-setup">
       {!hasFree && (
@@ -40,7 +40,7 @@ export function KeyManager({ initial, storageReady }: { initial: KeyRow[]; stora
           <label className="key-auto">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             <span>
-              Write AI notes by itself when I open a theorem
+              Let AI explain by itself when I open a page
               <small>One request for each theorem nobody has explained yet. Saved answers are always free.</small>
             </span>
           </label>

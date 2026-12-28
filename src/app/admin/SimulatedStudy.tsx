@@ -41,6 +41,10 @@ const NAMES: Record<string, string> = {
   "uniform-continuity": "x² is uniformly continuous",
   "dense-integers": "ℤ is dense in ℝ",
   "half-cast": "n/2 + n/2 = n",
+  "sin-bounded": "sin is bounded on ℝ",
+  "double-uniform": "2x is uniformly continuous",
+  "dense-rationals": "ℚ is dense in ℝ",
+  "exists-implies": "Large primes ≡ 3 mod 4 exist",
 };
 
 function pct(k: number, n: number): string {

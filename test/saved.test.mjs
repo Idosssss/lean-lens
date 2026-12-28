@@ -1,0 +1,36 @@
+// The explanations shipped with the site (src/data/saved): their shape, and that the home page points at files that have them.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { repoRoot } from "./load-lean.mjs";
+
+const dir = join(repoRoot, "src/data/saved");
+const names = readdirSync(dir).filter((f) => f.endsWith(".json"));
+const repos = names.map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")));
+
+test("every saved explanation is complete and tied to its declaration", () => {
+  for (const r of repos)
+    for (const [path, f] of Object.entries(r.files)) {
+      assert.ok(f.about.length > 20, `${r.repo} ${path}: about`);
+      for (const [name, d] of Object.entries(f.decls)) {
+        assert.match(d.of, /^[0-9a-f]{16}$/, `${path} ${name}: fingerprint`);
+        assert.ok(d.plainReading, `${path} ${name}: plain reading`);
+        for (const text of [d.plainReading, ...d.proofSketch.map((s) => s.step), ...d.warnings.map((w) => w.message)])
+          assert.equal((text.match(/(?<!\\)\$/g) ?? []).length % 2, 0, `${path} ${name}: unclosed math`);
+      }
+    }
+});
+
+test("every file of saved explanations is loaded, one per repository", () => {
+  const src = readFileSync(join(repoRoot, "src/lib/ai/saved.ts"), "utf8");
+  for (const f of names) assert.ok(src.includes(`@/data/saved/${f}"`), `${f} is not imported by saved.ts`);
+  assert.equal(new Set(repos.map((r) => r.repo.toLowerCase())).size, repos.length);
+});
+
+test("the home page opens files that have explanations", () => {
+  const src = readFileSync(join(repoRoot, "src/lib/examples.ts"), "utf8").split("export const EXPLAINED")[1];
+  const cards = [...src.matchAll(/repo: "([^"]+)"[\s\S]*?file: "([^"]+)"/g)];
+  assert.ok(cards.length >= 6);
+  for (const [, repo, file] of cards) assert.ok(repos.find((r) => r.repo === repo)?.files[file], `${repo} ${file}`);
+});

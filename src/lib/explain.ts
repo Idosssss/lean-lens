@@ -6,6 +6,8 @@ import { analyzeDecl, loadFileContext, loadRepo, notationsInScope, variablesInSc
 import type { Decl } from "./lean/parse";
 import { exactStatement, lookupIn } from "./lean/exact";
 import { firstSentence } from "./status";
+import { proofBatches } from "./lean/paper";
+import { hasSaved, savedDecl, savedFile } from "./ai/saved";
 
 /**
  * Prompts for every AI feature. Everything here is explanation for a human reader;
@@ -27,6 +29,16 @@ const EXPLAIN_SYSTEM = `You help mathematicians read Lean 4. The page already sh
 ${READER_RULES}`;
 
 const FILE_SYSTEM = `You help mathematicians read Lean 4. You are given the statements of a file, without proofs. The page already shows each one exactly; for each, say in at most 20 words what it tells the reader and why it is there.
+
+${READER_RULES}`;
+
+const PROOFS_SYSTEM = `You write out the proofs of a Lean 4 file the way a good textbook would, for a mathematician who does not know Lean. The page already shows each exact statement above your text and the Lean code below it.
+
+For each declaration marked EXPLAIN:
+- plainReading: what it says and why it is needed. For a definition, what it captures, with a tiny example if that helps.
+- proofSketch: the real argument, in order, so that the reader could redo the proof without reading Lean. Each step says what is shown and why. Say what a cited lemma states; never name a tactic, never write "by simplification" or "the rest is routine".
+- Where Lean's automation hides the reason, work it out, and begin that sentence with "One way to see it:".
+- An easy result gets one or two steps. Do not pad.
 
 ${READER_RULES}`;
 
@@ -158,6 +170,86 @@ async function filePromptAt(owner: string, repo: string, sha: string, path: stri
     maxTokens: 6000,
     user: [`File ${path}.`, ctx.parsed.moduleDoc ? `Its introduction: ${ctx.parsed.moduleDoc.slice(0, 1200)}` : "", items.join("\n")].filter(Boolean).join("\n\n"),
   };
+}
+
+/** The declarations the Paper view shows, without those explained in advance. */
+export function toExplain(owner: string, repo: string, path: string, decls: Decl[]): Decl[] {
+  return paperDecls(decls).filter((d) => !savedDecl(owner, repo, path, d));
+}
+
+/** Examples are left out of long files. */
+export const paperDecls = (decls: Decl[]) => decls.filter((d) => d.kind !== "example" || decls.length < 30);
+
+const PROOFS_BACKGROUND_CHARS = 5_000;
+
+/** One group of the file's proofs, named by its first declaration. */
+export function proofsPrompt(owner: string, repo: string, sha: string, path: string, first: string): Promise<Prompt> {
+  return proofsPromptAt(owner, repo, sha, path, first, PROMPT_REVISION);
+}
+
+async function proofsPromptAt(owner: string, repo: string, sha: string, path: string, first: string, revision: string): Promise<Prompt> {
+  "use cache: remote";
+  cacheLife("max");
+  void revision; // only part of the cache key
+  const { ctx } = await loadDecl(owner, repo, sha, path, first);
+  const batch = proofBatches(toExplain(owner, repo, path, ctx.parsed.decls)).find((b) => b[0].fullName === first);
+  if (!batch) throw new AiError("That group of results is not in the file.", 404);
+  const all = [...ctx.parsed.decls, ...ctx.imported.flatMap((i) => i.parsed.decls)];
+  const lookup = lookupIn(all);
+  const inBatch = new Set(batch.map((d) => d.fullName));
+
+  // What these proofs mention: definitions with their code, lemmas by what they state.
+  const used = new Set(batch.flatMap((d) => [...d.signatureTokens, ...d.bodyTokens]));
+  const background: string[] = [];
+  let room = PROOFS_BACKGROUND_CHARS;
+  for (const d of all) {
+    const short = d.fullName.split(".").pop()!;
+    if (inBatch.has(d.fullName) || !(used.has(d.name) || used.has(d.fullName) || used.has(short))) continue;
+    const isProp = d.kind === "theorem" || d.kind === "lemma";
+    const exact = isProp ? exactStatement(d, [], lookup)?.text : null;
+    const item = `- ${d.fullName}: ${exact ? withoutLinks(exact).replace(/\n/g, " ") : (isProp ? d.signature : d.source).replace(/\s+/g, " ").trim()}`.slice(0, 700);
+    if (item.length > room) continue;
+    room -= item.length;
+    background.push(item);
+  }
+  const vars = variablesInScope(ctx.parsed, batch[0]);
+  const items = batch.map((d) => {
+    const exact = exactStatement(d, variablesInScope(ctx.parsed, d), lookup)?.text;
+    return [
+      `EXPLAIN ${d.fullName} (${d.kind})`,
+      d.doc ? `The author's comment: ${d.doc.slice(0, 800)}` : "",
+      exact && exact.length < 2000 ? `As the page states it: ${withoutLinks(exact).replace(/\n/g, " ")}` : "",
+      trimmedSource(d),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  });
+  return {
+    system: PROOFS_SYSTEM,
+    maxTokens: 8000,
+    user: [
+      `File ${path} of ${owner}/${repo}.`,
+      ctx.parsed.moduleDoc ? `Its introduction: ${ctx.parsed.moduleDoc.slice(0, 1200)}` : "",
+      vars.length ? `Variables in scope:\n${vars.join("\n")}` : "",
+      background.length ? `What the proofs mention:\n${background.join("\n")}` : "",
+      ...items,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  };
+}
+
+/** The saved explanations, when this file or declaration has them. */
+export async function savedForDecl(owner: string, repo: string, sha: string, path: string, declName: string) {
+  if (!hasSaved(owner, repo, path)) return null;
+  const { decl } = await loadDecl(owner, repo, sha, path, declName);
+  return savedDecl(owner, repo, path, decl);
+}
+
+export async function savedForFile(owner: string, repo: string, sha: string, path: string) {
+  if (!hasSaved(owner, repo, path)) return null;
+  const ctx = await loadFileContext(await loadRepo(owner, repo, sha), path);
+  return ctx ? savedFile(owner, repo, path, ctx.parsed.decls) : null;
 }
 
 export async function checkPrompt(owner: string, repo: string, sha: string, path: string, declName: string, intended: string): Promise<Prompt> {

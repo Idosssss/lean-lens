@@ -1,0 +1,2086 @@
+{
+ "repo": "YuvalFilmus/chvatal-lean",
+ "files": {
+  "Chvatal/Witness.lean": {
+   "about": "This file builds the function $h(T)=\\mathbf 1_{\\mathcal I^\\uparrow}(T)-\\mathbf 1_{\\mathcal I^\\uparrow}(E\\setminus T)$ from an intersecting family $\\mathcal I$ and studies its convolution matrix $H(A,B)=\\widehat h(A\\triangle B)$. It shows that the functions $p_A$ and $q_A$ with $A\\in\\mathcal I$ are eigenvectors of $H$ with eigenvalues $-1$ and $+1$, and that they survive restriction to the downset $\\mathcal D$. The outcome is the lower half of the main estimate, $2|\\mathcal I|\\le\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$.",
+   "decls": {
+    "Chvatal.IsDownset": {
+     "of": "6ac489a12d86cdc4",
+     "plainReading": "A family $\\mathcal D$ of subsets of $E$ is a downset if every subset of a member is again a member. For example, $\\{\\varnothing,\\{1\\},\\{2\\}\\}$ is a downset, but $\\{\\{1,2\\},\\{1\\},\\{2\\}\\}$ is not, because $\\varnothing$ is missing. The empty family also counts as a downset.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.IsIntersecting": {
+     "of": "267d893a3136edac",
+     "plainReading": "A family $\\mathcal I$ is intersecting if $A\\cap B\\ne\\varnothing$ for all $A,B\\in\\mathcal I$, including the case $A=B$. Because of that case, $\\varnothing$ can never be a member. This matters: if only distinct pairs were tested, $\\mathcal I=\\mathcal D=\\{\\varnothing\\}$ would violate Chvátal's inequality, since every star in that $\\mathcal D$ is empty.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.up": {
+     "of": "4f1e179b33c060a4",
+     "plainReading": "The statement `up I T` says that $T$ belongs to the upward closure $\\mathcal I^\\uparrow$ of $\\mathcal I$ in $2^E$: some $A\\in\\mathcal I$ satisfies $A\\subseteq T$. The closure is taken in the whole cube, not inside the downset $\\mathcal D$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.upIndicator": {
+     "of": "38d16b2432bc0828",
+     "plainReading": "The real-valued indicator $\\mathbf 1_{\\mathcal I^\\uparrow}(T)$ of the upward closure. It is $1$ when $T$ contains a member of $\\mathcal I$ and $0$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.witness": {
+     "of": "a56cc2c49f711030",
+     "plainReading": "The function $h(T)=\\mathbf 1_{\\mathcal I^\\uparrow}(T)-\\mathbf 1_{\\mathcal I^\\uparrow}(E\\setminus T)$ on which the whole proof rests. If $\\mathcal I$ is intersecting, then $h(T)=1$ when $T$ contains a member of $\\mathcal I$, $h(T)=-1$ when $E\\setminus T$ does, and $h(T)=0$ when neither does. The definition itself makes sense for every family.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.up_not_compl": {
+     "of": "e09eb8d9b643199d",
+     "plainReading": "If $\\mathcal I$ is intersecting, then $T$ and its complement $E\\setminus T$ cannot both lie in $\\mathcal I^\\uparrow$. This is the only way the intersecting hypothesis enters the spectral argument.",
+     "proofSketch": [
+      {
+       "step": "Suppose $A,B\\in\\mathcal I$ with $A\\subseteq T$ and $B\\subseteq E\\setminus T$. An element of $A\\cap B$ would lie both in $T$ and outside $T$, so $A\\cap B=\\varnothing$.",
+       "lean": "apply hI A hA B hB"
+      },
+      {
+       "step": "This contradicts the intersecting property of $\\mathcal I$ applied to the pair $A,B$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_up": {
+     "of": "b1c6913bb1f4bde1",
+     "plainReading": "If $\\mathcal I$ is intersecting and $T\\in\\mathcal I^\\uparrow$, then $h(T)=1$. This gives the value of $h$ on the sets that matter for the eigenvector identities.",
+     "proofSketch": [
+      {
+       "step": "The first indicator in $h(T)$ equals $1$ by assumption. The second equals $0$ because $E\\setminus T\\notin\\mathcal I^\\uparrow$ by `up_not_compl`. So $h(T)=1-0=1$.",
+       "lean": "up_not_compl I hI hT"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_compl": {
+     "of": "eb09aefb82e0e272",
+     "plainReading": "The function $h$ is odd under complementation: $h(E\\setminus T)=-h(T)$. This holds for every family $\\mathcal I$, intersecting or not.",
+     "proofSketch": [
+      {
+       "step": "Replacing $T$ by $E\\setminus T$ swaps the two indicators in the definition of $h$, because $E\\setminus(E\\setminus T)=T$. Swapping them changes the sign of their difference.",
+       "lean": "simp only [witness, compl_compl]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_sq_le": {
+     "of": "de0b7f4a54792589",
+     "plainReading": "At every point $h(T)^2\\le 1$. This pointwise bound gives $\\mathbb E[h^2]\\le 1$ later.",
+     "proofSketch": [
+      {
+       "step": "Each indicator is $0$ or $1$, so their difference $h(T)$ is $-1$, $0$ or $1$. In all cases its square is at most $1$.",
+       "lean": "split_ifs <;> norm_num"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_sum": {
+     "of": "8a7747d3c30c3280",
+     "plainReading": "The values of $h$ over all subsets of $E$ add up to zero, so $h$ has mean zero.",
+     "proofSketch": [
+      {
+       "step": "Complementation $T\\mapsto E\\setminus T$ is a bijection of $2^E$, so $\\sum_T h(E\\setminus T)=\\sum_T h(T)$.",
+       "lean": "have hh := e.sum_comp (witness I)"
+      },
+      {
+       "step": "By `witness_compl` the left side is $-\\sum_T h(T)$. A number equal to its own negative is $0$.",
+       "lean": "simp_rw [witness_compl, Finset.sum_neg_distrib] at hh"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_fourier_empty": {
+     "of": "0a6592492252e75f",
+     "plainReading": "The Fourier coefficient of $h$ at the empty set vanishes: $\\widehat h(\\varnothing)=0$. This is needed in the upper bound, where the set $T=\\varnothing$ contains no element $i$ and so cannot be charged to a star.",
+     "proofSketch": [
+      {
+       "step": "The character $\\chi_\\varnothing$ is constantly $1$, so $\\widehat h(\\varnothing)$ is the average of $h$ over $2^E$. That average is $0$ by `witness_sum`.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_parseval_le": {
+     "of": "46d64d6e83aa2bc5",
+     "plainReading": "The total Fourier energy of $h$ is at most one: $\\sum_T\\widehat h(T)^2\\le 1$.",
+     "proofSketch": [
+      {
+       "step": "By Parseval (`fourier_parseval`), $\\sum_T\\widehat h(T)^2=2^{-|E|}\\sum_T h(T)^2=\\mathbb E[h^2]$.",
+       "lean": "rw [fourier_parseval, div_le_one (cube_card_pos (α := α))]"
+      },
+      {
+       "step": "By `witness_sq_le` each of the $2^{|E|}$ terms $h(T)^2$ is at most $1$, so the average is at most $1$.",
+       "lean": "Finset.sum_le_sum (fun T _ => witness_sq_le I T)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.down_eigen": {
+     "of": "012506bf0cb7d626",
+     "plainReading": "For $A$ in an intersecting family $\\mathcal I$, the function $p_A(X)=\\mathbf 1_{X\\subseteq A}$ is an eigenvector of the convolution matrix $H$ of $h$ with eigenvalue $-1$: $Hp_A=-p_A$.",
+     "proofSketch": [
+      {
+       "step": "In the Fourier domain, $H$ acts by multiplication by $h$. By `kernel_eigen` it is therefore enough to check, for every $T$, that $h(T)$ times the Walsh transform of $p_A$ at $T$ equals $-1$ times that transform.",
+       "lean": "apply kernel_eigen"
+      },
+      {
+       "step": "If $T\\cap A\\ne\\varnothing$, the Walsh transform of $p_A$ at $T$ is $0$ by `walsh_downIndicator_zero`, so both sides vanish.",
+       "lean": "rw [walsh_downIndicator_zero A T hd]"
+      },
+      {
+       "step": "If $T\\cap A=\\varnothing$, then $A\\subseteq E\\setminus T$, so $E\\setminus T\\in\\mathcal I^\\uparrow$ and $h(E\\setminus T)=1$ by `witness_up`. By `witness_compl`, $h(T)=-1$, as required.",
+       "lean": "have hneg : witness I T = -1 := by linarith"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.signed_eigen": {
+     "of": "b430b3aaebf869eb",
+     "plainReading": "For $A$ in an intersecting family $\\mathcal I$, the function $q_A(X)=(-1)^{|X|}p_A(X)$ is an eigenvector of $H$ with eigenvalue $+1$: $Hq_A=q_A$.",
+     "proofSketch": [
+      {
+       "step": "As in `down_eigen`, by `kernel_eigen` it is enough to check that $h(T)=1$ at every $T$ where the Walsh transform of $q_A$ is nonzero.",
+       "lean": "have hh := kernel_eigen (witness I) (signedIndicator A) 1"
+      },
+      {
+       "step": "Multiplying by $(-1)^{|X|}=\\chi_E(X)$ shifts the transform by $E$. So the transform of $q_A$ at $T$ is the transform of $p_A$ at $T\\triangle E=E\\setminus T$ (`walsh_signedIndicator`).",
+       "lean": "rw [walsh_signedIndicator]"
+      },
+      {
+       "step": "If $A$ meets $E\\setminus T$, this value is $0$ by `walsh_downIndicator_zero` and there is nothing to check.",
+       "lean": "rw [walsh_downIndicator_zero A (T ∆ Finset.univ) hd]"
+      },
+      {
+       "step": "If $A$ is disjoint from $E\\setminus T$, then $A\\subseteq T$. Hence $T\\in\\mathcal I^\\uparrow$ and $h(T)=1$ by `witness_up`.",
+       "lean": "rw [witness_up I hI ⟨A, hA, hAT⟩]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.down_independent": {
+     "of": "b418b64c859a8240",
+     "plainReading": "If $\\mathcal I\\subseteq\\mathcal D$, the functions $p_A$ for $A\\in\\mathcal I$, restricted to $\\mathcal D$, are linearly independent over $\\mathbb R$. Neither the downset property nor the intersecting property is used here.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\sum_{B\\in\\mathcal I}c_Bp_B=0$ on $\\mathcal D$ and some $c_B\\ne0$. Among the sets with nonzero coefficient, choose $A$ of largest cardinality.",
+       "lean": "obtain ⟨A, hA, hmax⟩ := S.exists_max_image (fun B : I => B.val.card) hS"
+      },
+      {
+       "step": "Evaluate the relation at the point $X=A$, which is allowed because $A\\in\\mathcal I\\subseteq\\mathcal D$. The term of $B$ is $c_B\\mathbf 1_{A\\subseteq B}$.",
+       "lean": "have heval := congrArg (fun v : D → ℝ => v ⟨A.val, hID A.property⟩) hc"
+      },
+      {
+       "step": "Every term with $B\\ne A$ is zero. If $c_B\\ne0$ and $A\\subseteq B$, then $|B|\\le|A|$ by the choice of $A$, which forces $B=A$.",
+       "lean": "have hz : ∀ B : I, B ≠ A → c B * downIndicator B.val A.val = 0"
+      },
+      {
+       "step": "Only the term $c_Ap_A(A)=c_A$ remains, so $c_A=0$. This contradicts the choice of $A$. In matrix language, the matrix $(p_B(A))_{A,B\\in\\mathcal I}$ is triangular with ones on the diagonal when sets are ordered by size.",
+       "lean": "rw [Finset.sum_eq_single A] at hs"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.signed_independent": {
+     "of": "cb83f90d3b6afe04",
+     "plainReading": "If $\\mathcal I\\subseteq\\mathcal D$, the functions $q_A$ for $A\\in\\mathcal I$, restricted to $\\mathcal D$, are linearly independent over $\\mathbb R$.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\sum_{A\\in\\mathcal I}c_Aq_A=0$ on $\\mathcal D$. Since $q_A(X)=(-1)^{|X|}p_A(X)$ and the sign does not depend on $A$, this reads $(-1)^{|X|}\\sum_Ac_Ap_A(X)=0$ for each $X\\in\\mathcal D$.",
+       "lean": "have hh : chi Finset.univ X.val * (∑ A : I, c A * downIndicator A.val X.val) = 0"
+      },
+      {
+       "step": "The sign is nonzero (its square is $1$), so $\\sum_Ac_Ap_A=0$ on $\\mathcal D$. By `down_independent`, all $c_A$ are zero.",
+       "lean": "have := (mul_eq_zero.mp hh).resolve_left hne"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.down_support": {
+     "of": "08dfef6dea05a40a",
+     "plainReading": "If $\\mathcal D$ is a downset and $A\\in\\mathcal D$, then $p_A(X)=0$ for every $X\\notin\\mathcal D$. In the proof of Chvátal's theorem this is the only place where downward closure is used: it lets the eigenvectors be cut down to $\\mathcal D$ without loss.",
+     "proofSketch": [
+      {
+       "step": "If $X\\subseteq A$ with $A\\in\\mathcal D$, then $X\\in\\mathcal D$ by downward closure. So $X\\notin\\mathcal D$ implies $X\\not\\subseteq A$, which means $p_A(X)=0$.",
+       "lean": "have hn : ¬ X ⊆ A := fun h => hX (hD A hA X h)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.restrict_eigen": {
+     "of": "fa71d15da5804db3",
+     "plainReading": "Let $M$ be a real matrix indexed by $2^E$ and let $Mf=tf$. If $f$ vanishes outside $\\mathcal D$, then the restriction of $f$ to $\\mathcal D$ satisfies the same eigenvector equation for the principal submatrix $M_{\\mathcal D}$. Here $\\mathcal D$ may be any family.",
+     "proofSketch": [
+      {
+       "step": "For $A\\in\\mathcal D$, the $A$-entry of $M_{\\mathcal D}f|_{\\mathcal D}$ is $\\sum_{X\\in\\mathcal D}M(A,X)f(X)$.",
+       "lean": "rw [Finset.sum_coe_sort D (fun X => M A.val X * f X)]"
+      },
+      {
+       "step": "The terms with $X\\notin\\mathcal D$ are zero because $f(X)=0$. So this sum equals the full sum $(Mf)(A)=tf(A)$.",
+       "lean": "rw [hf X hn, mul_zero]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_lower_subset": {
+     "of": "1701d70eb25ffe40",
+     "plainReading": "The spectral lower bound, in a flexible form. Let $\\mathcal D$ be a downset, let $\\mathcal U$ be an intersecting family, and let $\\mathcal I\\subseteq\\mathcal D\\cap\\mathcal U$. If $h$ is the witness function of $\\mathcal U$, then $2|\\mathcal I|\\le\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$. Chvátal's theorem uses $\\mathcal U=\\mathcal I$. Kleitman's theorem uses a fixed maximal $\\mathcal U$ with $\\mathcal I=\\mathcal U\\cap\\mathcal D$, so that $h$ does not depend on $\\mathcal D$.",
+     "proofSketch": [
+      {
+       "step": "Let $H_{\\mathcal D}$ be the principal submatrix of $H(A,B)=\\widehat h(A\\triangle B)$ with rows and columns in $\\mathcal D$. It is real and symmetric because $A\\triangle B=B\\triangle A$.",
+       "lean": "have hM : M.IsHermitian := by"
+      },
+      {
+       "step": "For $A\\in\\mathcal I$ we have $A\\in\\mathcal U$, so $Hp_A=-p_A$ (`down_eigen`) and $Hq_A=q_A$ (`signed_eigen`) on the whole cube.",
+       "lean": "(down_eigen U hU (hIU A.property))"
+      },
+      {
+       "step": "Also $A\\in\\mathcal D$, so $p_A$ vanishes outside $\\mathcal D$ by `down_support`. The same holds for $q_A=\\pm p_A$.",
+       "lean": "have hs (X : Finset α) (hX : X ∉ D) : signedIndicator A.val X = 0"
+      },
+      {
+       "step": "By `restrict_eigen`, the restrictions of $p_A$ and $q_A$ to $\\mathcal D$ are therefore eigenvectors of $H_{\\mathcal D}$ with eigenvalues $-1$ and $+1$.",
+       "lean": "simpa using restrict_eigen D (kernel (witness U)) (signedIndicator A.val) 1 hs"
+      },
+      {
+       "step": "The $|\\mathcal I|$ restricted functions $p_A$ are linearly independent, and so are the $|\\mathcal I|$ restricted functions $q_A$ (`down_independent`, `signed_independent`).",
+       "lean": "have hq := signed_independent D I hID"
+      },
+      {
+       "step": "So $-1$ and $+1$ are eigenvalues of $H_{\\mathcal D}$, each with multiplicity at least $|\\mathcal I|$. By `spectral_lower`, $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)=\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$.",
+       "lean": "have hh := spectral_lower M hM _ _ hp hq hep heq"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.witness_lower": {
+     "of": "51d4e806ba63b199",
+     "plainReading": "The lower bound from the README's proof: for an intersecting family $\\mathcal I$ inside a downset $\\mathcal D$, with $h$ the witness function of $\\mathcal I$ itself, $2|\\mathcal I|\\le\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$.",
+     "proofSketch": [
+      {
+       "step": "This is `witness_lower_subset` with $\\mathcal U=\\mathcal I$. The functions $p_A$ and $q_A$ for $A\\in\\mathcal I$ supply $|\\mathcal I|$ independent eigenvectors for each of the eigenvalues $-1$ and $+1$ of $H_{\\mathcal D}$, and each contributes $1$ to $\\mathrm{Tr}(H_{\\mathcal D}^2)$.",
+       "lean": "witness_lower_subset D I I hD hID (Finset.Subset.refl _) hI"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Counting.lean": {
+   "about": "This file contains the combinatorial half of the proof: the upper bound $\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)\\le2\\max_i|\\mathcal S_i|$ for any nonnegative weights $e$ with $e(\\varnothing)=0$ and total at most $1$. In the main proof $e(T)=\\widehat h(T)^2$. The idea is to group the pairs $(A,B)$ by their symmetric difference $T$ and to charge each nonempty $T$ to a star centered at an element of $T$.",
+   "decls": {
+    "Chvatal.star": {
+     "of": "639488034aeb4cd3",
+     "plainReading": "The star $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$: all members of $\\mathcal D$ that contain $i$. For $\\mathcal D=\\{\\varnothing,\\{1\\},\\{2\\},\\{1,2\\}\\}$, the star at $1$ is $\\{\\{1\\},\\{1,2\\}\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.overlap": {
+     "of": "ae43dc1d43c5e973",
+     "plainReading": "The members $A\\in\\mathcal D$ for which $A\\triangle T$ is also in $\\mathcal D$. Its size is the number of ordered pairs $(A,B)\\in\\mathcal D\\times\\mathcal D$ with $A\\triangle B=T$, because $B=A\\triangle T$ is determined by $A$ and $T$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.overlap_card_le": {
+     "of": "62365b66ce1368a7",
+     "plainReading": "If $i\\in T$, then at most $2|\\mathcal S_i|$ ordered pairs $(A,B)$ in $\\mathcal D$ have symmetric difference $T$. This is the one combinatorial estimate in the upper bound, and it holds for any family $\\mathcal D$, not only for downsets.",
+     "proofSketch": [
+      {
+       "step": "Split the sets $A$ in `overlap D T` by whether they contain $i$. Those with $i\\in A$ belong to $\\mathcal S_i$, so there are at most $|\\mathcal S_i|$ of them.",
+       "lean": "have hpos : ((overlap D T).filter (i ∈ ·)).card ≤ (star D i).card"
+      },
+      {
+       "step": "If $i\\notin A$, then $i\\in A\\triangle T$ because $i\\in T$. Since $A\\triangle T\\in\\mathcal D$, this set belongs to $\\mathcal S_i$.",
+       "lean": "exact ⟨hA.1.2, Finset.mem_symmDiff.mpr (Or.inr ⟨hi, hA.2⟩)⟩"
+      },
+      {
+       "step": "The map $A\\mapsto A\\triangle T$ is injective, since applying it twice returns $A$. So there are also at most $|\\mathcal S_i|$ sets of the second kind.",
+       "lean": "simpa using congrArg (fun X => X ∆ T) hAB"
+      },
+      {
+       "step": "Adding the two parts gives the bound $2|\\mathcal S_i|$.",
+       "lean": "have hh := Finset.card_filter_add_card_filter_not (s := overlap D T) (i ∈ ·)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.energy_reindex": {
+     "of": "a31243b2815ed6db",
+     "plainReading": "Grouping by symmetric difference: for any real function $e$ on $2^E$, $\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)=\\sum_T|\\{A\\in\\mathcal D:A\\triangle T\\in\\mathcal D\\}|\\,e(T)$.",
+     "proofSketch": [
+      {
+       "step": "Fix $A$. The map $T\\mapsto A\\triangle T$ is a bijection of $2^E$, so we may write $B=A\\triangle T$. Then $A\\triangle B=T$, and $\\sum_{B\\in\\mathcal D}e(A\\triangle B)=\\sum_T\\mathbf 1[A\\triangle T\\in\\mathcal D]\\,e(T)$.",
+       "lean": "have hrow (A : Finset α) :"
+      },
+      {
+       "step": "Sum over $A\\in\\mathcal D$ and exchange the two sums. For fixed $T$, the value $e(T)$ is counted once for each $A\\in\\mathcal D$ with $A\\triangle T\\in\\mathcal D$, which is $|\\mathrm{overlap}(\\mathcal D,T)|$ times.",
+       "lean": "rw [Finset.sum_comm]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.energy_upper": {
+     "of": "a413efeb3f3ca661",
+     "plainReading": "Let $e\\ge0$ be weights on $2^E$ with $e(\\varnothing)=0$ and $\\sum_Te(T)\\le1$, and let $M$ bound the size of every star of $\\mathcal D$. Then $\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)\\le2M$. With $e=\\widehat h^2$, this is the upper bound on $\\mathrm{Tr}(H_{\\mathcal D}^2)$.",
+     "proofSketch": [
+      {
+       "step": "By `energy_reindex`, the left side equals $\\sum_T|\\mathrm{overlap}(\\mathcal D,T)|\\,e(T)$.",
+       "lean": "rw [energy_reindex]"
+      },
+      {
+       "step": "The term $T=\\varnothing$ is zero because $e(\\varnothing)=0$. This is essential: there is no $i\\in\\varnothing$ to charge, and the overlap at $\\varnothing$ is all of $\\mathcal D$.",
+       "lean": "by_cases hT0 : T = ∅"
+      },
+      {
+       "step": "For $T\\ne\\varnothing$ pick any $i\\in T$. By `overlap_card_le`, $|\\mathrm{overlap}(\\mathcal D,T)|\\le2|\\mathcal S_i|\\le2M$. Multiplying by $e(T)\\ge0$ keeps the inequality.",
+       "lean": "(overlap_card_le D hi).trans (Nat.mul_le_mul_left 2 (hM i))"
+      },
+      {
+       "step": "Summing over $T$ gives at most $2M\\sum_Te(T)\\le2M$, since $M\\ge0$ and the total weight is at most $1$.",
+       "lean": "_ = 2 * (M : ℝ) * ∑ T, e T := by rw [Finset.mul_sum]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Spectral.lean": {
+   "about": "This file contains the general linear algebra behind the lower bound, with no reference to sets or cubes. For a real symmetric matrix $M$ it shows that $m$ independent eigenvectors for $-1$ and $m$ independent eigenvectors for $+1$ force $\\mathrm{Tr}(M^2)=\\sum_{i,j}M_{ij}^2\\ge2m$. In the main proof $M=H_{\\mathcal D}$ and $m=|\\mathcal I|$.",
+   "decls": {
+    "Chvatal.eigenvector_card_le": {
+     "of": "ec7ff01efe3b7842",
+     "plainReading": "Let $M$ be a real symmetric matrix. If there are $m$ linearly independent vectors $v_k$ with $Mv_k=tv_k$, then $t$ occurs at least $m$ times in the list of eigenvalues of $M$, counted with multiplicity.",
+     "proofSketch": [
+      {
+       "step": "The vectors $v_k$ are $m$ linearly independent elements of the eigenspace $\\ker(M-t)$. So $m\\le\\dim\\ker(M-t)$, the geometric multiplicity of $t$.",
+       "lean": "have hw : LinearIndependent ℝ w := hv.of_comp (Submodule.subtype _)"
+      },
+      {
+       "step": "The geometric multiplicity is at most the algebraic multiplicity, that is, the multiplicity of $t$ as a root of the characteristic polynomial of $M$.",
+       "lean": "(LinearMap.finrank_eigenspace_le (Matrix.toLin' M) t)"
+      },
+      {
+       "step": "Since $M$ is symmetric, the roots of its characteristic polynomial with multiplicity are exactly its list of real eigenvalues. So the algebraic multiplicity is the number of indices $i$ with $\\lambda_i=t$.",
+       "lean": "hM.roots_charpoly_eq_eigenvalues, Multiset.count_map] at h"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.trace_square": {
+     "of": "3555526211c9dfa5",
+     "plainReading": "For a real symmetric matrix $M$ with eigenvalues $\\lambda_i$ listed with multiplicity, $\\mathrm{Tr}(M^2)=\\sum_i\\lambda_i^2$.",
+     "proofSketch": [
+      {
+       "step": "By the spectral theorem, $M=U\\Lambda U^{*}$ with $U$ orthogonal and $\\Lambda$ the diagonal matrix of the eigenvalues. Hence $M^2=U\\Lambda^2U^{*}$.",
+       "lean": "conv_lhs => rw [hM.spectral_theorem]"
+      },
+      {
+       "step": "The trace is invariant under cyclic permutation, so $\\mathrm{Tr}(U\\Lambda^2U^{*})=\\mathrm{Tr}(U^{*}U\\Lambda^2)=\\mathrm{Tr}(\\Lambda^2)=\\sum_i\\lambda_i^2$.",
+       "lean": "Matrix.trace_mul_cycle]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.spectral_lower": {
+     "of": "9c9eca1e9d5b4602",
+     "plainReading": "Let $M$ be a real symmetric matrix. Suppose $p_1,\\dots,p_m$ are independent with $Mp_k=-p_k$, and $q_1,\\dots,q_m$ are independent with $Mq_k=q_k$. Then $2m\\le\\sum_{i,j}M_{ij}^2$. This turns the eigenvectors $p_A,q_A$ into the bound $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)$.",
+     "proofSketch": [
+      {
+       "step": "By `eigenvector_card_le`, at least $m$ of the eigenvalues $\\lambda_i$ of $M$ are equal to $-1$, and at least $m$ are equal to $+1$.",
+       "lean": "have hminus := eigenvector_card_le M hM p hp (-1) hep"
+      },
+      {
+       "step": "An index $i$ cannot be counted for both values. An eigenvalue $\\pm1$ contributes $1$ to $\\sum_i\\lambda_i^2$, and any other eigenvalue contributes $\\lambda_i^2\\ge0$. So $\\#\\{i:\\lambda_i=-1\\}+\\#\\{i:\\lambda_i=1\\}\\le\\sum_i\\lambda_i^2$.",
+       "lean": "have hcount : ((Finset.univ.filter fun i => hM.eigenvalues i = -1).card : ℝ) +"
+      },
+      {
+       "step": "Since $M$ is symmetric, $\\mathrm{Tr}(M^2)=\\sum_{i,j}M_{ij}M_{ji}=\\sum_{i,j}M_{ij}^2$.",
+       "lean": "have hfrob : (M * M).trace = ∑ i, ∑ j, M i j ^ 2"
+      },
+      {
+       "step": "By `trace_square`, $\\mathrm{Tr}(M^2)=\\sum_i\\lambda_i^2$. Putting the steps together, $2m\\le\\sum_i\\lambda_i^2=\\sum_{i,j}M_{ij}^2$.",
+       "lean": "rw [← hfrob, trace_square M hM]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Main.lean": {
+   "about": "This file proves Chvátal's theorem: in every downset $\\mathcal D$ on a nonempty finite ground set, some star is a maximum-size intersecting subfamily. It joins the spectral lower bound (`witness_lower`) and the counting upper bound (`energy_upper`) for the same quantity $\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$. It also treats the empty ground set, where no star center exists.",
+   "decls": {
+    "Chvatal.card_le_of_star_bound": {
+     "of": "db5f2c76adcd8e80",
+     "plainReading": "If every star of the downset $\\mathcal D$ has at most $M$ members, then every intersecting family $\\mathcal I\\subseteq\\mathcal D$ has at most $M$ members. This is the core inequality, and the other forms of Chvátal's theorem follow by choosing $M$. It does not name a star center, so it also makes sense when the ground set $E$ is empty.",
+     "proofSketch": [
+      {
+       "step": "Let $\\mathcal I^\\uparrow$ be the upward closure of $\\mathcal I$ in $2^E$ and set $h(T)=\\mathbf 1_{\\mathcal I^\\uparrow}(T)-\\mathbf 1_{\\mathcal I^\\uparrow}(E\\setminus T)$. Consider the symmetric matrix $H(A,B)=\\widehat h(A\\triangle B)$ and its principal submatrix $H_{\\mathcal D}$. The proof bounds $\\mathrm{Tr}(H_{\\mathcal D}^2)=\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$ from both sides.",
+       "lean": ""
+      },
+      {
+       "step": "Lower bound, eigenvectors. For $A\\in\\mathcal I$ let $p_A(X)=\\mathbf 1_{X\\subseteq A}$ and $q_A(X)=(-1)^{|X|}p_A(X)$. The matrix $H$ multiplies the Fourier transform by $h$. The transform of $p_A$ lives on sets $T$ disjoint from $A$, where $h=-1$. The transform of $q_A$ lives on sets $T\\supseteq A$, where $h=1$. So $Hp_A=-p_A$ and $Hq_A=q_A$.",
+       "lean": ""
+      },
+      {
+       "step": "Lower bound, restriction. Since $\\mathcal D$ is a downset and $A\\in\\mathcal D$, both $p_A$ and $q_A$ vanish outside $\\mathcal D$. Hence their restrictions are eigenvectors of $H_{\\mathcal D}$ with the same eigenvalues.",
+       "lean": ""
+      },
+      {
+       "step": "Lower bound, counting. The $p_A$ are linearly independent by triangularity, and so are the $q_A$. So $H_{\\mathcal D}$ has at least $|\\mathcal I|$ eigenvalues equal to $-1$ and at least $|\\mathcal I|$ equal to $+1$. The trace of $H_{\\mathcal D}^2$ is the sum of the squared eigenvalues, so $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)$. This is `witness_lower`.",
+       "lean": "have hl := witness_lower D I hD hID hI"
+      },
+      {
+       "step": "Upper bound, weights. Put $e(T)=\\widehat h(T)^2\\ge0$. Since $h$ has mean zero, $e(\\varnothing)=0$. Since $|h|\\le1$, Parseval gives $\\sum_Te(T)=\\mathbb E[h^2]\\le1$.",
+       "lean": "(witness_parseval_le I) hM"
+      },
+      {
+       "step": "Upper bound, counting. Group the pairs $(A,B)$ by $T=A\\triangle B$. For $T\\ne\\varnothing$ and $i\\in T$, exactly one of $A$ and $B=A\\triangle T$ contains $i$, so that set lies in $\\mathcal S_i$, and with $T$ it determines the other one. So at most $2|\\mathcal S_i|\\le2M$ ordered pairs have difference $T$. Hence $\\mathrm{Tr}(H_{\\mathcal D}^2)\\le2M\\sum_Te(T)\\le2M$. This is `energy_upper`.",
+       "lean": "have hu := energy_upper D (fun T => fourier (witness I) T ^ 2) M"
+      },
+      {
+       "step": "Combining the two bounds, $2|\\mathcal I|\\le2M$, so $|\\mathcal I|\\le M$.",
+       "lean": "have hh : (I.card : ℝ) ≤ (M : ℝ) := by linarith"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chvatal": {
+     "of": "048dcc1b7403aa91",
+     "plainReading": "Chvátal's inequality: if $\\mathcal D$ is a downset on a nonempty finite ground set and $\\mathcal I\\subseteq\\mathcal D$ is intersecting, then $|\\mathcal I|\\le|\\mathcal S_i|$ for some $i$. As stated, $i$ may depend on $\\mathcal I$. The stronger form with one $i$ for all $\\mathcal I$ is `exists_maximum_star`.",
+     "proofSketch": [
+      {
+       "step": "The ground set is finite and nonempty, so some $i$ maximizes $|\\mathcal S_i|$. Then $|\\mathcal S_j|\\le|\\mathcal S_i|$ for every $j$.",
+       "lean": "obtain ⟨i, hi, hmax⟩ := Finset.univ.exists_max_image (fun i : α => (star D i).card)"
+      },
+      {
+       "step": "So $M=|\\mathcal S_i|$ is a common bound on all star sizes. Apply `card_le_of_star_bound`, which compares $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)\\le2M$, to get $|\\mathcal I|\\le|\\mathcal S_i|$.",
+       "lean": "card_le_of_star_bound D I hD hID hI _"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.star_intersecting": {
+     "of": "f72e1ce0e5e01675",
+     "plainReading": "Every star $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$ is an intersecting family. So stars are legitimate competitors, and the bound in Chvátal's theorem is attained.",
+     "proofSketch": [
+      {
+       "step": "Any two members of $\\mathcal S_i$, equal or not, both contain $i$. So their intersection contains $i$ and is nonempty.",
+       "lean": "exact (Finset.disjoint_left.mp hd (Finset.mem_filter.mp hA).2) (Finset.mem_filter.mp hB).2"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.exists_maximum_star": {
+     "of": "06665dcb092f0ae0",
+     "plainReading": "Chvátal's theorem in full. For every downset $\\mathcal D$ on a nonempty finite ground set there is an element $i$ whose star $\\mathcal S_i$ is a maximum-size intersecting subfamily of $\\mathcal D$. The element $i$ is chosen once and works against every intersecting $\\mathcal I\\subseteq\\mathcal D$.",
+     "proofSketch": [
+      {
+       "step": "Choose $i$ so that $|\\mathcal S_i|$ is as large as possible. This is possible because the ground set is finite and nonempty. The choice depends only on $\\mathcal D$, before any $\\mathcal I$ is considered.",
+       "lean": "obtain ⟨i, hi, hmax⟩ := Finset.univ.exists_max_image (fun i : α => (star D i).card)"
+      },
+      {
+       "step": "The star $\\mathcal S_i$ is a subfamily of $\\mathcal D$ by definition. It is intersecting because all its members contain $i$ (`star_intersecting`).",
+       "lean": "refine ⟨i, Finset.filter_subset _ _, star_intersecting D i, ?_⟩"
+      },
+      {
+       "step": "Now let $\\mathcal I\\subseteq\\mathcal D$ be any intersecting family, and let $h(T)=\\mathbf 1_{\\mathcal I^\\uparrow}(T)-\\mathbf 1_{\\mathcal I^\\uparrow}(E\\setminus T)$ with $H_{\\mathcal D}(A,B)=\\widehat h(A\\triangle B)$ for $A,B\\in\\mathcal D$. This matrix depends on $\\mathcal I$, but the center $i$ does not.",
+       "lean": "intro I hID hI"
+      },
+      {
+       "step": "Spectral side: $p_A$ and $q_A$ for $A\\in\\mathcal I$ give $|\\mathcal I|$ independent eigenvectors of $H_{\\mathcal D}$ for each of the eigenvalues $-1$ and $+1$. So $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)$.",
+       "lean": ""
+      },
+      {
+       "step": "Counting side: each nonempty $T$ is the symmetric difference of at most $2\\max_j|\\mathcal S_j|$ ordered pairs in $\\mathcal D$. Also $\\widehat h(\\varnothing)=0$ and $\\sum_T\\widehat h(T)^2\\le1$. So $\\mathrm{Tr}(H_{\\mathcal D}^2)\\le2\\max_j|\\mathcal S_j|=2|\\mathcal S_i|$.",
+       "lean": ""
+      },
+      {
+       "step": "Together these give $|\\mathcal I|\\le|\\mathcal S_i|$. Both sides are packaged in `card_le_of_star_bound`, applied here with $M=|\\mathcal S_i|$.",
+       "lean": "exact card_le_of_star_bound D I hD hID hI _ (fun j => hmax j (Finset.mem_univ j))"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.card_eq_zero_of_isEmpty": {
+     "of": "9706f557c12fb99c",
+     "plainReading": "If the ground set is empty, every intersecting family is empty. This settles the case left out of `chvatal` and `exists_maximum_star`, where there is no element to serve as a star center.",
+     "proofSketch": [
+      {
+       "step": "The only subset of an empty ground set is $\\varnothing$, so any member $A$ of $\\mathcal I$ would be $\\varnothing$.",
+       "lean": "have he : A = ∅ := Subsingleton.elim _ _"
+      },
+      {
+       "step": "But $\\varnothing\\cap\\varnothing=\\varnothing$, so $\\varnothing$ does not intersect itself and cannot belong to an intersecting family. Hence $\\mathcal I$ has no members.",
+       "lean": "exact hI A hA A hA (by simp [he])"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Cube.lean": {
+   "about": "This file develops real Fourier analysis on the Boolean cube $2^E$ from scratch: Walsh characters, inversion, Parseval, and convolution matrices $H(A,B)=\\widehat h(A\\triangle B)$. It also computes what is needed about the Fourier supports of $p_A(X)=\\mathbf 1_{X\\subseteq A}$ and $q_A(X)=(-1)^{|X|}p_A(X)$. These facts produce the eigenvectors used in the spectral lower bound. Below, $\\widetilde f(S)=\\sum_X\\chi_S(X)f(X)$ denotes the unnormalized Walsh transform and $\\widehat f=2^{-|E|}\\widetilde f$ the normalized one.",
+   "decls": {
+    "Chvatal.chi": {
+     "of": "3561647d435eb1a5",
+     "plainReading": "The Walsh character $\\chi_S(T)=(-1)^{|S\\cap T|}$, written as a product over the ground set with a factor $-1$ for each element of $S\\cap T$. For example, $\\chi_{\\{1,2\\}}(\\{2,3\\})=-1$, and $\\chi_E(X)=(-1)^{|X|}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.chi_comm": {
+     "of": "7b4480f44456b6e7",
+     "plainReading": "The character is symmetric in its two arguments: $\\chi_S(T)=\\chi_T(S)$. So points and frequencies can be exchanged freely.",
+     "proofSketch": [
+      {
+       "step": "Both sides equal $(-1)^{|S\\cap T|}$, and $S\\cap T=T\\cap S$.",
+       "lean": "simp only [chi, and_comm]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_empty": {
+     "of": "70a918c205967b12",
+     "plainReading": "The character of the empty set is constantly $1$: $\\chi_\\varnothing(T)=1$.",
+     "proofSketch": [
+      {
+       "step": "No element lies in $\\varnothing\\cap T$, so every factor of the product is $1$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_empty_right": {
+     "of": "cff3de68c1d3bee6",
+     "plainReading": "Every character takes the value $1$ at the empty set: $\\chi_S(\\varnothing)=1$.",
+     "proofSketch": [
+      {
+       "step": "By the symmetry `chi_comm`, $\\chi_S(\\varnothing)=\\chi_\\varnothing(S)$, which is $1$ by `chi_empty`.",
+       "lean": "rw [chi_comm]; simp"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_mul": {
+     "of": "4aea5d9bbe332d15",
+     "plainReading": "Characters multiply by symmetric difference of their indices: $\\chi_S(X)\\chi_T(X)=\\chi_{S\\triangle T}(X)$.",
+     "proofSketch": [
+      {
+       "step": "Compare the factors at each element $j$ of the ground set. If $j\\notin X$, all factors are $1$.",
+       "lean": "rw [chi, chi, ← Finset.prod_mul_distrib, chi]"
+      },
+      {
+       "step": "If $j\\in X$, the left side contributes $-1$ exactly when $j$ is in just one of $S$ and $T$, since $(-1)(-1)=1$. This is the condition $j\\in S\\triangle T$, which is when the right side contributes $-1$.",
+       "lean": "by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> by_cases hX : i ∈ X <;>"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_mul_right": {
+     "of": "7b47aacd484d225f",
+     "plainReading": "Each character is multiplicative in the point: $\\chi_S(X)\\chi_S(Y)=\\chi_S(X\\triangle Y)$. So $\\chi_S$ is a homomorphism from $(2^E,\\triangle)$ to $\\{\\pm1\\}$.",
+     "proofSketch": [
+      {
+       "step": "This is `chi_mul` with the roles of index and point exchanged, using the symmetry $\\chi_S(X)=\\chi_X(S)$.",
+       "lean": "simpa only [chi_comm] using chi_mul X Y S"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_sq": {
+     "of": "385162ff2a8dd905",
+     "plainReading": "Characters take only the values $\\pm1$, expressed as $\\chi_S(T)^2=1$.",
+     "proofSketch": [
+      {
+       "step": "By `chi_mul`, $\\chi_S(T)\\chi_S(T)=\\chi_{S\\triangle S}(T)=\\chi_\\varnothing(T)=1$.",
+       "lean": "rw [pow_two, chi_mul]; simp"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_singleton": {
+     "of": "24aafea77323cc1b",
+     "plainReading": "At a singleton, $\\chi_S(\\{i\\})$ is $-1$ if $i\\in S$ and $1$ otherwise. This is used to see how a sum changes when a single element $i$ is toggled.",
+     "proofSketch": [
+      {
+       "step": "In the product defining $\\chi_S(\\{i\\})$, every factor with index $j\\ne i$ is $1$ because $j\\notin\\{i\\}$.",
+       "lean": "rw [Finset.prod_eq_single i]"
+      },
+      {
+       "step": "The factor at $i$ is $-1$ exactly when $i\\in S$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.toggle": {
+     "of": "78c4ef166b6d0016",
+     "plainReading": "The map $X\\mapsto X\\triangle T$ as a bijection of $2^E$. It is its own inverse, because $(X\\triangle T)\\triangle T=X$. For $T=\\{i\\}$ it adds $i$ if it is missing and removes it if it is present.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.sum_toggle": {
+     "of": "e18fab446d26bf14",
+     "plainReading": "Translating by $T$ does not change a sum over the cube: $\\sum_Xf(X\\triangle T)=\\sum_Xf(X)$.",
+     "proofSketch": [
+      {
+       "step": "The map $X\\mapsto X\\triangle T$ is a bijection of $2^E$ (`toggle`), so the left side lists the same terms in another order.",
+       "lean": "(toggle T).sum_comp f"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.sum_chi": {
+     "of": "40fbcfb50170268f",
+     "plainReading": "The sum of a character over the cube is $2^{|E|}$ for $S=\\varnothing$ and $0$ for every other $S$.",
+     "proofSketch": [
+      {
+       "step": "If $S=\\varnothing$, then $\\chi_S$ is constantly $1$ and the sum counts all $2^{|E|}$ subsets.",
+       "lean": "by_cases hS : S = ∅"
+      },
+      {
+       "step": "If $S\\ne\\varnothing$, pick $i\\in S$. Toggling $i$ flips the sign: $\\chi_S(X\\triangle\\{i\\})=\\chi_S(X)\\chi_S(\\{i\\})=-\\chi_S(X)$.",
+       "lean": "have h := sum_toggle {i} (chi S)"
+      },
+      {
+       "step": "By `sum_toggle` the sum is unchanged by this substitution, so it equals its own negative and must be $0$.",
+       "lean": "linarith"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chi_orthogonal": {
+     "of": "da077a7d7800f8a2",
+     "plainReading": "Orthogonality of characters: $\\sum_S\\chi_S(X)\\chi_S(Y)$ equals $2^{|E|}$ if $X=Y$ and $0$ otherwise. Here the sum runs over the index $S$ with two points fixed. By symmetry the same holds with the roles exchanged.",
+     "proofSketch": [
+      {
+       "step": "By `chi_mul_right` and `chi_comm`, each term is $\\chi_S(X\\triangle Y)=\\chi_{X\\triangle Y}(S)$.",
+       "lean": "simp_rw [chi_mul_right, chi_comm _ (X ∆ Y)]"
+      },
+      {
+       "step": "By `sum_chi`, the sum over $S$ is $2^{|E|}$ if $X\\triangle Y=\\varnothing$ and $0$ otherwise. Finally, $X\\triangle Y=\\varnothing$ exactly when $X=Y$.",
+       "lean": "rw [sum_chi]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.walsh": {
+     "of": "5d23d0f0465dc340",
+     "plainReading": "The unnormalized Walsh transform $\\widetilde f(S)=\\sum_X\\chi_S(X)f(X)$. There is no factor $2^{-|E|}$. The normalized version is `fourier`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.walsh_twice": {
+     "of": "fee229766a04438f",
+     "plainReading": "Fourier inversion for the unnormalized transform: applying it twice multiplies the function by $2^{|E|}$.",
+     "proofSketch": [
+      {
+       "step": "Expand the definition and exchange sums: the value at $X$ is $\\sum_Yf(Y)\\sum_S\\chi_X(S)\\chi_S(Y)$.",
+       "lean": "rw [Finset.sum_comm]"
+      },
+      {
+       "step": "Since $\\chi_X(S)=\\chi_S(X)$, the inner sum is $2^{|E|}$ if $X=Y$ and $0$ otherwise, by `chi_orthogonal`. Only the term $Y=X$ survives, giving $2^{|E|}f(X)$.",
+       "lean": "have hh (Y : Finset α) :"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.walsh_adjoint": {
+     "of": "5704a0a92778a878",
+     "plainReading": "The Walsh transform is self-adjoint: $\\sum_X\\widetilde f(X)g(X)=\\sum_Xf(X)\\widetilde g(X)$.",
+     "proofSketch": [
+      {
+       "step": "Both sides are the double sum $\\sum_{X,Y}\\chi_X(Y)f(Y)g(X)$. Exchange the order of summation and use $\\chi_X(Y)=\\chi_Y(X)$.",
+       "lean": "rw [chi_comm]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.walsh_parseval": {
+     "of": "ba64b5d2d960ecf7",
+     "plainReading": "Parseval for the unnormalized transform: $\\sum_X\\widetilde f(X)^2=2^{|E|}\\sum_Xf(X)^2$.",
+     "proofSketch": [
+      {
+       "step": "Move one copy of the transform across by `walsh_adjoint` with $g=\\widetilde f$. The left side becomes $\\sum_Xf(X)$ times the double transform of $f$ at $X$.",
+       "lean": "rw [walsh_adjoint]"
+      },
+      {
+       "step": "By `walsh_twice`, the double transform is $2^{|E|}f(X)$, which gives the claim.",
+       "lean": "simp_rw [walsh_twice]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.fourier": {
+     "of": "de01fa396230385c",
+     "plainReading": "The normalized Fourier coefficient $\\widehat f(S)=2^{-|E|}\\sum_X\\chi_S(X)f(X)$, the average of $f\\chi_S$ over the uniform measure on $2^E$. In the code $2^{|E|}$ appears as the number of subsets of the ground set.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.cube_card_pos": {
+     "of": "836d505b9c725628",
+     "plainReading": "The number $2^{|E|}$ of subsets of $E$ is positive as a real number. It justifies dividing by it in the normalized transform.",
+     "proofSketch": [
+      {
+       "step": "The cube $2^E$ is nonempty, since it contains $\\varnothing$. So its cardinality is a positive integer.",
+       "lean": "exact_mod_cast Fintype.card_pos"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.fourier_parseval": {
+     "of": "b2b077280e1d87ad",
+     "plainReading": "Parseval in normalized form: $\\sum_S\\widehat f(S)^2=2^{-|E|}\\sum_Xf(X)^2=\\mathbb E[f^2]$.",
+     "proofSketch": [
+      {
+       "step": "Since $\\widehat f=2^{-|E|}\\widetilde f$, the left side is $2^{-2|E|}\\sum_S\\widetilde f(S)^2$.",
+       "lean": "simp only [fourier, div_pow, ← Finset.sum_div]"
+      },
+      {
+       "step": "By `walsh_parseval` this equals $2^{-2|E|}\\cdot2^{|E|}\\sum_Xf(X)^2=2^{-|E|}\\sum_Xf(X)^2$.",
+       "lean": "rw [walsh_parseval]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kernel": {
+     "of": "71fa3bbe056c46e8",
+     "plainReading": "The convolution matrix $H(A,B)=\\widehat h(A\\triangle B)$, with rows and columns indexed by all subsets of $E$. Its entry depends only on $A\\triangle B$. In the Fourier domain it acts as multiplication by $h$, so its eigenvalues are the values of $h$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.kernel_action": {
+     "of": "cbf3917a05109fc0",
+     "plainReading": "The matrix $H$ acts as a Fourier multiplier. To compute $Hf$, transform $f$, multiply by $h$ pointwise, transform again, and divide by $2^{|E|}$: $(Hf)(A)=2^{-|E|}\\sum_T\\chi_A(T)h(T)\\widetilde f(T)$.",
+     "proofSketch": [
+      {
+       "step": "By definition, $(Hf)(A)=\\sum_B\\widehat h(A\\triangle B)f(B)=2^{-|E|}\\sum_B\\sum_T\\chi_{A\\triangle B}(T)h(T)f(B)$.",
+       "lean": "simp only [kernel, Matrix.mulVec, dotProduct, fourier, walsh]"
+      },
+      {
+       "step": "By `chi_mul`, $\\chi_{A\\triangle B}(T)=\\chi_A(T)\\chi_B(T)$. Exchange the sums. The sum over $B$ is $\\sum_B\\chi_T(B)f(B)=\\widetilde f(T)$, using $\\chi_B(T)=\\chi_T(B)$.",
+       "lean": "rw [← chi_mul, chi_comm B T, chi_comm A T]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kernel_eigen": {
+     "of": "7ce4190a9fedf781",
+     "plainReading": "A criterion for eigenvectors of $H$: if $h(T)\\widetilde f(T)=t\\,\\widetilde f(T)$ for every $T$, then $Hf=tf$. In words, it is enough that $h$ equals $t$ on the Fourier support of $f$.",
+     "proofSketch": [
+      {
+       "step": "By `kernel_action`, $(Hf)(A)=2^{-|E|}\\sum_T\\chi_A(T)h(T)\\widetilde f(T)$. By hypothesis we may replace $h(T)\\widetilde f(T)$ by $t\\widetilde f(T)$ and take $t$ out of the sum.",
+       "lean": "rw [kernel_action]"
+      },
+      {
+       "step": "What remains is $2^{-|E|}t$ times the double transform of $f$ at $A$. By `walsh_twice` this is $2^{-|E|}t\\cdot2^{|E|}f(A)=tf(A)$.",
+       "lean": "rw [walsh_twice]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.downIndicator": {
+     "of": "1a25b4304fe1f4a5",
+     "plainReading": "The function $p_A(X)=\\mathbf 1_{X\\subseteq A}$, the indicator of the principal downset generated by $A$. For $A\\in\\mathcal I$ it will be an eigenvector with eigenvalue $-1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.signedIndicator": {
+     "of": "05784853a0a395d4",
+     "plainReading": "The function $q_A(X)=(-1)^{|X|}\\mathbf 1_{X\\subseteq A}$, written as $\\chi_E(X)p_A(X)$. For $A\\in\\mathcal I$ it will be an eigenvector with eigenvalue $+1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.downIndicator_toggle": {
+     "of": "9ba67a6211a73bf9",
+     "plainReading": "If $i\\in A$, then adding or removing $i$ does not affect whether a set lies inside $A$: $p_A(X\\triangle\\{i\\})=p_A(X)$.",
+     "proofSketch": [
+      {
+       "step": "The sets $X$ and $X\\triangle\\{i\\}$ differ only in the element $i$, and $i$ already belongs to $A$. So $X\\triangle\\{i\\}\\subseteq A$ if and only if $X\\subseteq A$.",
+       "lean": "have hh : X ∆ {i} ⊆ A ↔ X ⊆ A := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.walsh_downIndicator_zero": {
+     "of": "e79040d8961d8a6b",
+     "plainReading": "The Walsh transform of $p_A$ vanishes at every $T$ that meets $A$. So the Fourier support of $p_A$ consists of sets disjoint from $A$.",
+     "proofSketch": [
+      {
+       "step": "Pick $i\\in A\\cap T$. Under $X\\mapsto X\\triangle\\{i\\}$, the value $p_A(X)$ does not change by `downIndicator_toggle`, because $i\\in A$. The character changes sign, because $i\\in T$.",
+       "lean": "obtain ⟨i, hiA, hiT⟩ := Finset.not_disjoint_iff.mp h"
+      },
+      {
+       "step": "This substitution preserves the sum $\\sum_X\\chi_T(X)p_A(X)$ and also negates it. So the sum is $0$.",
+       "lean": "have hh := sum_toggle {i} (fun X => chi T X * downIndicator A X)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.walsh_signedIndicator": {
+     "of": "d74b0d58dbb79fb0",
+     "plainReading": "The Walsh transform of $q_A$ at $T$ equals the transform of $p_A$ at $T\\triangle E$, which is the complement $E\\setminus T$. Together with `walsh_downIndicator_zero`, it follows that the Fourier support of $q_A$ consists of sets containing $A$.",
+     "proofSketch": [
+      {
+       "step": "Since $q_A=\\chi_Ep_A$, the transform of $q_A$ at $T$ is $\\sum_X\\chi_T(X)\\chi_E(X)p_A(X)$. By `chi_mul`, $\\chi_T\\chi_E=\\chi_{T\\triangle E}$, which gives the transform of $p_A$ at $T\\triangle E$.",
+       "lean": "simp only [walsh, signedIndicator, ← mul_assoc, chi_mul]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/ComplexCube.lean": {
+   "about": "This file extends the Fourier analysis of `Cube.lean` to complex-valued and matrix-valued functions on $2^E$. It proves complex inversion and Parseval, and shows that the block matrix with blocks $\\widehat h(A\\triangle B)$ acts as a matrix-valued Fourier multiplier. These tools are used for the projection packing theorem, where the witness $h(T)=P_T-P_{\\overline T}$ is matrix-valued. Below, $\\widetilde f(S)=\\sum_X\\chi_S(X)f(X)$ denotes the unnormalized transform.",
+   "decls": {
+    "Chvatal.complexWalsh": {
+     "of": "1246c74f1f6026f2",
+     "plainReading": "The unnormalized Walsh transform $\\widetilde f(S)=\\sum_X\\chi_S(X)f(X)$ of a complex-valued function $f$ on $2^E$. The characters are the same real $\\pm1$ characters as before, so no complex conjugation is needed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.complexFourier": {
+     "of": "1855647758ee6073",
+     "plainReading": "The normalized Fourier coefficient $\\widehat f(S)=2^{-|E|}\\sum_X\\chi_S(X)f(X)$ of a complex-valued function.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.complexWalsh_twice": {
+     "of": "61c3a2bb50705bde",
+     "plainReading": "Fourier inversion for complex-valued functions: applying the unnormalized transform twice multiplies $f$ by $2^{|E|}$.",
+     "proofSketch": [
+      {
+       "step": "Exchange the order of summation. The value at $X$ is $\\sum_Yf(Y)\\sum_S\\chi_X(S)\\chi_S(Y)$, where the inner sum is a real number.",
+       "lean": "rw [Finset.sum_comm]"
+      },
+      {
+       "step": "By `chi_orthogonal` the inner sum is $2^{|E|}$ if $X=Y$ and $0$ otherwise. Only $Y=X$ survives.",
+       "lean": "simpa only [chi_comm X] using chi_orthogonal X Y"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complexFourier_re": {
+     "of": "71864e05f35c31cd",
+     "plainReading": "Taking real parts commutes with the Fourier transform: $\\operatorname{Re}\\widehat f(S)=\\widehat{\\operatorname{Re}f}(S)$. It lets complex Parseval be deduced from the real one.",
+     "proofSketch": [
+      {
+       "step": "The characters $\\chi_S(X)$ and the factor $2^{-|E|}$ are real. So the real part passes through the sum and the division term by term.",
+       "lean": "Complex.div_ofReal_re]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complexFourier_im": {
+     "of": "b8c4e3996d27c83f",
+     "plainReading": "Taking imaginary parts commutes with the Fourier transform: $\\operatorname{Im}\\widehat f(S)=\\widehat{\\operatorname{Im}f}(S)$.",
+     "proofSketch": [
+      {
+       "step": "As for real parts: the characters and the factor $2^{-|E|}$ are real, so the imaginary part passes through the sum and the division.",
+       "lean": "Complex.div_ofReal_im]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complexFourier_parseval": {
+     "of": "65a8c91891c465d1",
+     "plainReading": "Parseval for complex-valued functions: $\\sum_T|\\widehat f(T)|^2=2^{-|E|}\\sum_T|f(T)|^2$.",
+     "proofSketch": [
+      {
+       "step": "Write $|z|^2=(\\operatorname{Re}z)^2+(\\operatorname{Im}z)^2$. By `complexFourier_re` and `complexFourier_im`, the left side is the Fourier energy of $\\operatorname{Re}f$ plus that of $\\operatorname{Im}f$.",
+       "lean": "simp only [Complex.normSq_apply, complexFourier_re, complexFourier_im, ← pow_two,"
+      },
+      {
+       "step": "Apply the real Parseval identity `fourier_parseval` to each part and add the results.",
+       "lean": "rw [fourier_parseval, fourier_parseval, add_div]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complexWalsh_real_mul": {
+     "of": "7bd70058e3eb3557",
+     "plainReading": "If $f$ is real-valued and $z\\in\\mathbb C$ is a constant, the transform of $X\\mapsto f(X)z$ is $\\widetilde f(T)z$. It is used for vectors of the form $p_A\\otimes u$, where each coordinate is a real function times a constant.",
+     "proofSketch": [
+      {
+       "step": "The constant $z$ factors out of the sum $\\sum_X\\chi_T(X)f(X)z$. What is left is the real transform of $f$, viewed as a complex number.",
+       "lean": "simp only [complexWalsh, walsh, Complex.ofReal_sum, Complex.ofReal_mul,"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complex_kernel_action": {
+     "of": "be56bf5313f1c41b",
+     "plainReading": "The complex version of `kernel_action`: $\\sum_B\\widehat h(A\\triangle B)f(B)=2^{-|E|}\\sum_T\\chi_A(T)h(T)\\widetilde f(T)$. Convolving with $\\widehat h$ is the same as multiplying the transform of $f$ by $h$.",
+     "proofSketch": [
+      {
+       "step": "Expand $\\widehat h(A\\triangle B)=2^{-|E|}\\sum_T\\chi_{A\\triangle B}(T)h(T)$ and exchange the sums over $B$ and $T$.",
+       "lean": "rw [Finset.sum_comm]"
+      },
+      {
+       "step": "Use $\\chi_{A\\triangle B}(T)=\\chi_A(T)\\chi_B(T)$ from `chi_mul`. The sum over $B$ becomes $\\sum_B\\chi_T(B)f(B)=\\widetilde f(T)$.",
+       "lean": "rw [← chi_mul, chi_comm B T, chi_comm A T, Complex.ofReal_mul]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.blockFourier": {
+     "of": "645b5e8f9ba0814b",
+     "plainReading": "The Fourier coefficient of a matrix-valued function $h$ on $2^E$, taken entry by entry: $\\widehat h(T)_{ij}=\\widehat{h_{ij}}(T)$. Equivalently, $\\widehat h(T)=2^{-|E|}\\sum_X\\chi_T(X)h(X)$ as a matrix.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.blockKernel": {
+     "of": "57ca1bf7881e0fee",
+     "plainReading": "The block matrix whose block in position $(A,B)$ is the matrix $\\widehat h(A\\triangle B)$. Its rows and columns are indexed by pairs $(A,i)$ of a subset and a matrix coordinate, and its entry is $\\widehat h(A\\triangle B)_{ij}$. For $1\\times1$ matrices this is the scalar convolution matrix, over $\\mathbb C$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.blockKernel_action": {
+     "of": "95867f07b6d2496f",
+     "plainReading": "The block matrix acts as a matrix-valued Fourier multiplier. View $f$ as a function from $2^E$ to vectors, with coordinates $f_j(B)=f(B,j)$. Then the $(A,i)$ entry of the product is $2^{-|E|}\\sum_T\\chi_A(T)\\sum_jh(T)_{ij}\\widetilde{f_j}(T)$: transform $f$, multiply by the matrix $h(T)$ at each $T$, and transform back.",
+     "proofSketch": [
+      {
+       "step": "The $(A,i)$ entry is $\\sum_j\\sum_B\\widehat{h_{ij}}(A\\triangle B)f_j(B)$, after summing over $B$ first.",
+       "lean": "simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, blockKernel, blockFourier]"
+      },
+      {
+       "step": "For each $j$, `complex_kernel_action` turns the sum over $B$ into $2^{-|E|}\\sum_T\\chi_A(T)h(T)_{ij}\\widetilde{f_j}(T)$.",
+       "lean": "simp_rw [complex_kernel_action]"
+      },
+      {
+       "step": "Exchange the finite sums over $j$ and $T$ to collect the matrix product $\\sum_jh(T)_{ij}\\widetilde{f_j}(T)$ inside.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.blockKernel_eigen": {
+     "of": "b1cef31410d51f59",
+     "plainReading": "A criterion for eigenvectors of the block matrix: if $h(T)\\widetilde f(T)=t\\,\\widetilde f(T)$ as vectors for every $T$, then $f$ is an eigenvector with eigenvalue $t$. This is the matrix-valued form of `kernel_eigen`.",
+     "proofSketch": [
+      {
+       "step": "By `blockKernel_action`, the $(A,i)$ entry of the product is $2^{-|E|}\\sum_T\\chi_A(T)\\sum_jh(T)_{ij}\\widetilde{f_j}(T)$. By hypothesis the inner sum is $t\\widetilde{f_i}(T)$.",
+       "lean": "rw [blockKernel_action]"
+      },
+      {
+       "step": "Take $t$ out. What remains is $2^{-|E|}t$ times the double transform of $f_i$ at $A$, which is $tf_i(A)$ by `complexWalsh_twice`.",
+       "lean": "rw [complexWalsh_twice]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/ComplexSpectral.lean": {
+   "about": "This file repeats the linear algebra of `Spectral.lean` for complex Hermitian matrices, with $|M_{ij}|^2$ in place of $M_{ij}^2$. It shows that $m$ independent eigenvectors for each of $-1$ and $+1$ force $\\sum_{i,j}|M_{ij}|^2\\ge2m$. It is used for the lower bound in the projection packing theorem.",
+   "decls": {
+    "Chvatal.complex_eigenvector_card_le": {
+     "of": "c4c31738a0aea2dd",
+     "plainReading": "Let $M$ be a complex Hermitian matrix and $t$ a real number. If there are $m$ vectors, linearly independent over $\\mathbb C$, with $Mv_k=tv_k$, then $t$ occurs at least $m$ times among the eigenvalues of $M$, counted with multiplicity.",
+     "proofSketch": [
+      {
+       "step": "The $m$ independent vectors lie in the eigenspace of $t$, so $m$ is at most its dimension, the geometric multiplicity.",
+       "lean": "have hw : LinearIndependent ℂ w := hv.of_comp (Submodule.subtype _)"
+      },
+      {
+       "step": "The geometric multiplicity is at most the multiplicity of $t$ as a root of the characteristic polynomial.",
+       "lean": "(LinearMap.finrank_eigenspace_le (Matrix.toLin' M) (t : ℂ))"
+      },
+      {
+       "step": "For a Hermitian matrix, the roots of the characteristic polynomial with multiplicity are exactly the listed real eigenvalues. So this multiplicity is the number of indices $i$ with $\\lambda_i=t$.",
+       "lean": "hM.roots_charpoly_eq_eigenvalues, Multiset.count_map] at h"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complex_trace_square": {
+     "of": "0cf0f603f19e18d6",
+     "plainReading": "For a complex Hermitian matrix with eigenvalues $\\lambda_i$, $\\operatorname{Re}\\mathrm{Tr}(M^2)=\\sum_i\\lambda_i^2$. The trace is in fact real. The real part is taken only so that both sides are real numbers.",
+     "proofSketch": [
+      {
+       "step": "By the spectral theorem, $M=U\\Lambda U^{*}$ with $U$ unitary and $\\Lambda$ real diagonal. So $M^2=U\\Lambda^2U^{*}$.",
+       "lean": "conv_lhs => rw [hM.spectral_theorem]"
+      },
+      {
+       "step": "Cyclicity of the trace and $U^{*}U=I$ give $\\mathrm{Tr}(M^2)=\\mathrm{Tr}(\\Lambda^2)=\\sum_i\\lambda_i^2$ as complex numbers.",
+       "lean": "have ht : (M * M).trace = ∑ i, (hM.eigenvalues i : ℂ) ^ 2"
+      },
+      {
+       "step": "Each $\\lambda_i^2$ is real, so taking real parts changes nothing.",
+       "lean": "rw [ht, Complex.re_sum]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.hermitian_frobenius": {
+     "of": "901d8f08f4b79d1e",
+     "plainReading": "For a complex Hermitian matrix, $\\operatorname{Re}\\mathrm{Tr}(M^2)=\\sum_{i,j}|M_{ij}|^2$, the squared Frobenius norm.",
+     "proofSketch": [
+      {
+       "step": "Expand the trace: $\\mathrm{Tr}(M^2)=\\sum_{i,j}M_{ij}M_{ji}$.",
+       "lean": "simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Complex.re_sum]"
+      },
+      {
+       "step": "Since $M$ is Hermitian, $M_{ji}=\\overline{M_{ij}}$. So each term is $M_{ij}\\overline{M_{ij}}=|M_{ij}|^2$.",
+       "lean": "have hsym : M j i = star (M i j)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.complex_spectral_lower": {
+     "of": "93da7b206bd77dd8",
+     "plainReading": "Let $M$ be a complex Hermitian matrix with $m$ independent eigenvectors for the eigenvalue $-1$ and $m$ independent eigenvectors for $+1$. Then $2m\\le\\sum_{i,j}|M_{ij}|^2$. This is the complex version of `spectral_lower`.",
+     "proofSketch": [
+      {
+       "step": "By `complex_eigenvector_card_le`, at least $m$ eigenvalues of $M$ equal $-1$ and at least $m$ equal $+1$.",
+       "lean": "have hminus := complex_eigenvector_card_le M hM p hp (-1) (by simpa using hep)"
+      },
+      {
+       "step": "Each eigenvalue $\\pm1$ contributes $1$ to $\\sum_i\\lambda_i^2$, no index is counted for both values, and all other terms are nonnegative. So $2m\\le\\sum_i\\lambda_i^2$.",
+       "lean": "have hcount : ((Finset.univ.filter fun i => hM.eigenvalues i = -1).card : ℝ) +"
+      },
+      {
+       "step": "By `complex_trace_square` and `hermitian_frobenius`, $\\sum_i\\lambda_i^2=\\operatorname{Re}\\mathrm{Tr}(M^2)=\\sum_{i,j}|M_{ij}|^2$.",
+       "lean": "rw [← hermitian_frobenius M hM, complex_trace_square M hM]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Kleitman.lean": {
+   "about": "This file proves Kleitman's theorem with Kahn's explicit coefficients (`kleitman_kahn`): for a maximal intersecting family $\\mathcal U$, one convex combination of star sizes bounds $|\\mathcal U\\cap\\mathcal D|$ for every downset $\\mathcal D$ at once. The proof reuses the spectral lower bound and the overlap count from the proof of Chvátal's theorem, but keeps the witness of $\\mathcal U$ fixed while $\\mathcal D$ varies. The more general `kleitman_choice` allows any choice $\\tau(T)\\in T$ in place of $\\max(T)$, and it is the input to the biased theorem in `Chvatal/Biased.lean`.",
+   "decls": {
+    "Chvatal.IsMaximalIntersecting": {
+     "of": "2cff1369a9226d66",
+     "plainReading": "A family $\\mathcal U\\subseteq 2^E$ is maximal intersecting if it is intersecting and no intersecting family properly contains it. For example, on $E=\\{1,2,3\\}$ both $\\{A: 1\\in A\\}$ and $\\{A:|A|\\ge 2\\}$ are maximal intersecting. Maximality is what makes the witness take only the values $\\pm1$, so that the coefficients in `kleitman_kahn` sum to exactly one.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.maximal_mem_of_intersects": {
+     "of": "7467c94d9170f7a0",
+     "plainReading": "If $\\mathcal U$ is maximal intersecting, then every nonempty set $T$ that meets all members of $\\mathcal U$ already belongs to $\\mathcal U$. This is the form in which maximality is used below.",
+     "proofSketch": [
+      {
+       "step": "Consider $\\mathcal U\\cup\\{T\\}$. It is intersecting: two members of $\\mathcal U$ meet because $\\mathcal U$ is intersecting, $T$ meets each member of $\\mathcal U$ by hypothesis, and $T$ meets itself because it is nonempty (the hypothesis `hT`).",
+       "lean": "intro A hA B hB"
+      },
+      {
+       "step": "By maximality, $\\mathcal U\\cup\\{T\\}\\subseteq\\mathcal U$, so $T\\in\\mathcal U$.",
+       "lean": "apply hU.2 (insert T U) (subset_insert T U) _ (mem_insert_self T U)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maximal_nonempty": {
+     "of": "3ee93f62aee71f87",
+     "plainReading": "On a nonempty ground set, a maximal intersecting family has at least one member. On the empty ground set this fails: the only intersecting family there is the empty one.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\mathcal U=\\varnothing$. The full set $E$ is nonempty, and it meets every member of $\\mathcal U$ because there are none. By `maximal_mem_of_intersects`, $E\\in\\mathcal U$, a contradiction.",
+       "lean": "have hm : (univ : Finset α) ∈ U := maximal_mem_of_intersects U hU univ"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maximal_up_iff": {
+     "of": "ae0c355ff908025f",
+     "plainReading": "A maximal intersecting family equals its own upward closure: $T$ contains a member of $\\mathcal U$ if and only if $T\\in\\mathcal U$. So in the maximal case the closure $\\mathcal U^\\uparrow$ in the definition of the witness can be replaced by $\\mathcal U$.",
+     "proofSketch": [
+      {
+       "step": "Suppose $A\\in\\mathcal U$ and $A\\subseteq T$. The set $T$ is nonempty, since $A$ is nonempty (it meets itself). Also $T$ meets every $B\\in\\mathcal U$, since already $A$ meets $B$. By `maximal_mem_of_intersects`, $T\\in\\mathcal U$.",
+       "lean": "apply maximal_mem_of_intersects U hU T"
+      },
+      {
+       "step": "Conversely, if $T\\in\\mathcal U$ then $T$ contains the member $T$ itself.",
+       "lean": "exact ⟨T, hT, Finset.Subset.refl _⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maximal_mem_or_compl": {
+     "of": "1725e3ef75a9ddf9",
+     "plainReading": "For a maximal intersecting family on a nonempty ground set, every $T\\subseteq E$ satisfies $T\\in\\mathcal U$ or $E\\setminus T\\in\\mathcal U$. Both cannot happen, since $T$ and $E\\setminus T$ are disjoint, so $\\mathcal U$ picks exactly one set from each complementary pair.",
+     "proofSketch": [
+      {
+       "step": "Assume $E\\setminus T\\notin\\mathcal U$. If some $A\\in\\mathcal U$ were disjoint from $T$, then $A\\subseteq E\\setminus T$, and `maximal_up_iff` would give $E\\setminus T\\in\\mathcal U$. Hence $T$ meets every member of $\\mathcal U$.",
+       "lean": "have ht : ∀ A ∈ U, ¬ Disjoint T A := by"
+      },
+      {
+       "step": "The family $\\mathcal U$ has a member by `maximal_nonempty`, and $T$ meets it, so $T\\ne\\varnothing$.",
+       "lean": "have hTT : ¬ Disjoint T T := by"
+      },
+      {
+       "step": "Now `maximal_mem_of_intersects` gives $T\\in\\mathcal U$.",
+       "lean": "exact Or.inl (maximal_mem_of_intersects U hU T hTT ht)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maximal_witness_eq": {
+     "of": "1be40934f667eb2e",
+     "plainReading": "The witness of a family is $h(T)=\\mathbf 1_{\\mathcal U^\\uparrow}(T)-\\mathbf 1_{\\mathcal U^\\uparrow}(E\\setminus T)$. For a maximal intersecting $\\mathcal U$ it is exactly $h=2\\cdot\\mathbf 1_{\\mathcal U}-1$, the function used in the README to define Kahn's coefficients. In particular $h$ takes only the values $\\pm1$, never $0$.",
+     "proofSketch": [
+      {
+       "step": "By `maximal_mem_or_compl`, one of $T$ and $E\\setminus T$ is in $\\mathcal U$. If $T\\in\\mathcal U$, then `witness_up` gives $h(T)=1=2\\cdot 1-1$.",
+       "lean": "rw [witness_up U hU.1 ⟨T, ht, Finset.Subset.refl _⟩]"
+      },
+      {
+       "step": "If $E\\setminus T\\in\\mathcal U$, then $T\\notin\\mathcal U$, because $T$ and $E\\setminus T$ are disjoint and $\\mathcal U$ is intersecting.",
+       "lean": "have hn : T ∉ U := by"
+      },
+      {
+       "step": "In that case `witness_up` gives $h(E\\setminus T)=1$. Since $h(E\\setminus T)=-h(T)$ by `witness_compl`, we get $h(T)=-1=2\\cdot 0-1$.",
+       "lean": "rw [witness_compl] at hh"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maximal_parseval": {
+     "of": "a04d9aa69483905f",
+     "plainReading": "For a maximal intersecting $\\mathcal U$ with witness $h$, the total Fourier energy is $\\sum_T\\widehat h(T)^2=1$. For a general intersecting family one only has $\\le 1$ (`witness_parseval_le`). The equality is why Kahn's coefficients sum to one.",
+     "proofSketch": [
+      {
+       "step": "By `maximal_witness_eq`, $h(T)=\\pm1$, so $h(T)^2=1$ for every $T$.",
+       "lean": "have hs (T : Finset α) : witness U T ^ 2 = 1 := by"
+      },
+      {
+       "step": "Parseval gives $\\sum_T\\widehat h(T)^2=2^{-|E|}\\sum_T h(T)^2=2^{-|E|}\\cdot 2^{|E|}=1$.",
+       "lean": "rw [fourier_parseval]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.choiceCoefficient": {
+     "of": "dc168de879db7cad",
+     "plainReading": "Let $h$ be the witness of $\\mathcal U$ and let $\\tau$ assign an element $\\tau(T)\\in E$ to each $T\\subseteq E$. The coefficient $c^\\tau_i=\\sum_{T\\ne\\varnothing,\\ \\tau(T)=i}\\widehat h(T)^2$ collects the Fourier energy of all nonempty sets that $\\tau$ allocates to $i$. The value $\\tau(\\varnothing)$ is ignored. The definition itself does not ask for $\\tau(T)\\in T$; the theorems below assume it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.choiceCoefficient_nonneg": {
+     "of": "f43f059a7e0262bd",
+     "plainReading": "The coefficients $c^\\tau_i$ are nonnegative, for every family $\\mathcal U$ and every $\\tau$. This lets them serve as weights in an average of star sizes.",
+     "proofSketch": [
+      {
+       "step": "By definition $c^\\tau_i$ is a sum of terms that are either a square $\\widehat h(T)^2$ or zero.",
+       "lean": "apply Finset.sum_nonneg"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.choiceCoefficient_sum_mul": {
+     "of": "be4f040a92ba368f",
+     "plainReading": "For any real numbers $(a_i)_{i\\in E}$, $\\sum_i c^\\tau_i a_i=\\sum_T\\widehat h(T)^2\\,a_{\\tau(T)}$. This converts a weighted sum over coordinates into a sum over Fourier frequencies, where the overlap estimate can be applied term by term.",
+     "proofSketch": [
+      {
+       "step": "Insert the definition of $c^\\tau_i$ and exchange the sums over $i$ and $T$. For a nonempty $T$, only $i=\\tau(T)$ contributes, and it contributes $\\widehat h(T)^2a_{\\tau(T)}$.",
+       "lean": "rw [Finset.sum_comm]"
+      },
+      {
+       "step": "The definition of $c^\\tau_i$ omits $T=\\varnothing$, while the right side includes it. This makes no difference, because $\\widehat h(\\varnothing)=0$: the witness has mean zero (`witness_fourier_empty`).",
+       "lean": "· simp [ht, witness_fourier_empty]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.choiceCoefficient_sum": {
+     "of": "3548fdae23bbf3b9",
+     "plainReading": "If $\\mathcal U$ is maximal intersecting on a nonempty ground set, then $\\sum_i c^\\tau_i=1$ for every $\\tau$. Together with nonnegativity, this makes $\\sum_i c^\\tau_i|\\mathcal S_i|$ a convex combination of the star sizes.",
+     "proofSketch": [
+      {
+       "step": "Take $a_i=1$ for all $i$ in `choiceCoefficient_sum_mul`. This gives $\\sum_i c^\\tau_i=\\sum_T\\widehat h(T)^2$.",
+       "lean": "have hh := choiceCoefficient_sum_mul U τ (fun _ => 1)"
+      },
+      {
+       "step": "The right side equals $1$ by `maximal_parseval`.",
+       "lean": "simpa [maximal_parseval U hU] using hh"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kleitman_choice": {
+     "of": "24ba93a15b854768",
+     "plainReading": "Let $\\mathcal U$ be intersecting and let $\\tau(T)\\in T$ for every nonempty $T$. Then every downset $\\mathcal D$ satisfies $|\\mathcal U\\cap\\mathcal D|\\le\\sum_i c^\\tau_i\\,|\\mathcal S_i|$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. The coefficients depend only on $\\mathcal U$ and $\\tau$, so one choice works for all downsets. Maximality is not needed here; it is only needed to make the coefficients sum to one.",
+     "proofSketch": [
+      {
+       "step": "Keep the witness $h$ of the whole family $\\mathcal U$ fixed, and apply the spectral lower bound `witness_lower_subset` to the subfamily $\\mathcal I=\\mathcal U\\cap\\mathcal D$. It gives $2|\\mathcal U\\cap\\mathcal D|\\le\\sum_{A,B\\in\\mathcal D}\\widehat h(A\\triangle B)^2$.",
+       "lean": "have hl := witness_lower_subset D (U ∩ D) U hD inter_subset_right inter_subset_left hU"
+      },
+      {
+       "step": "The reason for that bound: the matrix $H_{\\mathcal D}(A,B)=\\widehat h(A\\triangle B)$ on $\\mathcal D$ is symmetric. For each $A\\in\\mathcal I$, the functions $p_A(X)=\\mathbf 1_{X\\subseteq A}$ and $q_A(X)=(-1)^{|X|}p_A(X)$ are supported on $\\mathcal D$ and are eigenvectors with eigenvalues $-1$ and $+1$. Each of the two systems is linearly independent, so $\\mathrm{Tr}(H_{\\mathcal D}^2)$, the sum of squared eigenvalues, is at least $2|\\mathcal I|$.",
+       "lean": ""
+      },
+      {
+       "step": "Group the pairs $(A,B)$ by $T=A\\triangle B$ (`energy_reindex`). The double sum becomes $\\sum_T|\\mathrm{overlap}(\\mathcal D,T)|\\,\\widehat h(T)^2$, where $\\mathrm{overlap}(\\mathcal D,T)=\\{A\\in\\mathcal D:A\\triangle T\\in\\mathcal D\\}$.",
+       "lean": "rw [energy_reindex D (fun T => fourier (witness U) T ^ 2)] at hl"
+      },
+      {
+       "step": "The term $T=\\varnothing$ vanishes because $\\widehat h(\\varnothing)=0$.",
+       "lean": "· simp [ht, witness_fourier_empty]"
+      },
+      {
+       "step": "For $T\\ne\\varnothing$ put $i=\\tau(T)\\in T$. Then $|\\mathrm{overlap}(\\mathcal D,T)|\\le 2|\\mathcal S_i|$ by `overlap_card_le`: the members $A$ containing $i$ lie in $\\mathcal S_i$, and the members $A$ not containing $i$ are sent injectively into $\\mathcal S_i$ by $A\\mapsto A\\triangle T$.",
+       "lean": "have hh : ((overlap D T).card : ℝ) ≤ 2 * ((star D (τ T)).card : ℝ) := by"
+      },
+      {
+       "step": "Multiply by $\\widehat h(T)^2\\ge0$ and sum over $T$. By `choiceCoefficient_sum_mul` with $a_i=|\\mathcal S_i|$, the result is $2\\sum_T|\\mathcal S_{\\tau(T)}|\\,\\widehat h(T)^2=2\\sum_i c^\\tau_i|\\mathcal S_i|$.",
+       "lean": "rw [choiceCoefficient_sum_mul, Finset.mul_sum]"
+      },
+      {
+       "step": "Thus $2|\\mathcal U\\cap\\mathcal D|\\le 2\\sum_i c^\\tau_i|\\mathcal S_i|$. Divide by two.",
+       "lean": "linarith"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kleitman_choice_coefficients": {
+     "of": "65dc0b96775512d8",
+     "plainReading": "This is Kleitman's theorem for an arbitrary allocation of the Fourier energy. If $\\mathcal U$ is maximal intersecting and $\\tau(T)\\in T$ for every nonempty $T$, then the numbers $c^\\tau_i$ are nonnegative, sum to one, and satisfy $|\\mathcal U\\cap\\mathcal D|\\le\\sum_i c^\\tau_i|\\{A\\in\\mathcal D:i\\in A\\}|$ for every downset $\\mathcal D$ at once.",
+     "proofSketch": [
+      {
+       "step": "Nonnegativity is `choiceCoefficient_nonneg`: each $c^\\tau_i$ is a sum of squares.",
+       "lean": "⟨choiceCoefficient_nonneg U τ, choiceCoefficient_sum U hU τ,"
+      },
+      {
+       "step": "The sum is one by `choiceCoefficient_sum`. This is the only part that uses maximality: then $h=2\\cdot\\mathbf 1_{\\mathcal U}-1$ has $h^2=1$, and Parseval gives total energy one.",
+       "lean": ""
+      },
+      {
+       "step": "The inequality for each downset is `kleitman_choice`, which needs only that $\\mathcal U$ is intersecting.",
+       "lean": "fun D hD => kleitman_choice U hU.1 τ hτ D hD⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.maxChoice": {
+     "of": "98c55216075b77e8",
+     "plainReading": "This is Kahn's choice function: it sends a nonempty set $T$ to its largest element in the fixed linear order on $E$. For example, $\\{1,3\\}\\mapsto 3$. At $T=\\varnothing$ it returns an arbitrary element, which never affects the coefficients.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.maxChoice_mem": {
+     "of": "02e86f39f2153d13",
+     "plainReading": "For nonempty $T$, the chosen element lies in $T$. This is the only property of $\\tau$ required by `kleitman_choice_coefficients`.",
+     "proofSketch": [
+      {
+       "step": "For nonempty $T$ the value is $\\max(T)$, and the maximum of a nonempty finite set belongs to the set.",
+       "lean": "exact Finset.max'_mem T hT"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kahnCoefficient": {
+     "of": "34ecc99f37c0e77e",
+     "plainReading": "Kahn's coefficient is $c_i=\\sum_{T\\ne\\varnothing,\\ \\max(T)=i}\\widehat h(T)^2$, where $h$ is the witness of $\\mathcal U$, equal to $2\\cdot\\mathbf 1_{\\mathcal U}-1$ when $\\mathcal U$ is maximal intersecting. If $\\mathcal U=\\{A:j\\in A\\}$, then $c_j=1$ and all others are $0$. If $\\mathcal U=\\{A:|A|\\ge2\\}$ on $\\{1,2,3\\}$, the three singletons and $\\{1,2,3\\}$ each carry energy $\\tfrac14$, so $(c_1,c_2,c_3)=(\\tfrac14,\\tfrac14,\\tfrac12)$. The coefficients therefore depend on the order.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.kleitman_kahn": {
+     "of": "f02920ed7c9280d5",
+     "plainReading": "This is Kleitman's theorem with Kahn's explicit coefficients. For a maximal intersecting $\\mathcal U$ on a nonempty, linearly ordered ground set, the numbers $c_i=\\sum_{T\\ne\\varnothing,\\ \\max(T)=i}\\widehat h(T)^2$ are nonnegative, sum to one, and satisfy $|\\mathcal U\\cap\\mathcal D|\\le\\sum_i c_i|\\mathcal S_i|$ for every downset $\\mathcal D$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. The $c_i$ are fixed before $\\mathcal D$ is chosen. As the README says, this is the downset inequality; no transport or max-flow construction is included.",
+     "proofSketch": [
+      {
+       "step": "Let $h=2\\cdot\\mathbf 1_{\\mathcal U}-1$. By `maximal_witness_eq` this is the witness of $\\mathcal U$, because a maximal intersecting family contains exactly one set from each pair $T,E\\setminus T$.",
+       "lean": ""
+      },
+      {
+       "step": "The $c_i$ are the coefficients $c^\\tau_i$ for the choice $\\tau(T)=\\max(T)$. Since $\\max(T)\\in T$ for nonempty $T$ (`maxChoice_mem`), the theorem is a special case of `kleitman_choice_coefficients`. The remaining steps recall its proof.",
+       "lean": "exact kleitman_choice_coefficients U hU maxChoice maxChoice_mem"
+      },
+      {
+       "step": "The $c_i$ are sums of squares, so $c_i\\ge0$. Each nonempty $T$ is counted in exactly one $c_i$, and $\\widehat h(\\varnothing)=0$, so $\\sum_i c_i=\\sum_T\\widehat h(T)^2$. This is $1$ by Parseval, since $h^2=1$.",
+       "lean": ""
+      },
+      {
+       "step": "Fix a downset $\\mathcal D$ and let $H_{\\mathcal D}(A,B)=\\widehat h(A\\triangle B)$ for $A,B\\in\\mathcal D$. For each $A\\in\\mathcal U\\cap\\mathcal D$ the functions $\\mathbf 1_{X\\subseteq A}$ and $(-1)^{|X|}\\mathbf 1_{X\\subseteq A}$ are eigenvectors with eigenvalues $-1$ and $+1$. Each system is independent, so $2|\\mathcal U\\cap\\mathcal D|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)$.",
+       "lean": ""
+      },
+      {
+       "step": "Group the entries of $H_{\\mathcal D}$ by $T=A\\triangle B$. This gives $\\mathrm{Tr}(H_{\\mathcal D}^2)=\\sum_{T\\ne\\varnothing}|\\mathrm{overlap}(\\mathcal D,T)|\\,\\widehat h(T)^2$.",
+       "lean": ""
+      },
+      {
+       "step": "For $T\\ne\\varnothing$ apply $|\\mathrm{overlap}(\\mathcal D,T)|\\le2|\\mathcal S_i|$ with $i=\\max(T)$. For $A$ with $A,A\\triangle T\\in\\mathcal D$, exactly one of these two sets contains $i$, which accounts for the factor $2$.",
+       "lean": ""
+      },
+      {
+       "step": "Collect the sets $T$ with the same maximum: $2|\\mathcal U\\cap\\mathcal D|\\le2\\sum_{T\\ne\\varnothing}|\\mathcal S_{\\max(T)}|\\,\\widehat h(T)^2=2\\sum_i c_i|\\mathcal S_i|$. Divide by two.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/Biased.lean": {
+   "about": "This file extends Chvátal's theorem to the $p$-biased measure $\\mu_p$ for every $0\\le p\\le\\tfrac12$ (`chvatal_biased`, `exists_maximum_biased_star`), following the end of Section 3 of the paper. A finite layer decomposition first extends Kleitman's inequality from downsets to all nonnegative decreasing weights. The biased weight restricted to a downset is such a weight, because $p\\le1-p$.",
+   "decls": {
+    "Chvatal.sum_mul_nonneg_of_downsets": {
+     "of": "eece2b7d869d35d0",
+     "plainReading": "Let $a$ be a real function on a finite partially ordered set whose sum over every downset is nonnegative. Then $\\sum_x h(x)a(x)\\ge0$ for every nonnegative antitone $h$. This is the finite layer decomposition that turns Kleitman's inequality for downsets into the weighted inequality.",
+     "proofSketch": [
+      {
+       "step": "Argue by strong induction on the size of the support $S=\\{x:h(x)>0\\}$. If $S$ is empty then $h=0$ and the sum is $0$.",
+       "lean": "induction n using Nat.strong_induction_on with"
+      },
+      {
+       "step": "If $S\\ne\\varnothing$, let $m=h(j)>0$ be the minimum of $h$ on $S$, and put $k(x)=\\max(h(x)-m,0)$. The function $k$ is again nonnegative and antitone.",
+       "lean": "let k := fun x => max (h x - h j) 0"
+      },
+      {
+       "step": "The support of $k$ is contained in $S$ and does not contain the minimizer $j$, so it is strictly smaller. By induction $\\sum_x k(x)a(x)\\ge0$.",
+       "lean": "have hks : univ.filter (fun x => 0 < k x) ⊂ S := by"
+      },
+      {
+       "step": "The set $S$ is a downset: if $x\\in S$ and $y\\le x$, then $h(y)\\ge h(x)>0$. By hypothesis $\\sum_{x\\in S}a(x)\\ge0$.",
+       "lean": "have hS := ha S (by"
+      },
+      {
+       "step": "We have $h=k+m\\cdot\\mathbf 1_S$: on $S$, $h\\ge m$, so $k=h-m$; outside $S$, both $h$ and $k$ are $0$. Hence $\\sum_x h(x)a(x)=\\sum_x k(x)a(x)+m\\sum_{x\\in S}a(x)$, a sum of two nonnegative numbers.",
+       "lean": "have heq : (∑ x, h x * a x) = (∑ x, k x * a x) + h j * ∑ x ∈ S, a x := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kleitman_choice_weighted": {
+     "of": "395ce5d0c5aeb88a",
+     "plainReading": "This is Kleitman's inequality with weights. If $\\mathcal U$ is intersecting, $\\tau(T)\\in T$ for nonempty $T$, and $h:2^E\\to\\mathbb R$ is nonnegative and decreasing under inclusion, then $\\sum_{A\\in\\mathcal U}h(A)\\le\\sum_i c^\\tau_i\\sum_{A\\ni i}h(A)$. The coefficients are the same as in `kleitman_choice` and do not depend on $h$. Taking $h=\\mathbf 1_{\\mathcal D}$ gives back the downset inequality. Here $h$ is the weight, not the witness.",
+     "proofSketch": [
+      {
+       "step": "Define $a(T)=\\sum_{i\\in T}c^\\tau_i-\\mathbf 1_{\\mathcal U}(T)$. The goal is $\\sum_T h(T)a(T)\\ge0$.",
+       "lean": "let a := fun T => (∑ i, if i ∈ T then choiceCoefficient U τ i else 0) -"
+      },
+      {
+       "step": "For a downset $\\mathcal D$, exchanging the order of summation gives $\\sum_{T\\in\\mathcal D}a(T)=\\sum_i c^\\tau_i|\\mathcal S_i|-|\\mathcal U\\cap\\mathcal D|$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. This is nonnegative by `kleitman_choice`.",
+       "lean": "have ha : ∀ D : Finset (Finset α), IsDownset D → 0 ≤ ∑ T ∈ D, a T := by"
+      },
+      {
+       "step": "Apply `sum_mul_nonneg_of_downsets` on $2^E$ ordered by inclusion. It gives $\\sum_T h(T)a(T)\\ge0$. In effect, $h$ is a nonnegative combination of indicators of downsets, and the inequality is linear in $h$.",
+       "lean": "have hw := sum_mul_nonneg_of_downsets a ha h h0 hh"
+      },
+      {
+       "step": "Expanding $a$ and exchanging sums again, $\\sum_T h(T)a(T)=\\sum_i c^\\tau_i\\sum_{T\\ni i}h(T)-\\sum_{T\\in\\mathcal U}h(T)$. This is the claim.",
+       "lean": "have he : (∑ T, h T * a T) ="
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kleitman_kahn_weighted": {
+     "of": "8816bb7dc7100c35",
+     "plainReading": "This is the weighted form of `kleitman_kahn`. For a maximal intersecting $\\mathcal U$, Kahn's coefficients are nonnegative, sum to one, and satisfy $\\sum_{A\\in\\mathcal U}h(A)\\le\\sum_i c_i\\sum_{A\\ni i}h(A)$ for every nonnegative decreasing $h$ simultaneously. Dividing by $2^{|E|}$ gives the paper's formulation with uniform expectations.",
+     "proofSketch": [
+      {
+       "step": "Nonnegativity and $\\sum_i c_i=1$ are the first two parts of `kleitman_kahn`; they do not involve $h$.",
+       "lean": "⟨(kleitman_kahn U hU).1, (kleitman_kahn U hU).2.1,"
+      },
+      {
+       "step": "The inequality is `kleitman_choice_weighted` for $\\tau(T)=\\max(T)$, which lies in $T$ when $T$ is nonempty.",
+       "lean": "fun h h0 hh => kleitman_choice_weighted U hU.1 maxChoice maxChoice_mem h h0 hh⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedWeight": {
+     "of": "03d051e4450f3840",
+     "plainReading": "The weight $p^{|T|}(1-p)^{|E|-|T|}$ is the probability of drawing exactly the set $T$ when each element of $E$ is included independently with probability $p$. The definition makes sense for every real $p$; the results add bounds on $p$. The convention $0^0=1$ applies, so at $p=0$ the empty set has weight $1$ and all other sets have weight $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.biasedMeasure": {
+     "of": "06443b2d13886811",
+     "plainReading": "The $p$-biased measure is $\\mu_p(\\mathcal F)=\\sum_{A\\in\\mathcal F}p^{|A|}(1-p)^{|E|-|A|}$. At $p=\\tfrac12$ it equals $|\\mathcal F|/2^{|E|}$, so the biased theorem at $p=\\tfrac12$ is the counting theorem.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.biasedWeight_nonneg": {
+     "of": "78165b03b70d04d3",
+     "plainReading": "For $0\\le p\\le1$ every set has nonnegative weight.",
+     "proofSketch": [
+      {
+       "step": "Both $p$ and $1-p$ are nonnegative, hence so are their powers and the product of these powers.",
+       "lean": "mul_nonneg (pow_nonneg hp _) (pow_nonneg (sub_nonneg.mpr hp1) _)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedWeight_antitone": {
+     "of": "37158d0bb38486d1",
+     "plainReading": "For $0\\le p\\le\\tfrac12$ the weight decreases under inclusion: if $S\\subseteq T$ then $p^{|T|}(1-p)^{|E|-|T|}\\le p^{|S|}(1-p)^{|E|-|S|}$. This is where the assumption $p\\le\\tfrac12$ enters the biased theorem.",
+     "proofSketch": [
+      {
+       "step": "Write $r=|T|-|S|\\ge0$. The two weights share the nonnegative factor $p^{|S|}(1-p)^{|E|-|T|}$. The weight of $T$ is this factor times $p^r$, and the weight of $S$ is this factor times $(1-p)^r$.",
+       "lean": "have hT : T.card = S.card + (T.card - S.card) := by omega"
+      },
+      {
+       "step": "Since $0\\le p\\le 1-p$, we have $p^r\\le(1-p)^r$. Multiplying by the common factor gives the claim. No division by $p$ is used, so $p=0$ is covered.",
+       "lean": "have hh := pow_le_pow_left₀ hp hpq (T.card - S.card)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedMeasure_empty": {
+     "of": "0f4240c22cd900a1",
+     "plainReading": "The empty family has measure $0$.",
+     "proofSketch": [
+      {
+       "step": "It is a sum over no sets.",
+       "lean": "simp [biasedMeasure]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedMeasure_nonneg": {
+     "of": "457c42c67af05849",
+     "plainReading": "For $0\\le p\\le1$ the measure of every family is nonnegative.",
+     "proofSketch": [
+      {
+       "step": "It is a sum of weights, each nonnegative by `biasedWeight_nonneg`.",
+       "lean": "Finset.sum_nonneg (fun T _ => biasedWeight_nonneg p hp hp1 T)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedMeasure_mono": {
+     "of": "a6cd7aefd80e2aee",
+     "plainReading": "For $0\\le p\\le1$, if $\\mathcal F\\subseteq\\mathcal G$ then $\\mu_p(\\mathcal F)\\le\\mu_p(\\mathcal G)$. It is used in `chvatal_biased` to pass from $\\mathcal I$ to $\\mathcal U\\cap\\mathcal D$.",
+     "proofSketch": [
+      {
+       "step": "The difference $\\mu_p(\\mathcal G)-\\mu_p(\\mathcal F)$ is the sum of the weights of the sets in $\\mathcal G\\setminus\\mathcal F$, which are nonnegative.",
+       "lean": "Finset.sum_le_sum_of_subset_of_nonneg hFG (fun T _ _ => biasedWeight_nonneg p hp hp1 T)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.kleitman_choice_biased": {
+     "of": "3d91e71b1efb73f8",
+     "plainReading": "This is Kleitman's inequality for the biased measure. For intersecting $\\mathcal U$, a choice $\\tau(T)\\in T$ for nonempty $T$, a downset $\\mathcal D$ and $0\\le p\\le\\tfrac12$, we have $\\mu_p(\\mathcal U\\cap\\mathcal D)\\le\\sum_i c^\\tau_i\\,\\mu_p(\\mathcal S_i)$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. The same coefficients serve every $\\mathcal D$ and every such $p$; they are still computed from the uniform Fourier transform.",
+     "proofSketch": [
+      {
+       "step": "Take the weight $h(A)=p^{|A|}(1-p)^{|E|-|A|}$ for $A\\in\\mathcal D$ and $h(A)=0$ otherwise. It is nonnegative by `biasedWeight_nonneg`.",
+       "lean": "let h := fun T => if T ∈ D then biasedWeight p T else 0"
+      },
+      {
+       "step": "The weight $h$ is antitone. Let $S\\subseteq T$. If $T\\in\\mathcal D$, then $S\\in\\mathcal D$ as well, and `biasedWeight_antitone` gives $h(T)\\le h(S)$. If $T\\notin\\mathcal D$, then $h(T)=0\\le h(S)$.",
+       "lean": "have hh : Antitone h := by"
+      },
+      {
+       "step": "Apply `kleitman_choice_weighted` to $h$.",
+       "lean": "have hw := kleitman_choice_weighted U hU τ hτ h h0 hh"
+      },
+      {
+       "step": "For any family $\\mathcal F$, $\\sum_{A\\in\\mathcal F}h(A)=\\mu_p(\\mathcal F\\cap\\mathcal D)$. With $\\mathcal F=\\mathcal U$ this is the left side. With $\\mathcal F=\\{A:i\\in A\\}$ it is $\\mu_p(\\mathcal S_i)$, which gives the right side.",
+       "lean": "have hsum (F : Finset (Finset α)) : (∑ T ∈ F, h T) = biasedMeasure p (F ∩ D) := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.exists_maximal_intersecting": {
+     "of": "d21ad1229ffe9c72",
+     "plainReading": "Every intersecting family $\\mathcal I$ is contained in a maximal intersecting family $\\mathcal U$. The family $\\mathcal U$ need not lie inside the downset, and `chvatal_biased` does not need it to.",
+     "proofSketch": [
+      {
+       "step": "There are finitely many intersecting families containing $\\mathcal I$, and $\\mathcal I$ is one of them. Choose one, $\\mathcal U$, with the largest number of members.",
+       "lean": "obtain ⟨U, hu, hmax⟩ := F.exists_max_image Finset.card ⟨I, hi⟩"
+      },
+      {
+       "step": "If $\\mathcal V\\supseteq\\mathcal U$ is intersecting, then $\\mathcal V$ also contains $\\mathcal I$, so $|\\mathcal V|\\le|\\mathcal U|$. With $\\mathcal U\\subseteq\\mathcal V$ this forces $\\mathcal V=\\mathcal U$. Hence $\\mathcal U$ is maximal under inclusion.",
+       "lean": "have he : U = V := Finset.eq_of_subset_of_card_le hUV (hmax V hv)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.chvatal_biased": {
+     "of": "5a9a4d3a7f67ae90",
+     "plainReading": "This is Chvátal's theorem for the $p$-biased measure. For every $0\\le p\\le\\tfrac12$, every intersecting subfamily $\\mathcal I$ of a downset $\\mathcal D$ satisfies $\\mu_p(\\mathcal I)\\le\\mu_p(\\mathcal S_i)$ for some $i\\in E$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. The ground set must be nonempty so that a center $i$ exists. Both endpoints $p=0$ and $p=\\tfrac12$ are included.",
+     "proofSketch": [
+      {
+       "step": "Extend $\\mathcal I$ to a maximal intersecting family $\\mathcal U\\subseteq2^E$ (`exists_maximal_intersecting`).",
+       "lean": "obtain ⟨U, hIU, hU⟩ := exists_maximal_intersecting I hI"
+      },
+      {
+       "step": "Choose any $\\tau$ with $\\tau(T)\\in T$ for nonempty $T$. No linear order on $E$ is needed, since every allocation of the Fourier energy works.",
+       "lean": "let τ : Finset α → α := fun T => if ht : T.Nonempty then ht.choose else Classical.arbitrary α"
+      },
+      {
+       "step": "Let $i$ be a coordinate for which $\\mu_p(\\mathcal S_i)$ is largest. It exists because $E$ is finite and nonempty.",
+       "lean": "obtain ⟨i, hi, hmax⟩ := univ.exists_max_image"
+      },
+      {
+       "step": "Since $\\mathcal I\\subseteq\\mathcal U\\cap\\mathcal D$ and the weights are nonnegative, $\\mu_p(\\mathcal I)\\le\\mu_p(\\mathcal U\\cap\\mathcal D)$.",
+       "lean": "biasedMeasure_mono p hp (by linarith) (subset_inter hIU hID)"
+      },
+      {
+       "step": "By `kleitman_choice_biased`, $\\mu_p(\\mathcal U\\cap\\mathcal D)\\le\\sum_j c^\\tau_j\\mu_p(\\mathcal S_j)$. That result applies the weighted Kleitman inequality to $h(A)=p^{|A|}(1-p)^{|E|-|A|}\\mathbf 1_{A\\in\\mathcal D}$, which is decreasing because $p\\le1-p$ and $\\mathcal D$ is a downset.",
+       "lean": "kleitman_choice_biased U hU.1 τ hτ D hD p hp hp2"
+      },
+      {
+       "step": "The coefficients are nonnegative, so replacing each $\\mu_p(\\mathcal S_j)$ by the maximum $\\mu_p(\\mathcal S_i)$ can only increase the sum.",
+       "lean": "(hmax j (mem_univ _)) (choiceCoefficient_nonneg U τ j))"
+      },
+      {
+       "step": "The coefficients sum to one, because $\\mathcal U$ is maximal (`choiceCoefficient_sum`). The bound is therefore exactly $\\mu_p(\\mathcal S_i)$.",
+       "lean": "rw [← Finset.sum_mul, choiceCoefficient_sum U hU τ, one_mul]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.exists_maximum_biased_star": {
+     "of": "5ecee07e570a7928",
+     "plainReading": "For a downset $\\mathcal D$ on a nonempty ground set and $0\\le p\\le\\tfrac12$, one star $\\mathcal S_i$ has the largest $\\mu_p$ among all intersecting subfamilies of $\\mathcal D$. The center $i$ may depend on $p$ and $\\mathcal D$, but not on the competing family. In `chvatal_biased`, by contrast, the statement allows $i$ to depend on $\\mathcal I$.",
+     "proofSketch": [
+      {
+       "step": "Choose $i$ with $\\mu_p(\\mathcal S_i)$ largest among the finitely many stars.",
+       "lean": "obtain ⟨i, hi, hmax⟩ := univ.exists_max_image"
+      },
+      {
+       "step": "The star $\\mathcal S_i$ is a subfamily of $\\mathcal D$ by definition. It is intersecting because all its members contain $i$ (`star_intersecting`).",
+       "lean": "refine ⟨i, filter_subset _ _, star_intersecting D i, ?_⟩"
+      },
+      {
+       "step": "For an intersecting $\\mathcal I\\subseteq\\mathcal D$, `chvatal_biased` gives some $j$ with $\\mu_p(\\mathcal I)\\le\\mu_p(\\mathcal S_j)$, and $\\mu_p(\\mathcal S_j)\\le\\mu_p(\\mathcal S_i)$ by the choice of $i$.",
+       "lean": "obtain ⟨j, hj⟩ := chvatal_biased D I hD hID hI p hp hp2"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.biasedMeasure_eq_zero_of_isEmpty": {
+     "of": "f5bf10044c1c496a",
+     "plainReading": "When the ground set is empty there is no star center, so this case is stated separately. Every intersecting family then has $\\mu_p(\\mathcal I)=0$, for every real $p$.",
+     "proofSketch": [
+      {
+       "step": "The only subset of $\\varnothing$ is $\\varnothing$, and it cannot belong to an intersecting family because it does not meet itself. So $\\mathcal I$ is empty (`card_eq_zero_of_isEmpty`) and has measure $0$.",
+       "lean": "rw [Finset.card_eq_zero.mp (card_eq_zero_of_isEmpty I hI)]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Chvatal/ProjectionPacking.lean": {
+   "about": "This file proves Theorem 3 of the paper (`projection_packing`): when subspaces of $\\mathbb C^d$ are assigned to the members of a downset, orthogonal on disjoint sets, the largest normalized sum of dimensions equals the largest star size. The proof repeats the spectral proof of Chvátal's theorem with the matrix-valued witness $h(T)=P_T-P_{E\\setminus T}$ in place of the scalar one. It uses the complex Fourier and spectral results from `Chvatal/ComplexCube.lean` and `Chvatal/ComplexSpectral.lean`.",
+   "decls": {
+    "Chvatal.IsProjectionPacking": {
+     "of": "5392fd52c7a90811",
+     "plainReading": "A projection packing of $\\mathcal D$ assigns to each $A\\in\\mathcal D$ a complex subspace $U_A\\subseteq\\mathbb C^d$ so that $U_A\\perp U_B$ whenever $A\\cap B=\\varnothing$. The case $A=B=\\varnothing$ is included and forces $U_\\varnothing=0$ if $\\varnothing\\in\\mathcal D$. For $d=1$, the sets with $U_A=\\mathbb C$ form exactly an intersecting subfamily of $\\mathcal D$. The assignment is defined on all of $2^E$, but its values outside $\\mathcal D$ are unconstrained.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.projectionPackingValue": {
+     "of": "7980cb6ffda938ab",
+     "plainReading": "The value of an assignment is $\\frac1d\\sum_{A\\in\\mathcal D}\\dim_{\\mathbb C}U_A$, where $d$ is the dimension of the ambient space (the size of the index type `β`). For $d=1$ it is the number of $A\\in\\mathcal D$ with $U_A\\ne0$, so for a packing it is the size of an intersecting family.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "division_by_zero",
+       "message": "For $d=0$ Lean's convention $x/0=0$ makes the value $0$. The main theorem assumes $d>0$, so this case plays no role there.",
+       "lean": "/ Fintype.card β"
+      }
+     ]
+    },
+    "Chvatal.packingUp": {
+     "of": "ac20e6cc5d65d866",
+     "plainReading": "This is the monotone closure of an assignment: $V_A=\\sum_{B\\in\\mathcal D,\\ B\\subseteq A}U_B$, the span of all subspaces assigned to members of $\\mathcal D$ inside $A$. It is defined for every $A\\subseteq E$, not only for $A\\in\\mathcal D$. It plays the role that the upward closure $\\mathcal I^\\uparrow$ plays in the counting proof.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.packingUp_mono": {
+     "of": "194480a8c4dbbdb1",
+     "plainReading": "The closure is monotone: if $A\\subseteq B$ then $V_A\\subseteq V_B$.",
+     "proofSketch": [
+      {
+       "step": "Every $C\\in\\mathcal D$ with $C\\subseteq A$ also satisfies $C\\subseteq B$. So each subspace $U_C$ that spans $V_A$ is among those that span $V_B$.",
+       "lean": "exact le_iSup_of_le ⟨C.val, C.property.1, C.property.2.trans hAB⟩ le_rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.le_packingUp": {
+     "of": "3095e0f98ae3e60c",
+     "plainReading": "For $A\\in\\mathcal D$ we have $U_A\\subseteq V_A$. Hence passing to the closure does not decrease any dimension on $\\mathcal D$, and an upper bound for the closure is an upper bound for the original packing.",
+     "proofSketch": [
+      {
+       "step": "The set $A$ is itself a member of $\\mathcal D$ contained in $A$, so $U_A$ is one of the subspaces whose span is $V_A$.",
+       "lean": "le_iSup_of_le ⟨A, hA, Finset.Subset.refl _⟩ le_rfl"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingUp_orthogonal": {
+     "of": "2e6946bbb5194f72",
+     "plainReading": "The closure of a packing stays orthogonal on disjoint sets, now for all subsets of $E$: if $A\\cap B=\\varnothing$ then $V_A\\perp V_B$.",
+     "proofSketch": [
+      {
+       "step": "It suffices to compare the spanning subspaces. Take $C,F\\in\\mathcal D$ with $C\\subseteq A$ and $F\\subseteq B$. A subspace orthogonal to each such $U_F$ is orthogonal to their span $V_B$.",
+       "lean": "rw [packingUp, ← Submodule.iInf_orthogonal]"
+      },
+      {
+       "step": "Since $A\\cap B=\\varnothing$, also $C\\cap F=\\varnothing$. The packing condition gives $U_C\\perp U_F$.",
+       "lean": "apply hU C.val C.property.1 E.val E.property.1"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix": {
+     "of": "7b3d51eb2d8614ba",
+     "plainReading": "For a subspace $V\\subseteq\\mathbb C^d$, this is the $d\\times d$ matrix $P_V$, in the standard basis, of the orthogonal projection onto $V$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix_hermitian": {
+     "of": "ee3a7824981d85b6",
+     "plainReading": "The matrix $P_V$ of an orthogonal projection is Hermitian. The spectral argument needs this so that the block matrix has real eigenvalues.",
+     "proofSketch": [
+      {
+       "step": "An orthogonal projection is self-adjoint. In an orthonormal basis, the matrix of the adjoint map is the conjugate transpose, so $P_V^*=P_V$.",
+       "lean": "exact V.starProjection_isSymmetric.adjoint_eq"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix_action": {
+     "of": "38416b718c5f03c9",
+     "plainReading": "Multiplying the coordinate vector of $v$ by $P_V$ gives the coordinates of the orthogonal projection of $v$ onto $V$. This connects the matrix computations to the geometry of subspaces.",
+     "proofSketch": [
+      {
+       "step": "This is the defining property of the matrix of a linear map, applied to the projection in the standard basis.",
+       "lean": "have hh := LinearMap.toMatrix_mulVec_repr (EuclideanSpace.basisFun β ℂ).toBasis"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix_idempotent": {
+     "of": "bf9f397e6f8bcd1b",
+     "plainReading": "Projection matrices satisfy $P_V^2=P_V$. It is used to compute the trace of the squared witness.",
+     "proofSketch": [
+      {
+       "step": "Projecting twice onto $V$ is the same as projecting once, and the matrix of a composition is the product of the matrices.",
+       "lean": "exact congrArg ContinuousLinearMap.toLinearMap V.isIdempotentElem_starProjection"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix_mul_zero": {
+     "of": "bff8aa1b3fdfb911",
+     "plainReading": "If $W\\perp V$ then $P_VP_W=0$. It removes the cross terms when the witness is squared.",
+     "proofSketch": [
+      {
+       "step": "For any vector $x$, $P_Wx$ lies in $W\\subseteq V^\\perp$, and the projection onto $V$ sends every vector of $V^\\perp$ to $0$.",
+       "lean": "exact V.starProjection_apply_eq_zero_iff.mpr (hVW (W.starProjection_apply_mem x))"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionMatrix_trace": {
+     "of": "7f044a6bcf82719f",
+     "plainReading": "The trace of an orthogonal projection is the dimension of its image: $\\mathrm{Tr}(P_V)=\\dim_{\\mathbb C}V$. This is how dimensions of subspaces enter the energy estimate.",
+     "proofSketch": [
+      {
+       "step": "The trace does not depend on the basis. The map sends everything into $V$ and fixes $V$, so in a basis adapted to $V\\oplus V^\\perp$ its matrix is diagonal with $\\dim V$ ones and zeros elsewhere.",
+       "lean": "apply LinearMap.IsProj.trace"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingWitness": {
+     "of": "990a44c1ce4617ec",
+     "plainReading": "This is the matrix-valued witness $h(T)=P_{V_T}-P_{V_{E\\setminus T}}$ of an assignment $V$. It replaces the scalar witness $\\mathbf 1_{\\mathcal I^\\uparrow}(T)-\\mathbf 1_{\\mathcal I^\\uparrow}(E\\setminus T)$ of the counting proof, and it is applied to the closure $V$ given by `packingUp`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.packingWitness_hermitian": {
+     "of": "f67af470eeb24b89",
+     "plainReading": "Each matrix $h(T)$ is Hermitian.",
+     "proofSketch": [
+      {
+       "step": "It is a difference of two Hermitian matrices, by `projectionMatrix_hermitian`.",
+       "lean": "(projectionMatrix_hermitian (V T)).sub (projectionMatrix_hermitian (V Tᶜ))"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingWitness_sum": {
+     "of": "e6ad55fbf1cc74ef",
+     "plainReading": "The witness has mean zero: $\\sum_{T\\subseteq E}h(T)=0$. This holds for every assignment $V$.",
+     "proofSketch": [
+      {
+       "step": "Complementation $T\\mapsto E\\setminus T$ is a bijection of $2^E$. So $\\sum_TP_{V_{E\\setminus T}}=\\sum_TP_{V_T}$, and the difference is $0$.",
+       "lean": "have hh := e.sum_comp (fun T => projectionMatrix (V T))"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingWitness_energy_le": {
+     "of": "ccc31759bfbfe6cf",
+     "plainReading": "If $V_A\\perp V_B$ for all disjoint $A,B$, then for every $T$ the squared Frobenius norm satisfies $\\sum_{i,j}|h(T)_{ij}|^2\\le d$. This is the matrix analogue of $h(T)^2\\le1$ in the counting proof.",
+     "proofSketch": [
+      {
+       "step": "Write $P=P_{V_T}$ and $Q=P_{V_{E\\setminus T}}$. The sets $T$ and $E\\setminus T$ are disjoint, so $V_T\\perp V_{E\\setminus T}$ and $PQ=QP=0$. With $P^2=P$ and $Q^2=Q$ this gives $h(T)^2=(P-Q)^2=P+Q$.",
+       "lean": "have htr : (packingWitness V T * packingWitness V T).trace ="
+      },
+      {
+       "step": "Taking traces, $\\mathrm{Tr}(h(T)^2)=\\dim V_T+\\dim V_{E\\setminus T}$ by `projectionMatrix_trace`. Since $h(T)$ is Hermitian, $\\mathrm{Tr}(h(T)^2)$ is its squared Frobenius norm (`hermitian_frobenius`).",
+       "lean": "rw [← hermitian_frobenius _ (packingWitness_hermitian V T), htr]"
+      },
+      {
+       "step": "Orthogonal subspaces intersect only in $0$, so $\\dim V_T+\\dim V_{E\\setminus T}=\\dim(V_T+V_{E\\setminus T})\\le d$.",
+       "lean": "have hb : finrank ℂ (V T) + finrank ℂ (V Tᶜ) ≤ Fintype.card β := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.blockFourier_hermitian": {
+     "of": "82dd3ac00dc7173c",
+     "plainReading": "If every matrix $h(T)$ is Hermitian, then so is every Fourier coefficient $\\widehat h(T)=2^{-|E|}\\sum_X\\chi_T(X)h(X)$.",
+     "proofSketch": [
+      {
+       "step": "The characters $\\chi_T(X)=\\pm1$ and the factor $2^{-|E|}$ are real. So $\\widehat h(T)$ is a real linear combination of Hermitian matrices, and such combinations are Hermitian.",
+       "lean": "have hx := congrArg (fun M : Matrix β β ℂ => M i j) (hh X)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingFourier_empty": {
+     "of": "1598ce62709b9c2a",
+     "plainReading": "The Fourier coefficient of the witness at the empty set is the zero matrix: $\\widehat h(\\varnothing)=0$. Consequently the pairs $A=B$ contribute nothing to the energy, and only nonempty $T=A\\triangle B$ matter.",
+     "proofSketch": [
+      {
+       "step": "Since $\\chi_\\varnothing=1$, we have $\\widehat h(\\varnothing)=2^{-|E|}\\sum_Xh(X)$. This is $0$ by `packingWitness_sum`.",
+       "lean": "have hs := congrArg (fun M : Matrix β β ℂ => M i j) (packingWitness_sum V)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingFourier_energy_le": {
+     "of": "5b1ff9fe65c4aa60",
+     "plainReading": "The total Fourier energy of the witness is at most $d$: $\\sum_T\\sum_{i,j}|\\widehat h(T)_{ij}|^2\\le d$, provided $V_A\\perp V_B$ for disjoint $A,B$. For $d=1$ this is the bound $\\sum_T\\widehat h(T)^2\\le1$ of the counting proof.",
+     "proofSketch": [
+      {
+       "step": "Exchange the sums, and apply complex Parseval to each scalar function $X\\mapsto h(X)_{ij}$. This gives $\\sum_T\\sum_{i,j}|\\widehat h(T)_{ij}|^2=2^{-|E|}\\sum_T\\sum_{i,j}|h(T)_{ij}|^2$.",
+       "lean": "simp_rw [complexFourier_parseval]"
+      },
+      {
+       "step": "Each of the $2^{|E|}$ inner sums is at most $d$ by `packingWitness_energy_le`, so their average is at most $d$.",
+       "lean": "Finset.sum_le_sum (fun T _ => packingWitness_energy_le V ho T)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.energy_upper_total": {
+     "of": "de027d2aae02b0c7",
+     "plainReading": "Let $e\\ge0$ be a function on $2^E$ with $e(\\varnothing)=0$, and suppose every star of $\\mathcal D$ has at most $M$ members. Then $\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)\\le2M\\sum_Te(T)$. This is `energy_upper` without the assumption that the total weight is at most one, which is needed because the matrix energy can be as large as $d$.",
+     "proofSketch": [
+      {
+       "step": "Group the pairs by $T=A\\triangle B$. The left side becomes $\\sum_T|\\mathrm{overlap}(\\mathcal D,T)|\\,e(T)$, where $\\mathrm{overlap}(\\mathcal D,T)=\\{A\\in\\mathcal D:A\\triangle T\\in\\mathcal D\\}$.",
+       "lean": "rw [energy_reindex, Finset.mul_sum]"
+      },
+      {
+       "step": "The term $T=\\varnothing$ is zero since $e(\\varnothing)=0$. For $T\\ne\\varnothing$ pick any $i\\in T$. By `overlap_card_le`, $|\\mathrm{overlap}(\\mathcal D,T)|\\le2|\\mathcal S_i|\\le2M$. Multiply by $e(T)\\ge0$ and sum.",
+       "lean": "(overlap_card_le D hi).trans (Nat.mul_le_mul_left 2 (hM i))"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.tensorIndicator": {
+     "of": "557533089250b104",
+     "plainReading": "This is the tensor $f\\otimes v$ of a real function $f$ on $2^E$ and a vector $v\\in\\mathbb C^d$. Its entry at $(X,j)$ is $f(X)v_j$. It is used with $f=p_A$ or $f=q_A$ and $v\\in V_A$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.tensorIndicator_eigen": {
+     "of": "0a116d2d79231c66",
+     "plainReading": "Let $K$ be the block matrix with entries $K((A,i),(B,j))=\\widehat h(A\\triangle B)_{ij}$. If $h(T)v=tv$ for every $T$ in the Fourier support of $f$, then $K(f\\otimes v)=t\\,(f\\otimes v)$. This reduces an eigenvector statement on $2^E\\times[d]$ to statements about the individual $d\\times d$ matrices $h(T)$.",
+     "proofSketch": [
+      {
+       "step": "The matrix $K$ is a Fourier multiplier: it multiplies the Walsh transform at each frequency $T$ by the matrix $h(T)$. By `blockKernel_eigen` it is enough to check the eigenvalue equation at each $T$ after taking transforms.",
+       "lean": "apply blockKernel_eigen"
+      },
+      {
+       "step": "With $\\widetilde f(T)=\\sum_X\\chi_T(X)f(X)$, the transform of $f\\otimes v$ at $T$ is $\\widetilde f(T)\\,v$. If $\\widetilde f(T)=0$, both sides vanish.",
+       "lean": "by_cases hz : walsh f T = 0"
+      },
+      {
+       "step": "If $\\widetilde f(T)\\ne0$, the hypothesis gives $h(T)\\bigl(\\widetilde f(T)v\\bigr)=\\widetilde f(T)\\,h(T)v=t\\,\\widetilde f(T)v$.",
+       "lean": "have hh := congrFun (he T hz) i"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingWitness_down_action": {
+     "of": "d73a624479fe96f8",
+     "plainReading": "Let $V$ be monotone, with $V_A\\perp V_B$ for disjoint $A,B$. If $A\\cap T=\\varnothing$ and $v\\in V_A$, then $h(T)v=-v$. In the counting proof this is the fact that $h(T)=-1$ when $T$ is disjoint from a member of $\\mathcal I$.",
+     "proofSketch": [
+      {
+       "step": "Since $A\\cap T=\\varnothing$, orthogonality gives $v\\perp V_T$, so $P_{V_T}v=0$.",
+       "lean": "have hp : (V T).starProjection v.val = 0 :="
+      },
+      {
+       "step": "Also $A\\subseteq E\\setminus T$, so monotonicity gives $v\\in V_{E\\setminus T}$ and $P_{V_{E\\setminus T}}v=v$. Therefore $h(T)v=0-v=-v$.",
+       "lean": "have hq : (V Tᶜ).starProjection v.val = v.val :="
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packingWitness_signed_action": {
+     "of": "3467b741dff4a473",
+     "plainReading": "Let $V$ be monotone, with $V_A\\perp V_B$ for disjoint $A,B$. If $A\\subseteq T$ and $v\\in V_A$, then $h(T)v=v$. In the counting proof this is the fact that $h(T)=1$ when $T$ contains a member of $\\mathcal I$.",
+     "proofSketch": [
+      {
+       "step": "Since $A\\subseteq T$, monotonicity gives $v\\in V_T$, so $P_{V_T}v=v$.",
+       "lean": "have hp : (V T).starProjection v.val = v.val :="
+      },
+      {
+       "step": "Since $A$ is disjoint from $E\\setminus T$, orthogonality gives $P_{V_{E\\setminus T}}v=0$. Therefore $h(T)v=v-0=v$.",
+       "lean": "have hq : (V Tᶜ).starProjection v.val = 0 :="
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packing_down_eigen": {
+     "of": "e909b1a36e8ec489",
+     "plainReading": "Let $V$ be monotone, with $V_A\\perp V_B$ for disjoint $A,B$. For every $A\\subseteq E$ and $v\\in V_A$, the vector $x=p_A\\otimes v$ satisfies $Kx=-x$. Here $p_A(X)=\\mathbf 1_{X\\subseteq A}$, and $K$ is the block matrix on the whole cube whose block at $(B,C)$ is $\\widehat h(B\\triangle C)$.",
+     "proofSketch": [
+      {
+       "step": "The Walsh transform of $p_A$ is supported on the sets $T$ disjoint from $A$. Indeed, if $i\\in A\\cap T$, then replacing $X$ by $X\\triangle\\{i\\}$ preserves $p_A(X)$ and flips the sign of $\\chi_T(X)$, so the sum cancels (`walsh_downIndicator_zero`).",
+       "lean": "exact hT (walsh_downIndicator_zero A T hn)"
+      },
+      {
+       "step": "For such $T$, $h(T)v=-v$ by `packingWitness_down_action`. Now `tensorIndicator_eigen` applies with $t=-1$.",
+       "lean": "apply packingWitness_down_action V hm ho _ v"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packing_signed_eigen": {
+     "of": "e9be1b681872bbde",
+     "plainReading": "Let $V$ be monotone, with $V_A\\perp V_B$ for disjoint $A,B$. For every $A\\subseteq E$ and $v\\in V_A$, the vector $x=q_A\\otimes v$ satisfies $Kx=x$. Here $q_A(X)=(-1)^{|X|}\\mathbf 1_{X\\subseteq A}$, and $K$ is the same block matrix as in `packing_down_eigen`.",
+     "proofSketch": [
+      {
+       "step": "Multiplying by $(-1)^{|X|}=\\chi_E(X)$ shifts frequencies by $E$. So the transform of $q_A$ at $T$ is the transform of $p_A$ at $T\\triangle E=E\\setminus T$ (`walsh_signedIndicator`).",
+       "lean": "rw [walsh_signedIndicator] at hT"
+      },
+      {
+       "step": "Hence it can be nonzero only when $A\\cap(E\\setminus T)=\\varnothing$, that is, when $A\\subseteq T$.",
+       "lean": "have hAT : A ⊆ T := by"
+      },
+      {
+       "step": "For such $T$, $h(T)v=v$ by `packingWitness_signed_action`. Now `tensorIndicator_eigen` applies with $t=1$.",
+       "lean": "simpa using packingWitness_signed_action V hm ho hAT v"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.restrict_tensor_eigen": {
+     "of": "791e61016dde75cc",
+     "plainReading": "If $f$ vanishes outside $\\mathcal D$ and $f\\otimes v$ satisfies $Kx=tx$ on the full cube, then its restriction to $\\mathcal D\\times[d]$ satisfies the same equation for the principal submatrix of $K$ indexed by $\\mathcal D\\times[d]$.",
+     "proofSketch": [
+      {
+       "step": "Fix a row $(A,i)$ with $A\\in\\mathcal D$. In the full matrix-vector product, the columns $(B,j)$ with $B\\notin\\mathcal D$ contribute $0$ because $f(B)=0$. So the restricted product equals the full one, which is $t$ times the entry at $(A,i)$.",
+       "lean": "apply Finset.sum_subset (Finset.subset_univ _)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.down_tensor_injective": {
+     "of": "30894d2e81ed3b12",
+     "plainReading": "Let $w_A\\in\\mathbb C^d$ for $A\\in\\mathcal D$. If $\\sum_{A\\in\\mathcal D}\\mathbf 1_{X\\subseteq A}\\,w_A=0$ for every $X\\in\\mathcal D$, then all $w_A=0$. This is the triangularity of the inclusion matrix, with vectors as coefficients.",
+     "proofSketch": [
+      {
+       "step": "Suppose some $w_A\\ne0$, and choose such an $A$ with $|A|$ as large as possible.",
+       "lean": "obtain ⟨A, hA, hmax⟩ := S.exists_max_image (fun B : D => B.val.card) hS"
+      },
+      {
+       "step": "Evaluate the relation at $X=A$. A term $B\\ne A$ with $w_B\\ne0$ contributes only if $A\\subseteq B$. But $|B|\\le|A|$ by the choice of $A$, so $A\\subseteq B$ would give $B=A$.",
+       "lean": "have hz : ∀ B : D, B ≠ A → (downIndicator B.val A.val : ℂ) • w B = 0 := by"
+      },
+      {
+       "step": "Only the term $B=A$ remains, and it equals $w_A$. So $w_A=0$, a contradiction.",
+       "lean": "rw [Finset.sum_eq_single A] at hs"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packing_down_independent": {
+     "of": "c4a1bc4f4a4f9643",
+     "plainReading": "For each $A\\in\\mathcal D$ take a basis $(b_{A,k})_k$ of $V_A$. The vectors $p_A\\otimes b_{A,k}$, over all $A\\in\\mathcal D$ and $k\\le\\dim V_A$, are linearly independent on $\\mathcal D\\times[d]$. There are $\\sum_{A\\in\\mathcal D}\\dim V_A$ of them. No monotonicity or orthogonality of $V$ is needed.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\sum_{A,k}c_{A,k}\\,p_A\\otimes b_{A,k}=0$. Put $w_A=\\sum_kc_{A,k}b_{A,k}\\in V_A$. Reading the relation at each $X\\in\\mathcal D$ gives $\\sum_A\\mathbf 1_{X\\subseteq A}w_A=0$.",
+       "lean": "have hw : ∀ X : D, ∑ A : D, (downIndicator A.val X.val : ℂ) • w A = 0 := by"
+      },
+      {
+       "step": "By `down_tensor_injective`, every $w_A=0$.",
+       "lean": "have hz := down_tensor_injective D w hw"
+      },
+      {
+       "step": "For each fixed $A$ the $b_{A,k}$ are a basis of $V_A$, so they are independent, and all $c_{A,k}=0$.",
+       "lean": "exact Fintype.linearIndependent_iff.mp hli (fun b => c ⟨k.1,b⟩) (hz k.1) k.2"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packing_signed_independent": {
+     "of": "5bfa1355beba0a70",
+     "plainReading": "With the same bases, the vectors $q_A\\otimes b_{A,k}$ are also linearly independent on $\\mathcal D\\times[d]$.",
+     "proofSketch": [
+      {
+       "step": "We have $q_A(X)=\\chi_E(X)p_A(X)$ with the same factor $\\chi_E(X)=(-1)^{|X|}$ for every $A$. So a linear relation among the $q_A\\otimes b_{A,k}$, read at $(X,j)$, is $\\chi_E(X)$ times the same relation among the $p_A\\otimes b_{A,k}$.",
+       "lean": "have he : (chi Finset.univ X.1.val : ℂ) *"
+      },
+      {
+       "step": "Since $\\chi_E(X)=\\pm1$ is never zero, it can be cancelled, and `packing_down_independent` shows that all coefficients vanish.",
+       "lean": "apply Fintype.linearIndependent_iff.mp (packing_down_independent D V) c"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.block_energy_restrict": {
+     "of": "f74d81cc4460d03a",
+     "plainReading": "The squared Frobenius norm of the block matrix restricted to $\\mathcal D\\times[d]$ equals $\\sum_{A,B\\in\\mathcal D}\\sum_{i,j}|\\widehat h(A\\triangle B)_{ij}|^2$. This puts the energy in the form to which `energy_upper_total` applies.",
+     "proofSketch": [
+      {
+       "step": "The rows and columns are indexed by pairs $(A,i)$ and $(B,j)$. Split each sum over pairs into two sums, and reorder so that $A$ and $B$ come first. All sums are finite.",
+       "lean": "simp only [Fintype.sum_prod_type]"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.packing_spectral_lower": {
+     "of": "ee73108ecf3b876a",
+     "plainReading": "Let $\\mathcal D$ be a downset and let $V$ be monotone with $V_A\\perp V_B$ for disjoint $A,B$. Then $2\\sum_{A\\in\\mathcal D}\\dim V_A\\le\\sum_{A,B\\in\\mathcal D}\\sum_{i,j}|\\widehat h(A\\triangle B)_{ij}|^2$. This is the matrix version of the bound $2|\\mathcal I|\\le\\mathrm{Tr}(H_{\\mathcal D}^2)$ in the counting proof.",
+     "proofSketch": [
+      {
+       "step": "Let $M$ be the matrix on $\\mathcal D\\times[d]$ with entries $M((A,i),(B,j))=\\widehat h(A\\triangle B)_{ij}$. It is Hermitian because $A\\triangle B=B\\triangle A$ and each $\\widehat h(T)$ is Hermitian (`blockFourier_hermitian`).",
+       "lean": "have hM : M.IsHermitian := by"
+      },
+      {
+       "step": "For $A\\in\\mathcal D$ and a basis vector $b_{A,k}$ of $V_A$, consider $p_A\\otimes b_{A,k}$ and $q_A\\otimes b_{A,k}$. Since $\\mathcal D$ is a downset, every $X\\subseteq A$ lies in $\\mathcal D$, so $p_A$ and $q_A$ vanish outside $\\mathcal D$.",
+       "lean": "(fun B hB => down_support D hD k.1.property hB)"
+      },
+      {
+       "step": "On the full cube these vectors have eigenvalues $-1$ and $+1$ by `packing_down_eigen` and `packing_signed_eigen`. By `restrict_tensor_eigen` the same holds for $M$.",
+       "lean": "have hep (k) : M *ᵥ p k = (-1 : ℂ) • p k :="
+      },
+      {
+       "step": "Each of the two systems has $N=\\sum_{A\\in\\mathcal D}\\dim V_A$ vectors and is independent, by `packing_down_independent` and `packing_signed_independent`. So $-1$ and $+1$ are each eigenvalues of $M$ with multiplicity at least $N$.",
+       "lean": "(packing_down_independent D V) (packing_signed_independent D V) hep heq"
+      },
+      {
+       "step": "The squared Frobenius norm of a Hermitian matrix is the sum of its squared eigenvalues, so it is at least $2N$ (`complex_spectral_lower`). By `block_energy_restrict` this norm is the right side of the claim.",
+       "lean": "have hh := complex_spectral_lower M hM p q"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projectionPackingValue_le_of_star_bound": {
+     "of": "95eb645b8d8abace",
+     "plainReading": "This is the upper bound in the projection packing theorem. If every star of the downset $\\mathcal D$ has at most $M$ members, then every projection packing in $\\mathbb C^d$ with $d>0$ has value at most $M$. The subspaces are arbitrary: they need not be monotone in $A$, and their projections need not commute.",
+     "proofSketch": [
+      {
+       "step": "Replace $U$ by its monotone closure $V_A=\\sum_{B\\in\\mathcal D,\\ B\\subseteq A}U_B$. Then $V$ is monotone, and $V_A\\perp V_B$ still holds for all disjoint $A,B\\subseteq E$ (`packingUp_mono`, `packingUp_orthogonal`).",
+       "lean": "let V := packingUp D U"
+      },
+      {
+       "step": "For $A\\in\\mathcal D$ we have $U_A\\subseteq V_A$, so $\\sum_{A\\in\\mathcal D}\\dim U_A\\le\\sum_{A\\in\\mathcal D}\\dim V_A$. It is enough to bound the larger sum.",
+       "lean": "have hdim : (∑ A ∈ D, (finrank ℂ (U A) : ℝ)) ≤ ∑ A ∈ D, (finrank ℂ (V A) : ℝ) := by"
+      },
+      {
+       "step": "Define the matrix-valued witness $h(T)=P_{V_T}-P_{V_{E\\setminus T}}$, and let $e(T)=\\sum_{i,j}|\\widehat h(T)_{ij}|^2$. Then $e\\ge0$, and $e(\\varnothing)=0$ because $h$ has mean zero.",
+       "lean": "let e : Finset α → ℝ := fun T => ∑ i, ∑ j,"
+      },
+      {
+       "step": "Lower bound: `packing_spectral_lower` gives $2\\sum_{A\\in\\mathcal D}\\dim V_A\\le\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)$. It comes from the independent eigenvectors $p_A\\otimes b$ and $q_A\\otimes b$, with $b$ in a basis of $V_A$, for the eigenvalues $-1$ and $+1$.",
+       "lean": "have hl := packing_spectral_lower D hD V hm ho"
+      },
+      {
+       "step": "Upper bound: `energy_upper_total` gives $\\sum_{A,B\\in\\mathcal D}e(A\\triangle B)\\le2M\\sum_Te(T)$, because for $i\\in T\\ne\\varnothing$ at most $2|\\mathcal S_i|\\le2M$ ordered pairs have symmetric difference $T$.",
+       "lean": "have hu := energy_upper_total D e M he he0 hM"
+      },
+      {
+       "step": "Total energy: $\\sum_Te(T)\\le d$ by `packingFourier_energy_le`. This is Parseval together with $\\mathrm{Tr}(h(T)^2)=\\dim V_T+\\dim V_{E\\setminus T}\\le d$.",
+       "lean": "have henergy : ∑ T, e T ≤ Fintype.card β := packingFourier_energy_le V ho"
+      },
+      {
+       "step": "Combining these, $2\\sum_{A\\in\\mathcal D}\\dim U_A\\le2Md$. Divide by $2d>0$.",
+       "lean": "have hb : (∑ A ∈ D, (finrank ℂ (U A) : ℝ)) ≤ (M : ℝ) * Fintype.card β := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.starProjectionPacking": {
+     "of": "6542e0540715d29b",
+     "plainReading": "This is the packing that attains the bound: it assigns the whole space $\\mathbb C^d$ to every set containing $i$, and the zero subspace to every other set.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Chvatal.starProjectionPacking_isPacking": {
+     "of": "3e8f41b642ca2a22",
+     "plainReading": "The star assignment is a projection packing of every family $\\mathcal D$.",
+     "proofSketch": [
+      {
+       "step": "Let $A\\cap B=\\varnothing$. Then $A$ and $B$ do not both contain $i$, so at least one of them is assigned the zero subspace. The zero subspace is orthogonal to every subspace.",
+       "lean": "by_cases hiA : i ∈ A <;> by_cases hiB : i ∈ B"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.starProjectionPacking_value": {
+     "of": "3d854a3a26c01096",
+     "plainReading": "For $d>0$ the star assignment has value exactly $|\\mathcal S_i|$, where $\\mathcal S_i=\\{A\\in\\mathcal D:i\\in A\\}$. The value does not depend on $d$.",
+     "proofSketch": [
+      {
+       "step": "Each $A\\in\\mathcal S_i$ contributes dimension $d$, and every other member of $\\mathcal D$ contributes $0$. The sum of dimensions is therefore $|\\mathcal S_i|\\,d$.",
+       "lean": "have hs : (∑ A ∈ D, (finrank ℂ (starProjectionPacking (β := β) i A) : ℝ)) ="
+      },
+      {
+       "step": "Dividing by $d\\ne0$ gives $|\\mathcal S_i|$.",
+       "lean": "exact mul_div_cancel_right₀ _ (by exact_mod_cast Fintype.card_ne_zero)"
+      }
+     ],
+     "warnings": []
+    },
+    "Chvatal.projection_packing": {
+     "of": "38583b1fa24b4c4a",
+     "plainReading": "This is Theorem 3 of the paper. For a downset $\\mathcal D$ on a nonempty ground set and every $d\\ge1$, the largest value of $\\frac1d\\sum_{A\\in\\mathcal D}\\dim U_A$, over all assignments of subspaces of $\\mathbb C^d$ with $U_A\\perp U_B$ for disjoint $A,B$, equals the largest star size. One center $i$, chosen before $d$, works in all dimensions. The case $d=1$ is Chvátal's theorem.",
+     "proofSketch": [
+      {
+       "step": "Let $\\mathcal S_i$ be a largest star of $\\mathcal D$. It exists because $E$ is finite and nonempty. The choice of $i$ does not involve $d$.",
+       "lean": "obtain ⟨i, hi, hmax⟩ := Finset.univ.exists_max_image (fun i : α => (star D i).card)"
+      },
+      {
+       "step": "Attainment: fix $d\\ge1$ and assign $\\mathbb C^d$ to the sets containing $i$ and $0$ to all others. This is a packing, since disjoint sets cannot both contain $i$. Its value is $|\\mathcal S_i|$ (`starProjectionPacking_isPacking`, `starProjectionPacking_value`).",
+       "lean": "refine ⟨starProjectionPacking i, starProjectionPacking_isPacking D i,"
+      },
+      {
+       "step": "Optimality: let $W$ be any packing in $\\mathbb C^d$. Apply `projectionPackingValue_le_of_star_bound` with $M=|\\mathcal S_i|$. The remaining steps recall its proof.",
+       "lean": "exact projectionPackingValue_le_of_star_bound D hD W hW (star D i).card hM"
+      },
+      {
+       "step": "Replace $W$ by the spans $V_A=\\sum_{B\\in\\mathcal D,\\ B\\subseteq A}W_B$. This keeps orthogonality on disjoint sets, does not decrease dimensions on $\\mathcal D$, and makes $V$ monotone. Put $h(T)=P_{V_T}-P_{V_{E\\setminus T}}$.",
+       "lean": ""
+      },
+      {
+       "step": "Consider the Hermitian block matrix $\\widehat h(A\\triangle B)$ for $A,B\\in\\mathcal D$. For $A\\in\\mathcal D$ and $b$ in a basis of $V_A$, the vectors $p_A\\otimes b$ and $q_A\\otimes b$ are eigenvectors with eigenvalues $-1$ and $+1$. Each system is independent, so the squared Frobenius norm is at least $2\\sum_{A\\in\\mathcal D}\\dim V_A$.",
+       "lean": ""
+      },
+      {
+       "step": "Group the blocks by $T=A\\triangle B$. The block at $T=\\varnothing$ is zero, and each $T\\ne\\varnothing$ occurs at most $2|\\mathcal S_i|$ times. So the squared Frobenius norm is at most $2|\\mathcal S_i|\\sum_T\\|\\widehat h(T)\\|_F^2$.",
+       "lean": ""
+      },
+      {
+       "step": "By Parseval, $\\sum_T\\|\\widehat h(T)\\|_F^2$ is the average of $\\|h(T)\\|_F^2=\\dim V_T+\\dim V_{E\\setminus T}\\le d$. Hence $\\sum_{A\\in\\mathcal D}\\dim W_A\\le|\\mathcal S_i|\\,d$, and the value of $W$ is at most $|\\mathcal S_i|$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  }
+ }
+}

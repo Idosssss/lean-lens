@@ -157,8 +157,8 @@ export interface AskHandle {
 
 const STARTERS = ["Say this simply", "Give me a small example", "Why is each hypothesis needed?", "What is the idea of the proof?"];
 
-/** Questions about this declaration, with the conversation kept on the page. */
-export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function AskPanel({ address }, ref) {
+/** Questions about this declaration, with the conversation kept on the page. `about` is sent with each question, unseen: what the reader is looking at. */
+export const AskPanel = forwardRef<AskHandle, { address: DeclAddress; starters?: string[]; about?: string }>(function AskPanel({ address, starters = STARTERS, about }, ref) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<{ q: string; a: string; by: string }[]>([]);
@@ -182,7 +182,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
     setFailure(null);
     setPending(question);
     setQ("");
-    const out = await post<AskAnswer>("/api/ask", { ...address, question, history: history.map(({ q, a }) => ({ q, a })) });
+    const out = await post<AskAnswer>("/api/ask", { ...address, question: about ? `${about}\n\n${question}` : question, history: history.map(({ q, a }) => ({ q, a })) });
     setBusy(false);
     setPending(null);
     if ("failure" in out) {
@@ -196,7 +196,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
     <section className="card" aria-labelledby="ask-h" ref={section}>
       <div className="card-head">
         <h2 id="ask-h">Ask about this</h2>
-        <span className="note hide-phone">Click a line number in the code to ask about that line</span>
+        {!about && <span className="note hide-phone">Click a line number in the code to ask about that line</span>}
       </div>
       <div className="card-body">
         {(history.length > 0 || pending) && (
@@ -224,7 +224,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
         )}
         {history.length === 0 && !pending && (
           <div className="ask-ideas" role="group" aria-label="Questions to start with">
-            {STARTERS.map((s) => (
+            {starters.map((s) => (
               <button key={s} type="button" className="chip-btn" disabled={busy} onClick={() => ask(s)}>
                 {s}
               </button>
@@ -247,7 +247,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask();
             }}
-            placeholder="e.g. Why is the hypothesis hn needed? What does omega prove here?"
+            placeholder={about ? "Your own question about this step" : "e.g. Why is the hypothesis hn needed? What does omega prove here?"}
             aria-label="Your question"
           />
           <div className="key-actions" style={{ marginTop: 8 }}>
@@ -269,8 +269,8 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress }>(function
  * The one way to ask AI for its notes: what they add, what they cost, one button, and a choice to have
  * them written by themselves from now on. Shown only when nothing is saved yet.
  */
-export function AiPolish({ provider, adds, onRun, label = "Add AI notes" }: { provider: string; adds: string; onRun: () => void; label?: string }) {
-  const [auto, setAuto] = useAutoAi();
+export function AiPolish({ provider, adds, onRun, label = "Add AI notes", requests = 1 }: { provider: string; adds: string; onRun: () => void; label?: string; requests?: number }) {
+  const [auto, setAuto] = useAutoAi(provider === PROVIDERS.openrouter.label);
   return (
     <div className="ai-polish">
       <span className="ai-polish-icon" aria-hidden="true">
@@ -282,7 +282,7 @@ export function AiPolish({ provider, adds, onRun, label = "Add AI notes" }: { pr
       <div className="ai-polish-text">
         <div className="ai-polish-title">AI notes</div>
         <div className="ai-polish-sub">
-          Adds {adds}. One request, {provider === PROVIDERS.openrouter.label ? "free" : `on your ${provider} key`}.
+          Adds {adds}. {requests === 1 ? "One request" : `${requests} requests`}, {provider === PROVIDERS.openrouter.label ? "free" : `on your ${provider} key`}.
           <label className="ai-auto">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Always do this for me
           </label>

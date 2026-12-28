@@ -6,6 +6,7 @@ import { PROVIDERS, isProvider } from "./catalog";
 import { resolveCredential } from "./credentials";
 import { aiErrorOf, firstWorkingModel, generate, listModels, type Credential, type Generated, type Prompt } from "./providers";
 import { publishShared, readShared } from "./library";
+import { SAVED_BY } from "./saved";
 import { PREPARED_BY, readPrepared } from "./prepared";
 import { PROMPT_REVISION } from "./revision";
 
@@ -73,12 +74,18 @@ export async function runAi<T>(opts: {
   prompt: () => Promise<Prompt>;
   /** When set, answers are saved to the reader's account and reused. */
   cache?: { kind: string; key: string };
+  /** An explanation shipped with the site for this very declaration, read before anything else. */
+  ready?: () => Promise<T | null>;
 }): Promise<Response> {
   const sp = new URL(opts.request.url).searchParams;
   // Built-in examples ship with their explanations: nobody needs a key, nobody is billed.
   if (opts.cache) {
     const ready = opts.schema.safeParse(readPrepared(opts.cache.kind, opts.cache.key));
     if (ready.success) return Response.json({ result: ready.data, meta: PREPARED_BY, saved: true });
+  }
+  if (opts.ready) {
+    const shipped = await opts.ready().catch(() => null);
+    if (shipped) return Response.json({ result: shipped, meta: SAVED_BY, saved: true });
   }
   // Saved and shared answers are keyed by the prompt revision, so answers to an older prompt are written again.
   const stored = opts.cache ? { kind: opts.cache.kind, key: `${opts.cache.key}|${PROMPT_REVISION}` } : null;

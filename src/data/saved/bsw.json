@@ -1,0 +1,1159 @@
+{
+ "repo": "YuvalFilmus/bsw-lean",
+ "files": {
+  "BSWLean/CNF.lean": {
+   "about": "This file sets up the objects of the whole development: variables, literals, clauses, CNF formulas and assignments, together with their evaluation. Every literal, clause and formula is tied to a fixed finite set of variables `vars`. It also defines the resolvent `Clause.resolve` and shows that it behaves well with respect to inclusion of clauses.",
+   "decls": {
+    "Variable": {
+     "of": "fac77ea489335ea9",
+     "plainReading": "A propositional variable. It is a string, only for simplicity: the file says that any type with decidable equality would work.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Assignment": {
+     "of": "408bc27988d69410",
+     "plainReading": "An assignment on the finite set `vars`: it gives a truth value to each variable of `vars`, and to nothing else. A partial assignment on a larger variable set is just an assignment on a subset `sub_vars`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Literal": {
+     "of": "4b2840d37a7c906c",
+     "plainReading": "A literal over `vars` is a variable $v$ of `vars` with a sign: `pos` is $v$ and `neg` is $\\neg v$. The literal carries the proof that $v$ belongs to `vars`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause": {
+     "of": "bb1cae837314891c",
+     "plainReading": "A clause over `vars` is a finite set of literals, read as their disjunction. So order and repetition do not matter, and the number of literals `c.card` is the width of the clause. A clause may contain both $v$ and $\\neg v$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.variables": {
+     "of": "9f9b34904d212a5b",
+     "plainReading": "The set of variables that occur in a clause, with either sign. For example, the variables of $x\\vee\\neg y$ are $\\{x,y\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula": {
+     "of": "aebbb948434e169e",
+     "plainReading": "A CNF formula over `vars` is a finite set of clauses, read as their conjunction.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Literal.eval": {
+     "of": "ba9d5c39201b6c17",
+     "plainReading": "The truth value of a literal under an assignment: the value of $v$ for `pos`, and its negation for `neg`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.eval": {
+     "of": "ed813b21333b1585",
+     "plainReading": "The truth value of a clause: the disjunction of the values of its literals. The empty clause evaluates to false.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula.eval": {
+     "of": "27a43151e9dc0200",
+     "plainReading": "The truth value of a formula: the conjunction of the values of its clauses. The empty formula evaluates to true.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula.eval_eq_false_iff_exists_falsified_clause": {
+     "of": "2bb375d89817efc2",
+     "plainReading": "A formula is false under $a$ exactly when some clause of it is false under $a$. This is used, for example, to find the empty clause in an unsatisfiable formula with no variables.",
+     "proofSketch": [
+      {
+       "step": "If a clause $c$ of $\\varphi$ is false, separate it from the rest of the formula. The conjunction has a false factor, so it is false.",
+       "lean": "have : φ = insert c φ' := by rw [Finset.insert_erase h_c_in_φ]"
+      },
+      {
+       "step": "For the other direction, take the contrapositive. If every clause is true, then the conjunction is true, by induction on the set of clauses.",
+       "lean": "contrapose! h_φ_eval_a_false"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.eval_eq_true_iff_exists_satisfied_literal": {
+     "of": "35d1d9636b8790c7",
+     "plainReading": "A clause is true under $a$ exactly when some literal of it is true under $a$. It is the working description of satisfaction in the soundness proof.",
+     "proofSketch": [
+      {
+       "step": "If $l\\in c$ is true, separate it from the rest of the clause. The disjunction has a true term, so it is true.",
+       "lean": "have : c = insert l c' := by rw [Finset.insert_erase h_l_in_c]"
+      },
+      {
+       "step": "Conversely, if every literal is false, then the disjunction is false, by induction on the set of literals.",
+       "lean": "contrapose! h_c_eval_a_false"
+      }
+     ],
+     "warnings": []
+    },
+    "CNFFormula.eval_eq_true_iff_all_satisfied_clauses": {
+     "of": "da983520e42d5178",
+     "plainReading": "A formula is true under $a$ exactly when all its clauses are true under $a$.",
+     "proofSketch": [
+      {
+       "step": "Negate both sides of `CNFFormula.eval_eq_false_iff_exists_falsified_clause`: the formula is not false exactly when no clause is false.",
+       "lean": "grind [eval_eq_false_iff_exists_falsified_clause]"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.eval_eq_false_iff_all_falsified_literals": {
+     "of": "8b392adb1880f2df",
+     "plainReading": "A clause is false under $a$ exactly when all its literals are false under $a$.",
+     "proofSketch": [
+      {
+       "step": "Negate both sides of `Clause.eval_eq_true_iff_exists_satisfied_literal`.",
+       "lean": "grind [eval_eq_true_iff_exists_satisfied_literal]"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.resolve": {
+     "of": "f766e3d2c49fcc64",
+     "plainReading": "The resolvent of $c_1$ and $c_2$ on $x$: remove the literal $x$ from $c_1$, remove $\\neg x$ from $c_2$, and take the union. For example, $x\\vee y$ and $\\neg x\\vee z$ give $y\\vee z$. The definition makes sense even when $x\\notin c_1$ or $\\neg x\\notin c_2$; then nothing is removed on that side.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.resolve_maintains_subset": {
+     "of": "3fc2da6764c3ddec",
+     "plainReading": "Resolution is monotone: if $c_1\\subseteq c_1'$ and $c_2\\subseteq c_2'$, then the resolvent of $c_1,c_2$ on $x$ is contained in the resolvent of $c_1',c_2'$ on $x$. It is what allows proofs to be replaced by proofs of stronger clauses.",
+     "proofSketch": [
+      {
+       "step": "A literal of the first resolvent lies in $c_1$ and is not $x$, or lies in $c_2$ and is not $\\neg x$. The inclusions put it in $c_1'$ or $c_2'$ with the same restriction, so it lies in the second resolvent.",
+       "lean": "intro l h_l_in_resolve"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/Conversion.lean": {
+   "about": "This file turns an assignment $\\rho$ into a clause: the clause $\\neg\\rho$ of all literals that $\\rho$ falsifies. The clause $\\neg\\rho$ is exactly what is added when a proof from a restricted formula is lifted back to the original formula, in `TreeLikeResolution.unsubstitute`.",
+   "decls": {
+    "Assignment.toClause": {
+     "of": "a1c7fd801025b9c0",
+     "plainReading": "The clause $\\neg\\rho$: for each variable $v$ in the domain of $\\rho$ it contains the literal on $v$ that $\\rho$ makes false. For example, if $\\rho$ sets $x=1$ and $y=0$, the clause is $\\neg x\\vee y$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Assignment.in_toClause": {
+     "of": "afc1c459ba73aa5a",
+     "plainReading": "A literal belongs to the clause $\\neg\\rho$ exactly when its variable is in the domain of $\\rho$ and $\\rho$ makes it false. (The condition on the variable holds automatically, because the literal is over `vars`.)",
+     "proofSketch": [
+      {
+       "step": "For each variable $v$ the clause contains exactly one literal on $v$: $\\neg v$ if $\\rho(v)=1$, and $v$ if $\\rho(v)=0$. In both cases this is the literal on $v$ that $\\rho$ falsifies, which gives both directions.",
+       "lean": "unfold Assignment.negVariable Literal.variable"
+      }
+     ],
+     "warnings": []
+    },
+    "Assignment.toClause_eval": {
+     "of": "d36cbb66866dca1e",
+     "plainReading": "The assignment $\\rho$ falsifies the clause $\\neg\\rho$.",
+     "proofSketch": [
+      {
+       "step": "All literals of $\\neg\\rho$ are false under $\\rho$ by construction, and a clause whose literals are all false is false.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Assignment.toClause_variables": {
+     "of": "9ed811530c2fb419",
+     "plainReading": "The clause $\\neg\\rho$ mentions every variable in the domain of $\\rho$, and no other.",
+     "proofSketch": [
+      {
+       "step": "Every literal of $\\neg\\rho$ is over `vars`, so no other variable can occur.",
+       "lean": "refine ⟨fun a => by aesop, fun h_v_in_vars => ?_⟩"
+      },
+      {
+       "step": "For $v$ in `vars`, the literal that $\\rho$ falsifies on $v$ is a literal of the clause whose variable is $v$.",
+       "lean": "use (ρ.negVariable v).get <| by rwa [negVariable_some_iff_variable_in_vars]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/Substitutions.lean": {
+   "about": "This file defines the restriction of clauses and formulas by a partial assignment $\\rho$, written here $c|_\\rho$ and $\\varphi|_\\rho$. A restricted object lives over the smaller variable set `vars \\ sub_vars`. The lemmas say how restriction interacts with evaluation, clause width and resolution; they are the base for all proof transformations in the later files.",
+   "decls": {
+    "Clause.split": {
+     "of": "bf007d95304a5877",
+     "plainReading": "Splits a clause into two: the literals whose variable is in `split_vars`, and the remaining literals. Each part is viewed as a clause over the matching smaller variable set.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Assignment.restrict": {
+     "of": "9a57f80422e63372",
+     "plainReading": "The same assignment, with its domain cut down to a subset of the variables.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.substitute": {
+     "of": "24d18519dd2bf8cd",
+     "plainReading": "The restriction $c|_\\rho$. If $\\rho$ satisfies some literal of $c$, the result is `none`, meaning that the clause disappears. Otherwise the result is the clause of the literals of $c$ that $\\rho$ does not touch. For $\\rho=\\{x=0\\}$, the clause $x\\vee y$ becomes $y$ and $\\neg x\\vee y$ becomes `none`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula.substitute": {
+     "of": "a36ccf63e273750e",
+     "plainReading": "The restriction $\\varphi|_\\rho$: restrict every clause of $\\varphi$ and keep those that are not satisfied by $\\rho$. Different clauses may become equal, and then they are counted once.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula.substitute_preimage": {
+     "of": "d7d94a17bd1b6e74",
+     "plainReading": "Every clause of $\\varphi|_\\rho$ is the restriction of some clause of $\\varphi$. The later construction `TreeLikeResolution.unsubstitute` chooses such a clause for every axiom.",
+     "proofSketch": [
+      {
+       "step": "This is the definition of $\\varphi|_\\rho$: its clauses are exactly the restrictions $c'|_\\rho$, for $c'\\in\\varphi$, that are not `none`.",
+       "lean": "unfold CNFFormula.substitute at h_c"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.split_correctness": {
+     "of": "052b79f83bf37d0d",
+     "plainReading": "A clause is true under a full assignment $\\rho$ exactly when one of its two parts from `Clause.split` is true. Each part is evaluated by $\\rho$ cut down to the variables of that part.",
+     "proofSketch": [
+      {
+       "step": "If $c$ is true, it has a true literal $l$. The variable of $l$ is either in `sub_vars` or not, so $l$ appears, with the same value, in the first or in the second part.",
+       "lean": "by_cases h_l_in_c_in : l.variable ∈ sub_vars"
+      },
+      {
+       "step": "If $c$ is false, all its literals are false. Each literal of either part comes from a literal of $c$ with the same value, so both parts are false.",
+       "lean": "rw [@eval_eq_false_iff_all_falsified_literals]"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.resolve_substitute_isNone": {
+     "of": "2f96b8acd57609fc",
+     "plainReading": "If $\\rho$ satisfies both $c_1$ and $c_2$, then it satisfies their resolvent on $x$. This is needed to restrict a proof: when the conclusion survives $\\rho$, at least one premise must survive too.",
+     "proofSketch": [
+      {
+       "step": "Take a literal $l_1$ of $c_1$ and a literal $l_2$ of $c_2$, both satisfied by $\\rho$.",
+       "lean": "obtain ⟨l₁, ⟨h_l₁_in_c₁, h_l₁_eval⟩⟩ := h_c₁"
+      },
+      {
+       "step": "Suppose both are on the variable $x$. Then they have the same sign, since $\\rho$ satisfies both, so $l_1=l_2$. If this literal is $x$, it survives in $c_2\\setminus\\{\\neg x\\}$; if it is $\\neg x$, it survives in $c_1\\setminus\\{x\\}$.",
+       "lean": "have h_eq : l₁ = l₂ := by"
+      },
+      {
+       "step": "If $l_1$ is not on $x$, it is not removed from $c_1$, so it is a satisfied literal of the resolvent. If $l_2$ is not on $x$, use $l_2$ in the same way.",
+       "lean": "else if h_var₁ : l₁.variable ≠ x then"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.substitute_variables": {
+     "of": "f2205f16bf155d17",
+     "plainReading": "If the clause $c$ survives the restriction by $\\rho$, then the variables of $c|_\\rho$ are exactly the variables of $c$ outside the domain of $\\rho$.",
+     "proofSketch": [
+      {
+       "step": "The restricted clause consists exactly of the literals of $c$ whose variable is outside the domain of $\\rho$, and moving them to the smaller variable set does not change their variables.",
+       "lean": "ext v"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.substitute_card_leq_card": {
+     "of": "b4dad8234f59942f",
+     "plainReading": "Restriction does not increase the width of a clause: $|c|_\\rho|\\le|c|$ when $c$ survives.",
+     "proofSketch": [
+      {
+       "step": "The literals of $c|_\\rho$ are obtained from the literals of $c$ outside the domain of $\\rho$. These form a subset of $c$, and passing to an image cannot increase the number of elements.",
+       "lean": "trans {l ∈ c | l.variable ∉ sub_vars}.card"
+      }
+     ],
+     "warnings": []
+    },
+    "Clause.substitute_resolve_eq_resolve_substitute": {
+     "of": "e2d83517a97c1a53",
+     "plainReading": "Restriction commutes with resolution on a variable $v$ that $\\rho$ leaves free: if both premises and the resolvent survive, then resolving $c_1|_\\rho$ with $c_2|_\\rho$ on $v$ gives the restriction of the resolvent of $c_1$ and $c_2$.",
+     "proofSketch": [
+      {
+       "step": "Compare the two sides literal by literal. A literal lies in either side exactly when it comes from a literal of $c_1$ other than $v$, or of $c_2$ other than $\\neg v$, whose variable is not set by $\\rho$. Since $v$ is not set by $\\rho$, it does not matter whether $v$ is removed before or after the restriction.",
+       "lean": "ext l"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/SuperCNF.lean": {
+   "about": "This file handles the bookkeeping of moving literals, clauses and formulas between different variable sets. On paper these moves are invisible. The two results that matter mathematically are `Clause.combine`, the disjunction of two clauses on disjoint variable sets, and `Clause.substitute_combine`, which says $c\\subseteq c|_\\rho\\vee\\neg\\rho$.",
+   "decls": {
+    "Clause.convert": {
+     "of": "594d78569ff71170",
+     "plainReading": "The same clause, viewed over another variable set that contains all the variables of the clause.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "CNFFormula.simple_convert": {
+     "of": "3de30d3715cbe52c",
+     "plainReading": "The same formula, viewed over a larger set of variables.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.convert_trivial": {
+     "of": "e6e97614abf9ee10",
+     "plainReading": "The same clause, moved between two variable sets that are equal but written differently, such as $(V\\setminus S)\\sqcup S$ and $V$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.combine": {
+     "of": "0c4885225fb9a556",
+     "plainReading": "The disjunction $c_1\\vee c_2$ of two clauses over disjoint variable sets, as a clause over the union of the two sets. It is used for $c\\vee\\neg\\rho$, where $c$ is over the free variables and $\\neg\\rho$ is over the domain of $\\rho$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Clause.substitute_combine": {
+     "of": "0eeaa9374be262aa",
+     "plainReading": "If $c$ survives the restriction by $\\rho$, then $c\\subseteq c|_\\rho\\vee\\neg\\rho$. So a restricted clause can be lifted back at the cost of adding literals of $\\neg\\rho$. This is the base case for lifting proofs.",
+     "proofSketch": [
+      {
+       "step": "Both $c|_\\rho$ and $\\neg\\rho$ are contained in the combined clause, so it is enough to place each literal $l$ of $c$ in one of the two.",
+       "lean": "have h_ρ : ClauseSubset ρ.toClause c_combine := by"
+      },
+      {
+       "step": "Suppose the variable of $l$ is set by $\\rho$. Since $c$ survives, $\\rho$ makes $l$ false, and so $l$ is a literal of $\\neg\\rho$.",
+       "lean": "suffices h_eval : ρ l.variable (by aesop) = ¬l.polarity by"
+      },
+      {
+       "step": "If the variable of $l$ is not set by $\\rho$, then $l$ stays in $c|_\\rho$ by the definition of the restriction.",
+       "lean": "suffices h_mid : ∃ l_sub ∈ ((c.substitute ρ).get h), LiteralEquiv l l_sub by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/Treelike.lean": {
+   "about": "This file defines tree-like Resolution, with the size and the width of a proof, and proves that the system is sound and complete. Completeness comes with a size bound of $2\\cdot 2^n-1$ for $n$ variables. Its main tool, `TreeLikeResolution.unsubstitute`, lifts a proof from a restricted formula $\\varphi|_\\rho$ to $\\varphi$, and is used again in the size-width theorem.",
+   "decls": {
+    "TreeLikeResolution": {
+     "of": "93c3df5bf1389c5f",
+     "plainReading": "Tree-like resolution proofs of a clause $c$ from a formula $\\varphi$. A leaf is a clause of $\\varphi$. An inner node derives $c$ from $c_1$ and $c_2$ by resolving on $v$, where $v$ does not occur in $c$, $c_1\\subseteq c\\vee v$ and $c_2\\subseteq c\\vee\\neg v$. Each use of a derived clause needs its own derivation, so a proof is a tree.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "There is no separate weakening rule. Weakening is built into the resolution step: $c$ may be larger than the resolvent, and the premises need not contain $v$ or $\\neg v$. A clause of $\\varphi$ cannot be weakened on its own.",
+       "lean": "(h_resolve : (c₁ ⊆ c ∪ { v.toLiteral h_v_mem_vars }) ∧"
+      }
+     ]
+    },
+    "BotClause": {
+     "of": "a72653ce45bfa2a3",
+     "plainReading": "The empty clause $\\bot$, which no assignment satisfies.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeRefutation": {
+     "of": "4219535eb0f7e76f",
+     "plainReading": "A tree-like refutation of $\\varphi$: a tree-like proof of the empty clause from $\\varphi$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Unsat": {
+     "of": "f8fc26bdf80c25eb",
+     "plainReading": "A formula is unsatisfiable if every assignment to its variables makes it false.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.size": {
+     "of": "899492dda62a4b48",
+     "plainReading": "The size of a tree-like proof: the number of all nodes of the tree. A leaf counts 1, and a resolution step counts 1 plus the sizes of its two subtrees.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.width": {
+     "of": "6974806467cc35c4",
+     "plainReading": "The width of a proof: the largest number of literals in a clause that appears in it. The clauses of $\\varphi$ used at the leaves are counted too.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "tree_like_proof_is_correct": {
+     "of": "940ea8ceeebf7b90",
+     "plainReading": "If $c$ has a tree-like proof from $\\varphi$, then every assignment that satisfies $\\varphi$ also satisfies $c$. This is the soundness of the derivation rules.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. If $c$ is a clause of $\\varphi$, then it is satisfied because all clauses of $\\varphi$ are.",
+       "lean": "rw [CNFFormula.eval_eq_true_iff_all_satisfied_clauses] at h_φ_eval_a"
+      },
+      {
+       "step": "At a resolution step on $v$, both premises are true under $\\rho$ by induction. Look at the value $\\rho(v)$.",
+       "lean": "by_cases ρ v h_v_mem_vars"
+      },
+      {
+       "step": "If $\\rho(v)=0$, take a true literal of $c_1\\subseteq c\\vee v$. It is not $v$, because $v$ is false, so it lies in $c$.",
+       "lean": "suffices l₁.eval ρ ≠ (v.toLiteral h_v_mem_vars).eval ρ by"
+      },
+      {
+       "step": "If $\\rho(v)=1$, take a true literal of $c_2\\subseteq c\\vee\\neg v$. It is not $\\neg v$, so it lies in $c$.",
+       "lean": "suffices l₂.eval ρ ≠ (v.toNegLiteral h_v_mem_vars).eval ρ by"
+      }
+     ],
+     "warnings": []
+    },
+    "tree_like_refutation_implies_unsat": {
+     "of": "25e9a389f1992e72",
+     "plainReading": "Tree-like Resolution is sound: a formula that has a tree-like refutation is unsatisfiable.",
+     "proofSketch": [
+      {
+       "step": "By `tree_like_proof_is_correct`, an assignment that satisfies $\\varphi$ would also satisfy the empty clause.",
+       "lean": "apply tree_like_proof_is_correct at π"
+      },
+      {
+       "step": "The empty clause is false under every assignment, so no assignment satisfies $\\varphi$.",
+       "lean": "have : ∀ a : Assignment vars, (BotClause vars).eval a = false := by"
+      }
+     ],
+     "warnings": []
+    },
+    "CNFFormula.substitute_maintains_unsat": {
+     "of": "1240b73acac31975",
+     "plainReading": "If $\\varphi$ is unsatisfiable, then so is $\\varphi|_{\\rho'}$ for every partial assignment $\\rho'$. It gives the inductive step of completeness.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\rho$ satisfies $\\varphi|_{\\rho'}$. Glue $\\rho'$ and $\\rho$ into one assignment of all the variables: use $\\rho'$ on its domain and $\\rho$ elsewhere.",
+       "lean": "let ρ_full : Assignment vars :="
+      },
+      {
+       "step": "A clause $c$ is true under the glued assignment exactly when $\\rho'$ satisfies $c$, or $c$ survives and $\\rho$ satisfies $c|_{\\rho'}$. This follows by splitting $c$ with `Clause.split_correctness`.",
+       "lean": "have h_sub : ∀ c : Clause vars, c.eval ρ_full = true ↔"
+      },
+      {
+       "step": "Every clause of $\\varphi$ is in one of these two cases, because $\\rho$ satisfies all the surviving clauses. So the glued assignment satisfies $\\varphi$, a contradiction.",
+       "lean": "have h_eval_φ : φ.eval ρ_full = true := by"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.unsubstitute_rhs": {
+     "of": "c9c49743fdcd2bfa",
+     "plainReading": "The clause that the lifted proof derives, when a proof of $c$ from $\\varphi|_\\rho$ is lifted to $\\varphi$. At a leaf it is a chosen clause of $\\varphi$ whose restriction is that leaf. At a resolution step it is the resolvent of the two lifted clauses on the same variable.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.unsubstitute_rhs_variables": {
+     "of": "1595c323b15b82ea",
+     "plainReading": "The clause derived by the lifted proof is contained in $c\\vee\\neg\\rho$. In particular, a refutation of $\\varphi|_\\rho$ lifts to a proof of a subclause of $\\neg\\rho$.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. At a leaf the chosen clause $c'$ of $\\varphi$ satisfies $c'|_\\rho=c$, and $c'\\subseteq c'|_\\rho\\vee\\neg\\rho$ by `Clause.substitute_combine`.",
+       "lean": "have := Clause.substitute_combine c' ρ h_subset h_c'_substitute_isSome"
+      },
+      {
+       "step": "At a step on $x$, the lifted premises are contained in $c_1\\vee\\neg\\rho$ and $c_2\\vee\\neg\\rho$ by induction. Since $c_1\\subseteq c\\vee x$, removing $x$ from the first leaves a subclause of $c\\vee\\neg\\rho$.",
+       "lean": "let c_π₁ := (c₁.combine ρ.toClause Finset.sdiff_disjoint).convert_trivial vars (by aesop)"
+      },
+      {
+       "step": "In the same way, removing $\\neg x$ from the second leaves a subclause of $c\\vee\\neg\\rho$. The resolvent is the union of the two.",
+       "lean": "let c_π₂ := (c₂.combine ρ.toClause Finset.sdiff_disjoint).convert_trivial vars (by aesop)"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.unsubstitute": {
+     "of": "9dfe3d53e87bca00",
+     "plainReading": "Lifts a proof of $c$ from $\\varphi|_\\rho$ to a proof from $\\varphi$ of the clause `unsubstitute_rhs`, which is contained in $c\\vee\\neg\\rho$. The tree and the variables resolved on stay the same; only the clauses grow. The construction uses choice, because a leaf of $\\varphi|_\\rho$ may come from several clauses of $\\varphi$.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The doc comment says that the result proves $c\\vee\\neg\\rho$. The type says it proves `unsubstitute_rhs`, which may be a proper subclause of $c\\vee\\neg\\rho$. The inclusion is `TreeLikeResolution.unsubstitute_rhs_variables`.",
+       "lean": "(h_subset : sub_vars ⊆ vars) : TreeLikeResolution φ (π.unsubstitute_rhs ρ) :="
+      }
+     ]
+    },
+    "TreeLikeResolution.unsubstitute_size": {
+     "of": "1e7dda9346ceec37",
+     "plainReading": "Lifting a proof from $\\varphi|_\\rho$ to $\\varphi$ does not increase its size.",
+     "proofSketch": [
+      {
+       "step": "The lifted proof has the same tree shape: a leaf goes to a leaf and a resolution step to a resolution step. The bound follows by induction on the proof.",
+       "lean": "unfold unsubstitute size"
+      }
+     ],
+     "warnings": []
+    },
+    "unsat_implies_tree_like_refutation": {
+     "of": "92e30a469a7325fb",
+     "plainReading": "Tree-like Resolution is complete, with a size bound: every unsatisfiable formula over $n$ variables has a tree-like refutation with at most $2\\cdot2^n-1$ nodes, the size of a full binary tree of depth $n$.",
+     "proofSketch": [
+      {
+       "step": "Induct on the set of variables. With no variables, there is only one assignment, and it falsifies some clause of $\\varphi$. A clause with no variables is empty, so $\\bot\\in\\varphi$ and a single leaf is a refutation of size $1$.",
+       "lean": "have : (BotClause ∅) ∈ φ := by"
+      },
+      {
+       "step": "Now add a variable $v$ to $V'$. The formulas $\\varphi|_{v=1}$ and $\\varphi|_{v=0}$ are unsatisfiable by `CNFFormula.substitute_maintains_unsat`. By induction they have refutations of size at most $2\\cdot2^{|V'|}-1=2^{|V'|+1}-1$.",
+       "lean": "obtain ⟨π_true, h_size_π_true⟩ := ih h_unsat_true"
+      },
+      {
+       "step": "Lift both refutations to $\\varphi$ with `TreeLikeResolution.unsubstitute`. The sizes do not grow.",
+       "lean": "let π_true_lifted := π_true.unsubstitute ρ_true (by aesop)"
+      },
+      {
+       "step": "The proof lifted from $v=1$ derives a subclause of $\\neg v$, and the one lifted from $v=0$ derives a subclause of $v$, because the only new literals are those of $\\neg\\rho$.",
+       "lean": "have h_c_true : c_true ⊆ v_neg := by"
+      },
+      {
+       "step": "If one of these two clauses is empty, that lifted proof is already a refutation of $\\varphi$, and it is small enough.",
+       "lean": "by_cases c_true = ∅"
+      },
+      {
+       "step": "Otherwise the two clauses are exactly $\\neg v$ and $v$, and one resolution step on $v$ gives $\\bot$. With $n=|V'|+1$ the size is at most $1+2(2^n-1)=2\\cdot2^n-1$.",
+       "lean": "let ξ : TreeLikeResolution φ ∅ := TreeLikeResolution.resolve"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/Daglike.lean": {
+   "about": "This file defines general (DAG-like) Resolution as a blackboard system: a proof starts with the clauses of $\\varphi$ on the board and adds one derived clause at a time. Soundness and completeness are obtained by translating to and from tree-like proofs. The file does not define the width of a DAG-like proof, and the size-width theorem of the repository is for tree-like proofs only.",
+   "decls": {
+    "Blackboard": {
+     "of": "ae5f6130f9b56a4a",
+     "plainReading": "The set of clauses that are available at a given moment of a proof. It has the same form as a CNF formula, but a different role.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeResolutionStep": {
+     "of": "38c9a1f7f1108b18",
+     "plainReading": "A run of a blackboard proof from $\\varphi$, ending with the board $b$. The initial board is $\\varphi$ itself. A step takes two clauses $c_1,c_2$ that are already on the board and writes a clause $c$, where $v$ is not a variable of $c$, $c_1\\subseteq c\\vee v$ and $c_2\\subseteq c\\vee\\neg v$. A clause on the board can be used many times.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeResolution": {
+     "of": "da73fb080a38ee5c",
+     "plainReading": "A general resolution proof of a clause $c$ from $\\varphi$: a run of the blackboard system whose final board contains $c$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeRefutation": {
+     "of": "6b2ee37ad03f8c36",
+     "plainReading": "A general resolution refutation of $\\varphi$: a DAG-like proof of the empty clause.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeResolutionStep.size": {
+     "of": "57c773c9c8cfd41f",
+     "plainReading": "The size of a blackboard run: the number of resolution steps in it.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "The clauses of $\\varphi$ cost $0$ here, while a leaf costs $1$ in `TreeLikeResolution.size`. So the two sizes are counted differently.",
+       "lean": "| .axioms => 0"
+      }
+     ]
+    },
+    "DagLikeResolution.size": {
+     "of": "0e1afeac276be205",
+     "plainReading": "The size of a DAG-like proof: the number of resolution steps of its blackboard run. The clauses of $\\varphi$ are not counted.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeResolutionStep.size_leq_blackboard_card": {
+     "of": "5cbd9c488daa8dc2",
+     "plainReading": "After a run of size $s$ the board has at most $s+|\\varphi|$ clauses. So the number of derived clauses is a lower bound for the number of steps.",
+     "proofSketch": [
+      {
+       "step": "Induct on the run. At the start the board is $\\varphi$ and $s=0$. Each step adds $1$ to the size and at most one clause to the board.",
+       "lean": "apply Finset.card_insert_le"
+      }
+     ],
+     "warnings": []
+    },
+    "DagLikeResolution.exists_blackboard_size_proof": {
+     "of": "8879161cd33ea028",
+     "plainReading": "Every board that can be reached can be reached with no wasted step: there is a run ending in the same board $b$ whose size is exactly $|b|-|\\varphi|$.",
+     "proofSketch": [
+      {
+       "step": "Induct on the run. If a step writes a clause that is already on the board, the board does not change, so drop the step.",
+       "lean": "if h_trivial : c ∈ b then"
+      },
+      {
+       "step": "If the clause is new, keep the step. Both the size and the number of clauses on the board grow by exactly $1$, so the equality is preserved.",
+       "lean": "rw [Finset.card_insert_of_notMem h_trivial]"
+      }
+     ],
+     "warnings": []
+    },
+    "DagLikeResolutionStep.concat": {
+     "of": "dd8f7925298de9d6",
+     "plainReading": "Two runs from the same formula can be performed one after the other. The final board is the union of the two boards, and the size is the sum of the two sizes.",
+     "proofSketch": [
+      {
+       "step": "Induct on the second run. If it is empty, its board is $\\varphi$, which is already contained in $b_1$, so the first run is enough.",
+       "lean": "rw [Finset.union_eq_left.mpr (DagLikeResolutionStep.blackboard_subset π₁)]"
+      },
+      {
+       "step": "If the second run ends with a step, first do everything before it. The two premises of the step are on the larger board, so the same step can be made, and it adds $1$ to the size.",
+       "lean": "let q := DagLikeResolutionStep.resolve π c c₁ c₂ v h_v_mem_vars"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.toDagLike": {
+     "of": "0703d7180e776076",
+     "plainReading": "Every tree-like proof of $c$ gives a DAG-like proof of $c$ whose size is not larger.",
+     "proofSketch": [
+      {
+       "step": "Induct on the tree. A leaf is a clause of $\\varphi$, which is on the initial board, so the empty run works and has size $0$.",
+       "lean": "use DagLikeResolution.intro φ (DagLikeResolutionStep.axioms) h"
+      },
+      {
+       "step": "At a resolution step, translate the two subtrees and join the two runs with `DagLikeResolutionStep.concat`. Both premises are then on the board, and one more step writes $c$.",
+       "lean": "(DagLikeResolutionStep.concat π_dag₁.toStep π_dag₂.toStep)"
+      },
+      {
+       "step": "The size of the run is $1$ plus the sizes of the two runs, which is at most $1$ plus the sizes of the two subtrees.",
+       "lean": "rw [h_size_resolve]"
+      }
+     ],
+     "warnings": []
+    },
+    "DagLikeRefutation.completeness": {
+     "of": "7f675b2a275592a7",
+     "plainReading": "General Resolution is complete: every unsatisfiable formula over $n$ variables has a DAG-like refutation with at most $2\\cdot2^n-1$ resolution steps.",
+     "proofSketch": [
+      {
+       "step": "Take the tree-like refutation of size at most $2\\cdot2^n-1$ from `unsat_implies_tree_like_refutation`.",
+       "lean": "obtain ⟨π_tree, h_refutes⟩ := unsat_implies_tree_like_refutation h_unsat"
+      },
+      {
+       "step": "Translate it with `TreeLikeResolution.toDagLike`, which does not increase the size.",
+       "lean": "obtain ⟨π_dag, h_size⟩ := TreeLikeResolution.toDagLike π_tree"
+      }
+     ],
+     "warnings": []
+    },
+    "DagLikeResolutionStep.toTreeLike": {
+     "of": "ac9c85d39098d86e",
+     "plainReading": "Unfolds a blackboard run into a tree-like proof of any chosen clause $c$ on its final board. A clause that is used several times is derived again for each use, so the tree may be much larger than the run. No size bound is stated.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "DagLikeRefutation.correctness": {
+     "of": "f0500aa34056bc6d",
+     "plainReading": "General Resolution is sound: a formula with a DAG-like refutation is unsatisfiable.",
+     "proofSketch": [
+      {
+       "step": "Unfold the refutation into a tree-like refutation with `DagLikeResolutionStep.toTreeLike`.",
+       "lean": "let π' := π.toStep.toTreeLike (BotClause vars) (by aesop)"
+      },
+      {
+       "step": "Apply the soundness of tree-like Resolution, `tree_like_refutation_implies_unsat`.",
+       "lean": "exact tree_like_refutation_implies_unsat π'"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/ProofOperations.lean": {
+   "about": "This file defines two operations on tree-like proofs. `TreeLikeResolution.restrict` applies a partial assignment to a whole proof, and `TreeLikeResolution.regularize` removes resolution steps that do not really use their variable. Neither operation increases the size. Both are used in the proof of the size-width theorem.",
+   "decls": {
+    "IsRegularRes": {
+     "of": "104690d3a9ec30ee",
+     "plainReading": "A proof has this property if, at every resolution step, the resolved variable $v$ occurs in both premises. It excludes steps whose premise does not mention $v$ at all, which the definition of `TreeLikeResolution` allows.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "caution",
+       "topic": "unusual_definition",
+       "message": "This is not regular resolution in the usual sense, where no variable is resolved on twice along a path. Here the condition is only that $v$ occurs in both premises of each step.",
+       "lean": "v ∈ c₁.variables ∧ v ∈ c₂.variables ∧ IsRegularRes π₁ ∧ IsRegularRes π₂"
+      }
+     ]
+    },
+    "TreeLikeResolution.restrict_rhs": {
+     "of": "6826df459275fb68",
+     "plainReading": "The clause that is derived after a proof of $c$ is restricted by $\\rho$. It is defined for proofs whose conclusion $c$ is not satisfied by $\\rho$, by the same case analysis as `TreeLikeResolution.restrict`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.restrict_rhs_subset_substitute": {
+     "of": "6b1dc6a150baa333",
+     "plainReading": "The clause derived by the restricted proof is contained in $c|_\\rho$. So restricting a proof of $c$ gives a proof of $c|_\\rho$ or of something stronger.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. At a leaf the derived clause is $c|_\\rho$ itself.",
+       "lean": "case axiom_clause c h_in =>"
+      },
+      {
+       "step": "At a step on $v$, suppose $\\rho$ satisfies $c_1$. The conclusion survives, so $c_2$ survives by `Clause.resolve_substitute_isNone`, and $v$ must be set by $\\rho$ by `resolve_substitute_right`. Hence $\\neg v$ is not in $c_2|_\\rho$, and $c_2|_\\rho\\subseteq c|_\\rho$. The case where $\\rho$ satisfies $c_2$ is symmetric.",
+       "lean": "apply resolve_substitute_right c₁ c₂ ρ h_v_mem (by aesop) h_resolve_isSome"
+      },
+      {
+       "step": "If both premises survive and $v$ is not set by $\\rho$, the new clause is the resolvent of subclauses of $c_1|_\\rho$ and $c_2|_\\rho$. By monotonicity and `Clause.substitute_resolve_eq_resolve_substitute` it lies in $c|_\\rho$.",
+       "lean": "rw [Clause.substitute_resolve_eq_resolve_substitute]"
+      },
+      {
+       "step": "If both survive and $\\rho$ sets $v$, the new clause comes from $c_2$ when $\\rho(v)=1$ and from $c_1$ when $\\rho(v)=0$. The literal on $v$ is gone after the restriction, so the clause is again in $c|_\\rho$.",
+       "lean": "by_cases h_ρ : ρ v h_v"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.restrict": {
+     "of": "767a362af2b27761",
+     "plainReading": "Applies a partial assignment $\\rho$ to a proof of $c$ from $\\varphi$, when $\\rho$ does not satisfy $c$. The result is a proof from $\\varphi|_\\rho$. At a step on $v$: if one premise is satisfied by $\\rho$, keep only the other subproof; if both survive and $\\rho$ sets $v$, keep the subproof whose literal on $v$ is falsified; otherwise resolve the two restricted subproofs on $v$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "resolution_restrict_size": {
+     "of": "f423474ffa5a7c5d",
+     "plainReading": "Restricting a proof does not increase its size.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. A leaf goes to a leaf. At a resolution step the result is either one restricted subproof, or a step that joins the two restricted subproofs. In each case the size is at most $1+|\\pi_1|+|\\pi_2|$, where $|\\pi_i|$ is the size of $\\pi_i$.",
+       "lean": "trans 1 + π₁.size + π₂.size"
+      }
+     ],
+     "warnings": []
+    },
+    "resolution_restrict_width": {
+     "of": "030967b12d676a7c",
+     "plainReading": "Restricting a proof does not increase its width.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. If the result is one of the restricted subproofs, its width is at most the width of that subproof.",
+       "lean": "trans max c.card (max π₁.width π₂.width)"
+      },
+      {
+       "step": "If the step is kept, its new conclusion is a subclause of $c|_\\rho$ by `TreeLikeResolution.restrict_rhs_subset_substitute`, and $c|_\\rho$ is not wider than $c$. The two subproofs are handled by induction.",
+       "lean": "apply max_inequality"
+      }
+     ],
+     "warnings": []
+    },
+    "resolution_restrict": {
+     "of": "700306b254310a68",
+     "plainReading": "The summary of the restriction operation. For a proof $\\pi$ of $c$ from $\\varphi$ and a partial assignment $\\rho$, either $\\rho$ satisfies $c$, or some subclause of $c|_\\rho$ has a proof from $\\varphi|_\\rho$ that is neither larger nor wider than $\\pi$. This is the form used in the size-width theorem.",
+     "proofSketch": [
+      {
+       "step": "If $\\rho$ does not satisfy $c$, take the restricted proof `TreeLikeResolution.restrict`. Its conclusion is a subclause of $c|_\\rho$ by `TreeLikeResolution.restrict_rhs_subset_substitute`.",
+       "lean": "apply TreeLikeResolution.restrict_rhs_subset_substitute π ρ"
+      },
+      {
+       "step": "The bounds on width and size are `resolution_restrict_width` and `resolution_restrict_size`.",
+       "lean": "let π' := π.restrict ρ (Option.isSome_of_mem h_some)"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.regularize_rhs": {
+     "of": "90653e64a06b4feb",
+     "plainReading": "The clause derived by the regularized proof. At a step on $v$: if the new left clause does not contain $v$, take it; otherwise, if the new right clause does not contain $\\neg v$, take that one; otherwise take the resolvent.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.regularize_rhs_subset": {
+     "of": "5b98f771f644627a",
+     "plainReading": "Regularizing a proof of $c$ gives a proof of a subclause of $c$.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. By induction the new left clause is contained in $c_1\\subseteq c\\vee v$. If it does not contain $v$, it is contained in $c$.",
+       "lean": "trans c₁ \\ {v.toLiteral h_v_mem}"
+      },
+      {
+       "step": "If instead the new right clause does not contain $\\neg v$, it is contained in $c$, because $c_2\\subseteq c\\vee\\neg v$.",
+       "lean": "trans c₂ \\ {v.toNegLiteral h_v_mem}"
+      },
+      {
+       "step": "In the last case the resolvent of the new clauses is contained in the resolvent of $c_1$ and $c_2$, which is contained in $c$.",
+       "lean": "trans c₁.resolve c₂ v h_v_mem"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.regularize": {
+     "of": "4655162a8fef5366",
+     "plainReading": "Removes the useless resolution steps of a proof, from the leaves to the root. If one of the new premises lacks its literal on $v$, the step is dropped and the subproof of that premise is used in its place. The result proves a subclause of the original conclusion and satisfies `IsRegularRes`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "TreeLikeResolution.regularize_size": {
+     "of": "28da5b4c970b8c19",
+     "plainReading": "Regularizing a proof does not increase its size.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. Each step is either kept, with both subproofs not larger, or replaced by one of the two regularized subproofs.",
+       "lean": "let c₁' := π₁.regularize_rhs"
+      }
+     ],
+     "warnings": []
+    },
+    "TreeLikeResolution.regularize_isRegularRes": {
+     "of": "b759a1d2cf4611c9",
+     "plainReading": "The regularized proof satisfies `IsRegularRes`: at each remaining step the resolved variable occurs in both premises.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. If a step is dropped, the claim is the induction hypothesis for the subproof that is kept.",
+       "lean": "have h_π₁ := ih₁ π₁ rfl"
+      },
+      {
+       "step": "A step on $v$ is kept only when $v$ is a literal of the new left clause and $\\neg v$ is a literal of the new right clause. So $v$ occurs in both premises.",
+       "lean": "have : (v.toLiteral h_v_mem).variable ∈ c₁'.variables := by aesop"
+      }
+     ],
+     "warnings": []
+    },
+    "resolution_regularize": {
+     "of": "df872982023e9ada",
+     "plainReading": "Every proof of $c$ can be replaced by a proof of some subclause $c'\\subseteq c$ that is not larger and in which every resolved variable occurs in both premises.",
+     "proofSketch": [
+      {
+       "step": "Take `TreeLikeResolution.regularize`. The three claims are `TreeLikeResolution.regularize_rhs_subset`, `TreeLikeResolution.regularize_isRegularRes` and `TreeLikeResolution.regularize_size`.",
+       "lean": "use π.regularize"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/TinyConversions.lean": {
+   "about": "This file collects small technical lemmas used in `SizeWidth.lean`: moving a clause to another variable set keeps its width, a clause is recovered from its restriction by one literal, and a proof of size $1$ is a single leaf.",
+   "decls": {
+    "convert_card": {
+     "of": "c329d2a11a3c26f5",
+     "plainReading": "Viewing a clause over another variable set does not change its number of literals.",
+     "proofSketch": [
+      {
+       "step": "The conversion maps literals to literals, so the number of literals cannot grow.",
+       "lean": "exact convert_card_ineq"
+      },
+      {
+       "step": "Converting back gives the original clause, so the number cannot drop either.",
+       "lean": "exact convert_card_ineq_oppsite"
+      }
+     ],
+     "warnings": []
+    },
+    "to_clause_card_less_than_sub_vars_card": {
+     "of": "60f59c5f3cce8e79",
+     "plainReading": "The clause $\\neg\\rho$ has at most as many literals as $\\rho$ has variables.",
+     "proofSketch": [
+      {
+       "step": "The clause is built by taking one literal for each variable in the domain of $\\rho$.",
+       "lean": "exact filterMap_card sub_vars"
+      }
+     ],
+     "warnings": []
+    },
+    "substitute_trivial_property_human_form": {
+     "of": "76eaeb8d8ba93fd5",
+     "plainReading": "If the literal $l$ is set to false and the clause $c$ survives, then $c\\subseteq c|_{l=0}\\vee l$. In words: setting $l$ to false can remove only $l$ from the clause.",
+     "proofSketch": [
+      {
+       "step": "Take a literal $t$ of $c$ on the variable of $l$. Since $c$ survives, $t$ is false when $l$ is false. So $t$ has the same sign as $l$, and $t=l$.",
+       "lean": "by_cases h_var : t.variable = l.variable"
+      },
+      {
+       "step": "If $t$ is on another variable, the restriction does not touch it, so $t$ is in $c|_{l=0}$.",
+       "lean": "let t' := t.restrict (vars \\ {l.variable}) (by aesop)"
+      }
+     ],
+     "warnings": []
+    },
+    "substitute_trivial_property": {
+     "of": "e094e0f38ec7ba5f",
+     "plainReading": "The same statement in the form that `width_combine` needs. If $C_0$ is a clause of $\\varphi|_{x=0}$, viewed over all the variables, and it comes from the clause $C_2$ of $\\varphi$, then $C_2\\subseteq C_0\\vee x$.",
+     "proofSketch": [
+      {
+       "step": "The clause $C_0$ is the restriction of $C_2$ by $x=0$, viewed over the full variable set. So this is `substitute_trivial_property_human_form` for $C_2$ and $x$.",
+       "lean": "exact substitute_trivial_property_human_form"
+      }
+     ],
+     "warnings": []
+    },
+    "size_one_proof": {
+     "of": "37e82a5b1e550c72",
+     "plainReading": "If all clauses of $\\varphi$ have at most $W_c$ literals, then a refutation of size at most $1$ has width at most $W_c$. It is the base case of the size-width theorem.",
+     "proofSketch": [
+      {
+       "step": "If the refutation is a single leaf, its only clause is a clause of $\\varphi$, so its width is at most $W_c$.",
+       "lean": "| axiom_clause h_in => aesop"
+      },
+      {
+       "step": "It cannot end with a resolution step, since then its size would be $1$ plus the sizes of two subproofs, and every proof has positive size.",
+       "lean": "suffices π.size > 1 by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BSWLean/SizeWidth.lean": {
+   "about": "This file proves the size-width relation of Ben-Sasson and Wigderson for tree-like Resolution: if $\\varphi$ has clauses of width at most $W_c$ and a tree-like refutation of size at most $2^W$, then it has a refutation of width at most $W+W_c$. The last theorem is the main result. The lemmas before it control the width when proofs are lifted from $\\varphi|_\\rho$ and grafted together.",
+   "decls": {
+    "lit_subst_is_Bot_false": {
+     "of": "3387d83fa7c2c84c",
+     "plainReading": "Setting the literal $l$ to false turns the unit clause $l$ into the empty clause. It shows that the two subproofs under the root of a refutation restrict to refutations.",
+     "proofSketch": [
+      {
+       "step": "The only literal of the clause is $l$, and it is false. So the clause is not satisfied by the assignment, and its only literal is removed.",
+       "lean": "unfold Clause.substitute"
+      }
+     ],
+     "warnings": []
+    },
+    "card_subst": {
+     "of": "c6e0440badf2e416",
+     "plainReading": "A restricted clause is either satisfied by $\\rho$, or it survives with no more literals than before. So $\\varphi|_\\rho$ has no wider clauses than $\\varphi$.",
+     "proofSketch": [
+      {
+       "step": "If the clause survives, its restriction consists of the literals of $C$ whose variable is not set by $\\rho$. This is a part of $C$.",
+       "lean": "exact shrink_width_ineq_adv C"
+      }
+     ],
+     "warnings": []
+    },
+    "card_combination": {
+     "of": "feae805a08c0c29d",
+     "plainReading": "The clause $C\\vee\\neg\\rho$ has at most $|C|+|S|$ literals, where $S$ is the domain of $\\rho$.",
+     "proofSketch": [
+      {
+       "step": "The clause is the union of $C$ and $\\neg\\rho$, viewed over the full variable set. This does not change the width of $C$, and $\\neg\\rho$ has at most $|S|$ literals by `to_clause_card_less_than_sub_vars_card`.",
+       "lean": "exact to_clause_card_less_than_sub_vars_card ρ"
+      }
+     ],
+     "warnings": []
+    },
+    "resolve_ineq": {
+     "of": "821cb5f922051900",
+     "plainReading": "When a resolution step with conclusion $c_1$ is lifted from $\\varphi|_\\rho$ to $\\varphi$, its new conclusion has at most $w+|S|$ literals. Here $w$ is the width of the proof that ends with this step, and $S$ is the domain of $\\rho$.",
+     "proofSketch": [
+      {
+       "step": "By `TreeLikeResolution.unsubstitute_rhs_variables` the lifted premises are contained in $c_2\\vee\\neg\\rho$ and $c_3\\vee\\neg\\rho$. So the lifted conclusion is contained in the resolvent of these two clauses.",
+       "lean": "exact Finset.card_le_card inter_idea"
+      },
+      {
+       "step": "Since $c_2\\subseteq c_1\\vee v$ and $c_3\\subseteq c_1\\vee\\neg v$, where $v$ is the resolved variable, that resolvent is contained in $c_1\\vee\\neg\\rho$.",
+       "lean": "apply resolve_subsets_trick var vars"
+      },
+      {
+       "step": "By `card_combination` this clause has at most $|c_1|+|S|$ literals, and $|c_1|\\le w$.",
+       "lean": "exact card_combination c_1"
+      }
+     ],
+     "warnings": []
+    },
+    "unsub_increase_width": {
+     "of": "1efd650ae7e3abbe",
+     "plainReading": "Lifting a proof from $\\varphi|_\\rho$ to $\\varphi$ increases its width by at most the number of variables that $\\rho$ sets.",
+     "proofSketch": [
+      {
+       "step": "Induct on the proof. At a leaf $C$, the chosen clause of $\\varphi$ is contained in $C\\vee\\neg\\rho$, so `card_combination` bounds it by $|C|+|S|$, where $S$ is the domain of $\\rho$.",
+       "lean": "exact card_combination C"
+      },
+      {
+       "step": "At a resolution step the lifted conclusion is bounded by `resolve_ineq`, and the two lifted subproofs are bounded by induction. `induction_step_width_incr` puts the three bounds together.",
+       "lean": "exact induction_step_width_incr c_1 c_2 c_3 h_subset h_4 h_0 p_1 p_2 h_1 h_2 h_3"
+      }
+     ],
+     "warnings": []
+    },
+    "var_unsub_increase_width": {
+     "of": "3f12d86cac4c3d24",
+     "plainReading": "If only one variable was set, lifting increases the width by at most $1$.",
+     "proofSketch": [
+      {
+       "step": "This is `unsub_increase_width` for an assignment whose domain has one element.",
+       "lean": "exact unsub_increase_width c π (Finset.singleton_subset_iff.mpr h₀)"
+      }
+     ],
+     "warnings": []
+    },
+    "width_closure": {
+     "of": "3ecb9107bdb09b9e",
+     "plainReading": "Proofs of bounded width can be composed. If every clause of $\\varphi_2$ has a proof from $\\varphi_1$ of width at most $W$, and $C_0$ has a proof from $\\varphi_2$ of width at most $W$, then $C_0$ has a proof from $\\varphi_1$ of width at most $W$.",
+     "proofSketch": [
+      {
+       "step": "For each clause of $\\varphi_2$ fix a proof of it from $\\varphi_1$ of width at most $W$.",
+       "lean": "let T2_with_bound : ∀ {C}, C ∈ φ₂ → { π : TreeLikeResolution φ₁ C // π.width ≤ W } :="
+      },
+      {
+       "step": "In the proof of $C_0$ from $\\varphi_2$, replace each leaf by its fixed proof and leave the resolution steps as they are.",
+       "lean": "let rec graft {c : Clause vars} (π : TreeLikeResolution φ₂ c) :"
+      },
+      {
+       "step": "The clauses of the new proof are clauses of the old proof or of one of the fixed proofs. So its width is at most the maximum of the two bounds, which is $W$.",
+       "lean": "let X := graft π₁"
+      }
+     ],
+     "warnings": []
+    },
+    "ufold_one_literal": {
+     "of": "5da8d153224a65db",
+     "plainReading": "If $\\varphi|_{x=1}$ is refuted, then the lifted proof derives from $\\varphi$ a subclause of the unit clause $\\neg x$. So it derives $\\neg x$ or already $\\bot$.",
+     "proofSketch": [
+      {
+       "step": "By `TreeLikeResolution.unsubstitute_rhs_variables` the lifted proof derives a subclause of $\\bot\\vee\\neg\\rho$, where $\\rho$ sets $x=1$.",
+       "lean": "exact TreeLikeResolution.unsubstitute_rhs_variables ρ_true π_1 fact₀"
+      },
+      {
+       "step": "For this $\\rho$ the clause $\\neg\\rho$ is the single literal $\\neg x$, by `trivial_subs_unfold`.",
+       "lean": "exact trivial_subs_unfold x h₀ ρ_true h_value trick₁"
+      }
+     ],
+     "warnings": []
+    },
+    "width_respect_convert": {
+     "of": "8ccfb759a21b6816",
+     "plainReading": "A proof over a variable set is also a proof over any larger variable set, with the same width bound. It is needed because $\\varphi|_{x=0}$ lives over fewer variables than $\\varphi$.",
+     "proofSketch": [
+      {
+       "step": "Rewrite every clause of the proof over the larger set. Leaves stay leaves and steps stay steps, and clause sizes do not change by `convert_card`. This is the construction `convert_proof`.",
+       "lean": "let ⟨π, h⟩ := convert_proof W h_subs h_conv π_1 h_width_true"
+      }
+     ],
+     "warnings": []
+    },
+    "substitute_second_trivial_property": {
+     "of": "8cc126ed9eb3004f",
+     "plainReading": "If the clause $C_0$ of $\\varphi|_{x=0}$, viewed over all the variables, comes from the clause $C_2$ of $\\varphi$, then $C_0\\subseteq C_2$. So deriving $C_0$ from $C_2$ does not need a wider clause.",
+     "proofSketch": [
+      {
+       "step": "A literal of $C_0$ comes from a literal of the restricted clause $C_2|_{x=0}$.",
+       "lean": "rcases hl with ⟨l_orig, hl_orig_in, h_l_eq⟩"
+      },
+      {
+       "step": "The restricted clause consists of literals of $C_2$ that are not on the variable of $x$, so the literal is in $C_2$.",
+       "lean": "unfold Clause.split at h_split"
+      }
+     ],
+     "warnings": []
+    },
+    "width_combine": {
+     "of": "948b09b32b46dd68",
+     "plainReading": "The combination lemma behind the size-width theorem. If $\\varphi|_{x=1}$ has a refutation of width at most $W$, $\\varphi|_{x=0}$ has one of width at most $W+1$, and the clauses of $\\varphi$ have at most $W+1$ literals, then $\\varphi$ has a refutation of width at most $W+1$. Here $x$ is any literal, so the roles of the two values can be swapped.",
+     "proofSketch": [
+      {
+       "step": "Lift the refutation of $\\varphi|_{x=1}$ to $\\varphi$. By `ufold_one_literal` it derives a subclause of $\\neg x$, and by `unsub_increase_width` its width is at most $W+1$.",
+       "lean": "have idea₁ : π_1_unfolded.width ≤ W + 1 := by"
+      },
+      {
+       "step": "If the derived clause is empty, this is already the required refutation.",
+       "lean": "let π_refutation : TreeLikeRefutation φ := cast (by rw [h_empty]) π_1_unfolded"
+      },
+      {
+       "step": "Otherwise $\\neg x$ is derived in width at most $W+1$. Now show that every clause $C_0$ of $\\varphi|_{x=0}$ has a proof from $\\varphi$ of width at most $W+1$. The clause $C_0$ comes from some $C_2\\in\\varphi$.",
+       "lean": "have idea₂ : ∀ C ∈ φ_subs_false_conv, ∃ (π : TreeLikeResolution φ C), π.width ≤ W + 1:= by"
+      },
+      {
+       "step": "By `substitute_trivial_property`, $C_2\\subseteq C_0\\vee x$. So resolving $C_2$ with $\\neg x$ on the variable of $x$ gives $C_0$.",
+       "lean": "substitute_trivial_property φ x C_0 h_subs ρ_false h_value_false h_c C_1"
+      },
+      {
+       "step": "The width of this step is at most $W+1$: $C_2$ is a clause of $\\varphi$, and $C_0\\subseteq C_2$ by `substitute_second_trivial_property`.",
+       "lean": "substitute_second_trivial_property φ x C_0 h_subs ρ_false h_value_false h_c C_1"
+      },
+      {
+       "step": "View the refutation of $\\varphi|_{x=0}$ over the full variable set, using `width_respect_convert`. Its width is still at most $W+1$.",
+       "lean": "exact width_respect_convert vars₁ vars φ_subs_false_unconv φ_subs_false_conv h_subs"
+      },
+      {
+       "step": "Replace each leaf of that refutation by the proof just built. By `width_closure` the result is a refutation of $\\varphi$ of width at most $W+1$.",
+       "lean": "exact width_closure φ φ_subs_false_conv (W + 1) (BotClause (vars)) idea₂ idea₃"
+      }
+     ],
+     "warnings": []
+    },
+    "size_split": {
+     "of": "902ada32d302c55a",
+     "plainReading": "If $a+b\\le 2k$ then $a\\le k$ or $b\\le k$. It picks the small subproof under the root of a refutation.",
+     "proofSketch": [
+      {
+       "step": "If both were larger than $k$, the sum would be at least $2k+2$.",
+       "lean": "have h_sum := Nat.add_le_add ha' hb'"
+      }
+     ],
+     "warnings": []
+    },
+    "eliminate_vacuous_resolutions": {
+     "of": "9e6fb9638c781c33",
+     "plainReading": "Every tree-like refutation can be replaced by one that is not larger and in which every resolved variable occurs in both premises.",
+     "proofSketch": [
+      {
+       "step": "Regularize the refutation with `resolution_regularize`. The new proof derives a subclause of $\\bot$, and this can only be $\\bot$.",
+       "lean": "have idea : c' = (BotClause vars) := by"
+      }
+     ],
+     "warnings": []
+    },
+    "width_imply_size_ind_version": {
+     "of": "4f2e7cecbe711bec",
+     "plainReading": "The size-width theorem for tree-like Resolution. Let all clauses of $\\varphi$ have at most $W_c$ literals. If $\\varphi$ has a tree-like refutation of size at most $2^W$, then it has a tree-like refutation of width at most $W+W_c$. Read the other way: if every tree-like refutation has width more than $W+W_c$, then every tree-like refutation has size more than $2^W$.",
+     "proofSketch": [
+      {
+       "step": "Use strong induction on $W$, for all variable sets and formulas at once. Inside it, use strong induction on the variable set $V$ of the formula.",
+       "lean": "induction W using Nat.strong_induction_on with"
+      },
+      {
+       "step": "By `eliminate_vacuous_resolutions` we may assume that every resolved variable occurs in both premises of its step. If the refutation is a single leaf, then $\\bot\\in\\varphi$ and its width is $0$.",
+       "lean": "exact eliminate_vacuous_resolutions π_0"
+      },
+      {
+       "step": "If $W=0$, the size is at most $1$, and the width is at most $W_c$ by `size_one_proof`.",
+       "lean": "exact size_one_proof φ W_c h_clause_card π this"
+      },
+      {
+       "step": "Otherwise let the last step resolve on $v$, with subproofs $\\pi_1$ and $\\pi_2$. Their sizes add up to less than $2^W$, so one of them has size at most $2^{W-1}$, by `size_split`.",
+       "lean": "have idea₁ : π₁.size ≤ 2^(W - 1) ∨ π₂.size ≤ 2^(W - 1) := by"
+      },
+      {
+       "step": "The conclusion of $\\pi_2$ is contained in $\\neg v$ and mentions $v$, so it is exactly $\\neg v$. Restricting $\\pi_2$ by $v=1$ gives a refutation of $\\varphi|_{v=1}$ that is not larger, by `resolution_restrict` and `lit_subst_is_Bot_false`.",
+       "lean": "have h_π_1_existence :"
+      },
+      {
+       "step": "In the same way $\\pi_1$ derives exactly $v$, and restricting it by $v=0$ gives a refutation of $\\varphi|_{v=0}$ that is not larger.",
+       "lean": "have h_π_2_existence :"
+      },
+      {
+       "step": "Both restricted formulas still have clauses of at most $W_c$ literals, by `card_subst`, and their variable set is $V\\setminus\\{v\\}$.",
+       "lean": "have h_clause_subs_width_true : ∀ C ∈ φ.substitute ρ_true, Finset.card C ≤ W_c := by"
+      },
+      {
+       "step": "Suppose $\\pi_2$ is the small one. The induction hypothesis for $W-1$ gives a refutation of $\\varphi|_{v=1}$ of width at most $W+W_c-1$.",
+       "lean": "have ih_1 := ih_0 (W - 1) ineq₁"
+      },
+      {
+       "step": "The other formula $\\varphi|_{v=0}$ has a refutation of size at most $2^W$ and fewer variables. The inner induction hypothesis gives a refutation of width at most $W+W_c$.",
+       "lean": "have ih'_1 := ih' (φ.substitute ρ_false) h_clause_subs_width_false π_2 idea_10"
+      },
+      {
+       "step": "Apply `width_combine` with $x=v$ to get a refutation of $\\varphi$ of width at most $W+W_c$. If $\\pi_1$ is the small one, do the same with $x=\\neg v$.",
+       "lean": "apply width_combine s (v.toLiteral h_v_incl) h_v_incl ρ_true rfl ρ_false rfl"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "This is the tree-like theorem of Ben-Sasson and Wigderson, $w(\\varphi\\vdash\\bot)\\le w(\\varphi)+\\log_2 S_T(\\varphi)$, with $2^W$ as the size bound and $W_c$ any bound on the clause widths. The bound for general Resolution, with $\\sqrt{n\\log S}$, is not in this repository.",
+       "lean": "π.size ≤ 2 ^ (W) →"
+      },
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The name suggests that width gives size. The statement goes from small size to small width; the lower bound on size is its contrapositive.",
+       "lean": "theorem width_imply_size_ind_version (W : ℕ)"
+      }
+     ]
+    }
+   }
+  }
+ }
+}

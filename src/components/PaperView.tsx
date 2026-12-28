@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { FileExplanation } from "@/lib/ai/schemas";
+import { useEffect, useRef, useState } from "react";
+import type { Explanation, Proofs } from "@/lib/ai/schemas";
 import { byline } from "@/lib/ai/byline";
 import type { CodeLink } from "@/lib/links";
 import type { PaperDoc, PaperEntry, PaperProof } from "@/lib/lean/paper";
@@ -10,38 +10,37 @@ import { AiPolish } from "./AiTools";
 import { CodeTip } from "./CodeTip";
 import { Doc, Inline } from "./Doc";
 import { MathText } from "./MathText";
-import { AiWait } from "./Progress";
+import { leanSpans } from "./LeanSnippet";
 import { AiSetup } from "./AiSetup";
 import { shouldRunNow } from "@/lib/ai/client";
+import { Walkthrough } from "./Walkthrough";
 import { Words } from "./Words";
 
 type Address = { owner: string; repo: string; sha: string; path: string };
-type AiState =
-  | { phase: "loading" }
-  | { phase: "idle"; provider: string }
-  | { phase: "ready"; data: FileExplanation; by: string }
-  | { phase: "off"; signedIn: boolean }
-  | { phase: "error"; message: string };
-type AiNote = FileExplanation["decls"][number];
+/** An explanation of one result, and who wrote it. */
+type Told = { x: Explanation; by: string };
+type AiState = { phase: "looking" } | { phase: "off"; signedIn: boolean } | { phase: "idle"; provider: string } | { phase: "writing"; first: string } | { phase: "done" } | { phase: "error"; message: string };
+type Mode = "full" | "math" | "statements";
+
+/** Groups written without another click; a longer file asks again, so that opening it cannot use up a day of free requests. */
+const GROUPS_AT_ONCE = 6;
 
 /**
- * A file as a paper, written for someone new to Lean: every result says what it means in plain
- * words first, with its formula underneath; proofs are paragraphs with references to earlier
- * results; names link to their definitions. Made by rules and from Mathlib. AI notes (an overview,
- * short readings of long statements, likely misreadings) are optional, from the reader's own key,
- * and shared with the Read view's explanation, so a file explained once costs nothing here.
+ * A file set out like a page on GitHub: the authors' headings and comments, each result stated exactly, its
+ * proof explained step by step, and the original Lean under it, every step pointing at its line. Statements
+ * come from rules and Mathlib. The explanations are AI: written in advance for some repositories, otherwise
+ * by the reader's own AI, a few results at a time, and shared with later readers. Until they arrive, the
+ * rules' outline of the proof stands in their place.
  */
 export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Record<string, CodeLink>; address: Address }) {
-  const [proofs, setProofs] = useState(true);
+  const [mode, setMode] = useState<Mode>("full");
   const entries = doc.blocks.flatMap((b) => (b.k === "entry" ? [b.entry] : []));
   const headings = doc.blocks.flatMap((b) => (b.k === "heading" && b.level === 2 ? [b] : []));
-  const proved = entries.filter((e) => e.proof && e.proof.paras.length > 0).length;
-  const ai = usePaperAi(address);
-  const notes = useMemo(() => {
-    const m = new Map<string, AiNote>();
-    if (ai.state.phase === "ready") for (const d of ai.state.data.decls) m.set(d.name, d);
-    return m;
-  }, [ai.state]);
+  const ai = useProofs(address, doc.batches);
+  const told = (e: PaperEntry): Told | null => (e.explained ? { x: e.explained, by: SAVED_BYLINE } : (ai.told.get(e.name) ?? null));
+  const explained = entries.filter((e) => told(e)).length;
+  const left = doc.batches.slice(ai.written).reduce((n, b) => n + b.size, 0);
+  const adds = explained ? `the other ${left === 1 ? "result" : `${left} results`} explained` : "every proof explained step by step";
 
   const intro = doc.abstract ? splitIntro(doc.abstract) : null;
 
@@ -49,49 +48,51 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
     <section className="card paper-card" aria-label="Paper view">
       <div className="paper-actions">
         <span className="paper-meta">
-          {entries.length} statements{headings.length > 1 ? ` in ${headings.length} sections` : ""} · {proved} proofs in words
+          {entries.length} results{headings.length > 1 ? ` in ${headings.length} sections` : ""} · {explained} explained by AI
         </span>
         <div className="paper-tools">
-          <div className="seg" role="group" aria-label="Proofs">
-            <button type="button" className={proofs ? "on" : ""} aria-pressed={proofs} onClick={() => setProofs(true)}>
-              With proofs
-            </button>
-            <button type="button" className={proofs ? "" : "on"} aria-pressed={!proofs} onClick={() => setProofs(false)}>
-              Statements only
-            </button>
+          <div className="seg" role="group" aria-label="What to show">
+            {(
+              [
+                ["full", "Proofs and Lean"],
+                ["math", "Proofs"],
+                ["statements", "Statements"],
+              ] as const
+            ).map(([m, label]) => (
+              <button key={m} type="button" className={mode === m ? "on" : ""} aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {label}
+              </button>
+            ))}
           </div>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => window.print()}>
             Print or PDF
           </button>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => download(doc)}>
+          <button type="button" className="btn btn-primary btn-small" onClick={() => download(doc, new Map(entries.flatMap((e) => { const t = told(e); return t ? [[e.name, t.x] as const] : []; })))}>
             Download LaTeX
           </button>
         </div>
       </div>
 
-      {ai.state.phase === "idle" && (
+      {ai.state.phase === "idle" && left > 0 && (
         <div className="paper-ai">
-          <AiPolish provider={ai.state.provider} adds="an overview of the file, a one-line summary of each long statement, and the misreadings to watch for" onRun={ai.run} />
+          <AiPolish provider={ai.state.provider} adds={adds} label="Explain the proofs" requests={doc.batches.length - ai.written} onRun={ai.run} />
         </div>
       )}
-      {ai.state.phase === "off" && (
+      {ai.state.phase === "off" && left > 0 && (
         <div className="paper-ai">
-          <AiSetup signedIn={ai.state.signedIn} adds="a one-line summary of each result" onReady={ai.run} />
+          <AiSetup signedIn={ai.state.signedIn} adds={adds} onReady={ai.run} />
         </div>
       )}
-      {ai.state.phase === "loading" && ai.attempt > 0 && (
-        <div className="paper-ai">
-          <AiWait
-            compact
-            title={`Writing notes for ${entries.length} statements`}
-            steps={["Reading the whole file", "Asking your AI model", "Summing up each statement", "Placing the notes in the paper"]}
-            expected={Math.min(60, 12 + Math.round(entries.length * 0.6))}
-            hint="The paper is complete without them; read on while they arrive."
-          />
-        </div>
+      {ai.state.phase === "writing" && (
+        <p className="paper-ai paper-ai-msg" aria-live="polite">
+          Explaining the proofs: {explained} of {entries.length} ready. They appear below as they are written.{" "}
+          <button type="button" className="btn-text" onClick={ai.stop}>
+            Stop
+          </button>
+        </p>
       )}
       {ai.state.phase === "error" && (
-        <p className="paper-ai paper-ai-msg">
+        <p className="paper-ai paper-ai-msg" role="alert">
           {ai.state.message}{" "}
           <button type="button" className="btn-text" onClick={ai.run}>
             Try again
@@ -108,10 +109,13 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
             <p className="paper-sub">{doc.subtitle}</p>
           </header>
 
-          <p className="paper-howto">
-            Each result is stated exactly, as read from the Lean. Blue words are links: point at one to see what it means, click it to open its
-            definition.
-          </p>
+          {doc.about && (
+            <div className="paper-overview">
+              <p>
+                <MathText text={doc.about} />
+              </p>
+            </div>
+          )}
 
           {(doc.overview.sentences.length > 0 || doc.overview.tactics.length > 0) && (
             <section className="paper-facts" aria-label="What is in this file">
@@ -144,16 +148,6 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
                 </details>
               )}
             </section>
-          )}
-
-          {ai.state.phase === "ready" && (
-            <div className="paper-overview">
-              <div className="paper-overview-label">Overview <span className="pe-ai-tag">AI</span></div>
-              <p>
-                <MathText text={ai.state.data.summary} />
-              </p>
-              <div className="paper-ai-by">Written by {ai.state.by} from the source. It explains; it does not check.</div>
-            </div>
           )}
 
           {intro && (
@@ -217,40 +211,90 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
                   <Doc text={b.text} max={1400} />
                 </div>
               );
-            return <Entry key={i} e={b.entry} showProof={proofs} links={links} note={notes.get(b.entry.name)} />;
+            return <Entry key={i} e={b.entry} mode={mode} links={links} told={told(b.entry)} waiting={ai.waiting.has(b.entry.name)} address={address} />;
           })}
+
+          {explained > 0 && (
+            <footer className="paper-foot">
+              Explanations by AI ({[...new Set(entries.flatMap((e) => told(e)?.by ?? []))].join("; ")}). They explain; they do not check. The Lean is
+              what counts.
+            </footer>
+          )}
         </article>
       </CodeTip>
     </section>
   );
 }
 
-/** The Read view's AI explanation of this file: looked up for free first, written only when asked. */
-function usePaperAi({ owner, repo, sha, path }: Address) {
-  const [attempt, setAttempt] = useState(0);
-  const key = `${owner}/${repo}@${sha}:${path}~${attempt}`;
-  const [got, setGot] = useState<{ key: string; value: AiState } | null>(null);
+const SAVED_BYLINE = "Claude, written in advance";
+
+/**
+ * The proofs explained by the reader's AI, one group after another. First only saved and shared answers are
+ * looked up, which is free; new ones are written when asked for, or by themselves when the reader has AI on
+ * automatic. Results already written stay when a later group fails.
+ */
+function useProofs({ owner, repo, sha, path }: Address, batches: PaperDoc["batches"]) {
+  const [written, setWritten] = useState(0);
+  const [told, setTold] = useState<ReadonlyMap<string, Told>>(() => new Map());
+  const [state, setState] = useState<AiState>(batches.length ? { phase: "looking" } : { phase: "done" });
+  // Bumped to start writing; 0 is the free look at what exists.
+  const [round, setRound] = useState(0);
+  const at = useRef(0);
+  const stopped = useRef<AbortController | null>(null);
+
   useEffect(() => {
+    if (at.current >= batches.length) return;
     const ctrl = new AbortController();
-    const done = (value: AiState) => setGot({ key, value });
-    const qs = new URLSearchParams({ owner, repo, sha, path, ...(attempt === 0 ? { cached: "1" } : {}) });
-    if (attempt > 0) track("explain", `/${owner}/${repo}?path=${encodeURIComponent(path)}&view=paper`);
-    fetch(`/api/explain-file?${qs}`, { signal: ctrl.signal })
-      .then(async (res) => {
-        const j = await res.json().catch(() => ({}));
-        if (res.ok && j.result) done({ phase: "ready", data: j.result, by: byline(j.meta) });
-        else if (res.ok && j.none && attempt === 0 && shouldRunNow()) setAttempt(1);
-        else if (res.ok && j.none) done({ phase: "idle", provider: j.meta?.provider ?? "your AI model" });
-        else if (j.needsKey) done({ phase: "off", signedIn: !!j.signedIn });
-        else done({ phase: "error", message: j.error ?? `The AI notes failed (${res.status}).` });
-      })
-      .catch((e) => {
-        if (e.name !== "AbortError") done({ phase: "error", message: "Could not reach the server." });
-      });
+    stopped.current = ctrl;
+    const ask = async (first: string, cached: boolean) => {
+      const qs = new URLSearchParams({ owner, repo, sha, path, decl: first, ...(cached ? { cached: "1" } : {}) });
+      const res = await fetch(`/api/explain-proofs?${qs}`, { signal: ctrl.signal });
+      return { ok: res.ok, status: res.status, j: await res.json().catch(() => ({})) };
+    };
+    (async () => {
+      let writing = round > 0;
+      let budget = GROUPS_AT_ONCE;
+      if (writing) track("explain", `/${owner}/${repo}?path=${encodeURIComponent(path)}&view=paper`);
+      while (at.current < batches.length) {
+        const { first } = batches[at.current];
+        if (writing) setState({ phase: "writing", first });
+        const { ok, status, j } = await ask(first, !writing);
+        if (ctrl.signal.aborted) return;
+        if (ok && j.result) {
+          const by = byline(j.meta);
+          setTold((m) => new Map([...m, ...(j.result as Proofs).results.map(({ name, ...x }) => [name, { x, by }] as const)]));
+          setWritten(++at.current);
+          if (writing && !j.saved && --budget === 0 && at.current < batches.length) return setState({ phase: "idle", provider: j.meta?.provider ?? "your AI" });
+          continue;
+        }
+        if (ok && j.none) {
+          const provider = j.meta?.provider ?? "your AI model";
+          if (!shouldRunNow(provider)) return setState({ phase: "idle", provider });
+          writing = true;
+          continue;
+        }
+        if (j.needsKey) return setState({ phase: "off", signedIn: !!j.signedIn });
+        return setState({ phase: "error", message: j.error ?? `The explanation failed (${status}).` });
+      }
+      setState({ phase: "done" });
+    })().catch((e) => {
+      if (e.name !== "AbortError") setState({ phase: "error", message: "Could not reach the server." });
+    });
     return () => ctrl.abort();
-  }, [owner, repo, sha, path, key, attempt]);
-  const state: AiState = got && got.key === key ? got.value : { phase: "loading" };
-  return { state, attempt, run: () => setAttempt((a) => a + 1) };
+  }, [owner, repo, sha, path, batches, round]);
+
+  const first = state.phase === "writing" ? state.first : null;
+  return {
+    state,
+    told,
+    written,
+    waiting: new Set(first ? [first] : []),
+    run: () => setRound((r) => r + 1),
+    stop: () => {
+      stopped.current?.abort();
+      setState({ phase: "idle", provider: "your AI model" });
+    },
+  };
 }
 
 /** The first paragraphs of a long introduction, and the rest to open on request. */
@@ -271,10 +315,7 @@ function linkCode(text: string, links: Record<string, CodeLink>): string {
     .join("");
 }
 
-/** Formulas longer than this (counted without LaTeX commands) fold away under the words. */
-const LONG_FORMULA = 200;
-
-function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolean; links: Record<string, CodeLink>; note?: AiNote }) {
+function Entry({ e, mode, links, told, waiting, address }: { e: PaperEntry; mode: Mode; links: Record<string, CodeLink>; told: Told | null; waiting: boolean; address: Address }) {
   const isResult = ["Theorem", "Lemma", "Example"].includes(e.label);
   const lean = e.statusSource === "Lean";
   const gap = /gap|axiom|admit/i.test(e.status) || (/sorry/i.test(e.status) && !/^no sorry/i.test(e.status));
@@ -283,28 +324,17 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
   const words = e.words?.trim() || null;
   const formula = e.statement.trim();
   const sameAsWords = !!words && formula.replace(/\s+/g, "") === words.replace(/\s+/g, "");
-  const length = formula.replace(/\\[a-zA-Z]+|[{}$]/g, "").length;
-  const listed = !!words && words.includes("\n");
-  // Definitions say it all in words; a theorem's formula stays in view unless it is long.
-  const fold = !!words && (!isResult || listed || length > LONG_FORMULA);
-  // A theorem with both: the formula first and in full, the words under it.
-  const formulaFirst = isResult && !!words && !!formula && !sameAsWords && !aiShortNeeded(words);
-  // A one-line AI summary helps where the words themselves are long; where they are missing, it is the reading.
-  const aiShort = note?.statement && (!words || aiShortNeeded(words)) ? note.statement : null;
+  // The line of the Lean a step points at, lit until another one is chosen.
+  const [line, setLine] = useState<number | null>(null);
+  const code = mode === "full";
+  const [walking, setWalking] = useState(false);
 
   return (
     <div className={`paper-entry${e.main ? " is-main" : ""}`} id={`paper-${e.num}`}>
       <div className="pe-head">
-        <span className="pe-label">
-          {e.label} {e.num}
-        </span>
-        {e.title ? (
-          <span className="pe-title">
-            <Inline text={e.title} />
-          </span>
-        ) : (
-          <code className="pe-name">{short}</code>
-        )}
+        <h3 className="pe-label">
+          {e.label} {e.num} <code className="pe-name">{short}</code>
+        </h3>
         <span className="pe-meta">
           {e.main && <span className="paper-main-tag">Main result</span>}
           {(isResult || tone === "warn") && (
@@ -312,57 +342,33 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
               {e.status}
             </span>
           )}
-          <a className="paper-lean" href={e.href} title="Open this declaration with its code">
-            {e.title && <code>{short}</code>} line {e.line} →
+          <a className="paper-lean" href={e.href} title="Open this declaration on its own page">
+            Open →
           </a>
         </span>
       </div>
 
-      {aiShort && (
-        <p className="pe-short">
-          <span className="pe-short-label">{words ? "In short" : "In words"}</span> <MathText text={aiShort} />
-          <span className="pe-ai-tag">AI</span>
-        </p>
+      {(e.comment || e.title) && (
+        <blockquote className="pe-comment">
+          <Inline text={e.comment ? clip(e.comment.replace(/\s+/g, " ").trim(), 700) : e.title!} />
+        </blockquote>
       )}
 
-      {formulaFirst ? (
-        <>
-          {/* A theorem: its formula leads (the lecturer's note), and the words follow as its reading. */}
-          <div className="pe-formula alone">
-            <div className="pe-formula-body">
-              <MathText text={formula} />
-            </div>
-          </div>
-          <p className={`pe-words words-after${listed ? " is-listed" : ""}`}>
-            <span className="pe-formula-label">In words</span>
-            <Words text={linkCode(words!, links)} links={links} />
-          </p>
-        </>
-      ) : (
-        <>
-        {words && (
-          <p className={`pe-words${listed ? " is-listed" : ""}`}>
-            <Words text={linkCode(words, links)} links={links} />
-          </p>
-        )}
+      {words && (
+        <div className="pe-words">
+          <Words text={linkCode(words, links)} links={links} />
+        </div>
+      )}
+      {formula && !sameAsWords && (
+        <div className={words ? "pe-formula" : "pe-words"}>
+          <MathText text={formula} />
+        </div>
+      )}
 
-        {formula && !sameAsWords &&
-          (fold ? (
-            <details className="pe-formula fold">
-              <summary>In symbols</summary>
-              <div className="pe-formula-body">
-                <MathText text={formula} />
-              </div>
-            </details>
-          ) : (
-            <div className={`pe-formula${words || aiShort ? "" : " alone"}`}>
-              {(words || aiShort) && <span className="pe-formula-label">In symbols</span>}
-              <div className="pe-formula-body">
-                <MathText text={formula} />
-              </div>
-            </div>
-          ))}
-        </>
+      {told && mode !== "statements" && (
+        <p className="pe-means">
+          <strong>{isResult ? "What it says." : "What it is."}</strong> <MathText text={told.x.plainReading} />
+        </p>
       )}
 
       {e.cautions.map((c, i) => (
@@ -370,54 +376,131 @@ function Entry({ e, showProof, links, note }: { e: PaperEntry; showProof: boolea
           <span className="pe-caution-label">{c.title}</span> <MathText text={c.message} />
         </p>
       ))}
-      {note?.caution && (
-        <p className="pe-caution">
-          <span className="pe-caution-label">Watch out</span> <MathText text={note.caution} />
-          <span className="pe-ai-tag">AI</span>
-        </p>
-      )}
+      {mode !== "statements" &&
+        told?.x.warnings.map((w, i) => (
+          <p key={`w${i}`} className={`pe-caution${w.severity === "serious" ? " is-serious" : w.severity === "note" ? " is-note" : ""}`}>
+            <span className="pe-caution-label">Watch out</span> <MathText text={w.message} />
+          </p>
+        ))}
 
-      {e.remark && (
-        <p className="paper-remark">
-          <span className="paper-remark-label">The author&apos;s comment.</span> <Inline text={e.remark} />
-        </p>
-      )}
+      {mode !== "statements" &&
+        (told && told.x.proofSketch.length > 0 ? (
+          <Steps e={e} told={told} line={code ? line : null} onLine={code ? setLine : null} onWalk={() => setWalking(true)} />
+        ) : (
+          e.proof && <Proof p={e.proof} href={e.href} links={links} waiting={waiting} />
+        ))}
 
-      {showProof && e.proof && <Proof p={e.proof} href={e.href} links={links} />}
+      {code && <Source code={e.source} from={e.line} line={line} />}
+      {walking && told && (
+        <Walkthrough e={e} x={told.x} by={told.by} words={words ? linkCode(words, links) : formula || told.x.plainReading} links={links} address={{ ...address, decl: e.name }} onClose={() => setWalking(false)} />
+      )}
     </div>
   );
 }
 
-function Proof({ p, href, links }: { p: PaperProof; href: string; links: Record<string, CodeLink> }) {
+const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t);
+
+/** The line of the file a quoted piece of Lean stands on, or null when the source does not contain it. */
+function lineOf(e: PaperEntry, lean: string): number | null {
+  const i = lean ? e.source.indexOf(lean) : -1;
+  return i < 0 ? null : e.line + (e.source.slice(0, i).match(/\n/g)?.length ?? 0);
+}
+
+/** The proof as an AI explains it: numbered steps, each with the line of Lean that carries it out. */
+function Steps({ e, told, line, onLine, onWalk }: { e: PaperEntry; told: Told; line: number | null; onLine: ((n: number) => void) | null; onWalk: () => void }) {
+  const one = told.x.proofSketch.length === 1;
+  return (
+    <div className="paper-proof">
+      <p className="paper-proof-label">
+        Proof, explained <span className="pe-ai-tag">AI</span>
+        {!one && (
+          <button type="button" className="pe-walk" onClick={onWalk}>
+            Walk through it
+          </button>
+        )}
+      </p>
+      <ol className={one ? "pe-steps is-one" : "pe-steps"}>
+        {told.x.proofSketch.map((s, i) => {
+          const at = onLine ? lineOf(e, s.lean) : null;
+          return (
+            <li key={i}>
+              <MathText text={s.step} />
+              {at !== null && (
+                <button type="button" className={`pe-at${line === at ? " on" : ""}`} aria-pressed={line === at} onClick={() => onLine!(at)}>
+                  line {at}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Lines of Lean shown before the reader asks for the rest. */
+const SHOWN = 18;
+
+/** The author's Lean as GitHub shows it: line numbers of the file, and the chosen line lit and brought into view. */
+function Source({ code, from, line }: { code: string; from: number; line: number | null }) {
+  const lines = code.split("\n");
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLPreElement>(null);
+  const all = open || lines.length <= SHOWN + 4 || (line !== null && line >= from + SHOWN);
+  useEffect(() => {
+    if (line !== null) box.current?.querySelector(".is-lit")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [line]);
+  return (
+    <div className="pe-source">
+      <pre ref={box} tabIndex={0} aria-label="The Lean code">
+        <code>
+          {(all ? lines : lines.slice(0, SHOWN)).map((l, i) => (
+            <span key={i} className={`pe-line${line === from + i ? " is-lit" : ""}`}>
+              <span className="pe-n" aria-hidden="true">
+                {from + i}
+              </span>
+              <span className="pe-code">{l ? leanSpans(l) : " "}</span>
+            </span>
+          ))}
+        </code>
+      </pre>
+      {!all && (
+        <button type="button" className="pe-all" onClick={() => setOpen(true)}>
+          Show all {lines.length} lines
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The rules' outline of a proof, shown until an explanation is there. */
+function Proof({ p, href, links, waiting }: { p: PaperProof; href: string; links: Record<string, CodeLink>; waiting: boolean }) {
   if (p.paras.length === 0 && !p.gap) return null;
   // Only `sorry`: say so once, as the exercise it usually is.
   if (p.paras.length === 0)
     return (
-      <div className="paper-proof is-missing">
-        <p className="paper-proof-p">
-          <em className="paper-proof-label">Proof.</em> Not written yet. The file leaves it as <code>sorry</code>, Lean&apos;s placeholder for a missing proof.
-        </p>
-      </div>
+      <p className="paper-proof is-missing">
+        Not proved yet: the file leaves it as <code>sorry</code>, Lean&apos;s placeholder for a missing proof.
+      </p>
     );
-  const done = !p.gap && !p.more;
   return (
     <div className="paper-proof">
+      <p className="paper-proof-label">
+        Outline of the proof {waiting && <span className="paper-proof-wait">an explanation is being written…</span>}
+      </p>
       {p.paras.map((para, i) => (
         <p key={i} className={`paper-proof-p d${para.depth}`}>
-          {i === 0 && <em className="paper-proof-label">Proof. </em>}
           <Words text={linkCode(para.text, links)} links={links} />
-          {i === p.paras.length - 1 && done && <span className="paper-qed" aria-label="end of proof"> ∎</span>}
         </p>
       ))}
-      {(p.routine > 0 || p.more > 0 || p.gap) && (
+      {(p.more > 0 || p.gap) && (
         <p className="paper-proof-note">
           {p.gap && <span className="warn">Unfinished: a step is left as sorry. </span>}
           {p.more > 0 && (
             <>
-              {p.more} further steps are on <a href={href}>the theorem page</a>.{" "}
+              {p.more} further steps are on <a href={href}>the theorem page</a>.
             </>
           )}
-          {p.routine > 0 && `${p.routine} routine ${p.routine === 1 ? "step" : "steps"} (rewriting, unfolding) left out; Lean checks ${p.routine === 1 ? "it" : "them"}.`}
         </p>
       )}
     </div>
@@ -468,6 +551,13 @@ function texWords(words: string): string {
 
 const ENV: Record<string, string> = { Theorem: "theorem", Lemma: "lemma", Example: "example", Definition: "definition", Structure: "definition", Class: "definition", Inductive: "definition", Instance: "remark", Axiom: "axiom" };
 
+/** An explained proof for LaTeX, marked as the AI's; null when there is none. */
+function texTold(x: Explanation | undefined): string | null {
+  if (!x || x.proofSketch.length === 0) return null;
+  const steps = x.proofSketch.map((s) => `\\item ${texText(s.step)}`).join("\n");
+  return `\n\\begin{proof}[Proof, explained by AI]\n\\begin{enumerate}\n${steps}\n\\end{enumerate}\n\\end{proof}`;
+}
+
 function texProof(p: PaperProof | null): string {
   if (!p || (p.paras.length === 0 && !p.gap)) return "";
   const paras = p.paras.map((x) => (x.depth > 0 ? `\\begin{quote}\n${texText(x.text)}\n\\end{quote}` : texText(x.text))).join("\n\n");
@@ -510,7 +600,7 @@ const UNICODE_PREAMBLE = `\\usepackage{newunicodechar}\n${UNICODE_CHARS.filter((
   .map(([c, t]) => `\\newunicodechar{${c}}{${t}}`)
   .join("\n")}`;
 
-export function toLatex(doc: PaperDoc): string {
+export function toLatex(doc: PaperDoc, told: ReadonlyMap<string, Explanation> = new Map()): string {
   const body = doc.blocks
     .map((b) => {
       if (b.k === "heading") return `\\${b.level === 2 ? "section" : "subsection"}*{${texText(b.text)}}\n`;
@@ -520,7 +610,7 @@ export function toLatex(doc: PaperDoc): string {
       const head = e.title ? `[${texText(e.title)}]` : "";
       const remark = e.remark ? `\n\n\\noindent\\textit{The author's comment.} ${texText(e.remark)}` : "";
       const leanName = texText(e.name.replace(/^.*\./, ""));
-      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${e.words ? `${texWords(e.words)}${e.statement ? `\n\n\\noindent\\textit{In symbols.} ${texText(e.statement)}` : ""}` : texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texProof(e.proof)}\n`;
+      return `\\begin{${env}}${head}\\label{paper-${e.num}}\n${e.words ? `${texWords(e.words)}${e.statement ? `\n\n\\noindent\\textit{In symbols.} ${texText(e.statement)}` : ""}` : texText(e.statement)}\n\\end{${env}}\n\\noindent{\\small\\texttt{${leanName}}, line ${e.line}: ${texText(e.status)} (${e.statusSource === "Lean" ? "checked by Lean" : "read from the text"}).}${remark}${texTold(told.get(e.name)) ?? texProof(e.proof)}\n`;
     })
     .join("\n");
   const mains = doc.mainResults.length
@@ -553,17 +643,12 @@ ${body}
 `;
 }
 
-function download(doc: PaperDoc) {
-  const blob = new Blob([toLatex(doc)], { type: "application/x-tex;charset=utf-8" });
+function download(doc: PaperDoc, told: ReadonlyMap<string, Explanation>) {
+  const blob = new Blob([toLatex(doc, told)], { type: "application/x-tex;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = `${doc.title.replace(/[^\w.-]+/g, "_") || "lean-lens"}.tex`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Words too long to scan (a list, or more than a few lines): an AI one-line summary goes first instead. */
-function aiShortNeeded(words: string): boolean {
-  return words.includes("\n") || words.length > 260;
 }

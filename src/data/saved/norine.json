@@ -1,0 +1,2643 @@
+{
+ "repo": "YuvalFilmus/norine-lean",
+ "files": {
+  "Norine/Basic.lean": {
+   "about": "This file states Norine's conjecture (Theorem 1.1) and turns a counterexample into a rook labeling (Section 2 of Wu and Yang). The labels are pairs of red components. The last theorem reduces the conjecture to the diagonal rook theorem (Theorem 2.3), which the rest of the development proves by a chain-level Borsuk-Ulam argument.",
+   "decls": {
+    "Norine.CubeVertex": {
+     "of": "273fd371d5be656c",
+     "plainReading": "A vertex of the $n$-dimensional cube: a function from the $n$ coordinates to $\\{0,1\\}$, written with the values `false` and `true`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.antipode": {
+     "of": "cc0a94d5321765cf",
+     "plainReading": "The antipode $-x$ of a cube vertex $x$: flip every coordinate. For example, the antipode of $(0,1,1)$ is $(1,0,0)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CubeAdjacent": {
+     "of": "391416997749faa8",
+     "plainReading": "Two vertices are adjacent when they differ in exactly one coordinate. These pairs are the edges of the cube.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.EdgeColoring": {
+     "of": "36e7496324c37eba",
+     "plainReading": "A red-blue coloring of the undirected edges of the cube: a symmetric function that gives each pair of vertices one of two colors. Here `true` is red and `false` is blue.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "The function gives a color to every pair of vertices, also to pairs that are not edges. This is harmless, because all later statements use the color only for adjacent vertices.",
+       "lean": "color : CubeVertex n → CubeVertex n → Bool"
+      }
+     ]
+    },
+    "Norine.EdgeColoring.IsAntipodal": {
+     "of": "46f0347e0a07a505",
+     "plainReading": "The hypothesis of the conjecture: for every edge $xy$, the antipodal edge $(-x)(-y)$ has the opposite color.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.MonochromaticallyConnected": {
+     "of": "c8a7319c5edd0f4e",
+     "plainReading": "There is a path from $x$ to $y$ all of whose edges have the color $k$. The path of length zero is allowed, so $x$ is connected to itself.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.HasMonochromaticAntipodalPath": {
+     "of": "328af51b9f425f93",
+     "plainReading": "The conclusion of the conjecture: for some vertex $x$ and some color, there is a path of that color from $x$ to its antipode $-x$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.NorineConjecture": {
+     "of": "35e0bf1f6e702cf1",
+     "plainReading": "The statement of Theorem 1.1: for every $n\\ge 2$, every red-blue coloring of the edges of the $n$-cube in which antipodal edges have opposite colors has a monochromatic path from some vertex to its antipode. This is only the statement; the proof is `Norine.norineConjecture`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.redComponent": {
+     "of": "5766a34c01310ee5",
+     "plainReading": "The red component of $x$: the set of all vertices that can be reached from $x$ by red edges.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.redComponent_eq_of_red_edge": {
+     "of": "72a8ce243a27581c",
+     "plainReading": "The two ends of a red edge are in the same red component.",
+     "proofSketch": [
+      {
+       "step": "The edge itself is a red path from $x$ to $y$. Connection by red paths is symmetric and transitive, so the same vertices are reachable from both ends.",
+       "lean": "exact .single ⟨hxy, hred⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.antipodal_edge_red_of_blue": {
+     "of": "c739d3c183b73f95",
+     "plainReading": "In an antipodal coloring, the antipode of a blue edge is red. This is the only place where the coloring hypothesis enters the rook labeling.",
+     "proofSketch": [
+      {
+       "step": "The antipodal edge has the opposite color by hypothesis, and the opposite of blue is red.",
+       "lean": "rw [hc hxy, hblue]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.RookLabel": {
+     "of": "66d3de8f5344fde4",
+     "plainReading": "An ordered pair $(a,b)$ with $a\\ne b$. Think of the position of a rook on a board, off the diagonal.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.RookLabel.transpose": {
+     "of": "6e67fed8e0202e4a",
+     "plainReading": "Swaps the two entries of a label: $(a,b)$ becomes $(b,a)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.RookRelated": {
+     "of": "7334685d3df5a9af",
+     "plainReading": "Two labels are related if they have the same first entry or the same second entry. So a rook can move from one to the other in one move, or stay in place.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.RookLabeling": {
+     "of": "dbf135f41f4dca75",
+     "plainReading": "Definition 2.1. A labeling $q$ of the vertices of the $n$-cube by ordered pairs of distinct symbols from $\\alpha$ such that $q(-x)$ is the transpose of $q(x)$, and adjacent vertices have labels that share their first entry or their second entry.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.RookLabeling.mapLabels": {
+     "of": "ace41515f80e2541",
+     "plainReading": "Renames the symbols of a rook labeling by an injective map. The result is again a rook labeling.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.RookLabeling.extend": {
+     "of": "a2476eeca8d6e77d",
+     "plainReading": "Extends a rook labeling of the $n$-cube to the $(n+m)$-cube by ignoring the $m$ new coordinates. Along a new coordinate the label does not change, so the rook condition still holds.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.rookLabelingOfComponents": {
+     "of": "13dc2e50e96f5e0b",
+     "plainReading": "The formal core of Lemma 2.2. Let $p(x)$ name the component of $x$. If $p(x)\\ne p(-x)$ for all $x$, and every edge $xy$ has $p(x)=p(y)$ or $p(-x)=p(-y)$, then $x\\mapsto(p(x),p(-x))$ is a rook labeling.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.rookLabelingOfCounterexample": {
+     "of": "0a1486b36c59e890",
+     "plainReading": "Lemma 2.2, before the symbols are numbered. In a counterexample, label $x$ by (red component of $x$, red component of $-x$). The entries differ because no red path joins $x$ to $-x$. A red edge keeps the first entry; a blue edge has a red antipodal edge, so it keeps the second entry.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.finiteRookLabelingOfCounterexample": {
+     "of": "41e1876f29a140c3",
+     "plainReading": "The same labeling as `Norine.rookLabelingOfCounterexample`, with the red components numbered $0,\\dots,r-1$, where $r$ is the number of red components.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.diagonalRookLabelingOfCounterexample": {
+     "of": "b9983e2c2b8d42fe",
+     "plainReading": "Lemma 2.2. A counterexample on the $n$-cube with $r$ red components gives a rook labeling of the $K$-cube with $K$ symbols, for $K=n+r$. The construction adds unused symbols and ignored coordinates.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "The paper allows any $K\\ge\\max(n,r)$. The formalization takes $K=n+r$, as its doc comment says. This is enough, because Theorem 2.3 covers every $K\\ge 2$.",
+       "lean": "RookLabeling (n + r) (Fin (n + r)) := by"
+      }
+     ]
+    },
+    "Norine.DiagonalRookTheorem": {
+     "of": "b2438ca8100a2fab",
+     "plainReading": "The statement of Theorem 2.3: for $K\\ge 2$ there is no rook labeling of the $K$-cube with $K$ symbols. It is stated here as a proposition; `Norine.diagonalRookTheorem_of_polyhedralChainMapConstruction` derives it from the chain-map construction.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.norineConjecture_of_diagonalRookTheorem": {
+     "of": "dd57f98734a69c06",
+     "plainReading": "Theorem 2.3 implies Theorem 1.1. This is the end of Section 2 of the paper.",
+     "proofSketch": [
+      {
+       "step": "Suppose an antipodal coloring of the $n$-cube, $n\\ge 2$, has no monochromatic antipodal path. Let $r$ be the number of its red components.",
+       "lean": "by_contra hcounter"
+      },
+      {
+       "step": "Lemma 2.2, in the form `Norine.diagonalRookLabelingOfCounterexample`, gives a rook labeling of the $(n+r)$-cube with $n+r$ symbols.",
+       "lean": "diagonalRookLabelingOfCounterexample c hc hcounter"
+      },
+      {
+       "step": "Since $n+r\\ge 2$, this contradicts the diagonal rook theorem.",
+       "lean": "exact (hrook (n + r) (by omega)).false q"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/ChainObstruction.lean": {
+   "about": "This file contains the algebraic heart of the proof (Section 3): a chain-level form of the Borsuk-Ulam theorem over $\\mathbb F_2$. It defines augmented chain complexes with an involution and proves Lemma 3.1: there is no equivariant, augmentation-preserving chain map from a complex that is exact up to degree $d$ to a complex that vanishes above degree $d$ and has an exact norm.",
+   "decls": {
+    "Norine.F₂": {
+     "of": "2ee7b31c966ade72",
+     "plainReading": "The field $\\mathbb F_2$ with two elements. All chains have coefficients in it, so signs play no role and $x+x=0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex": {
+     "of": "96fe93582698d455",
+     "plainReading": "A chain complex of $\\mathbb F_2$-vector spaces $V_0,V_1,\\dots$ with boundary maps $\\partial:V_{i+1}\\to V_i$, $\\partial\\partial=0$, and an augmentation $\\varepsilon:V_0\\to\\mathbb F_2$ with $\\varepsilon\\partial=0$. For a cube, $\\varepsilon$ counts vertices modulo 2.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Involution": {
+     "of": "7e0cc051dfe140c6",
+     "plainReading": "An involution $T$ of an augmented chain complex: a linear map in each degree with $T^2=1$ that commutes with $\\partial$ and preserves $\\varepsilon$. In this development it is always induced by the antipodal map.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Hom": {
+     "of": "36b8df7363e5ef6f",
+     "plainReading": "An augmentation-preserving chain map: linear maps in each degree that commute with the boundaries and preserve $\\varepsilon$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Hom.Equivariant": {
+     "of": "42411e9b28ce4e0b",
+     "plainReading": "A chain map $\\varphi$ is equivariant if it commutes with the involutions of the two complexes: $U\\varphi=\\varphi T$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Involution.norm": {
+     "of": "b5769a7f981fcdb2",
+     "plainReading": "The norm map $1+T$, which sends $x$ to $x+Tx$. Over $\\mathbb F_2$ its square is zero, because $(1+T)^2=1+T^2=0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Involution.norm_norm": {
+     "of": "1aba40b59992aef1",
+     "plainReading": "The norm map $1+T$ composed with itself is zero.",
+     "proofSketch": [
+      {
+       "step": "Expand: $(1+T)(1+T)x=x+Tx+Tx+T^2x$. Since $T^2=1$, each term appears twice, and the sum is zero over $\\mathbb F_2$.",
+       "lean": "rw [show x + T.map i x + (T.map i x + x) = (x + x) + (T.map i x + T.map i x) by abel]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.Involution.augmentation_norm": {
+     "of": "661b2ed7a922cc53",
+     "plainReading": "The augmentation of $x+Tx$ is zero for every $x$ in degree 0. In the obstruction, this is what contradicts $\\varepsilon=1$.",
+     "proofSketch": [
+      {
+       "step": "The involution preserves $\\varepsilon$, so $\\varepsilon(x+Tx)=\\varepsilon(x)+\\varepsilon(x)=0$ over $\\mathbb F_2$.",
+       "lean": "exact add_self_f₂ _"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.ExactThrough": {
+     "of": "3edddc94357b3e15",
+     "plainReading": "The hypothesis on the source complex. Some $x\\in V_0$ has $\\varepsilon(x)=1$, every $x\\in V_0$ with $\\varepsilon(x)=0$ is a boundary, and every cycle in degrees $1,\\dots,d$ is a boundary. The boundary of the $K$-cube satisfies it with $d=K-2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.NormExactThrough": {
+     "of": "905ea7cb37c829ff",
+     "plainReading": "The hypothesis on the target complex. It is zero in all degrees above $d$, and in degrees at most $d$ the norm is exact: if $x+Ux=0$ then $x=z+Uz$ for some $z$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.NormTower": {
+     "of": "d804c7f0727e2d29",
+     "plainReading": "A sequence $x_0,x_1,\\dots,x_n$ with $x_i$ in degree $i$ and $\\partial x_{i+1}=(1+T)x_i$. It is the algebraic form of building a sphere by adding, in each dimension, a cell and its antipode.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.NormTower.addBoundaryTop": {
+     "of": "26fc8122bc09d75a",
+     "plainReading": "Adds a boundary $\\partial z$ to the top element $x_n$ of a tower. The result is still a tower, because $\\partial\\partial z=0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.NormTower.map": {
+     "of": "89ad82ef5e87e119",
+     "plainReading": "Applies an equivariant chain map to every element of a tower. The images again form a tower.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.AugmentedChainComplex.no_equivariant_chainMap": {
+     "of": "e4c3dc14444613b3",
+     "plainReading": "Lemma 3.1, the chain-level Borsuk-Ulam obstruction. If $C$ is exact through degree $d$, and $D$ vanishes above degree $d$ and has an exact norm, then no augmentation-preserving chain map $C\\to D$ is equivariant.",
+     "proofSketch": [
+      {
+       "step": "In $C$ choose $x_0$ with $\\varepsilon(x_0)=1$ and build a tower $x_0,\\dots,x_{d+1}$. The next element exists by exactness, because $(1+T)x_0$ has augmentation 0, and $\\partial(1+T)x_i=(1+T)^2x_{i-1}=0$ for $i\\ge1$.",
+       "lean": "obtain ⟨x, t, ht⟩ := build_source_tower T d hC"
+      },
+      {
+       "step": "Suppose $\\varphi$ is such a map. It sends the tower to a tower $y_0,\\dots,y_{d+1}$ in $D$, and $\\varepsilon(y_0)=1$ because $\\varphi$ preserves the augmentation.",
+       "lean": "let s := t.map φ hφ"
+      },
+      {
+       "step": "The complex $D$ is zero in degree $d+1$, so $y_{d+1}=0$, and hence $(1+U)y_d=\\partial y_{d+1}=0$.",
+       "lean": "have htop : φ.map (d + 1) x = 0 := hD.vanishes_above (d + 1) (by omega) _"
+      },
+      {
+       "step": "Now go down. If $(1+U)y_i=0$ with $i\\ge1$, then $y_i=(1+U)z$ by norm exactness. Replace $y_{i-1}$ by $y_{i-1}+\\partial z$. Then $(1+U)(y_{i-1}+\\partial z)=\\partial y_i+\\partial(1+U)z=0$.",
+       "lean": "have haug0 := target_bottom_augmentation_zero U d hD le_rfl lower hlower_norm"
+      },
+      {
+       "step": "Adding $\\partial z$ does not change the augmentation of the bottom element. At degree 0 the bottom element has the form $(1+U)z$, so its augmentation is 0. This contradicts $\\varepsilon(y_0)=1$.",
+       "lean": "exact one_ne_zero (hs_aug.symm.trans haug0)"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/Assembly.lean": {
+   "about": "This file fixes the interface between geometry and algebra. Proposition 5.7 asks for a chain map with certain properties for every diagonal rook labeling, and Lemma 3.1 says that such a map cannot exist. So Proposition 5.7 implies the diagonal rook theorem, and with it Norine's conjecture.",
+   "decls": {
+    "Norine.ChainRealization": {
+     "of": "b43584ee305eb4c1",
+     "plainReading": "The data that Proposition 5.7 promises for a rook labeling $q$ of the $K$-cube with $K$ symbols: a source complex exact through degree $K-2$, a target complex that vanishes above degree $K-2$ and has an exact norm, and an equivariant augmentation-preserving chain map between them.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "implicit_variables",
+       "message": "The labeling $q$ is a parameter of the structure but no field uses it. It is kept to record that the construction depends on $q$, as the doc comment says.",
+       "lean": "(_q : RookLabeling K (Fin K))"
+      }
+     ]
+    },
+    "Norine.no_chainRealization": {
+     "of": "c31a4d52879445d5",
+     "plainReading": "No rook labeling can have such chain data.",
+     "proofSketch": [
+      {
+       "step": "The data are exactly the hypotheses of Lemma 3.1, `Norine.AugmentedChainComplex.no_equivariant_chainMap`, with $d=K-2$, together with the map that the lemma forbids.",
+       "lean": "R.source_exact R.target_norm_exact ⟨R.chainMap, R.equivariant⟩⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolyhedralChainMapConstruction": {
+     "of": "520a01dd5e528220",
+     "plainReading": "Proposition 5.7 as a statement: for $K\\ge 2$, every rook labeling of the $K$-cube with $K$ symbols has a chain realization. Sections 4 and 5 prove it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.diagonalRookTheorem_of_polyhedralChainMapConstruction": {
+     "of": "3cef4b24874a6e03",
+     "plainReading": "Proposition 5.7 implies Theorem 2.3: there is no rook labeling of the $K$-cube with $K$ symbols.",
+     "proofSketch": [
+      {
+       "step": "A labeling would give a chain realization by Proposition 5.7, and `Norine.no_chainRealization` says that there is none.",
+       "lean": "exact ⟨fun q => (no_chainRealization q).false (hconstruction K hK q).some⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.norineConjecture_of_polyhedralChainMapConstruction": {
+     "of": "ddc7222ca71bf40b",
+     "plainReading": "Proposition 5.7 implies Norine's conjecture.",
+     "proofSketch": [
+      {
+       "step": "Combine `Norine.diagonalRookTheorem_of_polyhedralChainMapConstruction` with `Norine.norineConjecture_of_diagonalRookTheorem`.",
+       "lean": "norineConjecture_of_diagonalRookTheorem"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/FreeInvolution.lean": {
+   "about": "This file proves the orbit calculation behind Lemma 4.7: if an involution permutes a basis of an $\\mathbb F_2$-vector space without fixed points, then the norm $1+A$ is exact. It is applied to free chains on spherical polytopes, where the antipodal map has no fixed polytope.",
+   "decls": {
+    "Norine.basisInvolution": {
+     "of": "ad19fca390c4baf8",
+     "plainReading": "The linear map on formal $\\mathbb F_2$-sums of elements of $\\iota$ that is induced by a map $A:\\iota\\to\\iota$ on the basis.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.orbitHalf": {
+     "of": "24c9a402c514a7c0",
+     "plainReading": "Keeps the coefficients of $x$ only on basis elements $a$ with $a<A(a)$. So from each orbit $\\{a,A(a)\\}$ it keeps one element. The linear order on the basis is used only for this choice.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.norm_exact_of_fixedPointFree": {
+     "of": "c2fb650be69e7348",
+     "plainReading": "Let $A$ be an involution without fixed points on a basis. If $x+Ax=0$, then $x=z+Az$ for some $z$.",
+     "proofSketch": [
+      {
+       "step": "The equation $x+Ax=0$ says that $x$ has equal coefficients on $a$ and $A(a)$, for every basis element $a$.",
+       "lean": "have hcoeff : x (A a) = x a := by"
+      },
+      {
+       "step": "Let $z$ be the part of $x$ on the smaller element of each orbit. Every orbit has two elements, because $A$ has no fixed point.",
+       "lean": "refine ⟨orbitHalf A x, ?_⟩"
+      },
+      {
+       "step": "If $a<A(a)$, then $z$ contributes the coefficient $x(a)$ at $a$, and $Az$ contributes 0. Otherwise $Az$ contributes $x(A(a))=x(a)$ and $z$ contributes 0. So $z+Az=x$.",
+       "lean": "by_cases hlt : a < A a"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/Roots.lean": {
+   "about": "This file contains the combinatorial input that is specific to rook labels (Section 5.1). A label $(a,b)$ becomes the root $e_a-e_b$. The main result is Lemma 5.1: if the roots of a gallery of $m$ labels have the origin in their convex hull, then they span a space of dimension at most $m-2$. This makes the chain map of Section 5 compatible with boundaries.",
+   "decls": {
+    "Norine.RootSpace": {
+     "of": "35c80a453e9bf758",
+     "plainReading": "The hyperplane $W_K=\\{z\\in\\mathbb R^K:\\sum_i z_i=0\\}$. It has dimension $K-1$, so its unit sphere has dimension $K-2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.rootSpace_finrank": {
+     "of": "871b673aa0dd323a",
+     "plainReading": "The space $W_K$ has dimension $K-1$. This is why the target complex has no chains above degree $K-2$.",
+     "proofSketch": [
+      {
+       "step": "For $K\\ge1$, $W_K$ is the kernel of the sum of coordinates, a linear map from $\\mathbb R^K$ onto $\\mathbb R$. By rank-nullity its dimension is $K-1$. For $K=0$ the space is zero.",
+       "lean": "have hrank := LinearMap.finrank_range_add_finrank_ker (coordinateSum (K + 1))"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.root": {
+     "of": "121df3deee95f0f1",
+     "plainReading": "The root $e_a-e_b$ of a label $(a,b)$, as a vector of $W_K$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.root_transpose": {
+     "of": "2ba44b323e2e3877",
+     "plainReading": "Swapping the entries of a label negates its root. So the antipodal condition on a rook labeling becomes $v(-x)=-v(x)$ for the vectors $v(x)$.",
+     "proofSketch": [
+      {
+       "step": "The root of $(b,a)$ is $e_b-e_a=-(e_a-e_b)$.",
+       "lean": "ring"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.root_ne_zero": {
+     "of": "7ee063cbcf52720f",
+     "plainReading": "The root of a label is never the zero vector.",
+     "proofSketch": [
+      {
+       "step": "The entries $a$ and $b$ are different, so the coordinate $a$ of $e_a-e_b$ is $1$.",
+       "lean": "simp [root_apply, coordinateVector, q.ne] at hcoord"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.IsRookGallery": {
+     "of": "aaf629835d43acce",
+     "plainReading": "A finite sequence of labels in which every two consecutive labels share their first entry or their second entry. Such a sequence arises by reading the labels along a path in the cube.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.tailSymbols": {
+     "of": "cb1fa54206f5854c",
+     "plainReading": "The set $T$ of symbols that occur as a first entry in the gallery. In the picture of a label $(a,b)$ as an arrow from $a$ to $b$, these are the tails.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.headSymbols": {
+     "of": "573e0954c522e797",
+     "plainReading": "The set $H$ of symbols that occur as a second entry in the gallery.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.usedSymbols": {
+     "of": "6b219d2bdae9c76a",
+     "plainReading": "The set $T\\cup H$ of all symbols that occur in the gallery.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.mixedSymbols": {
+     "of": "12861832438dc90e",
+     "plainReading": "The set $T\\cap H$ of symbols that occur both as a first entry and as a second entry.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.tail_card_add_head_card_le": {
+     "of": "9bea41b3d6404b5f",
+     "plainReading": "A gallery of $m\\ge1$ labels satisfies $|T|+|H|\\le m+1$. This is inequality (1) in the proof of Lemma 5.1.",
+     "proofSketch": [
+      {
+       "step": "Treat a symbol in the first place and the same symbol in the second place as two different roles. Then each label uses exactly 2 roles, and the total number of roles used is $|T|+|H|$.",
+       "lean": "rw [splitRoleUnion_card q] at h"
+      },
+      {
+       "step": "Two consecutive labels share a role, because they share an entry in the same place. So after the first label, each new label adds at most one new role. This gives at most $2+(m-1)=m+1$ roles.",
+       "lean": "have h := card_unionList_le_length_add_one l hlne hlcard hlchain"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.exists_root_flow_of_zero_mem_convexHull": {
+     "of": "96d0410ca2652208",
+     "plainReading": "If the origin is in the convex hull of the roots of a gallery, then there are weights $w_i\\ge0$ with $\\sum_i w_i=1$ and $\\sum_i w_i\\,v_i=0$, where $v_i$ is the root of the $i$-th label.",
+     "proofSketch": [
+      {
+       "step": "This is the description of the convex hull of a finite family by convex combinations.",
+       "lean": "rw [convexHull_range_eq_exists_affineCombination] at hzero"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.root_flow_conservation": {
+     "of": "62eb8e678b0a1b0d",
+     "plainReading": "If $\\sum_i w_i\\,v_i=0$ for the roots $v_i$ of labels, then for each symbol $a$ the total weight of the labels with first entry $a$ equals the total weight of those with second entry $a$. So the weights form a circulation.",
+     "proofSketch": [
+      {
+       "step": "Look at the coordinate $a$ of the vector equation. A label contributes $+w_i$ if its first entry is $a$, and $-w_i$ if its second entry is $a$.",
+       "lean": "have h := congrArg (fun z : RootSpace K => z.1 a) hflow"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.exists_two_mixed_coordinates": {
+     "of": "60ebe6e7c0d43856",
+     "plainReading": "A nonzero circulation on the labels uses at least two different symbols, each of them both as a first entry and as a second entry, with positive weight.",
+     "proofSketch": [
+      {
+       "step": "Some label $(a,b)$ has positive weight, because the weights are nonnegative and sum to 1.",
+       "lean": "obtain ⟨i, hi, hwi⟩ := exists_positive_root_flow q hw_nonneg hw_sum"
+      },
+      {
+       "step": "Positive weight leaves $a$. By `Norine.root_flow_conservation` positive weight also enters $a$, so $a$ is the second entry of some label with positive weight.",
+       "lean": "rw [← root_flow_conservation q hflow a]"
+      },
+      {
+       "step": "In the same way positive weight enters $b$, so it also leaves $b$. The symbols $a$ and $b$ are different, because they form a label.",
+       "lean": "rw [root_flow_conservation q hflow b]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.usedSymbols_card_le": {
+     "of": "e23ff1218633cd93",
+     "plainReading": "If the origin is in the convex hull of the roots of a gallery of $m$ labels, then the gallery uses at most $m-1$ symbols.",
+     "proofSketch": [
+      {
+       "step": "The origin gives a circulation, and so at least two symbols are in $T\\cap H$, by `Norine.exists_two_mixed_coordinates`.",
+       "lean": "have hmixed := mixedSymbols_card_two_le_of_flow q hw_nonneg hw_sum hflow"
+      },
+      {
+       "step": "The gallery condition gives $|T|+|H|\\le m+1$.",
+       "lean": "have hroles := tail_card_add_head_card_le q hm hgallery"
+      },
+      {
+       "step": "Therefore $|T\\cup H|=|T|+|H|-|T\\cap H|\\le m+1-2=m-1$.",
+       "lean": "have hcard := Finset.card_union_add_card_inter (tailSymbols q) (headSymbols q)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.root_span_finrank_le_used_minus_one": {
+     "of": "7cd78ab81ad3a80d",
+     "plainReading": "The roots of a nonempty gallery span a space of dimension at most the number of used symbols minus one.",
+     "proofSketch": [
+      {
+       "step": "Fix one used symbol $u$. Every root is $e_a-e_b=(e_a-e_u)-(e_b-e_u)$, so it lies in the span of the vectors $e_c-e_u$, where $c$ is a used symbol.",
+       "lean": "rw [root_eq_difference, rootDifference_decompose]"
+      },
+      {
+       "step": "For $c=u$ this vector is zero, so the number of vectors needed is at most the number of used symbols other than $u$.",
+       "lean": "have hgen := finrank_span_finset_le_card (R := ℝ) generators"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.rookGallery_rank": {
+     "of": "b6e4d0561e42b6d6",
+     "plainReading": "Lemma 5.1, the rook-gallery rank bound. If the origin lies in the convex hull of the roots of a gallery of $m\\ge1$ labels, then these roots span a space of dimension at most $m-2$. In general, a linear dependence only gives the bound $m-1$; the gain of one more dimension comes from the rook moves.",
+     "proofSketch": [
+      {
+       "step": "By `Norine.usedSymbols_card_le` the gallery uses at most $m-1$ symbols: the rook moves give $|T|+|H|\\le m+1$, and the circulation forces $|T\\cap H|\\ge2$.",
+       "lean": "have hused := usedSymbols_card_le q hm hgallery hzero"
+      },
+      {
+       "step": "By `Norine.root_span_finrank_le_used_minus_one` the span has dimension at most the number of used symbols minus one, which is at most $m-2$.",
+       "lean": "have hrank := root_span_finrank_le_used_minus_one q hm"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.rookGallery_dependent_of_zero_mem": {
+     "of": "37482cfde9b92b8d",
+     "plainReading": "If the origin is in the convex hull of the $j+1$ roots of a gallery, then these roots are linearly dependent.",
+     "proofSketch": [
+      {
+       "step": "If they were independent, their span would have dimension $j+1$. By `Norine.rookGallery_rank` it is at most $j-1$.",
+       "lean": "have hrank := rookGallery_rank q (by omega) hgallery hzero"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/CubicalChains.lean": {
+   "about": "This file defines the source of the chain map: the cellular chains of the boundary of the $K$-cube over $\\mathbb F_2$. It also defines the Freudenthal simplices, which triangulate a cube face by monotone paths. The labels along such a path form a rook gallery, and this connects the cube to Lemma 5.1.",
+   "decls": {
+    "Norine.CubeFace": {
+     "of": "a9a7b9d8a0e6f7c5",
+     "plainReading": "A face of the $K$-cube: each coordinate is fixed to $0$, fixed to $1$, or free (written `none`). For example, $(0,*,1)$ is an edge of the 3-cube.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CubeFace.dim": {
+     "of": "499c274dec8dc5fc",
+     "plainReading": "The dimension of a face: its number of free coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.BoundaryCubeCell": {
+     "of": "e667a1647e2f1cdb",
+     "plainReading": "A face of dimension $j$ that lies in the boundary of the cube, which means that at least one coordinate is fixed. Only the full cube itself is excluded.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.BoundaryCubeChain": {
+     "of": "346d83c24ed7e735",
+     "plainReading": "Cellular $j$-chains of the cube boundary: formal sums over $\\mathbb F_2$ of its $j$-dimensional faces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.boundaryCubeBoundary": {
+     "of": "a5b533e1de480965",
+     "plainReading": "The cellular boundary map. The boundary of a face is the sum of the faces obtained by fixing one free coordinate to $0$ or to $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.boundaryCubeAntipode": {
+     "of": "9f961f83ff1815f2",
+     "plainReading": "The action of the antipodal map on cubical chains: flip every fixed coordinate of a face and leave the free ones free.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.boundaryCubeAugmentation": {
+     "of": "acc73a519feef2f3",
+     "plainReading": "The augmentation: it sends a sum of vertices to their number modulo 2.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CubeFace.monotoneVertex": {
+     "of": "a619364b34e1b960",
+     "plainReading": "For a face and an ordering of its free coordinates, the $r$-th vertex of the monotone path. All free coordinates start at $0$, and the first $r$ of them in the ordering have been switched to $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FreudenthalSimplex": {
+     "of": "53bc6e0dfe040046",
+     "plainReading": "A maximal simplex of the Freudenthal triangulation of a $j$-dimensional face: the face together with an ordering of its $j$ free coordinates. Its $j+1$ vertices are those of the monotone path. For example, a square has two such simplices, one for each order.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FreudenthalSimplex.consecutive_adjacent": {
+     "of": "9a867166d9af34be",
+     "plainReading": "Consecutive vertices of a Freudenthal simplex are adjacent in the cube.",
+     "proofSketch": [
+      {
+       "step": "The vertices number $r$ and $r+1$ differ only in the $r$-th coordinate of the ordering, which is $0$ in the first and $1$ in the second.",
+       "lean": "refine ⟨σ.coords r, ?_, ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FreudenthalSimplex.labels_rookGallery": {
+     "of": "57dc7a593f35c2ea",
+     "plainReading": "The labels of a rook labeling along the vertices of a Freudenthal simplex form a rook gallery. This is where the rook condition is used, and it makes Lemma 5.1 applicable.",
+     "proofSketch": [
+      {
+       "step": "Consecutive vertices are adjacent in the cube by `Norine.FreudenthalSimplex.consecutive_adjacent`, and adjacent vertices have labels that share an entry in the same place.",
+       "lean": "have h := σ.consecutive_adjacent r'"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/CubicalBoundary.lean": {
+   "about": "This file proves that the cellular boundary map of the cube boundary squares to zero.",
+   "decls": {
+    "Norine.boundaryCubeBoundary_boundary": {
+     "of": "f1774c8cc4665805",
+     "plainReading": "The boundary of a boundary is zero for cubical chains.",
+     "proofSketch": [
+      {
+       "step": "By linearity it is enough to treat one face. Its double boundary is the sum over ordered choices: fix a free coordinate $i$ to $b$, then another free coordinate $k$ to $c$.",
+       "lean": "let g : BoundaryFixPair.Nested F → BoundaryCubeChain K j := fun p =>"
+      },
+      {
+       "step": "Fixing $k$ first and $i$ second gives the same face. This pairs the choices without fixed points, because $i\\ne k$, and each pair cancels over $\\mathbb F_2$.",
+       "lean": "apply Finset.sum_ninvolution BoundaryFixPair.swap"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/CubicalComplex.lean": {
+   "about": "This file assembles the cube boundary into an augmented chain complex with the antipodal involution. It is the source complex of the obstruction.",
+   "decls": {
+    "Norine.boundaryCubeAugmentation_boundary": {
+     "of": "59cf4ef7994f954d",
+     "plainReading": "The boundary of an edge has augmentation zero.",
+     "proofSketch": [
+      {
+       "step": "An edge has two end vertices, one for each value of its free coordinate, and $1+1=0$ in $\\mathbb F_2$.",
+       "lean": "simp_rw [map_sum, boundaryCubeAugmentation_single]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.boundaryCubeBoundary_antipode": {
+     "of": "ae81079b57763f96",
+     "plainReading": "The boundary map commutes with the antipodal map on cubical chains.",
+     "proofSketch": [
+      {
+       "step": "The antipode of the face with coordinate $i$ fixed to $b$ is the antipodal face with $i$ fixed to $1-b$.",
+       "lean": "BoundaryCubeCell.antipode_fixed]"
+      },
+      {
+       "step": "So the antipodal map sends the two faces of $F$ in direction $i$ to the two faces of $-F$ in direction $i$, with the order exchanged. The free coordinates of $F$ and $-F$ are the same, so the sums agree.",
+       "lean": "apply Fintype.sum_equiv e"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.boundaryCubeComplex": {
+     "of": "12810b9c2172b751",
+     "plainReading": "The augmented chain complex of the boundary of the $K$-cube over $\\mathbb F_2$. It is the source complex $C$ in Lemma 3.1.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.boundaryCubeComplexInvolution": {
+     "of": "f1995cb77f0768f0",
+     "plainReading": "The antipodal involution on the complex of the cube boundary.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/FullCubeChains.lean": {
+   "about": "This file defines the chain complex of the full cube and an explicit contraction of the cube to the vertex $(0,\\dots,0)$, one coordinate at a time. The contraction gives exactness by direct calculation, where the paper uses cellular homology.",
+   "decls": {
+    "Norine.CubeFace.CanConeAt": {
+     "of": "ff87dc4e7dde1a15",
+     "plainReading": "The condition under which the contraction acts on a face in direction $i$: coordinate $i$ is fixed to $1$, and all earlier coordinates are fixed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CubeFace.coneAt": {
+     "of": "e09567523fd705eb",
+     "plainReading": "The face that the contraction produces in direction $i$: earlier coordinates become $0$, coordinate $i$ becomes free, and later coordinates stay as they are. For example, for $i=2$ the vertex $(1,1,0)$ becomes the edge $(0,*,0)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.cubeCoordinateContraction": {
+     "of": "3e82bc534b66aa36",
+     "plainReading": "The linear map $h_i$ from $j$-chains to $(j+1)$-chains. It sends a face to the face of `Norine.CubeFace.coneAt` if direction $i$ is allowed, and to $0$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.cubePrefixProjection": {
+     "of": "66394c9caee667cc",
+     "plainReading": "The linear map $P_r$. It sends a face to the face with its first $r$ coordinates set to $0$ if these coordinates are all fixed, and to $0$ otherwise. So $P_0$ is the identity, and $P_K$ sends every vertex to $(0,\\dots,0)$ and every face of positive dimension to $0$.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/FullCubeBoundary.lean": {
+   "about": "This file proves the contraction identity $\\partial h+h\\partial=P_0+P_K$ for the full cube and derives exactness. Every cycle of positive degree is the boundary of its contraction, and so is every 0-chain of augmentation zero.",
+   "decls": {
+    "Norine.cubeCoordinateContraction_identity": {
+     "of": "84f8844ae9189be1",
+     "plainReading": "The contraction identity in one direction, in positive degrees: $\\partial h_i+h_i\\partial=P_i+P_{i+1}$, where the coordinates are numbered from $0$.",
+     "proofSketch": [
+      {
+       "step": "By linearity take one face $F$. If some coordinate before $i$ is free, then $h_iF=0$ and $P_iF=P_{i+1}F=0$. The terms of $h_i\\partial F$ cancel in pairs, so both sides are zero.",
+       "lean": "rw [cubeCoordinateContraction_identity_single_smul, ih]; abel"
+      },
+      {
+       "step": "Now let all earlier coordinates be fixed. If coordinate $i$ is free, then $h_iF=0$ and $P_{i+1}F=0$. Only the side of $F$ with $i$ fixed to $1$ contributes to $h_i\\partial F$, and it gives $P_iF$.",
+       "lean": ""
+      },
+      {
+       "step": "If coordinate $i$ is fixed to $0$, then all terms on the left are zero, and $P_iF=P_{i+1}F$, so the right side is zero too.",
+       "lean": ""
+      },
+      {
+       "step": "If coordinate $i$ is fixed to $1$, then the two sides of the prism $h_iF$ in direction $i$ are $P_iF$ (value $1$) and $P_{i+1}F$ (value $0$). Its other sides cancel with the terms of $h_i\\partial F$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.cubeTensorContraction": {
+     "of": "675df56c9c276e37",
+     "plainReading": "The full contraction $h=\\sum_i h_i$, the sum of the contractions in all directions.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.cubeTensorContraction_identity": {
+     "of": "1fd24070aec9df76",
+     "plainReading": "The identity $\\partial h+h\\partial=P_0+P_K$ in positive degrees.",
+     "proofSketch": [
+      {
+       "step": "Sum the identities $\\partial h_i+h_i\\partial=P_i+P_{i+1}$ of `Norine.cubeCoordinateContraction_identity` over all directions.",
+       "lean": "exact cubeCoordinateContraction_identity K j i z"
+      },
+      {
+       "step": "Each $P_r$ with $0<r<K$ appears twice and cancels over $\\mathbb F_2$. Only $P_0$ and $P_K$ remain.",
+       "lean": "exact adjacent_sum_charTwo (M := FullCubeChain K (j + 1)) hself K"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.fullCube_exact_positive": {
+     "of": "c72598e7b9b06f2d",
+     "plainReading": "In the full cube, every cycle of positive degree is a boundary.",
+     "proofSketch": [
+      {
+       "step": "Let $z$ be a cycle. The identity $\\partial h+h\\partial=P_0+P_K$ gives $\\partial h z=P_0z+P_Kz$.",
+       "lean": "have h := cubeTensorContraction_identity K j z"
+      },
+      {
+       "step": "Here $P_0z=z$. Also $P_Kz=0$, because a face of positive dimension has a free coordinate. So $z=\\partial(hz)$.",
+       "lean": "LinearMap.id_apply, cubePrefixProjection_all_positive, LinearMap.zero_apply,"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.fullCube_exact_zero": {
+     "of": "2803caeee3a7fc87",
+     "plainReading": "In the full cube, every 0-chain with augmentation zero is a boundary.",
+     "proofSketch": [
+      {
+       "step": "In degree 0 the contraction gives $\\partial hz=P_0z+P_Kz=z+P_Kz$.",
+       "lean": "rw [cubeTensorContraction_zero_identity, cubePrefixProjection_zero,"
+      },
+      {
+       "step": "The map $P_K$ sends each vertex to $(0,\\dots,0)$, so $P_Kz=\\varepsilon(z)\\cdot(0,\\dots,0)=0$. Hence $z=\\partial(hz)$.",
+       "lean": "fullCubeProjection_zero_eq_augmentation, hz]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/BoundaryCubeExact.lean": {
+   "about": "This file transfers exactness from the full cube to its boundary, up to degree $K-2$. This gives the hypothesis on the source complex in Lemma 3.1. Above that degree exactness fails, since the boundary of the cube is a $(K-1)$-sphere.",
+   "decls": {
+    "Norine.boundaryFullLinearEquiv": {
+     "of": "7399a06bb1b03e4e",
+     "plainReading": "For $j<K$, the $j$-chains of the cube boundary are the same as the $j$-chains of the full cube. The reason is that a face of dimension less than $K$ has a fixed coordinate.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.boundaryCubeComplex_exactThrough": {
+     "of": "2842efcf2f3e6df8",
+     "plainReading": "For $K\\ge2$ and $d\\le K-2$, the complex of the boundary of the $K$-cube is exact through degree $d$. The paper takes this from cellular homology; here it is proved by an explicit contraction.",
+     "proofSketch": [
+      {
+       "step": "The vertex $(0,\\dots,0)$ has augmentation 1.",
+       "lean": "refine ⟨Finsupp.single (boundaryCubeBaseCell K (by omega)) 1, ?_⟩"
+      },
+      {
+       "step": "A 0-chain of augmentation zero is the boundary of a 1-chain in the full cube, by `Norine.fullCube_exact_zero`. Since $1<K$, this 1-chain lies in the boundary of the cube.",
+       "lean": "obtain ⟨y, hy⟩ := fullCube_exact_zero K (E0 z) haug"
+      },
+      {
+       "step": "A cycle of degree $i+1$ with $i<d$ is the boundary of an $(i+2)$-chain in the full cube, by `Norine.fullCube_exact_positive`. Since $i+2\\le d+1\\le K-1$, all faces of this chain lie in the boundary of the cube.",
+       "lean": "obtain ⟨y, hy⟩ := fullCube_exact_positive K i (Ei1 z) hcycle"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/SimplicialChains.lean": {
+   "about": "This file defines simplicial chains on the vertices of the cube over $\\mathbb F_2$. A simplex is a set of vertices, without an order. It also defines the Freudenthal map, which replaces a cube face by the sum of its Freudenthal simplices.",
+   "decls": {
+    "Norine.CubeSimplexCell": {
+     "of": "91f338831a284f98",
+     "plainReading": "An abstract $j$-simplex: a set of $j+1$ vertices of the cube. The order of the vertices is forgotten, so different monotone paths can give a common face.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.UnorderedSimplicialChain": {
+     "of": "3f5716782722345c",
+     "plainReading": "Simplicial $j$-chains: formal sums over $\\mathbb F_2$ of $(j+1)$-element sets of cube vertices.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.unorderedSimplicialBoundary": {
+     "of": "95756d23c7e7a44a",
+     "plainReading": "The simplicial boundary: the boundary of a simplex is the sum of the simplices obtained by deleting one vertex.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.unorderedSimplicialBoundary_boundary": {
+     "of": "46c0124de6d29c18",
+     "plainReading": "The simplicial boundary squares to zero.",
+     "proofSketch": [
+      {
+       "step": "The double boundary of a simplex is a sum over ordered pairs of different vertices to delete. Deleting $x$ and then $y$ gives the same simplex as deleting $y$ and then $x$, so the terms cancel in pairs over $\\mathbb F_2$.",
+       "lean": "apply Finset.sum_ninvolution SimplexDeletionPair.swap"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedFreudenthalMap": {
+     "of": "9f4cda37f2a91624",
+     "plainReading": "The Freudenthal map $F_j$: it sends a $j$-dimensional face of the cube to the sum of all its $j!$ Freudenthal simplices, one for each ordering of the free coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/FreudenthalAction.lean": {
+   "about": "This file proves that the Freudenthal map commutes with the antipodal map. The antipode of a monotone path is the monotone path of the antipodal face with the order of the coordinates reversed.",
+   "decls": {
+    "Norine.FreudenthalSimplex.antipode": {
+     "of": "c0c2a904321c64b8",
+     "plainReading": "The antipodal Freudenthal simplex: take the antipodal face and reverse the order of the free coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FreudenthalSimplex.antipode_monotoneVertex": {
+     "of": "f035b5adfde9b939",
+     "plainReading": "The antipode of the $r$-th vertex of a Freudenthal simplex of dimension $j$ is the vertex number $j-r$ of the antipodal simplex.",
+     "proofSketch": [
+      {
+       "step": "On a free coordinate, the $r$-th vertex is $1$ exactly for the first $r$ coordinates of the order. So its antipode is $1$ exactly for the last $j-r$, which are the first $j-r$ in the reversed order.",
+       "lean": "have hright : (∃ t : Fin j, t.val < r.rev.val ∧ sigma.coords t.rev = i) ↔"
+      },
+      {
+       "step": "On a fixed coordinate, both sides are the flipped value.",
+       "lean": "exact (CubeFace.lowerVertex_antipode sigma.face i"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedFreudenthalMap_antipode": {
+     "of": "8f912ee282417286",
+     "plainReading": "The Freudenthal map commutes with the antipodal map.",
+     "proofSketch": [
+      {
+       "step": "Reversing the order is a bijection between the orderings for a face $F$ and those for $-F$. By `Norine.FreudenthalSimplex.antipode_monotoneVertex` it sends each simplex to the antipodal simplex, so the two sums agree.",
+       "lean": "BoundaryCubeCell.unorderedFreudenthalChain_antipode]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/FreudenthalBoundary.lean": {
+   "about": "This file proves that the Freudenthal map is a chain map that preserves the augmentation: the boundary of the triangulated face is the triangulation of its boundary. The simplices in the interior of the face cancel in pairs.",
+   "decls": {
+    "Norine.BoundaryCubeCell.freudenthal_internal_sum_zero": {
+     "of": "767ca2c2e0458bff",
+     "plainReading": "In the boundary of a triangulated face, the terms that delete an inner vertex of a monotone path sum to zero.",
+     "proofSketch": [
+      {
+       "step": "Deleting the vertex between two consecutive steps of a path forgets the order of these two steps. So the path with the two steps swapped gives the same simplex.",
+       "lean": "p.cell_swap]"
+      },
+      {
+       "step": "Swapping the two steps is an involution without fixed points on pairs (ordering, inner vertex). The terms cancel in pairs over $\\mathbb F_2$.",
+       "lean": "apply Finset.sum_ninvolution FreudenthalInternalIndex.swap"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.BoundaryCubeCell.freudenthal_head_sum": {
+     "of": "bd9d3290f2117c17",
+     "plainReading": "The terms that delete the first vertex of the paths sum to the triangulations of the sides $x_i=1$, over all free coordinates $i$.",
+     "proofSketch": [
+      {
+       "step": "Without its first vertex, a path that starts with coordinate $i$ is a monotone path in the side $x_i=1$, with the order of the remaining coordinates.",
+       "lean": "rw [F.deleteVertex_zero_freudenthal order]"
+      },
+      {
+       "step": "An ordering is the same as a first coordinate $i$ and an ordering of the rest. So each simplex of each side $x_i=1$ appears exactly once.",
+       "lean": "let e := freudenthalOrderHeadEquiv (j := j) F.face"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.BoundaryCubeCell.freudenthal_last_sum": {
+     "of": "63f7e9ece9bbdb7d",
+     "plainReading": "The terms that delete the last vertex of the paths sum to the triangulations of the sides $x_i=0$, over all free coordinates $i$.",
+     "proofSketch": [
+      {
+       "step": "Apply the antipodal map, which is injective on chains. It exchanges first and last vertices, and it exchanges the sides $x_i=0$ and $x_i=1$. So the claim becomes `Norine.BoundaryCubeCell.freudenthal_head_sum` for the antipodal face.",
+       "lean": "F.antipode.freudenthal_head_sum]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedFreudenthalMap_boundary": {
+     "of": "4ba435da4b890eb1",
+     "plainReading": "The Freudenthal map commutes with the boundary maps, so it is a chain map from cubical to simplicial chains.",
+     "proofSketch": [
+      {
+       "step": "By linearity take one face $F$. The boundary of its triangulation deletes one vertex from each monotone path. Split the terms into first vertex, inner vertices and last vertex.",
+       "lean": "map_smul, F.unorderedFreudenthalChain_boundary, map_add, map_smul]"
+      },
+      {
+       "step": "The inner terms cancel by `Norine.BoundaryCubeCell.freudenthal_internal_sum_zero`.",
+       "lean": ""
+      },
+      {
+       "step": "The first-vertex terms give the triangulated sides $x_i=1$, and the last-vertex terms give the triangulated sides $x_i=0$. Together this is the triangulation of the cubical boundary of $F$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedFreudenthalMap_augmentation": {
+     "of": "0df83b7fbe1987ff",
+     "plainReading": "The Freudenthal map preserves the augmentation in degree 0.",
+     "proofSketch": [
+      {
+       "step": "A vertex of the cube has no free coordinates, so there is exactly one ordering, and its triangulation is that single vertex.",
+       "lean": "BoundaryCubeCell.unorderedFreudenthalChain_augmentation]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/RadialBasics.lean": {
+   "about": "This file contains the linear algebra of positive cones used for radial chains (Lemma 5.2): when a finitely generated cone is pointed, and how linear relations among vectors become affine relations after rescaling the vectors onto a hyperplane.",
+   "decls": {
+    "Norine.positiveSpan": {
+     "of": "4285781206330124",
+     "plainReading": "The cone generated by a finite family of vectors: all sums $\\sum_i c_iv_i$ with $c_i\\ge0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.zero_mem_convexHull_of_nonnegative_relation": {
+     "of": "2d1b89451bddd041",
+     "plainReading": "If $\\sum_i c_iv_i=0$ with all $c_i\\ge0$ and not all zero, then the origin is in the convex hull of the vectors $v_i$.",
+     "proofSketch": [
+      {
+       "step": "Divide the coefficients by their positive sum. The relation becomes a convex combination equal to $0$.",
+       "lean": "let w : ι → ℝ := fun i => c i / total"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.positiveSpan_pointed": {
+     "of": "75ff73858ca24dd9",
+     "plainReading": "If the origin is not in the convex hull of the vectors, then the cone they generate is pointed: only $x=0$ has both $x$ and $-x$ in the cone. This is used at the start of Section 5.3.",
+     "proofSketch": [
+      {
+       "step": "Write $x=\\sum_i c_iv_i$ and $-x=\\sum_i d_iv_i$ with nonnegative coefficients. Adding gives $\\sum_i(c_i+d_i)v_i=0$.",
+       "lean": "let e : ι → ℝ := fun i => c i + d i"
+      },
+      {
+       "step": "If $x\\ne0$, then some $c_i$ is positive, so this relation is not trivial. Then the origin is in the convex hull, by `Norine.zero_mem_convexHull_of_nonnegative_relation`, a contradiction.",
+       "lean": "apply zero_mem_convexHull_of_nonnegative_relation v e he"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.linearRelation_iff_affineRelation_rescale": {
+     "of": "12d77c63c9879a80",
+     "plainReading": "The last assertion of Lemma 5.2. Let $\\ell$ be a linear functional with $\\ell(v_i)\\ne0$ for all $i$, and rescale the vectors to $w_i=v_i/\\ell(v_i)$. Then $c$ is a linear relation among the $v_i$ exactly when $d_i=c_i\\ell(v_i)$ is an affine relation among the $w_i$, which means $\\sum_i d_i=0$ and $\\sum_i d_iw_i=0$.",
+     "proofSketch": [
+      {
+       "step": "The two vector sums are equal term by term, because $d_iw_i=c_iv_i$. This gives the converse direction at once.",
+       "lean": "simpa [mul_smul, hell, mul_inv_cancel₀, one_smul] using hvec"
+      },
+      {
+       "step": "Applying $\\ell$ to $\\sum_i c_iv_i=0$ gives $\\sum_i c_i\\ell(v_i)=0$, which is the condition $\\sum_i d_i=0$.",
+       "lean": "have h := congrArg ell hc"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralChains.lean": {
+   "about": "This file defines the target of the chain map (Section 4): spherical polytopes in the unit sphere of $W_K$, and formal $\\mathbb F_2$-sums of them modulo face-to-face subdivision. It also defines facets, the antipodal action and the boundary on free chains. That the boundary respects subdivision is proved only in `SplitBoundary.lean`.",
+   "decls": {
+    "Norine.RootSphere": {
+     "of": "dd99e70d12df1d01",
+     "plainReading": "The unit sphere of $W_K$. Its dimension is $K-2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FiniteCone": {
+     "of": "131b4dbb82ab7ae4",
+     "plainReading": "A finitely generated cone in $W_K$, given by a finite list of generators. The set of its points is `FiniteCone.carrier`; different lists can give the same set.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FiniteCone.IsPointed": {
+     "of": "71ba811dfa14795a",
+     "plainReading": "A cone is pointed if it contains no line: if $x$ and $-x$ are both in the cone, then $x=0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope": {
+     "of": "86f56ecbc9d8b230",
+     "plainReading": "A spherical $j$-polytope, given by a pointed finitely generated cone in $W_K$ whose span has dimension $j+1$. The polytope itself is the part of the unit sphere inside the cone. A 0-polytope is one point and a 1-polytope is an arc shorter than a half circle.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope.carrier_ne_neg": {
+     "of": "a757557ec5610332",
+     "plainReading": "A spherical polytope is never equal to its antipode. This gives the fixed-point-free action in Lemma 4.7.",
+     "proofSketch": [
+      {
+       "step": "Take a point $x$ of the polytope. If $P=-P$, then $-x$ is in the cone as well. The cone is pointed, so $x=0$, but $x$ is a unit vector.",
+       "lean": "have hxzero := P.pointed x hx hxneg"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolytopeCarrier": {
+     "of": "4e72406c191b3de6",
+     "plainReading": "A spherical polytope as a set: two cones are identified when they cut out the same subset of the sphere. The basis of the free chains consists of these sets, so the choice of generators does not matter.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolytopeCarrier.FreePolyChain": {
+     "of": "1f79ae37cc77f29d",
+     "plainReading": "Free polyhedral $j$-chains: formal $\\mathbb F_2$-sums of spherical $j$-polytopes, before any subdivision relation is imposed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolytopeCarrier.freePoly_norm_exact": {
+     "of": "e1cb3430b0f752b1",
+     "plainReading": "The norm is exact on free polyhedral chains: if $x+Ax=0$, where $A$ is the antipodal map, then $x=z+Az$ for some free chain $z$.",
+     "proofSketch": [
+      {
+       "step": "The antipodal map permutes the polytopes, and no polytope is equal to its antipode, by `Norine.SphericalPolytope.carrier_ne_neg`. So `Norine.norm_exact_of_fixedPointFree` applies.",
+       "lean": "exact norm_exact_of_fixedPointFree PolytopeCarrier.neg (@neg_involutive K j)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.IsExposedFaceOf": {
+     "of": "507e3d5ea74e3c08",
+     "plainReading": "The cone $D$ is an exposed face of $C$: some linear functional $\\ell$ is nonnegative on $C$, and $D$ is exactly the set of points of $C$ where $\\ell=0$. The zero cone and $C$ itself can be exposed faces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.SphericalSubdivision": {
+     "of": "0c1788fb0be8f0d1",
+     "plainReading": "A face-to-face subdivision of a spherical polytope $P$: finitely many polytopes of the same dimension that cover $P$, have pairwise disjoint relative interiors, and meet pairwise in common exposed faces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.SphericalSubdivision.relationVector": {
+     "of": "5511b96a02be9d21",
+     "plainReading": "The relation of a subdivision: the free chain $P+\\sum_i P_i$, where $P_i$ are the pieces. Over $\\mathbb F_2$, setting it to zero means $P=\\sum_i P_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.subdivisionSubmodule": {
+     "of": "914bc03ce05290ee",
+     "plainReading": "The space of all subdivision relations: the span of the chains $P+\\sum_iP_i$ over all face-to-face subdivisions, together with their antipodes.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolyChain": {
+     "of": "a39f639b3aa4ef40",
+     "plainReading": "Polyhedral $j$-chains: free chains modulo subdivision relations. A polytope is equal to the sum of the pieces of any of its face-to-face subdivisions. These are the chains of the target complex $D$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.polytopeClass": {
+     "of": "f90eb280308cc0fa",
+     "plainReading": "The class $[P]$ of a spherical polytope among chains modulo subdivision.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.subdivision_relation": {
+     "of": "e2b01eb1a75afe31",
+     "plainReading": "In the quotient, $[P]=\\sum_i[P_i]$ for every subdivision of $P$ into pieces $P_i$.",
+     "proofSketch": [
+      {
+       "step": "The chain $P+\\sum_iP_i$ is one of the relations that are set to zero, and over $\\mathbb F_2$ plus is the same as minus.",
+       "lean": "have hgen : S.relationVector ∈ subdivisionSubmodule K j :="
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyChainAntipode": {
+     "of": "ffba3570d36f63ed",
+     "plainReading": "The antipodal map on polyhedral chains, $[P]\\mapsto[-P]$. It is well defined because the relations are closed under the antipodal map.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.polyChain_eq_zero_above": {
+     "of": "654e28df2bf17a74",
+     "plainReading": "There are no nonzero polyhedral chains in degrees above $K-2$. This is the first hypothesis on the target complex in Lemma 3.1.",
+     "proofSketch": [
+      {
+       "step": "A spherical $j$-polytope spans a space of dimension $j+1$ inside $W_K$, which has dimension $K-1$. So $j\\le K-2$, and above that degree there are no polytopes.",
+       "lean": "exact (PolytopeCarrier.not_exists_above_sphere_dimension hdegree |>.false P).elim"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FacetPresentation": {
+     "of": "4f6f01664d9d69d6",
+     "plainReading": "A facet of a spherical $(j+1)$-polytope: a subset of the generators that generates an exposed face of codimension one. Different subsets may give the same facet.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.facetCarriers": {
+     "of": "7335ca58c14fb15b",
+     "plainReading": "The finite set of facets of a polytope, as subsets of the sphere. Different presentations of one facet are counted once.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.polytopeBoundaryClass": {
+     "of": "ef611b99fc818d3f",
+     "plainReading": "The boundary of a polytope: the sum of the classes of its facets, as a chain modulo subdivision.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.freePolyBoundary": {
+     "of": "4b27aead87585acf",
+     "plainReading": "The boundary map on free chains, with values in chains modulo subdivision. It sends a polytope to the sum of its facets.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralBoundary.lean": {
+   "about": "This file shows that facets and the augmentation depend only on the polytope as a set, and that they are compatible with the antipodal map. It defines the augmentation on polyhedral 0-chains.",
+   "decls": {
+    "Norine.FiniteCone.subcone_exposedGeneratorSubset_carrier": {
+     "of": "72342625bd4f98a2",
+     "plainReading": "Let $\\ell$ be nonnegative on a cone. Then the face where $\\ell=0$ is generated by the generators on which $\\ell$ is zero.",
+     "proofSketch": [
+      {
+       "step": "Let $x=\\sum_ic_ig_i$ with $c_i\\ge0$ and $\\ell(x)=0$. The sum $\\sum_ic_i\\ell(g_i)=0$ has nonnegative terms, so each term is zero.",
+       "lean": "have hterm (i : Fin C.generatorCount) : c i * ell (C.generator i) = 0 :="
+      },
+      {
+       "step": "So $c_i\\ne0$ only for generators with $\\ell(g_i)=0$, and $x$ is a combination of those.",
+       "lean": "exact hcne (mul_eq_zero.mp (hterm i) |>.resolve_right hne)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.SphericalSubdivision.pieceCount_eq_one_zero": {
+     "of": "59074023d4a5baa1",
+     "plainReading": "A subdivision of a 0-polytope, which is a single point, has exactly one piece. This makes the augmentation well defined.",
+     "proofSketch": [
+      {
+       "step": "Each piece is nonempty and contained in the point, so it is equal to the point. Two different pieces would have the same relative interior, but relative interiors are disjoint and nonempty.",
+       "lean": "have hd := S.interiors_disjoint i k hik"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyAugmentation": {
+     "of": "3045d5a851f677ca",
+     "plainReading": "The augmentation on polyhedral 0-chains: each point is sent to $1$. It respects the subdivision relations, because a point is subdivided only into itself.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.facetCarriers_eq_of_carrier_eq": {
+     "of": "ef190a43715dc38f",
+     "plainReading": "Two cones that cut out the same polytope have the same facets.",
+     "proofSketch": [
+      {
+       "step": "A facet of $P$ is cut out by a functional $\\ell$. The same $\\ell$ is nonnegative on $Q$ and cuts out the same face, now generated by the generators of $Q$ with $\\ell=0$. So it is a facet of $Q$, and the argument is symmetric.",
+       "lean": "obtain ⟨G, hG⟩ := F.transfer hPQ"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polytopeBoundaryClass_neg": {
+     "of": "3de60baf982be08c",
+     "plainReading": "The boundary of $-P$ is the antipode of the boundary of $P$.",
+     "proofSketch": [
+      {
+       "step": "If $\\ell$ cuts out a facet $F$ of $P$, then $-\\ell$ cuts out $-F$ in $-P$. So the facets of $-P$ are exactly the antipodes of the facets of $P$, and different facets have different antipodes.",
+       "lean": "rw [polytopeBoundaryClass, facetCarriers_neg, Finset.sum_image]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralRefinement.lean": {
+   "about": "This file proves the common refinement theory behind Lemmas 4.2, 4.4 and 4.7. Finitely many polytopes are cut by one arrangement of hyperplanes through the origin, and chains are then compared chamber by chamber. The main result is that the norm is exact on polyhedral chains modulo subdivision.",
+   "decls": {
+    "Norine.halfspaceGenerator": {
+     "of": "507af52e66618f3c",
+     "plainReading": "Generators for the part of a cone where $\\ell\\ge0$. They are the old generators with $\\ell\\ge0$ and, for each pair with $\\ell(v_i)>0>\\ell(v_k)$, the vector $-\\ell(v_k)v_i+\\ell(v_i)v_k$, which lies on the hyperplane $\\ell=0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.positiveSpan_halfspaceGenerator": {
+     "of": "eed0800d9b63c615",
+     "plainReading": "Cutting a finitely generated cone by a half-space gives a finitely generated cone, with the explicit generators of `Norine.halfspaceGenerator`.",
+     "proofSketch": [
+      {
+       "step": "All the listed vectors are in the cone and satisfy $\\ell\\ge0$, so one inclusion is clear.",
+       "lean": "apply Set.Subset.antisymm (positiveSpan_halfspaceGenerator_subset v ell)"
+      },
+      {
+       "step": "Let $x=\\sum_ic_iv_i$ with $\\ell(x)\\ge0$. Let $P$ be the total of $c_i\\ell(v_i)$ over positive generators and $N$ the total of $-c_k\\ell(v_k)$ over negative ones, so $N\\le P$. If $P=0$, then $N=0$ and no negative generator is used.",
+       "lean": "by_cases hP : positiveWeight v ell c = 0"
+      },
+      {
+       "step": "If $P>0$, give each crossing vector for the pair $(i,k)$ the coefficient $c_ic_k/P$, and give each positive generator the coefficient $c_i(1-N/P)\\ge0$. The crossing vectors use up all negative generators, and the sum is again $x$.",
+       "lean": "exact positiveSpan_halfspaceGenerator_of_positiveWeight_ne_zero"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.isClosed_carrier_of_pointed": {
+     "of": "8ff35cf66f82698f",
+     "plainReading": "A pointed finitely generated cone that is not zero is a closed set. It is needed to separate a point from the cone by a hyperplane.",
+     "proofSketch": [
+      {
+       "step": "Every point of the cone is $rq$, with $r\\ge0$ and $q$ in the convex hull of the normalized generators. This hull is compact, and it does not contain $0$ because the cone is pointed.",
+       "lean": "rw [C.carrier_eq_nonneg_smul_normalizedBase] at h"
+      },
+      {
+       "step": "Let $u_n=r_nq_n$ converge to $x$. Pass to a subsequence with $q_n\\to q_0\\ne0$. Then $r_n=\\|u_n\\|/\\|q_n\\|$ converges too, and $x$ is a nonnegative multiple of $q_0$.",
+       "lean": "C.normalizedBase_compact.tendsto_subseq hq"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.exists_separatingFunctional": {
+     "of": "af3b459536180186",
+     "plainReading": "Farkas separation: a point $x$ outside a nonzero pointed cone $C$ is separated by a linear functional that is nonnegative on $C$ and negative at $x$.",
+     "proofSketch": [
+      {
+       "step": "The cone is closed and convex, by `Norine.FiniteCone.isClosed_carrier_of_pointed`, so the separation theorem for closed convex cones gives the functional.",
+       "lean": "(C.toProperCone hC).hyperplane_separation_point hx'"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.dualFamily": {
+     "of": "9562a718ae0a83c4",
+     "plainReading": "A finite list of functionals that generates the dual cone of $C$, the cone of all functionals that are nonnegative on $C$. It is obtained by cutting the space of all functionals by one half-space for each generator of $C$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FiniteCone.carrier_eq_dualFamily_halfspaces": {
+     "of": "7129639c751c46f0",
+     "plainReading": "A nonzero pointed finitely generated cone is an intersection of finitely many half-spaces $\\ell_i\\ge0$. This is the direction of the Minkowski-Weyl theorem that Lemma 4.2 needs.",
+     "proofSketch": [
+      {
+       "step": "The functionals $\\ell_i$ of `Norine.FiniteCone.dualFamily` are nonnegative on the cone, so the cone is contained in the intersection.",
+       "lean": "rw [dualFamily_carrier] at hi"
+      },
+      {
+       "step": "Suppose $x$ satisfies all inequalities but is outside the cone. Farkas gives $\\ell$ nonnegative on the cone with $\\ell(x)<0$.",
+       "lean": "obtain ⟨ell, hell, hellx⟩ := C.exists_separatingFunctional hC hx"
+      },
+      {
+       "step": "But $\\ell$ is a nonnegative combination of the $\\ell_i$, so $\\ell(x)\\ge0$, a contradiction.",
+       "lean": "obtain ⟨c, hc, hcell⟩ := hellDual"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.dualSum": {
+     "of": "901b6ff0bbc4b1bc",
+     "plainReading": "The sum of the functionals in `Norine.FiniteCone.dualFamily`. On a nonzero pointed cone it is positive at every nonzero point. It replaces the positive functional of Lemma 4.1, so the cone can be cut by a hyperplane into a bounded section.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.FiniteCone.dualSum_pos_of_mem_ne_zero": {
+     "of": "5f86bb519271c7d5",
+     "plainReading": "The functional `dualSum` is positive on all nonzero points of a pointed cone.",
+     "proofSketch": [
+      {
+       "step": "It is a sum of functionals that are nonnegative on the cone. If the sum is zero at $x$, then every $\\ell_i(x)=0$, and so every $\\ell_i(-x)=0$.",
+       "lean": "have hall : ∀ i, C.dualFamily.generator i x = 0 := by"
+      },
+      {
+       "step": "By the half-space description $-x$ is in the cone too, and pointedness gives $x=0$.",
+       "lean": "rw [C.carrier_eq_dualFamily_halfspaces hC]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope.splitSubdivision": {
+     "of": "c046c334388e798b",
+     "plainReading": "If a hyperplane $\\ell=0$ has points of the polytope strictly on both sides, then the parts with $\\ell\\ge0$ and $\\ell\\le0$ form a face-to-face subdivision with two pieces.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.chamberIn": {
+     "of": "d82807faade4e830",
+     "plainReading": "A closed chamber of a hyperplane arrangement inside a cone $C$. For hyperplanes $\\ell_i=0$ and a choice of side for each of them, it is the set of points of $C$ on all the chosen closed sides. It may have lower dimension than $C$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.exists_full_chamber": {
+     "of": "0a3c2a3eb68611e3",
+     "plainReading": "Every point $x$ of a cone $C$ lies in a chamber that has the same span as $C$. So the full-dimensional chambers cover $C$, and lower-dimensional chambers can be ignored.",
+     "proofSketch": [
+      {
+       "step": "Induct on the number of hyperplanes. Let $f$ be the first functional, and suppose that $f$ is positive somewhere on $C$. If $f(x)\\ge0$, keep the side $f\\ge0$: it contains $x$, and it still spans the span of $C$.",
+       "lean": "have hfirst := C.span_intersectHalfspace_eq_of_exists_pos f hpos"
+      },
+      {
+       "step": "If $f(x)<0$, keep the side $f\\le0$. It contains $x$, and its span is unchanged for the same reason, applied to $-f$.",
+       "lean": "have hxneg : f x < 0 := lt_of_not_ge hxside"
+      },
+      {
+       "step": "If $f$ is not positive anywhere on $C$, then the side $f\\le0$ is all of $C$. In each case continue with the remaining hyperplanes.",
+       "lean": "by_cases hpos : ∃ y ∈ C.carrier, 0 < f y"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FullChamberSign": {
+     "of": "c20199139f8468cd",
+     "plainReading": "A choice of sides for the hyperplanes such that the chamber it defines in $P$ has the same span as $P$. These are the full-dimensional chambers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.fullChamber_interiors_disjoint_of_carrier_ne": {
+     "of": "85a2ad68399f12bf",
+     "plainReading": "Two different full-dimensional chambers of $P$ have disjoint relative interiors.",
+     "proofSketch": [
+      {
+       "step": "Suppose $x$ is in both relative interiors, and the two chambers choose opposite sides of $\\ell_i$. A functional that is not identically zero on $P$ is strictly positive, with its chosen sign, in the relative interior of a full chamber. So $\\ell_i$ would be both positive and negative at $x$, unless it is zero on all of $P$.",
+       "lean": "have hzero_diff (i : Fin n) (hi : sign.1 i ≠ sign'.1 i)"
+      },
+      {
+       "step": "Hence the two choices differ only for functionals that vanish on $P$. Such a choice does not affect the chamber, so the two chambers are equal.",
+       "lean": "have hcone : (chamberIn P.cone ell sign.1).carrier ="
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.chamberIn_common_exposed_face": {
+     "of": "2cc98fef5e55041a",
+     "plainReading": "Two chambers of an arrangement inside the same cone meet in a common exposed face.",
+     "proofSketch": [
+      {
+       "step": "Let $f$ be the sum of the signed functionals on which the two choices of sides differ. It is nonnegative on the first chamber.",
+       "lean": "let f := chamberFaceFunctional ell sign sign'"
+      },
+      {
+       "step": "A point of the first chamber has $f=0$ exactly when all these functionals are zero there, which means that it is in the second chamber too. So $f$ cuts out the intersection as an exposed face of the first chamber.",
+       "lean": "have hzero {x : RootSpace K} (hxA : x ∈ A.carrier) :"
+      },
+      {
+       "step": "The same argument with the two chambers exchanged makes it an exposed face of the second.",
+       "lean": "let f' := chamberFaceFunctional ell sign' sign"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementSubdivision": {
+     "of": "23321afaf3767a7e",
+     "plainReading": "Lemma 4.2 for one polytope: the full-dimensional chambers of an arrangement of hyperplanes through the origin form a face-to-face subdivision of $P$. Equal chambers that come from different choices of sides are counted once.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.ArrangementContainsDuals": {
+     "of": "b51b12ddcd7427a7",
+     "plainReading": "The arrangement contains all the hyperplanes that describe $R$: every functional $\\ell_s$ in the half-space description of $R$ is one of its functionals. Then no full chamber is cut through by a wall of $R$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.familyArrangementSubdivision": {
+     "of": "9c2b72098e388703",
+     "plainReading": "Common refinement for a finite family of polytopes: one arrangement contains the hyperplanes that describe all of them, and it subdivides each of them.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.fullChamber_subset_of_interior_mem": {
+     "of": "5cf0c6f6d68e7507",
+     "plainReading": "Let the arrangement contain the hyperplanes that describe $R$. If one relative interior point of a full chamber of $P$ lies in $R$, then the whole chamber lies in $R$.",
+     "proofSketch": [
+      {
+       "step": "Test each inequality $\\ell_s\\ge0$ that describes $R$. The functional $\\ell_s$ is in the arrangement, so it has one sign on the chamber. If the chosen side is $\\ell_s\\ge0$, there is nothing to prove.",
+       "lean": "obtain ⟨t, ht⟩ := hdual s"
+      },
+      {
+       "step": "If the chosen side is $\\ell_s\\le0$, then $\\ell_s(x)=0$ at the given point $x$, since $x\\in R$.",
+       "lean": "have hsigned_x : signedFunctional ell sign.1 t x = 0 := by"
+      },
+      {
+       "step": "A functional that is zero at a relative interior point of a full chamber vanishes on all of $P$. So $\\ell_s=0$ on the chamber, and the inequality holds.",
+       "lean": "have hvanish : ∀ z ∈ P.cone.carrier,"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.fullChamber_subdivision_piece_exists_unique": {
+     "of": "7367399eff30cc6a",
+     "plainReading": "Let $S$ be a subdivision of $R$, and let the arrangement contain the hyperplanes that describe all pieces of $S$. Then a full chamber of $P$ that is contained in $R$ is contained in exactly one piece.",
+     "proofSketch": [
+      {
+       "step": "Take a relative interior point $x$ of the chamber. It lies in $R$, so it lies in some piece. By `Norine.fullChamber_subset_of_interior_mem` the whole chamber lies in that piece.",
+       "lean": "obtain ⟨i, hxi⟩ := Set.mem_iUnion.mp hxR"
+      },
+      {
+       "step": "Suppose that a second piece also contains the chamber. The chamber and the pieces have the same dimension and the same span, so $x$ is a relative interior point of both pieces.",
+       "lean": "have hxk' : x ∈ intrinsicInterior ℝ (S.piece k).cone.carrier :="
+      },
+      {
+       "step": "This is impossible, because the pieces have disjoint relative interiors.",
+       "lean": "exact (Set.disjoint_left.mp (S.interiors_disjoint i k (Ne.symm hik)) hxi') hxk'"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.chamberCoefficient": {
+     "of": "8d0e9e951fc445b1",
+     "plainReading": "For a fixed chamber $H$, the linear functional on free chains that counts, modulo 2, the polytopes of the chain that contain $H$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.chamberCoefficient_relationVector": {
+     "of": "2aa9faf5b372f312",
+     "plainReading": "The local parity statement at the heart of Lemma 4.4. If the arrangement contains the hyperplanes of all pieces of a subdivision, then every full chamber $H$ has coefficient zero in the relation $R+\\sum_iR_i$.",
+     "proofSketch": [
+      {
+       "step": "If $H\\subseteq R$, then $H$ is in exactly one piece, by `Norine.fullChamber_subdivision_piece_exists_unique`. It is counted once for $R$ and once for that piece, and $1+1=0$.",
+       "lean": "fullChamber_subdivision_piece_exists_unique P R S ell hdual sign hR"
+      },
+      {
+       "step": "If $H\\not\\subseteq R$, then no piece contains $H$, because the pieces are contained in $R$. All terms are zero.",
+       "lean": "have hnone (i : Fin S.pieceCount) :"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree": {
+     "of": "582f33b0e1d4cdbe",
+     "plainReading": "The refinement map $r_{\\mathcal A}$ of an arrangement on free chains: replace each polytope by the sum of its full-dimensional chambers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree_mk_eq": {
+     "of": "a7bbc333d651bbe5",
+     "plainReading": "Refining a chain by an arrangement does not change its class modulo subdivision.",
+     "proofSketch": [
+      {
+       "step": "By linearity take one polytope. Its chambers form a subdivision, by `Norine.arrangementSubdivision`, and `Norine.subdivision_relation` says that the class of the polytope is the sum of the classes of the pieces.",
+       "lean": "have hsub := subdivision_relation"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree_apply_fullChamber": {
+     "of": "f9838ac32517622f",
+     "plainReading": "If the arrangement contains the hyperplanes of $P$ and of all polytopes in a chain $z$, then the coefficient of a full chamber $H$ of $P$ in the refined chain is the number modulo 2 of polytopes in $z$ that contain $H$.",
+     "proofSketch": [
+      {
+       "step": "By linearity take one polytope $Q$ of $z$. The chamber $H$ is one of the full chambers of $Q$ exactly when $H\\subseteq Q$, because all the relevant hyperplanes are in the arrangement.",
+       "lean": "have hmem := fullChamberCarrier_mem_iff_subset P Q.representative ell"
+      },
+      {
+       "step": "The chambers of $Q$ are listed without repetition, so $H$ appears once if $H\\subseteq Q$ and does not appear otherwise.",
+       "lean": "rw [Finset.sum_eq_single i]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree_norm_zero_of_relationWitness": {
+     "of": "de318f83dd6881d9",
+     "plainReading": "The main step of Lemma 4.7. Suppose $z+Az$ is a sum of finitely many subdivision relations. Then there is an arrangement whose refinement $r$ of $z$ satisfies $r+Ar=0$ as a free chain, not only modulo subdivision.",
+     "proofSketch": [
+      {
+       "step": "Take one arrangement that contains the hyperplanes of all polytopes of $z$, of all parents and pieces in the relations, and of the antipodes of all of these.",
+       "lean": "let ell := indexedFamilyArrangementFunctional (normRefinementFamily z c)"
+      },
+      {
+       "step": "Every full chamber $H$ has coefficient zero in each relation, by `Norine.chamberCoefficient_relationVector`, so it has coefficient zero in $z+Az$. Hence the number of polytopes of $z$ that contain $H$ and the number that contain $-H$ have the same parity.",
+       "lean": "have coefficient_symmetry"
+      },
+      {
+       "step": "By `Norine.arrangementRefinementFree_apply_fullChamber` these numbers are the coefficients of $H$ and $-H$ in $r$. Since they are equal for all chambers, $r+Ar=0$.",
+       "lean": "have equal_of_source (q : PolytopeCarrier K j)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyChain_norm_exact_constructive": {
+     "of": "f2a6ee53668301e0",
+     "plainReading": "Lemma 4.7: the norm is exact on polyhedral chains modulo subdivision. If $x+Ax=0$, where $A$ is the antipodal map, then $x=w+Aw$ for some $w$. This is the second hypothesis on the target complex in Lemma 3.1.",
+     "proofSketch": [
+      {
+       "step": "Lift $x$ to a free chain $z$. The hypothesis says that $z+Az$ is a finite sum of subdivision relations.",
+       "lean": "obtain ⟨c, hc⟩ := hzrange"
+      },
+      {
+       "step": "Refine $z$ by one antipodally symmetric arrangement for all polytopes involved. By `Norine.arrangementRefinementFree_norm_zero_of_relationWitness` the refined chain $r$ satisfies $r+Ar=0$ exactly.",
+       "lean": "have hrzero : r + PolytopeCarrier.antipodeLinear K j r = 0 := by"
+      },
+      {
+       "step": "No polytope is equal to its antipode, so the norm is exact on free chains, by `Norine.PolytopeCarrier.freePoly_norm_exact`. This gives $v$ with $v+Av=r$.",
+       "lean": "obtain ⟨v, hv⟩ := PolytopeCarrier.freePoly_norm_exact K j r hrzero"
+      },
+      {
+       "step": "Refinement does not change the class, so $r$ also represents $x$. Hence the class $w$ of $v$ satisfies $w+Aw=x$.",
+       "lean": "_ = (subdivisionSubmodule K j).mkQ z := arrangementRefinementFree_mk_eq ell z"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralIncidence.lean": {
+   "about": "This file proves the incidence facts behind Propositions 4.5 and 4.6. A spherical 1-polytope has exactly two endpoints, and a face of codimension two lies in exactly two facets (the diamond property). The second fact follows from the first by dividing out the span of the face.",
+   "decls": {
+    "Norine.FiniteCone.affineBase": {
+     "of": "ae8acae951dc9869",
+     "plainReading": "A bounded section of a pointed cone: the convex hull of the nonzero generators, scaled so that `dualSum` equals $1$. Every nonzero point of the cone has a unique positive multiple in it.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope.affineBase_eq_segment": {
+     "of": "8cf4d4a0177b2d12",
+     "plainReading": "The bounded section of a 2-dimensional pointed cone is a segment. So a spherical 1-polytope is an arc with two endpoints.",
+     "proofSketch": [
+      {
+       "step": "On the section, one linear coordinate determines the point. Take the points where this coordinate is smallest and largest.",
+       "lean": "have hxy : x = y := P.baseCoordinateAmbient_injective_on_affineBase"
+      },
+      {
+       "step": "A point $x$ of the section and the point of the segment with the same coordinate are equal. Conversely, the segment is in the section by convexity.",
+       "lean": "let y := (1 - t) • P.baseMinPoint + t • P.baseMaxPoint"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope.facetCarriers_eq_endpoints": {
+     "of": "d7e2ca1609805b49",
+     "plainReading": "The facets of a spherical 1-polytope are exactly its two endpoints.",
+     "proofSketch": [
+      {
+       "step": "A facet is cut out by a functional $\\ell\\ge0$ that is zero at some nonzero point of the cone but not everywhere. On the segment, such an $\\ell$ is zero at exactly one endpoint, so the facet is that endpoint.",
+       "lean": "rcases F.cone_carrier_eq_endpoint P with hmin | hmax"
+      },
+      {
+       "step": "Conversely, each endpoint is a facet.",
+       "lean": "refine ⟨FacetPresentation.minFacet P, Finset.mem_univ _, ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.SphericalPolytope.polyAugmentation_boundaryClass_one": {
+     "of": "fb94dbaca78472c6",
+     "plainReading": "Proposition 4.6: the boundary of a spherical 1-polytope has augmentation zero.",
+     "proofSketch": [
+      {
+       "step": "The boundary consists of two different points, by `Norine.SphericalPolytope.facetCarriers_eq_endpoints`, and $1+1=0$ in $\\mathbb F_2$.",
+       "lean": "rw [polytopeBoundaryClass, P.facetCarriers_eq_endpoints, map_sum]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.IsExposedFaceOf.trans": {
+     "of": "1b7fefe72e9b9ae2",
+     "plainReading": "An exposed face of an exposed face of a cone $C$ is an exposed face of $C$. In particular, a facet of a facet is a face of the polytope.",
+     "proofSketch": [
+      {
+       "step": "Let $\\ell\\ge0$ on $C$ cut out $D$, and let $m\\ge0$ on $D$ cut out $E$ in $D$. On $C$ the functional $m$ may be negative, but only at points where $\\ell>0$. Take $n=m+A\\ell$ with a large constant $A$.",
+       "lean": "let n : RootSpace K →ₗ[ℝ] ℝ := m + A • ell"
+      },
+      {
+       "step": "There are finitely many generators, so $A$ can be chosen with $n\\ge\\ell$ on all of them, and hence on $C$. In particular $n\\ge0$ on $C$.",
+       "lean": "have hn_ge_ell (x : RootSpace K) (hx : x ∈ C.carrier) : ell x ≤ n x := by"
+      },
+      {
+       "step": "If $n(x)=0$, then $\\ell(x)=0$, so $x\\in D$, and then $m(x)=0$, so $x\\in E$. Conversely, both functionals are zero on $E$.",
+       "lean": "have hellx0 : ell x = 0 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.orthogonalQuotient": {
+     "of": "5dbdf3427def835d",
+     "plainReading": "The quotient of the cone $C$ by the span of $D$, realized as the projection of $C$ to a complementary subspace.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "message": "In spite of the name, orthogonality is not used. The projection is along the span of $D$ onto a chosen algebraic complement, as the doc comment says.",
+       "lean": "def orthogonalQuotient {K : ℕ} (C D : FiniteCone K) :"
+      }
+     ]
+    },
+    "Norine.FiniteCone.orthogonalQuotient_pointed": {
+     "of": "806eb84e542b7a81",
+     "plainReading": "If $D$ is an exposed face of a pointed cone $C$, then the quotient of $C$ by the span of $D$ is again pointed.",
+     "proofSketch": [
+      {
+       "step": "Let $w$ and $-w$ be the images of $x,y\\in C$. Then $x+y$ is in the span of $D$, so the functional $\\ell$ that cuts out $D$ satisfies $\\ell(x+y)=0$.",
+       "lean": "have helladd : ell (x + y) = 0 := by"
+      },
+      {
+       "step": "Both $\\ell(x)$ and $\\ell(y)$ are nonnegative, so $\\ell(x)=0$ and $x\\in D$. Then the image $w$ of $x$ is zero.",
+       "lean": "have hxD : x ∈ D.carrier := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CodimTwoFacePresentation": {
+     "of": "26f040076ac04e9b",
+     "plainReading": "A face of codimension two of a spherical $(j+2)$-polytope $P$: an exposed face whose cone has dimension $j+1$, while the cone of $P$ has dimension $j+3$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CodimTwoFacePresentation.normalSlice": {
+     "of": "701a50ec131001e5",
+     "plainReading": "The quotient of $P$ by the span of a codimension-two face $D$. It is a spherical 1-polytope, that is, an arc: the dimension is $(j+3)-(j+1)=2$ for the cone. Its endpoints correspond to the facets of $P$ that contain $D$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CodimTwoFacePresentation.card_containingFacetCarrier": {
+     "of": "f148148cb2492425",
+     "plainReading": "The diamond property: a face $D$ of codimension two is contained in exactly two facets of the polytope.",
+     "proofSketch": [
+      {
+       "step": "Projecting along the span of $D$ gives a bijection between the facets of $P$ that contain $D$ and the facets of the quotient of $P$ by $D$. The inverse map pulls back the functional that cuts out the facet.",
+       "lean": "rw [Fintype.card_congr D.containingFacetEquivSlice]"
+      },
+      {
+       "step": "The quotient is a spherical 1-polytope, and it has exactly two facets, its endpoints.",
+       "lean": "rw [D.normalSlice.facetCarriers_eq_endpoints]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CodimTwoFacePresentation.card_incidentFacetCarrier": {
+     "of": "9204bf4b40621ca3",
+     "plainReading": "For a polytope $P$ and any polytope $R$ of two dimensions less, the number of facets of $P$ that have $R$ as a facet is $0$ or $2$.",
+     "proofSketch": [
+      {
+       "step": "If there is no such facet, the number is 0. If there is one, then $R$ is a facet of a facet, and by `Norine.FiniteCone.IsExposedFaceOf.trans` it is a face of $P$ of codimension two.",
+       "lean": "by_cases h : Nonempty (IncidentFacetCarrier P R)"
+      },
+      {
+       "step": "The facets of $P$ that have $R$ as a facet are then exactly the facets that contain $R$, and by the diamond property there are two of them.",
+       "lean": "exact Or.inr (card_incidentFacetCarrier_of_nonempty (Classical.choice h))"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.facetFreeSum": {
+     "of": "c22ee67644624c80",
+     "plainReading": "The sum of the facets of $P$ as a free chain, before passing to the quotient by subdivision.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.nestedFacetFreeSum": {
+     "of": "0157062a1658f7a1",
+     "plainReading": "The sum of the facets of all facets of $P$, as a free chain.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.nestedFacetFreeSum_zero": {
+     "of": "419db4a95c01e0b9",
+     "plainReading": "The sum of the facets of the facets of $P$ is zero, already as a free chain.",
+     "proofSketch": [
+      {
+       "step": "The coefficient of $R$ in this sum is the number modulo 2 of facets of $P$ that have $R$ as a facet.",
+       "lean": "rw [nestedFacetFreeSum_apply]"
+      },
+      {
+       "step": "By `Norine.CodimTwoFacePresentation.card_incidentFacetCarrier` this number is $0$ or $2$, so the coefficient is zero.",
+       "lean": "rcases CodimTwoFacePresentation.card_incidentFacetCarrier P R with h0 | h2"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.freePolyBoundary_facetFreeSum_zero": {
+     "of": "aa4831e0c2f70d6d",
+     "plainReading": "The boundary of the sum of the facets of a polytope is zero. This is $\\partial\\partial=0$ on one polytope.",
+     "proofSketch": [
+      {
+       "step": "This boundary is the class of the sum of the facets of the facets, which is zero by `Norine.nestedFacetFreeSum_zero`.",
+       "lean": "rw [freePolyBoundary_facetFreeSum, nestedFacetFreeSum_zero]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralDescent.lean": {
+   "about": "This file reduces arbitrary subdivision relations to the simplest ones: cutting one polytope by one hyperplane. The main result says that both kinds of relations span the same space. So to show that the boundary respects subdivision, it is enough to check a single cut.",
+   "decls": {
+    "Norine.splitSubmodule": {
+     "of": "7f725acdd4e8777e",
+     "plainReading": "The span of the relations $P+P^++P^-$, where a hyperplane $\\ell=0$ with points of $P$ strictly on both sides cuts $P$ into the parts $P^+$ and $P^-$, together with the antipodes of these relations.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.cutFree": {
+     "of": "9e3997801e296650",
+     "plainReading": "The linear map that cuts every polytope of a free chain by one hyperplane. A polytope that has points strictly on only one side, or on neither side, is left unchanged.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.add_cutFree_mem_splitSubmodule": {
+     "of": "f0f98c85a541524f",
+     "plainReading": "Cutting a chain $z$ by one hyperplane changes it by a sum of single-cut relations.",
+     "proofSketch": [
+      {
+       "step": "By linearity take one polytope. If it is really cut, then $P+P^++P^-$ is one of the relations. If it is not cut, the change is $P+P=0$.",
+       "lean": "have hbase := single_add_cutPolytopeFree_mem_splitSubmodule"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree_relationVector": {
+     "of": "af8851c484b4d582",
+     "plainReading": "Refine the relation $P+\\sum_iP_i$ of a subdivision by an arrangement that contains the hyperplanes of $P$ and of all pieces. Then the result is zero as a free chain.",
+     "proofSketch": [
+      {
+       "step": "Only chambers of the polytopes in the relation can appear. The coefficient of such a chamber in the refined chain is the number modulo 2 of polytopes in the relation that contain it.",
+       "lean": "have happ := arrangementRefinementFree_apply_fullChamber Q.representative"
+      },
+      {
+       "step": "By `Norine.chamberCoefficient_relationVector` this number is zero.",
+       "lean": "have hcoeff : chamberCoefficient"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.arrangementRefinementFree_cons": {
+     "of": "1066c1b3bf0e4a95",
+     "plainReading": "Refining by an arrangement with one more hyperplane $\\ell_0$ is the same as refining by the old arrangement and then cutting every chamber by $\\ell_0$.",
+     "proofSketch": [
+      {
+       "step": "By linearity it is enough to compare the two sides for one polytope. There the chambers of the larger arrangement are exactly the parts into which $\\ell_0$ cuts the chambers of the old one, each from a unique old chamber.",
+       "lean": "have hsingle := arrangementRefinementFree_cons_single"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.add_arrangementRefinementFree_mem_splitSubmodule": {
+     "of": "ecaa2af4266be0c4",
+     "plainReading": "Refining a chain by any finite arrangement changes it by a sum of single-cut relations.",
+     "proofSketch": [
+      {
+       "step": "Induct on the number of hyperplanes. With no hyperplanes the chain does not change, and $z+z=0$.",
+       "lean": "have hempty := arrangementRefinementFree_empty (K := K) (j := j) z"
+      },
+      {
+       "step": "One more hyperplane means one more cut of all chambers, by `Norine.arrangementRefinementFree_cons`. Each cut changes the chain by single-cut relations, by `Norine.add_cutFree_mem_splitSubmodule`.",
+       "lean": "have hcut := add_cutFree_mem_splitSubmodule K j ell₀"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.splitSubmodule_eq_subdivisionSubmodule": {
+     "of": "e2dd77e98ffe1117",
+     "plainReading": "Single hyperplane cuts generate all subdivision relations: the two spaces of relations are equal.",
+     "proofSketch": [
+      {
+       "step": "A single cut is a face-to-face subdivision with two pieces, by `Norine.SphericalPolytope.splitSubdivision`, which gives one inclusion.",
+       "lean": "le_antisymm (splitSubmodule_le_subdivisionSubmodule K j)"
+      },
+      {
+       "step": "For the other inclusion let $v=P+\\sum_iP_i$ be a subdivision relation, and let $r$ be its refinement by the common arrangement. Then $v+r$ is a sum of single-cut relations, by `Norine.add_arrangementRefinementFree_mem_splitSubmodule`.",
+       "lean": "(subdivisionSubmodule_le_splitSubmodule K j)"
+      },
+      {
+       "step": "But $r=0$ by `Norine.arrangementRefinementFree_relationVector`, so $v$ itself is a sum of single-cut relations. The single-cut relations are closed under the antipodal map, so antipodes of relations are covered as well.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/SplitBoundary.lean": {
+   "about": "This file proves that the boundary map respects subdivision, which is the main point of Proposition 4.5. By `PolyhedralDescent.lean` it is enough to cut one polytope by one hyperplane. The facets of the two parts are classified, and the new facet along the cut appears twice and cancels.",
+   "decls": {
+    "Norine.FiniteCone.nonnegative_on_intersectHalfspace_decomposition": {
+     "of": "54a34e8767e5a411",
+     "plainReading": "A Farkas lemma for one extra half-space. If $f\\ge0$ on the part of a cone $C$ where $\\ell\\ge0$, then $f=g+a\\ell$, where $g\\ge0$ on all of $C$ and $a\\ge0$.",
+     "proofSketch": [
+      {
+       "step": "Let $a$ be the largest value of $\\max(0,\\,f(v)/\\ell(v))$ over the generators $v$ with $\\ell(v)<0$, and $a=0$ if there are none. Put $g=f-a\\ell$.",
+       "lean": "let a := C.farkasCoefficient ell f"
+      },
+      {
+       "step": "It is enough to check $g\\ge0$ on generators. If $\\ell(v)<0$, this holds by the choice of $a$. If $\\ell(v)=0$, then $g(v)=f(v)\\ge0$.",
+       "lean": "have hle := C.le_farkasCoefficient ell f k"
+      },
+      {
+       "step": "Let $\\ell(v)>0$. For each generator $u$ with $\\ell(u)<0$, the vector $-\\ell(u)v+\\ell(v)u$ is in $C$ and on the hyperplane $\\ell=0$, so $f\\ge0$ there. This gives $a\\le f(v)/\\ell(v)$, and so $g(v)\\ge0$.",
+       "lean": "have ha := C.farkasCoefficient_le_positive_ratio ell f hf ip"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FiniteCone.facetSpan_not_le_cutKernel": {
+     "of": "4dd20ef1d5a73ca5",
+     "plainReading": "The rank lemma. If a hyperplane $\\ell=0$ has points of the cone $C$ strictly on both sides, then it does not contain a facet of $C$. Here the facet is $G=\\{x\\in C:g(x)=0\\}$ with $g\\ge0$ on $C$.",
+     "proofSketch": [
+      {
+       "step": "Suppose $\\ell=0$ on $G$. The section of $C$ by $\\ell=0$ spans a space of the same dimension as $G$, so the two spans are equal.",
+       "lean": "have hGEqH : G = H := by"
+      },
+      {
+       "step": "Take $p,n\\in C$ with $\\ell(p)>0>\\ell(n)$. The point $w=-\\ell(n)p+\\ell(p)n$ is in $C$ and $\\ell(w)=0$, so $w$ is in the span of $G$ and $g(w)=0$.",
+       "lean": "let w := (-ell n) • p + ell p • n"
+      },
+      {
+       "step": "Since $g(p),g(n)\\ge0$ and both coefficients are positive, $g(p)=0$. Then $p\\in G$, so $\\ell(p)=0$, a contradiction.",
+       "lean": "have hgp : g p = 0 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.FacetPresentation.positivePart_cases": {
+     "of": "0505203795e240f5",
+     "plainReading": "Let $P^+$ be the part of $P$ with $\\ell\\ge0$, where $\\ell$ takes both signs on $P$. Every facet of $P^+$ is either the new section $P\\cap\\{\\ell=0\\}$ or the part $G\\cap\\{\\ell\\ge0\\}$ of a facet $G$ of $P$ that has points with $\\ell>0$.",
+     "proofSketch": [
+      {
+       "step": "Let $f\\ge0$ on $P^+$ cut out the facet. By the Farkas lemma $f=g+a\\ell$, with $g\\ge0$ on $P$ and $a\\ge0$. On $P^+$ both $g$ and $a\\ell$ are nonnegative, so $f=0$ exactly when $g=0$ and $a\\ell=0$.",
+       "lean": "P.cone.nonnegative_on_intersectHalfspace_decomposition ell f (by"
+      },
+      {
+       "step": "If $a=0$, let $G=P\\cap\\{g=0\\}$. Counting dimensions shows that $G$ is a facet of $P$, and the given facet is $G\\cap\\{\\ell\\ge0\\}$. The rank lemma shows that $G$ has points with $\\ell>0$.",
+       "lean": "by_cases ha0 : a = 0"
+      },
+      {
+       "step": "If $a>0$ and $g=0$ on all of $P$, then the facet is the section $\\ell=0$.",
+       "lean": "by_cases hZGfull : ZG = P.cone.carrier"
+      },
+      {
+       "step": "If $a>0$ and $g$ is not zero on $P$, then the facet lies in $\\ell=0$ and spans the facet $\\{g=0\\}$ of $P$. Then $\\ell=0$ would contain a facet of $P$, which `Norine.FiniteCone.facetSpan_not_le_cutKernel` excludes.",
+       "lean": "have hspanEq : Submodule.span ℝ ZF = Submodule.span ℝ ZG :="
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.facetFreeSum_positive_add_negative": {
+     "of": "d21d73be287ecd71",
+     "plainReading": "The boundary identity for one cut, as free chains. The facets of $P^+$ plus the facets of $P^-$ equal the facets of $P$, each cut by the hyperplane.",
+     "proofSketch": [
+      {
+       "step": "Compare the coefficient of a polytope $Q$. If $Q$ is the new section $P\\cap\\{\\ell=0\\}$, then it is a facet of both parts, and $1+1=0$. It does not come from a facet of $P$, so the right side is zero as well.",
+       "lean": "by_cases hQH : Q = H"
+      },
+      {
+       "step": "If $Q$ is another facet of $P^+$ or $P^-$, then by `Norine.FacetPresentation.positivePart_cases` and its negative version it is a part of a facet of $P$. It is a facet of only one of $P^+$ and $P^-$, so it is counted once on each side.",
+       "lean": "by_cases hpred : HasFacetCutPredecessor P ell Q"
+      },
+      {
+       "step": "If $Q$ is not part of a facet of $P$, it does not occur on either side.",
+       "lean": "have hQpos : Q ∉ facetCarriers (P.positivePart ell hPpos) := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polytopeBoundaryClass_positive_add_negative": {
+     "of": "409708a27de910dd",
+     "plainReading": "The boundary is additive for one cut: $\\partial P^++\\partial P^-=\\partial P$ as chains modulo subdivision.",
+     "proofSketch": [
+      {
+       "step": "By `Norine.facetFreeSum_positive_add_negative` the left side is the class of the cut facets of $P$.",
+       "lean": "rw [← map_add, facetFreeSum_positive_add_negative P ell hPpos hPneg]"
+      },
+      {
+       "step": "Cutting the facets changes the chain only by subdivision relations, by `Norine.add_cutFree_mem_splitSubmodule`. So this class is $\\partial P$.",
+       "lean": "have hmemSplit : z + cutFree K j ell z ∈ splitSubmodule K j :="
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.subdivisionSubmodule_le_ker_freePolyBoundary": {
+     "of": "ca331ee1aeab6cf1",
+     "plainReading": "The boundary map sends every subdivision relation to zero. So it is well defined on chains modulo subdivision.",
+     "proofSketch": [
+      {
+       "step": "By `Norine.splitSubmodule_eq_subdivisionSubmodule` it is enough to check relations of single cuts and their antipodes.",
+       "lean": "rw [← splitSubmodule_eq_subdivisionSubmodule K (j + 1)]"
+      },
+      {
+       "step": "For one cut, $\\partial(P+P^++P^-)=\\partial P+\\partial P=0$ by `Norine.polytopeBoundaryClass_positive_add_negative`. The boundary commutes with the antipodal map, so the antipodes of these relations also go to zero.",
+       "lean": "exact splitSubmodule_le_ker_freePolyBoundary K j"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyBoundary": {
+     "of": "a001d364eacf4f1a",
+     "plainReading": "The boundary map on polyhedral chains modulo subdivision (Proposition 4.5). It is induced by the map that sends a polytope to the sum of its facets.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.polyBoundary_polytopeClass": {
+     "of": "4bdcdedc49230771",
+     "plainReading": "The boundary of the class of $P$ is the sum of the classes of the facets of $P$.",
+     "proofSketch": [
+      {
+       "step": "This is the definition of the induced map, together with the fact that the facets do not depend on the chosen generators of the cone.",
+       "lean": "rw [polytopeClass, polyBoundary_mk, freePolyBoundary_single_mk]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/RadialChains.lean": {
+   "about": "This file defines radial chains (Section 5.3). Vectors $v_0,\\dots,v_j$ whose convex hull avoids the origin span a cone, and the part of the sphere in this cone is a spherical simplex. In degenerate cases the radial chain is zero.",
+   "decls": {
+    "Norine.radialPolytope": {
+     "of": "c4d2a897ee370b4f",
+     "plainReading": "The spherical $j$-polytope cut out by the cone over $j+1$ linearly independent vectors whose convex hull does not contain the origin.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.radialChain": {
+     "of": "942063135071546b",
+     "plainReading": "The radial chain $R[v_0,\\dots,v_j]$. It is the class of the spherical simplex in the cone over the vectors if they are linearly independent and their convex hull avoids the origin. Otherwise it is $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.radialChain_neg": {
+     "of": "31f936907c41f934",
+     "plainReading": "Equation (7): radial chains commute with the antipodal map, so the antipode of $R[v_0,\\dots,v_j]$ is $R[-v_0,\\dots,-v_j]$.",
+     "proofSketch": [
+      {
+       "step": "Negating all the vectors does not change whether the origin is in the convex hull, or whether the vectors are independent. So both sides are in the same case of the definition.",
+       "lean": "have hli' : LinearIndependent ℝ (fun i => -v i) :="
+      },
+      {
+       "step": "In the nonzero case, the cone over $-v_0,\\dots,-v_j$ is the negative of the cone over $v_0,\\dots,v_j$.",
+       "lean": "polyChainAntipode_polytopeClass]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.radialChain_comp_equiv": {
+     "of": "731b01f5050bd88e",
+     "plainReading": "The radial chain does not depend on the order of the vectors. So it can be defined for simplices given only by their set of vertices.",
+     "proofSketch": [
+      {
+       "step": "The convex hull, linear independence and the cone depend only on the set of indexed vectors, not on their order.",
+       "lean": "exact Set.ext_iff.mp (positiveSpan_comp_equiv e v) (x : RootSpace K)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.deleteFamily": {
+     "of": "8784537eed0c192c",
+     "plainReading": "The family $v_0,\\dots,\\widehat{v_r},\\dots,v_{j+1}$ with the vector $v_r$ removed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.deletedFamily_dependent_of_rank_lt": {
+     "of": "807d3b86acc51ee5",
+     "plainReading": "If $j+1$ vectors span a space of dimension less than $j$, then any $j$ of them are linearly dependent.",
+     "proofSketch": [
+      {
+       "step": "Independent vectors would span a space of dimension $j$ inside a space of smaller dimension.",
+       "lean": "have hmono := Submodule.finrank_mono hspan"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/RadialFacets.lean": {
+   "about": "This file computes the boundary of a nondegenerate radial chain: the facets of the cone over independent vectors are obtained by leaving out one vector at a time.",
+   "decls": {
+    "Norine.familyCone_delete_isExposedFaceOf": {
+     "of": "eed6ff0e2fc94e3a",
+     "plainReading": "Leaving out one of several independent vectors gives an exposed face of the cone they generate.",
+     "proofSketch": [
+      {
+       "step": "Take the linear functional that reads off the coefficient of $v_r$. It is nonnegative on the cone.",
+       "lean": "let ell := independentCoordinateFunctional v hli r"
+      },
+      {
+       "step": "It is zero exactly at the points whose coefficient at $v_r$ is zero, and these form the cone over the other vectors.",
+       "lean": "have hcr : c' r = 0 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polytopeBoundaryClass_radialPolytope": {
+     "of": "e0d5be4477513de8",
+     "plainReading": "The boundary of the spherical simplex over independent vectors $v_0,\\dots,v_{j+1}$ is the sum over $r$ of the spherical simplices over the vectors without $v_r$.",
+     "proofSketch": [
+      {
+       "step": "A facet is generated by a subset of the $v_i$ that spans a space of dimension $j+1$. Since the vectors are independent, such a subset leaves out exactly one of them, and each choice gives a facet.",
+       "lean": "rw [polytopeBoundaryClass, facetCarriers_radialPolytope v hzero hli]"
+      },
+      {
+       "step": "Different choices give different facets, because $v_r$ is in the facet that leaves out $v_s$, for $s\\ne r$, but not in the one that leaves out $v_r$. So no terms are lost.",
+       "lean": "exact radial_delete_carrier_injective v hzero hli hrs"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/RadialDegenerate.lean": {
+   "about": "This file treats dependent families of vectors (Lemmas 5.3 and 5.4). If $j+2$ vectors span a space of dimension $j+1$ and their convex hull avoids the origin, then their linear relation gives two subdivisions of the same cone. So the sum of the radial chains obtained by leaving out one vector is $2[P]=0$ over $\\mathbb F_2$.",
+   "decls": {
+    "Norine.CorankOneRelation": {
+     "of": "285049a7811864b4",
+     "plainReading": "A linear relation $\\sum_ic_iv_i=0$ among $j+2$ vectors with at least one positive and at least one negative coefficient.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.exists_corankOneRelation": {
+     "of": "e853abb1762d79fd",
+     "plainReading": "If $j+2$ vectors span a space of dimension $j+1$ and their convex hull avoids the origin, then they have a linear relation with coefficients of both signs.",
+     "proofSketch": [
+      {
+       "step": "There are more vectors than dimensions, so there is a nontrivial relation.",
+       "lean": "obtain ⟨c, hrel, ⟨r, hcr⟩⟩ := Fintype.not_linearIndependent_iff.mp hdep"
+      },
+      {
+       "step": "If all coefficients had the same sign, then after a change of sign the relation would put the origin in the convex hull, by `Norine.zero_mem_convexHull_of_nonnegative_relation`.",
+       "lean": "have hpos : ∃ i, 0 < c i := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.relation_eq_smul": {
+     "of": "998ecdda3e180633",
+     "plainReading": "If the $j+2$ vectors span a space of dimension $j+1$, then every linear relation among them is a multiple of the given one.",
+     "proofSketch": [
+      {
+       "step": "Let $d$ be a relation, and choose $r$ with $c_r>0$. Subtract the multiple $d_r/c_r$ of the given relation. The result is a relation that does not involve $v_r$.",
+       "lean": "let t := d r / R.coeff r"
+      },
+      {
+       "step": "Without $v_r$ the vectors are linearly independent, because $c_r\\ne0$ and the rank is $j+1$. So the difference is zero.",
+       "lean": "(R.deleteFamily_linearIndependent hrank r hcr))"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.exists_mem_positiveSpan_delete_positive": {
+     "of": "ffcb41e1fab33705",
+     "plainReading": "Every point $x$ of the cone over all the vectors lies in the cone over the vectors without $v_r$, for some $r$ with $c_r>0$. So these smaller cones cover the cone.",
+     "proofSketch": [
+      {
+       "step": "Write $x=\\sum_ia_iv_i$ with $a_i\\ge0$. Among the indices with $c_i>0$, choose $r$ with the smallest ratio $t=a_r/c_r$.",
+       "lean": "obtain ⟨r, hr, hmin⟩ := Finset.exists_min_image R.positiveIndices"
+      },
+      {
+       "step": "Subtract $t$ times the relation. The point stays the same, and its new coefficients are $b_i=a_i-tc_i$. They are nonnegative: by the choice of $t$ if $c_i>0$, and because $t\\ge0$ if $c_i\\le0$.",
+       "lean": "have hb : ∀ i, 0 ≤ b i := by"
+      },
+      {
+       "step": "The new coefficient of $v_r$ is zero, so $x$ is in the cone over the other vectors.",
+       "lean": "have hbr : b r = 0 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.positiveSpan_delete_inter": {
+     "of": "e0942fa399ce97be",
+     "plainReading": "Let $c_i,c_k>0$ with $i\\ne k$. The cone without $v_i$ and the cone without $v_k$ meet exactly in the cone without both. So the pieces meet face to face.",
+     "proofSketch": [
+      {
+       "step": "A common point $x$ has a representation $a$ with $a_i=0$ and a representation $b$ with $b_k=0$. The difference $a-b$ is a relation, so $a-b=tc$ by `Norine.CorankOneRelation.relation_eq_smul`.",
+       "lean": "obtain ⟨t, ht⟩ := R.relation_eq_smul hrank d hd"
+      },
+      {
+       "step": "At $i$ this gives $-b_i=tc_i$, so $t\\le0$. At $k$ it gives $a_k=tc_k$, so $t\\ge0$. Hence $t=0$ and $a=b$, and this representation uses neither $v_i$ nor $v_k$.",
+       "lean": "have ht0 : t = 0 := le_antisymm hti htk"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.positiveSubdivision": {
+     "of": "9b86f82bc2787a6e",
+     "plainReading": "The cones obtained by leaving out one vector $v_r$ with $c_r>0$ form a face-to-face subdivision of the cone over all $j+2$ vectors. For three vectors in the plane with $v_2=v_1+v_3$, the relation $v_1-v_2+v_3=0$ gives the two cones over $v_2,v_3$ and over $v_1,v_2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.negativeSubdivision": {
+     "of": "c67f21f46fef3abc",
+     "plainReading": "The same construction for the vectors with $c_r<0$, obtained by negating the relation. It subdivides the same cone. In the example $v_1-v_2+v_3=0$ it has the single piece over $v_1,v_3$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.sum_positive_radialChains": {
+     "of": "b43bfe6dfd974e99",
+     "plainReading": "The radial chains without $v_r$, summed over the $r$ with $c_r>0$, give the class of the cone over all the vectors.",
+     "proofSketch": [
+      {
+       "step": "For $c_r\\ne0$ the remaining vectors are independent, so each term is the class of a piece of `Norine.CorankOneRelation.positiveSubdivision`.",
+       "lean": "exact radialChain_of_independent _"
+      },
+      {
+       "step": "In the quotient, the class of the cone is the sum of the classes of the pieces of a subdivision.",
+       "lean": "have hsub := subdivision_relation (R.positiveSubdivision hzero hrank)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.CorankOneRelation.sum_radialChains_eq_zero": {
+     "of": "f3bf6aeff8485057",
+     "plainReading": "Lemma 5.4 for $j+2$ vectors that span a space of dimension $j+1$ and whose convex hull avoids the origin: the sum over $r$ of the radial chains without $v_r$ is zero.",
+     "proofSketch": [
+      {
+       "step": "Split the sum by the sign of $c_r$. If $c_r=0$, then the relation is a relation among the remaining vectors, so they are dependent and the term is zero.",
+       "lean": "have hdep := R.deleteFamily_dependent_of_coefficient_eq_zero r hz"
+      },
+      {
+       "step": "The terms with $c_r>0$ sum to the class $[P]$ of the whole cone. The terms with $c_r<0$ also sum to $[P]$, because they come from another subdivision of the same cone.",
+       "lean": "rw [R.sum_positive_radialChains hzero hrank,"
+      },
+      {
+       "step": "So the total is $[P]+[P]=0$ over $\\mathbb F_2$.",
+       "lean": "have htwo : (1 : F₂) + 1 = 0 := by decide"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.radialBoundary": {
+     "of": "c95656747476b82e",
+     "plainReading": "The boundary that a radial chain should have: the sum of the facets of the cone if the vectors are independent and their convex hull avoids the origin, and $0$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.radialBoundary_eq_sum_of_zero_not_mem": {
+     "of": "7170b90bf87e8d49",
+     "plainReading": "If the convex hull of $v_0,\\dots,v_{j+1}$ avoids the origin, then the boundary of their radial chain is the sum of the radial chains obtained by leaving out one vector. This is the case of Lemma 5.6 that needs no property of rook labels.",
+     "proofSketch": [
+      {
+       "step": "If the vectors are independent, this is the facet formula `Norine.polytopeBoundaryClass_radialPolytope`.",
+       "lean": "polytopeBoundaryClass_radialPolytope]"
+      },
+      {
+       "step": "If they are dependent, the left side is zero. If their rank is less than $j+1$, then all subfamilies of $j+1$ vectors are dependent, and every term on the right is zero.",
+       "lean": "exact (radialChain_deleteFamily_sum_zero_of_rank_lt v hzero hranklow).symm"
+      },
+      {
+       "step": "If their rank is $j+1$, then the terms on the right cancel by `Norine.CorankOneRelation.sum_radialChains_eq_zero`.",
+       "lean": "let R := (exists_corankOneRelation v hzero hrank).some"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/RookChainMap.lean": {
+   "about": "This file constructs the chain map $\\Theta$ from the cube boundary to polyhedral chains (Section 5). Triangulate a cube face, replace each vertex $x$ by the root of its label, and take the radial chain of each simplex. The key point is Lemma 5.6, which uses the rank bound for rook galleries when the origin is in the convex hull of the roots.",
+   "decls": {
+    "Norine.cellRootFamily": {
+     "of": "e2a53e5b7a11b4c8",
+     "plainReading": "The roots $e_a-e_b$ of the labels at the vertices of a simplex, in some order.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.rhoCellMap": {
+     "of": "ae9d7cdecf5460b0",
+     "plainReading": "The linear map $\\rho_j$: it sends a simplex with vertices $x_0,\\dots,x_j$ to the radial chain $R[v(x_0),\\dots,v(x_j)]$, where $v(x)$ is the root of the label $q(x)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.freudenthal_one_zero_not_mem": {
+     "of": "00a2cdd19fab6bc2",
+     "plainReading": "For an edge of the cube, the segment between the roots at its two ends does not contain the origin. This is the low-dimensional case that Lemma 5.6 treats separately.",
+     "proofSketch": [
+      {
+       "step": "The two labels form a gallery with $m=2$. If the origin were in the segment, the rank bound would say that the two roots span a space of dimension $0$.",
+       "lean": "have hrank := rookGallery_rank labels (by omega) (sigma.labels_rookGallery q) hzero"
+      },
+      {
+       "step": "But a root is never zero, by `Norine.root_ne_zero`.",
+       "lean": "have hv : v ≠ 0 := root_ne_zero (labels 0)"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.freudenthalCell_radialBoundary_eq_sum": {
+     "of": "4e19a1178387cfce",
+     "plainReading": "Lemma 5.6 for one Freudenthal simplex: the boundary of its radial chain is the sum of the radial chains of its facets.",
+     "proofSketch": [
+      {
+       "step": "If the origin is not in the convex hull of the roots, this is `Norine.radialBoundary_eq_sum_of_zero_not_mem`.",
+       "lean": "exact radialBoundary_eq_sum_of_zero_not_mem v hzero"
+      },
+      {
+       "step": "Now let the origin be in the convex hull. The left side is zero by definition. The labels along the simplex form a rook gallery of length $j+2$, so by Lemma 5.1 the roots span a space of dimension at most $j$.",
+       "lean": "have hrankGallery := rookGallery_rank labels (by omega)"
+      },
+      {
+       "step": "So any $j+1$ of the roots are linearly dependent, and every term on the right is zero. This argument is for $j\\ge1$.",
+       "lean": "(deletedFamily_dependent_of_rank_lt v hrank r)"
+      },
+      {
+       "step": "For $j=0$ the simplex is an edge, and the origin cannot be in the convex hull, by `Norine.freudenthal_one_zero_not_mem`.",
+       "lean": "exact (freudenthal_one_zero_not_mem q σ hzeroOrdered).elim"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.rhoRadialBoundaryMap": {
+     "of": "1883c749b4e30cbb",
+     "plainReading": "The linear map that sends a simplex to the boundary of its radial chain, in the sense of `Norine.radialBoundary`. It is used until the boundary on polyhedral chains is available.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.rhoRadialBoundaryMap_freudenthalChain": {
+     "of": "c216120a779b503f",
+     "plainReading": "Lemma 5.6 for a triangulated cube face $F$: taking radial chains and then the boundary is the same as taking the simplicial boundary and then radial chains.",
+     "proofSketch": [
+      {
+       "step": "By linearity it is enough to check each Freudenthal simplex of $F$, and this is `Norine.freudenthalCell_radialBoundary_eq_sum`. The rank bound needs a monotone path, so the claim is for these simplices and not for arbitrary ones.",
+       "lean": "exact rhoRadialBoundaryMap_freudenthal_single q"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedThetaMap": {
+     "of": "fca6d5b18d182c28",
+     "plainReading": "The map $\\Theta_j=\\rho_j\\circ F_j$ from cubical chains to polyhedral chains: triangulate each face, then take radial chains of the root vectors. It is the chain map of Proposition 5.7.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.unorderedTheta_radialBoundary": {
+     "of": "9d9d7fe8a723b9de",
+     "plainReading": "The map $\\Theta$ is compatible with boundaries, where the boundary on the target side is computed simplex by simplex with `Norine.radialBoundary`.",
+     "proofSketch": [
+      {
+       "step": "By Lemma 5.6, the boundary of the radial chains of the triangulated chain $z$ is $\\rho$ applied to the simplicial boundary of the triangulation.",
+       "lean": "rw [rhoRadialBoundaryMap_freudenthalMap,"
+      },
+      {
+       "step": "The simplicial boundary of the triangulation is the triangulation of the cubical boundary, by `Norine.unorderedFreudenthalMap_boundary`.",
+       "lean": "unorderedFreudenthalMap_boundary, unorderedThetaMap,"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedThetaMap_antipode": {
+     "of": "32a857d111c1a1d5",
+     "plainReading": "The map $\\Theta$ is equivariant: it commutes with the antipodal maps.",
+     "proofSketch": [
+      {
+       "step": "The Freudenthal triangulation commutes with the antipodal map, by `Norine.unorderedFreudenthalMap_antipode`.",
+       "lean": "rw [unorderedThetaMap, LinearMap.comp_apply, unorderedFreudenthalMap_antipode,"
+      },
+      {
+       "step": "The label at $-x$ is the transpose of the label at $x$, so the root at $-x$ is the negative of the root at $x$. By equation (7), `Norine.radialChain_neg`, the map $\\rho$ also commutes with the antipodal maps.",
+       "lean": "rhoCellMap_antipode, LinearMap.comp_apply]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.unorderedThetaMap_augmentation": {
+     "of": "a73118a361f4595e",
+     "plainReading": "The map $\\Theta$ preserves the augmentation: each vertex of the cube goes to one point of the sphere.",
+     "proofSketch": [
+      {
+       "step": "The root at a vertex is not zero, so it is independent and avoids the origin. Its radial chain is a single point, which has augmentation $1$.",
+       "lean": "rw [unorderedThetaMap, LinearMap.comp_apply, rhoCellMap_augmentation,"
+      },
+      {
+       "step": "The Freudenthal map also preserves the augmentation, by `Norine.unorderedFreudenthalMap_augmentation`.",
+       "lean": "unorderedFreudenthalMap_augmentation]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/PolyhedralTheory.lean": {
+   "about": "This file lists exactly what the proof needs from polyhedral geometry (Propositions 4.5 and 4.6 and Lemma 4.7). It shows that these facts, together with the map $\\Theta$, give the chain realization of Proposition 5.7. The facts themselves are proved in `CompletePolyhedralTheory.lean`.",
+   "decls": {
+    "Norine.PolyhedralBoundaryTheory": {
+     "of": "bb4589146837d31e",
+     "plainReading": "The geometric input as one structure: a boundary map on polyhedral chains that sends a polytope to the sum of its facets, with $\\partial\\partial=0$ and $\\varepsilon\\partial=0$, that commutes with the antipodal map, together with exactness of the norm.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.complex": {
+     "of": "ba15d2bc66ea2265",
+     "plainReading": "The augmented chain complex of spherical polyhedral chains modulo subdivision. It is the target complex $D$ in Lemma 3.1.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.radialChain_boundary": {
+     "of": "1af082abd3038fd7",
+     "plainReading": "The boundary of a radial chain is what `Norine.radialBoundary` says.",
+     "proofSketch": [
+      {
+       "step": "In the degenerate cases both sides are zero. If the vectors are independent and avoid the origin, the radial chain is the class of a polytope, and its boundary is the sum of the facets.",
+       "lean": "G.boundary_polytope, radialBoundary, dif_pos hzero, dif_pos hli]"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.unorderedTheta_boundary": {
+     "of": "7634ae2b9667093e",
+     "plainReading": "The map $\\Theta$ is a chain map: $\\partial\\Theta=\\Theta\\partial$.",
+     "proofSketch": [
+      {
+       "step": "By `Norine.PolyhedralBoundaryTheory.radialChain_boundary`, the true boundary of the radial chains is the one computed simplex by simplex. Then apply `Norine.unorderedTheta_radialBoundary`.",
+       "lean": "rw [unorderedThetaMap, LinearMap.comp_apply, G.rhoCellMap_boundary,"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.thetaHom": {
+     "of": "bb0b9cc1d468bf3d",
+     "plainReading": "The map $\\Theta$ as an augmentation-preserving chain map from the complex of the cube boundary to the complex of polyhedral chains.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.thetaHom_equivariant": {
+     "of": "98c67cd84519f798",
+     "plainReading": "The chain map $\\Theta$ commutes with the two antipodal involutions.",
+     "proofSketch": [
+      {
+       "step": "This is `Norine.unorderedThetaMap_antipode` in every degree.",
+       "lean": "exact (unorderedThetaMap_antipode K j q z).symm"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.normExactThrough": {
+     "of": "f81c0da55d148d76",
+     "plainReading": "The polyhedral complex satisfies the target hypothesis of Lemma 3.1 with $d=K-2$.",
+     "proofSketch": [
+      {
+       "step": "There are no nonzero chains above degree $K-2$, the dimension of the sphere, by `Norine.polyChain_eq_zero_above`.",
+       "lean": "exact polyChain_eq_zero_above K i hi z"
+      },
+      {
+       "step": "The norm is exact in every degree by Lemma 4.7, which is part of the assumed theory.",
+       "lean": "exact G.norm_exact i z hz"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.PolyhedralBoundaryTheory.chainRealization": {
+     "of": "75cc90c586c085a0",
+     "plainReading": "Proposition 5.7, given the polyhedral theory. A rook labeling of the $K$-cube with $K$ symbols, $K\\ge2$, gives the chain data: the cube boundary as source, polyhedral chains as target, and $\\Theta$ as the equivariant chain map.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.CompletePolyhedralBoundaryTheory": {
+     "of": "c401c3f3073e999e",
+     "plainReading": "The statement that the polyhedral theory exists for every $K\\ge2$. It is proved as `Norine.completePolyhedralBoundaryTheory`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.polyhedralChainMapConstruction_of_boundaryTheory": {
+     "of": "21ea0d9ddf637edf",
+     "plainReading": "If the polyhedral theory exists for all $K\\ge2$, then Proposition 5.7 holds.",
+     "proofSketch": [
+      {
+       "step": "For each labeling take the chain data `Norine.PolyhedralBoundaryTheory.chainRealization`.",
+       "lean": "exact ⟨(hG K hK).some.chainRealization hK q⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.norineConjecture_of_boundaryTheory": {
+     "of": "b2638d0ced295872",
+     "plainReading": "If the polyhedral theory exists for all $K\\ge2$, then Norine's conjecture holds.",
+     "proofSketch": [
+      {
+       "step": "The theory gives Proposition 5.7, and Proposition 5.7 implies the conjecture by `Norine.norineConjecture_of_polyhedralChainMapConstruction`.",
+       "lean": "(polyhedralChainMapConstruction_of_boundaryTheory hG)"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/CompletePolyhedralTheory.lean": {
+   "about": "This file completes the proof. It shows that the boundary on polyhedral chains satisfies $\\partial\\partial=0$, has augmentation zero and commutes with the antipodal map. Together with Lemma 4.7 this is the full polyhedral theory, and Norine's conjecture follows without further assumptions.",
+   "decls": {
+    "Norine.polyBoundary_boundary": {
+     "of": "2e248c53edd4ce0d",
+     "plainReading": "Proposition 4.5: the boundary of a boundary is zero for polyhedral chains.",
+     "proofSketch": [
+      {
+       "step": "Lift the chain to a free chain, and by linearity take one polytope $P$. Its boundary is the sum of its facets.",
+       "lean": "obtain ⟨z, rfl⟩ := (subdivisionSubmodule K (j + 2)).mkQ_surjective z"
+      },
+      {
+       "step": "In the sum of the facets of these facets, each term appears twice by the diamond property, so the sum is zero. This is `Norine.freePolyBoundary_facetFreeSum_zero`.",
+       "lean": "exact polyBoundary_freePolyBoundary_zero K j z"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyAugmentation_polyBoundary": {
+     "of": "cfbaaa29ad8f5971",
+     "plainReading": "The boundary of a polyhedral 1-chain has augmentation zero.",
+     "proofSketch": [
+      {
+       "step": "Lift to a free chain and take one polytope. A spherical 1-polytope has two endpoints, so the claim is `Norine.SphericalPolytope.polyAugmentation_boundaryClass_one`, which is Proposition 4.6.",
+       "lean": "exact polyAugmentation_freePolyBoundary K z"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.polyBoundary_antipode": {
+     "of": "ac453b2ab7fe43d7",
+     "plainReading": "The boundary on polyhedral chains commutes with the antipodal map.",
+     "proofSketch": [
+      {
+       "step": "On one polytope this says that the facets of $-P$ are the antipodes of the facets of $P$, which is `Norine.polytopeBoundaryClass_neg`.",
+       "lean": "exact freePolyBoundary_antipodeLinear K j z"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.constructivePolyhedralBoundaryTheory": {
+     "of": "7f6c76264fa5ea41",
+     "plainReading": "The polyhedral theory for a given $K$. Its boundary is `Norine.polyBoundary`, and its norm exactness is Lemma 4.7, `Norine.polyChain_norm_exact_constructive`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.completePolyhedralBoundaryTheory": {
+     "of": "bfaa4e1b2dc96560",
+     "plainReading": "The polyhedral theory exists for every $K\\ge2$.",
+     "proofSketch": [
+      {
+       "step": "Take `Norine.constructivePolyhedralBoundaryTheory`.",
+       "lean": "exact ⟨constructivePolyhedralBoundaryTheory K⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "Norine.norineConjecture": {
+     "of": "8269f6e74947cfe5",
+     "plainReading": "Norine's conjecture (Theorem 1.1). For every $n\\ge2$, every red-blue coloring of the edges of the $n$-cube in which antipodal edges have opposite colors has a monochromatic path from some vertex to its antipode.",
+     "proofSketch": [
+      {
+       "step": "Suppose a coloring has no such path. Label each vertex $x$ by the pair (red component of $x$, red component of $-x$). A red edge keeps the first entry, and a blue edge keeps the second, because its antipodal edge is red.",
+       "lean": "norineConjecture_of_boundaryTheory completePolyhedralBoundaryTheory"
+      },
+      {
+       "step": "Add unused symbols and ignored coordinates. This gives a rook labeling of the $K$-cube with $K$ symbols, for some $K\\ge2$ (`Norine.diagonalRookLabelingOfCounterexample`). It remains to show that no such labeling exists.",
+       "lean": ""
+      },
+      {
+       "step": "Replace the label $(a,b)$ by the root $e_a-e_b$ in $W_K$, whose unit sphere has dimension $K-2$. Antipodal vertices get opposite vectors.",
+       "lean": ""
+      },
+      {
+       "step": "Triangulate each face of the cube boundary by monotone paths, and send each simplex to the part of the sphere in the cone over its root vectors. Degenerate simplices go to $0$. This is the map $\\Theta$ (`Norine.unorderedThetaMap`).",
+       "lean": ""
+      },
+      {
+       "step": "The map $\\Theta$ commutes with boundaries. If the origin is not in the convex hull of the roots of a simplex, this follows from the facet formula and from two subdivisions of one cone that cancel (`Norine.radialBoundary_eq_sum_of_zero_not_mem`).",
+       "lean": ""
+      },
+      {
+       "step": "If the origin is in the convex hull, the rook condition is needed. The labels along a monotone path form a gallery, and `Norine.rookGallery_rank` bounds the rank of the roots so strongly that all facets of the simplex are degenerate too.",
+       "lean": ""
+      },
+      {
+       "step": "The target consists of spherical polytopes modulo subdivision. Its boundary is well defined and squares to zero (`Norine.polyBoundary_boundary`), it has no chains above degree $K-2$, and its antipodal norm is exact (`Norine.polyChain_norm_exact_constructive`).",
+       "lean": "completePolyhedralBoundaryTheory"
+      },
+      {
+       "step": "The source, the boundary of the $K$-cube, is exact through degree $K-2$ (`Norine.boundaryCubeComplex_exactThrough`). The map $\\Theta$ preserves the augmentation and commutes with the antipodal maps.",
+       "lean": ""
+      },
+      {
+       "step": "By the chain-level Borsuk-Ulam obstruction (`Norine.AugmentedChainComplex.no_equivariant_chainMap`) such a map cannot exist. So there is no such labeling, and the coloring has a monochromatic antipodal path.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/StandardResolution.lean": {
+   "about": "This file defines a small complex with one free orbit $\\{g,Tg\\}$ in every degree and boundary $1+T$. FORMALIZATION.md lists it with the algebraic obstruction. The final proof of the conjecture does not use it; there the source complex is the boundary of the cube.",
+   "decls": {
+    "Norine.standardResolution": {
+     "of": "f8a1de8012337217",
+     "plainReading": "The complex with $V_i=\\mathbb F_2^2$ in every degree, on a basis $\\{g,Tg\\}$ exchanged by the involution $T$. The boundary is $1+T$, and the augmentation adds the two coefficients.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.standardResolution_exactThrough": {
+     "of": "b8dcc18b776aa4df",
+     "plainReading": "This complex is exact through every degree $d$.",
+     "proofSketch": [
+      {
+       "step": "A chain of augmentation zero has equal coefficients on $g$ and $Tg$, so it is $0$ or $g+Tg=(1+T)g$, a boundary.",
+       "lean": "exact_zero x hx := resolutionAugmentation_exact x hx"
+      },
+      {
+       "step": "In higher degrees, exactness says that the kernel of $1+T$ is its image. This holds because $T$ exchanges the two basis elements, by `Norine.norm_exact_of_fixedPointFree`.",
+       "lean": "exact_positive i hi x hx := resolutionNorm_exact x hx"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Norine/ResolutionMap.lean": {
+   "about": "This file restates the obstruction of Lemma 3.1 without a source complex: a target complex that vanishes above degree $d$ and has an exact norm contains no infinite norm tower that starts with augmentation 1. The final proof of the conjecture does not use this file.",
+   "decls": {
+    "Norine.InfiniteNormTower": {
+     "of": "5be66624c5dfdf22",
+     "plainReading": "An infinite sequence $y_0,y_1,\\dots$ in a complex with $\\partial y_{i+1}=(1+U)y_i$ and $\\varepsilon(y_0)=1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.resolutionHom": {
+     "of": "0f4db94be5205394",
+     "plainReading": "The chain map from `Norine.standardResolution` that a norm tower defines: in degree $i$ it sends $g$ to $y_i$ and $Tg$ to $Uy_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Norine.no_infiniteNormTower": {
+     "of": "f621ccd771f3e939",
+     "plainReading": "If $D$ vanishes above degree $d$ and its norm is exact, then $D$ contains no infinite norm tower with $\\varepsilon(y_0)=1$.",
+     "proofSketch": [
+      {
+       "step": "A tower gives an equivariant augmentation-preserving chain map from `Norine.standardResolution` to $D$, by `Norine.resolutionHom`.",
+       "lean": "⟨resolutionHom U tower, resolutionHom_equivariant U tower⟩"
+      },
+      {
+       "step": "The source is exact, so Lemma 3.1, `Norine.AugmentedChainComplex.no_equivariant_chainMap`, excludes such a map.",
+       "lean": "(standardResolution_exactThrough d) hD"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  }
+ }
+}

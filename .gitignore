@@ -51,3 +51,6 @@ bench/out/
 # Lean build of lean/ (CI)
 lean/.lake/
 lean/report.json
+
+# GitHub answers kept by `npm run demo`
+/.demo/

@@ -1,0 +1,1182 @@
+{
+ "repo": "YuvalFilmus/random-order-greedy-rho4-certificate",
+ "files": {
+  "RandomOrderGreedy/Definition.lean": {
+   "about": "This file fixes the model: monotone submodular maximization over a partition matroid with $n$ nonempty parts, where the parts arrive in a uniformly random order and greedy picks one candidate from each part as it arrives. It ends with the definition of $\\rho(n)$, the best expected approximation ratio that random-order greedy guarantees. The other files compute $\\rho(1)=1$, $\\rho(2)=2/3$, $\\rho(3)=7/12$ and $\\rho(4)=103/180$ for exactly this definition.",
+   "decls": {
+    "RandomOrderGreedy.Instance": {
+     "of": "22f37e2bc553cbc6",
+     "plainReading": "An instance is a finite set of candidates, a map `part` that sends each candidate to one of $n$ parts (every part nonempty), and a real set function $f$ (called `value`) with $f(\\emptyset)=0$ that is monotone and submodular. Submodularity is stated in the lattice form $f(A\\cup B)+f(A\\cap B)\\le f(A)+f(B)$. Nonnegativity of $f$ is not a field because it follows from $f(\\emptyset)=0$ and monotonicity.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Instance.Feasible": {
+     "of": "fbca7d46eb6f7bf7",
+     "plainReading": "A set $S$ of candidates is feasible if two members of $S$ in the same part are equal, so $S$ contains at most one candidate from each part. These are the independent sets of the partition matroid.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Instance.IsOptimal": {
+     "of": "efc43b79520a2093",
+     "plainReading": "$O$ is an optimal solution: it is feasible, and $f(S)\\le f(O)$ for every feasible $S$. This is a property of a set $O$, so later theorems hold for every optimal $O$ and never need to name one maximizer.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Instance.optimal_representatives": {
+     "of": "a97c505f53aa23eb",
+     "plainReading": "Every optimum has the same value as a full transversal: there are candidates $o_0,\\dots,o_{n-1}$, with $o_i$ in part $i$, such that $f(\\{o_0,\\dots,o_{n-1}\\})=f(O)$. The lower bounds for three and four parts start by replacing $O$ with such a transversal.",
+     "proofSketch": [
+      {
+       "step": "For each part $i$ choose $o_i$ as follows. If $O$ contains a candidate of part $i$, take it. It is the only one, because $O$ is feasible. If $O$ misses part $i$, take any candidate of that part, which exists because parts are nonempty.",
+       "lean": "have representative (i : Fin n) :"
+      },
+      {
+       "step": "The set $\\{o_0,\\dots,o_{n-1}\\}$ is feasible: $o_i$ and $o_j$ lie in parts $i$ and $j$, so if their parts agree then $i=j$.",
+       "lean": "have hbase : I.Feasible (Finset.univ.image o) := by"
+      },
+      {
+       "step": "It contains $O$, because each $x\\in O$ equals the representative chosen for its own part.",
+       "lean": "have hsubset : O ⊆ Finset.univ.image o := by"
+      },
+      {
+       "step": "Optimality of $O$ gives $f(\\{o_i\\})\\le f(O)$, and monotonicity gives the reverse inequality. So the two values are equal.",
+       "lean": "exact le_antisymm (hmax _ hbase) (I.monotone hsubset)"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Policy": {
+     "of": "c201b0e34847cc78",
+     "plainReading": "A policy says which candidate is taken at each moment. Its only input is the revealed prefix, a list with the newest part first: on the list $i,\\text{past}$, part $i$ has just arrived and `past` arrived before it, most recent first. Since the unseen parts are not an argument, the choice cannot depend on the order in which they will come.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Policy.chosen": {
+     "of": "4c9e21119ee95506",
+     "plainReading": "The set of candidates taken along a revealed prefix, computed recursively: nothing for the empty prefix, and for the prefix $i,\\text{past}$ the set already chosen along `past` together with the new choice. For example, if part $0$ came and then part $1$, the set is $\\{\\text{choose}[1,0],\\text{choose}[0]\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.Policy.IsGreedy": {
+     "of": "d33b09bfd1f2630d",
+     "plainReading": "A policy is greedy if, at every revealed prefix without repeated parts, it takes a candidate of the part that just arrived, and no other candidate $x$ of that part would give a larger value $f(S\\cup\\{x\\})$, where $S$ is the set chosen so far. Ties may be broken in any way, and the tie-breaking may depend on the prefix.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.arrivalOrder": {
+     "of": "8c4c8b3cf8c9d2da",
+     "plainReading": "The list $\\sigma(0),\\sigma(1),\\dots,\\sigma(n-1)$: the parts in the order in which they arrive under the permutation $\\sigma$. It is in chronological order, and it is reversed before it is given to a policy.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.outcome": {
+     "of": "1f270f36064ef6c8",
+     "plainReading": "The value $f(S)$ of the set $S$ that the policy has collected after all parts have arrived in the order $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.expectedValue": {
+     "of": "67af85621f5ccad7",
+     "plainReading": "The expected value of the greedy solution when the arrival order is uniform: the sum of `outcome` over all $n!$ permutations, divided by $n!$. The only randomness is the order. The policy itself is deterministic.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.IsGuarantee": {
+     "of": "c5eacd718a3cb43c",
+     "plainReading": "$c$ is a guarantee for $n$ parts if $c\\cdot f(O)\\le \\mathbb E[\\text{greedy}]$ for every instance with $n$ parts, every greedy policy and every optimal $O$. Because every greedy policy is included, ties are broken in the worst possible way.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.ρ": {
+     "of": "e8816ceeb7b112c1",
+     "plainReading": "$\\rho(n)$ is the supremum of all constants $c$ that random-order greedy guarantees on $n$ parts. This is Definition 1.1 of the note *Random order greedy up to 4 parts*.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "lean": "sSup {c : ℝ | IsGuarantee n c}",
+       "message": "For $n=0$ the optimum is $f(\\emptyset)=0$, so every real $c$ is a guarantee. Lean assigns the supremum of a set that is not bounded above the value $0$, so $\\rho(0)=0$ here by convention. For $n\\ge1$ the set is nonempty and bounded above by $1$, and the supremum is the usual one."
+      }
+     ]
+    }
+   }
+  },
+  "RandomOrderGreedy/OnePart.lean": {
+   "about": "The case of one part: $\\rho(1)=1$. With one part there is one step, and greedy takes a best single candidate, which is an optimal solution. A one-candidate instance shows that no constant above $1$ is a guarantee, so the file is also a small model of the lower and upper bound argument used for two, three and four parts.",
+   "decls": {
+    "RandomOrderGreedy.expectedValue_one": {
+     "of": "d9be9ab05c1af7c4",
+     "plainReading": "With one part there is one arrival order, so the expected value is $f(\\{s\\})$, where $s$ is the candidate the policy takes when part $0$ arrives.",
+     "proofSketch": [
+      {
+       "step": "There is one permutation of $\\{0\\}$, and $1!=1$. The prefix at the only step is the list $[0]$, so the chosen set is $\\{\\text{choose}[0]\\}$. Unfolding the definitions gives the formula.",
+       "lean": "simp [expectedValue, outcome, arrivalOrder, Policy.chosen]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.one_isGuarantee": {
+     "of": "1562499fbd100951",
+     "plainReading": "The constant $1$ is a guarantee for one part: greedy always reaches the optimum value.",
+     "proofSketch": [
+      {
+       "step": "By the previous lemma the expected value is $f(\\{s\\})$ with $s$ the greedy choice.",
+       "lean": "rw [expectedValue_one]"
+      },
+      {
+       "step": "If the optimal set $O$ is empty, then $f(O)=0\\le f(\\{s\\})$ by normalization and monotonicity.",
+       "lean": "by_cases hO : O = ∅"
+      },
+      {
+       "step": "Otherwise take $x\\in O$. All candidates are in the single part, so feasibility forces $O=\\{x\\}$.",
+       "lean": "have hO_singleton : O = {x} := by"
+      },
+      {
+       "step": "The greedy rule at the first step compares $s$ with $x$ and gives $f(\\{x\\})\\le f(\\{s\\})$. Hence $1\\cdot f(O)\\le f(\\{s\\})$.",
+       "lean": "have hchoice := hgreedy 0 [] (by simp)"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.oneCandidateInstance": {
+     "of": "2bfdc6d9d01ff788",
+     "plainReading": "The smallest instance: one part, one candidate, and $f(S)=|S|$. Its optimum is $1$, and it is used to show that no guarantee can exceed $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.oneCandidatePolicy": {
+     "of": "e70b8c9998b54925",
+     "plainReading": "The only policy on the one-candidate instance: it always takes the single candidate.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.oneCandidatePolicy_isGreedy": {
+     "of": "4179bbfbcb0cb1ea",
+     "plainReading": "The only policy on the one-candidate instance is greedy.",
+     "proofSketch": [
+      {
+       "step": "There is one part and one candidate. So the choice lies in the arriving part, and the only alternative it must beat is itself.",
+       "lean": "intro i past _hnodup"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.oneCandidate_optimal": {
+     "of": "b8b8ea5e10c8359b",
+     "plainReading": "The set holding the single candidate is optimal in the one-candidate instance.",
+     "proofSketch": [
+      {
+       "step": "It is feasible because any two of its members are the same candidate. Every set $S$ of candidates has at most one element, so $f(S)=|S|\\le1=f(\\{()\\})$.",
+       "lean": "have hcard : (S.card : ℝ) ≤ 1 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.isGuarantee_one_iff": {
+     "of": "79b9a5b23eaada49",
+     "plainReading": "For one part, $c$ is a guarantee exactly when $c\\le1$. This describes the whole set whose supremum is $\\rho(1)$.",
+     "proofSketch": [
+      {
+       "step": "If $c$ is a guarantee, apply it to the one-candidate instance. The optimum and the greedy value are both $1$, so $c\\cdot1\\le1$.",
+       "lean": "have h := hc oneCandidateInstance oneCandidatePolicy"
+      },
+      {
+       "step": "Conversely let $c\\le1$. The optimum value is nonnegative, since $f(O)\\ge f(\\emptyset)=0$.",
+       "lean": "have hnonneg : 0 ≤ I.value O := by"
+      },
+      {
+       "step": "So $c\\,f(O)\\le 1\\cdot f(O)$, and this is at most the expected greedy value because $1$ is a guarantee.",
+       "lean": "mul_le_mul_of_nonneg_right hc hnonneg"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.rho_one": {
+     "of": "8f623a2ef6faa6d2",
+     "plainReading": "$\\rho(1)=1$: random-order greedy is optimal when there is one part.",
+     "proofSketch": [
+      {
+       "step": "By `isGuarantee_one_iff` the set of guarantees is the half-line $(-\\infty,1]$.",
+       "lean": "have hset : {c : ℝ | IsGuarantee 1 c} = Set.Iic 1 := by"
+      },
+      {
+       "step": "The supremum of $(-\\infty,1]$ is $1$.",
+       "lean": "rw [hset, csSup_Iic]"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "RandomOrderGreedy/TwoParts.lean": {
+   "about": "The case of two parts: $\\rho(2)=2/3$. The lower bound combines the greedy choices with one submodular inequality. The upper bound is a coverage instance on six atoms in which greedy always ends with value $4$ against an optimum of $6$. The file also introduces marginals and the facts about coverage functions that the next two files reuse.",
+   "decls": {
+    "RandomOrderGreedy.expectedValue_two": {
+     "of": "1c749a64f9aaaf93",
+     "plainReading": "With two parts there are two arrival orders. The expected value is the average of $f(\\{s_0,s_{01}\\})$ and $f(\\{s_1,s_{10}\\})$, where $s_i$ is the choice when part $i$ comes first and $s_{ij}$ is the choice for part $j$ when it comes after part $i$.",
+     "proofSketch": [
+      {
+       "step": "The two permutations of $\\{0,1\\}$ are the identity and the swap, so the sum over permutations has two terms and $2!=2$.",
+       "lean": "rw [expectedValue, perm_two_univ]"
+      },
+      {
+       "step": "Unfold the chosen set for each order. The policy receives the list with the newest part first, so the second choice after part $0$ is $\\text{choose}[1,0]$.",
+       "lean": "simp [outcome, arrivalOrder, Policy.chosen, idTwo]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.marginal": {
+     "of": "8b96470fe64abb18",
+     "plainReading": "The marginal value $f(x\\mid S)=f(S\\cup\\{x\\})-f(S)$: how much $x$ adds to $S$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.marginal_antitone": {
+     "of": "99ca2bb55896a740",
+     "plainReading": "Diminishing returns: if $A\\subseteq B$ then $f(x\\mid B)\\le f(x\\mid A)$. The definition of an instance uses the lattice form of submodularity, and this lemma turns it into the form that the proofs use.",
+     "proofSketch": [
+      {
+       "step": "If $x\\in B$, then $f(x\\mid B)=0$, while $f(x\\mid A)\\ge0$ by monotonicity.",
+       "lean": "have hmono := I.monotone (Finset.subset_insert x A)"
+      },
+      {
+       "step": "If $x\\notin B$, then $(A\\cup\\{x\\})\\cup B=B\\cup\\{x\\}$ and $(A\\cup\\{x\\})\\cap B=A$.",
+       "lean": "have hi : insert x A ∩ B = A := by"
+      },
+      {
+       "step": "Submodularity for the sets $A\\cup\\{x\\}$ and $B$ now says $f(B\\cup\\{x\\})+f(A)\\le f(A\\cup\\{x\\})+f(B)$. Rearranging gives the claim.",
+       "lean": "have hsub := I.submodular (insert x A) B"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.two_part_key_inequality": {
+     "of": "100c323e116eef86",
+     "plainReading": "For any four candidates, $f(\\{o_0,o_1\\})\\le f(o_0\\mid s_1)+f(o_1\\mid s_0)+f(\\{s_0,s_1\\})$. In the lower bound the $o_i$ form an optimal pair and the $s_i$ are the two possible first picks. The two marginals are what a greedy second step is compared with.",
+     "proofSketch": [
+      {
+       "step": "By monotonicity $f(\\{o_0,o_1\\})\\le f(\\{s_0,s_1,o_0,o_1\\})$.",
+       "lean": "have hmono : I.value {o₀, o₁} ≤ I.value (insert o₁ B) := by"
+      },
+      {
+       "step": "Build the large set from $\\{s_0,s_1\\}$ by adding $o_0$. Its marginal over $\\{s_0,s_1\\}$ is at most its marginal over the smaller set $\\{s_1\\}$.",
+       "lean": "marginal I o₀ {s₀, s₁} ≤ marginal I o₀ {s₁} :="
+      },
+      {
+       "step": "Then add $o_1$. Its marginal over $\\{s_0,s_1,o_0\\}$ is at most its marginal over $\\{s_0\\}$. Adding the three contributions gives the inequality.",
+       "lean": "marginal I o₁ B ≤ marginal I o₁ {s₀} :="
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.optimal_pair_exists": {
+     "of": "8b2484527ccf1ecd",
+     "plainReading": "For two parts, an optimum can be replaced by a pair $o_0,o_1$, one from each part, with the same value. This is `Instance.optimal_representatives` for $n=2$, proved again directly.",
+     "proofSketch": [
+      {
+       "step": "In each part take the member of $O$ if there is one, and any candidate of that part otherwise.",
+       "lean": "have representative (i : Fin 2) :"
+      },
+      {
+       "step": "The pair is feasible because its members lie in different parts, and it contains $O$. Optimality and monotonicity then give equality of the values.",
+       "lean": "have hpair : I.Feasible {o₀, o₁} := by"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.two_thirds_isGuarantee": {
+     "of": "bd313460811c3e19",
+     "plainReading": "Random-order greedy guarantees $2/3$ of the optimum on two parts. This is the lower bound $\\rho(2)\\ge2/3$.",
+     "proofSketch": [
+      {
+       "step": "Replace the optimum by a pair $o_0,o_1$ with one candidate in each part. Let $s_0,s_1$ be the possible first picks, and let $s_{01}$ and $s_{10}$ be the second picks after $s_0$ and after $s_1$.",
+       "lean": "obtain ⟨o₀, o₁, ho₀, ho₁, hopt⟩ := optimal_pair_exists I O hoptimal"
+      },
+      {
+       "step": "Greedy gives $f(o_0)\\le f(s_0)$. After $s_0$ it prefers $s_{01}$ both to $o_1$ and to $s_1$, so $f(\\{s_0,s_{01}\\})$ is at least $f(\\{s_0,o_1\\})$ and at least $f(\\{s_0,s_1\\})$.",
+       "lean": "have h₀₁pair :"
+      },
+      {
+       "step": "Take the first of these twice and the second once. This gives $3f(\\{s_0,s_{01}\\})\\ge2f(o_0)+2f(o_1\\mid s_0)+f(\\{s_0,s_1\\})$, since $f(\\{s_0,o_1\\})=f(s_0)+f(o_1\\mid s_0)$ and $f(s_0)\\ge f(o_0)$.",
+       "lean": "have hleft :"
+      },
+      {
+       "step": "The other order gives the same inequality with $0$ and $1$ exchanged: $3f(\\{s_1,s_{10}\\})\\ge2f(o_1)+2f(o_0\\mid s_1)+f(\\{s_0,s_1\\})$.",
+       "lean": "have hright :"
+      },
+      {
+       "step": "Submodularity gives $f(\\{o_0,o_1\\})\\le f(o_0)+f(o_1)$.",
+       "lean": "have hsingletons :"
+      },
+      {
+       "step": "The key inequality bounds $f(\\{o_0,o_1\\})$ by $f(o_0\\mid s_1)+f(o_1\\mid s_0)+f(\\{s_0,s_1\\})$.",
+       "lean": "have hkey := two_part_key_inequality I o₀ o₁ s₀ s₁"
+      },
+      {
+       "step": "Add the two greedy inequalities. The right side is $2(f(o_0)+f(o_1))+2(f(o_0\\mid s_1)+f(o_1\\mid s_0)+f(\\{s_0,s_1\\}))\\ge4\\,\\mathrm{OPT}$. The left side is $3\\cdot2\\,\\mathbb E[\\text{greedy}]$, so $\\mathbb E[\\text{greedy}]\\ge\\frac23\\mathrm{OPT}$.",
+       "lean": "rw [expectedValue_two, ← hopt]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.covered": {
+     "of": "1920d67d3487374e",
+     "plainReading": "The atoms covered by a set $S$ of candidates: the union of $\\text{cover}(x)$ over $x\\in S$. The upper bound examples are all coverage functions of this kind, unweighted for two and three parts and weighted for four.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.coverage_submodular": {
+     "of": "60ef9534245b3b56",
+     "plainReading": "The number of covered atoms is a submodular function: $|C(A\\cup B)|+|C(A\\cap B)|\\le|C(A)|+|C(B)|$, where $C(S)$ is the set of atoms covered by $S$.",
+     "proofSketch": [
+      {
+       "step": "$C(A\\cup B)=C(A)\\cup C(B)$, but only $C(A\\cap B)\\subseteq C(A)\\cap C(B)$ holds in general.",
+       "lean": "have hi := Finset.card_le_card (covered_inter_subset cover A B)"
+      },
+      {
+       "step": "So the left side is at most $|C(A)\\cup C(B)|+|C(A)\\cap C(B)|$, which equals $|C(A)|+|C(B)|$.",
+       "lean": "Finset.card_union_add_card_inter _ _"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.TwoExampleCandidate": {
+     "of": "dc87f3590482089c",
+     "plainReading": "The four candidates of the bad instance for two parts: $o_0$ and $s_0$ in part $0$, $o_1$ and $s_1$ in part $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.TwoExampleCandidate.cover": {
+     "of": "58efbbb8ae5ea8e8",
+     "plainReading": "The atoms, out of $\\{0,\\dots,5\\}$, that each candidate covers: $o_0=\\{0,1,2\\}$, $s_0=\\{2,3,4\\}$, $o_1=\\{3,4,5\\}$, $s_1=\\{1,2,3\\}$. Every candidate covers three atoms, so the first step is a tie. The two $o_i$ are disjoint, while $s_0$ takes two atoms from $o_1$ and $s_1$ takes two atoms from $o_0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.twoExampleInstance": {
+     "of": "807cc0a753776c8c",
+     "plainReading": "The bad instance for two parts: the four candidates above, with $f(S)$ the number of atoms that $S$ covers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.twoExamplePolicy": {
+     "of": "d037f2fdbff354ae",
+     "plainReading": "The tie-breaking that makes the instance bad: take $s_i$ if part $i$ comes first, and take the candidate $o_j$ of the other part second.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.twoExamplePolicy_isGreedy": {
+     "of": "a9125ddac2f109d5",
+     "plainReading": "The prescribed choices are greedy choices, so the policy counts in the definition of $\\rho(2)$.",
+     "proofSketch": [
+      {
+       "step": "There are four prefixes without repetition, and two candidates to compare at each. First step: all candidates cover three atoms.",
+       "lean": "intro i past hnodup"
+      },
+      {
+       "step": "Second step after $s_0=\\{2,3,4\\}$: $o_1$ adds the atom $5$ and $s_1$ adds the atom $1$, so both give $4$. After $s_1=\\{1,2,3\\}$: $o_0$ adds $0$ and $s_0$ adds $4$, again both give $4$. All comparisons are ties.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.twoExample_optimal": {
+     "of": "8517b5303c71739d",
+     "plainReading": "The pair $\\{o_0,o_1\\}$ is optimal in the two-part example.",
+     "proofSketch": [
+      {
+       "step": "The two candidates lie in different parts, so the pair is feasible. It covers all six atoms, and no set can cover more than six.",
+       "lean": "(covered TwoExampleCandidate.cover S).card ≤ 6 :="
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.twoExample_expected": {
+     "of": "6c3e18dd3eae76cf",
+     "plainReading": "In the example the prescribed greedy policy has expected value $4$.",
+     "proofSketch": [
+      {
+       "step": "The two outcomes are $\\{s_0,o_1\\}$, covering $\\{2,3,4,5\\}$, and $\\{s_1,o_0\\}$, covering $\\{0,1,2,3\\}$. Both have value $4$, so the average is $4$.",
+       "lean": "(covered TwoExampleCandidate.cover {s₀, o₁}).card = 4 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.isGuarantee_two_iff": {
+     "of": "cbdb03016632befe",
+     "plainReading": "For two parts, $c$ is a guarantee exactly when $c\\le2/3$.",
+     "proofSketch": [
+      {
+       "step": "Apply a guarantee $c$ to the example, where the optimum is $6$ and greedy has expected value $4$. Then $6c\\le4$, so $c\\le2/3$.",
+       "lean": "have h := hc twoExampleInstance twoExamplePolicy"
+      },
+      {
+       "step": "Conversely, if $c\\le2/3$ then $c\\,f(O)\\le\\frac23f(O)$ because $f(O)\\ge0$, and $\\frac23$ is a guarantee.",
+       "lean": "two_thirds_isGuarantee I P hgreedy O hoptimal"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.rho_two": {
+     "of": "59f00295f470ec1a",
+     "plainReading": "$\\rho(2)=2/3$: on two parts random-order greedy guarantees exactly two thirds of the optimum in expectation.",
+     "proofSketch": [
+      {
+       "step": "By `isGuarantee_two_iff` the guarantees form the half-line $(-\\infty,2/3]$, and its supremum is $2/3$.",
+       "lean": "have hset : {c : ℝ | IsGuarantee 2 c} = Set.Iic (2 / 3) := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "RandomOrderGreedy/ThreeParts.lean": {
+   "about": "The case of three parts: $\\rho(3)=7/12$. The file introduces legal proofs, a bookkeeping device for chains of submodular inequalities, and combines three of them with weights $(3,0,0)$, $(1,3,2)$ and $(1,2,4)$ to get the lower bound. The upper bound is a coverage instance with twelve atoms in which greedy always ends with value $7$. `FourParts` uses the same method.",
+   "decls": {
+    "RandomOrderGreedy.SubmodularProof": {
+     "of": "c2449a01780ba3fa",
+     "plainReading": "A legal proof is a sequence of lines (element, context). Its index `seen` is the set of elements that have appeared so far, and the context of each new line must be a subset of that set. A line stands for adding the element and paying its marginal value over the context, which is at least its marginal value over everything seen.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.SubmodularProof.cost": {
+     "of": "286da68982efd30a",
+     "plainReading": "The cost of a legal proof: the sum of the marginals $f(x\\mid C)$ over its lines (element $x$, context $C$).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.SubmodularProof.value_le_cost": {
+     "of": "b31af8c67991b09e",
+     "plainReading": "The value of the set of all elements in a legal proof is at most the cost of the proof. This one lemma turns every legal proof below into an inequality.",
+     "proofSketch": [
+      {
+       "step": "Induct on the number of lines. With no lines the set is empty and both sides are $0$.",
+       "lean": "| empty =>"
+      },
+      {
+       "step": "For a new line $(x,C)$ with $C\\subseteq S$, where $S$ is the set seen so far, write $f(S\\cup\\{x\\})=f(S)+f(x\\mid S)$.",
+       "lean": "I.value (insert element seen) ="
+      },
+      {
+       "step": "Diminishing returns gives $f(x\\mid S)\\le f(x\\mid C)$, and the induction hypothesis bounds $f(S)$ by the cost of the earlier lines.",
+       "lean": "have hm := marginal_antitone I element legal"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.greedy_marginal_le": {
+     "of": "3e9c1f1b5b28cce6",
+     "plainReading": "When part $i$ arrives after the prefix `past`, the greedy choice has at least as large a marginal over the current set as any other candidate $x$ of part $i$. In a legal proof whose context is a set that greedy has built, this lets us replace a line for $x$ by the greedy step.",
+     "proofSketch": [
+      {
+       "step": "The definition of greedy gives $f(S\\cup\\{x\\})\\le f(S\\cup\\{s\\})$ for the current set $S$ and the greedy choice $s$. Subtract $f(S)$ from both sides.",
+       "lean": "have h := (hgreedy i past hnodup).2 x hx"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage₀": {
+     "of": "b27f49da1a4ecec0",
+     "plainReading": "The gain of the first greedy step when part $i$ comes first: $f(s_i)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage₁": {
+     "of": "b9d7245bb8b77773",
+     "plainReading": "The gain of the second greedy step when part $i$ comes first and part $j$ second: $f(s_{ij}\\mid s_i)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage₂": {
+     "of": "91e3f48f92cc9a3a",
+     "plainReading": "The gain of the third greedy step for the order $i,j,k$: $f(s_{ijk}\\mid s_i,s_{ij})$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.total₀": {
+     "of": "430f9bae403b57cb",
+     "plainReading": "The first-step gains added up over the six arrival orders. Each part comes first in two orders, which gives the factor $2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.total₁": {
+     "of": "ebb71afec67d2459",
+     "plainReading": "The second-step gains added up over the six arrival orders. The gain depends on the first two parts, and these determine the order.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.total₂": {
+     "of": "7fa2ff0f66770ff2",
+     "plainReading": "The third-step gains added up over the six arrival orders.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.expectedValue_three": {
+     "of": "e2fe71a1dda501a0",
+     "plainReading": "The expected greedy value is $(t_0+t_1+t_2)/6$, where $t_k$ is the total gain of step $k$ over all six orders. So a lower bound on the expectation is a lower bound on a sum of stage gains.",
+     "proofSketch": [
+      {
+       "step": "List the six permutations of $\\{0,1,2\\}$ and note $3!=6$.",
+       "lean": "rw [expectedValue, perm_three_univ]"
+      },
+      {
+       "step": "For each order the final value telescopes: it is the first gain plus the second gain plus the third gain, because $f(\\emptyset)=0$. Collecting equal steps gives $t_0+t_1+t_2$.",
+       "lean": "simp [outcome, arrivalOrder, Policy.chosen, total₀, total₁, total₂,"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_300": {
+     "of": "fb2fb5ae768dc200",
+     "plainReading": "The legal proof of weight $(3,0,0)$: $f(o_a,o_b,o_c)$ is at most the sum of the three first-step greedy gains. It uses only first steps.",
+     "proofSketch": [
+      {
+       "step": "Add $o_a,o_b,o_c$ one after the other, each with empty context. This gives $f(o_a,o_b,o_c)\\le f(o_a)+f(o_b)+f(o_c)$.",
+       "lean": "let p1 := SubmodularProof.step p0 ∅ (o a) (by simp)"
+      },
+      {
+       "step": "Each $f(o_i)$ is at most the greedy first pick $f(s_i)$ of the same part.",
+       "lean": "have ha := greedy_marginal_le hgreedy a [] (by simp) (o a) (hopart a)"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_132": {
+     "of": "4bbfb9d5ad3e398e",
+     "plainReading": "The legal proof of weight $(1,3,2)$ for a labelling $a,b,c$ of the parts: $f(o_a,o_b,o_c)\\le f(s_b)+2f(s_{bc}\\mid s_b)+2f(s_{bca}\\mid s_b,s_{bc})+f(s_{ab}\\mid s_a)$. It uses one first step, three second steps and two third steps.",
+     "proofSketch": [
+      {
+       "step": "Start with $s_b$, with empty context. This costs one first step.",
+       "lean": "let p1 := SubmodularProof.step p0 ∅ sb (by simp)"
+      },
+      {
+       "step": "Add $o_c$ and $s_{bc}$, both with context $\\{s_b\\}$. Greedy at that point is choosing from part $c$, so each costs at most $f(s_{bc}\\mid s_b)$.",
+       "lean": "let p2 := SubmodularProof.step p1 (P.chosen [b]) (o c) (by"
+      },
+      {
+       "step": "Add $o_a$ and $s_a$, both with context $\\{s_b,s_{bc}\\}$. Both lie in part $a$, so each costs at most the third step $f(s_{bca}\\mid s_b,s_{bc})$.",
+       "lean": "let p4 := SubmodularProof.step p3 (P.chosen [c, b]) (o a) (by"
+      },
+      {
+       "step": "Now $s_a$ has appeared, so it may be used as a context. Add $o_b$ with context $\\{s_a\\}$. It costs at most $f(s_{ab}\\mid s_a)$.",
+       "lean": "let p6 := SubmodularProof.step p5 (P.chosen [a]) (o b) (by"
+      },
+      {
+       "step": "The set of all elements seen contains $o_a,o_b,o_c$, so monotonicity bounds $f(o_a,o_b,o_c)$ by its value, and hence by the total cost.",
+       "lean": "have hp := SubmodularProof.value_le_cost I p6"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_124": {
+     "of": "77fb82e82e31c73c",
+     "plainReading": "The legal proof of weight $(1,2,4)$ for a labelling $a,b,c$: $f(o_a,o_b,o_c)\\le f(s_a)+f(s_{ab}\\mid s_a)+2f(s_{abc}\\mid s_a,s_{ab})+2f(s_{acb}\\mid s_a,s_{ac})+f(s_{ba}\\mid s_b)$. It uses one first step, two second steps and four third steps.",
+     "proofSketch": [
+      {
+       "step": "Add $s_a$ with empty context, then $s_{ab}$ with context $\\{s_a\\}$. This follows the greedy run $a,b$.",
+       "lean": "let p2 := SubmodularProof.step p1 (P.chosen [a]) sab (by"
+      },
+      {
+       "step": "Add $o_c$ and $s_{ac}$ with context $\\{s_a,s_{ab}\\}$. Both are in part $c$, so each costs at most $f(s_{abc}\\mid s_a,s_{ab})$.",
+       "lean": "let p4 := SubmodularProof.step p3 (P.chosen [b, a]) sac (by"
+      },
+      {
+       "step": "Now $s_a$ and $s_{ac}$ have both appeared. Add $o_b$ and $s_b$ with context $\\{s_a,s_{ac}\\}$, each at cost at most $f(s_{acb}\\mid s_a,s_{ac})$.",
+       "lean": "let p5 := SubmodularProof.step p4 (P.chosen [c, a]) (o b) (by"
+      },
+      {
+       "step": "Since $s_b$ has appeared, add $o_a$ with context $\\{s_b\\}$, at cost at most $f(s_{ba}\\mid s_b)$.",
+       "lean": "let p7 := SubmodularProof.step p6 (P.chosen [b]) (o a) (by"
+      },
+      {
+       "step": "The elements seen include $o_a,o_b,o_c$, so monotonicity and `value_le_cost` give the bound.",
+       "lean": "have hp := SubmodularProof.value_le_cost I p7"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.seven_twelfths_isGuarantee": {
+     "of": "a41c8eb281c40254",
+     "plainReading": "Random-order greedy guarantees $7/12$ of the optimum on three parts. This is the lower bound $\\rho(3)\\ge7/12$.",
+     "proofSketch": [
+      {
+       "step": "Replace the optimum by a transversal $o_0,o_1,o_2$ with the same value $\\mathrm{OPT}$.",
+       "lean": "I.optimal_representatives O hoptimal"
+      },
+      {
+       "step": "Apply the proof of weight $(3,0,0)$. In terms of the stage totals, where $t_0=2(f(s_0)+f(s_1)+f(s_2))$, it says $6\\,\\mathrm{OPT}\\le3t_0$.",
+       "lean": "have h300sum :"
+      },
+      {
+       "step": "Apply the proof of weight $(1,3,2)$ to all six labellings of the parts and add. By symmetry every first step occurs equally often, and so does every second and every third step. This gives $6\\,\\mathrm{OPT}\\le t_0+3t_1+2t_2$.",
+       "lean": "have h132sum :"
+      },
+      {
+       "step": "In the same way the proof of weight $(1,2,4)$ gives $6\\,\\mathrm{OPT}\\le t_0+2t_1+4t_2$.",
+       "lean": "have h124sum :"
+      },
+      {
+       "step": "One way to see it: multiply the three inequalities by $\\frac52$, $3$ and $\\frac32$ and add. The multipliers sum to $7$, and on the right each $t_k$ gets coefficient $12$. So $42\\,\\mathrm{OPT}\\le12(t_0+t_1+t_2)$.",
+       "lean": ""
+      },
+      {
+       "step": "Since $t_0+t_1+t_2=6\\,\\mathbb E[\\text{greedy}]$, this reads $42\\,\\mathrm{OPT}\\le72\\,\\mathbb E[\\text{greedy}]$, that is $\\mathbb E[\\text{greedy}]\\ge\\frac7{12}\\mathrm{OPT}$.",
+       "lean": "rw [expectedValue_three, ← hopt]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.ThreeExampleCandidate": {
+     "of": "390f03f37ad1907d",
+     "plainReading": "The twelve candidates of the bad instance for three parts: the optimal $o_i$, the first picks $s_i$, and the second picks $s_{ij}$ for $i\\ne j$. The candidate $s_{ij}$ lies in part $j$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.ThreeExampleCandidate.cover": {
+     "of": "262c61a37a2959d6",
+     "plainReading": "The atoms, out of $\\{0,\\dots,11\\}$, that each candidate covers. The $o_i$ split the twelve atoms into three blocks of four. Each $s_i$ covers two atoms of each of the other two blocks. The candidates $s_{ij}$ and $s_{ji}$ cover the same three atoms, one from each block.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.threeExampleInstance": {
+     "of": "d777e1a185903aaf",
+     "plainReading": "The bad instance for three parts: the twelve candidates above, with $f(S)$ the number of atoms that $S$ covers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.threeExamplePolicy": {
+     "of": "28fe10184afe0989",
+     "plainReading": "The prescribed trajectory for the order $i,j,k$: take $s_i$, then $s_{ij}$, then $o_k$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.threeExamplePolicy_isGreedy": {
+     "of": "b57c6fd62c1ea003",
+     "plainReading": "The prescribed trajectory is a greedy one for every arrival order, so this policy counts in the definition of $\\rho(3)$.",
+     "proofSketch": [
+      {
+       "step": "The finite check runs over the $3+6+6=15$ prefixes without repetition, and at each one over the four candidates of the arriving part. It confirms that no candidate beats the prescribed one.",
+       "lean": "intro i past hnodup"
+      },
+      {
+       "step": "One way to see it: at the first step $o_i$ and $s_i$ cover four atoms and the other two candidates only three. After $s_0=\\{4,5,8,9\\}$ each candidate of part $1$ adds at most two atoms, and $s_{01}=\\{0,4,10\\}$ adds $0$ and $10$. After $s_0,s_{01}$ each candidate of part $2$ adds at most one atom, and $o_2$ adds $11$. The other orders are similar.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.threeExample_optimal": {
+     "of": "0934190b41546e5e",
+     "plainReading": "The set $\\{o_0,o_1,o_2\\}$ is optimal in the three-part example.",
+     "proofSketch": [
+      {
+       "step": "It has one candidate in each part, so it is feasible. It covers all twelve atoms, and no set covers more.",
+       "lean": "(covered ThreeExampleCandidate.cover S).card ≤ 12 :="
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.threeExample_expected": {
+     "of": "7d46fbdea8ffa4b4",
+     "plainReading": "In the example the prescribed greedy policy has expected value $7$.",
+     "proofSketch": [
+      {
+       "step": "Write the expectation as $(t_0+t_1+t_2)/6$ and compute every stage gain from the covering sets.",
+       "lean": "rw [expectedValue_three]"
+      },
+      {
+       "step": "One way to see it: in every order the three steps gain $4$, $2$ and $1$ atoms, so every outcome is $7$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.isGuarantee_three_iff": {
+     "of": "7f5d6eb3dd8ee176",
+     "plainReading": "For three parts, $c$ is a guarantee exactly when $c\\le7/12$.",
+     "proofSketch": [
+      {
+       "step": "Apply a guarantee $c$ to the example, where the optimum is $12$ and greedy has expected value $7$. Then $12c\\le7$.",
+       "lean": "have h := hc threeExampleInstance threeExamplePolicy"
+      },
+      {
+       "step": "Conversely, if $c\\le7/12$ then $c\\,f(O)\\le\\frac7{12}f(O)$ because $f(O)\\ge0$, and $\\frac7{12}$ is a guarantee.",
+       "lean": "seven_twelfths_isGuarantee I P hgreedy O hoptimal"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.rho_three": {
+     "of": "84e5563c4f5ed17e",
+     "plainReading": "$\\rho(3)=7/12$: the exact random-order greedy ratio for three parts.",
+     "proofSketch": [
+      {
+       "step": "By `isGuarantee_three_iff` the guarantees form the half-line $(-\\infty,7/12]$, and its supremum is $7/12$.",
+       "lean": "have hset : {c : ℝ | IsGuarantee 3 c} = Set.Iic (7 / 12) := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "RandomOrderGreedy/FourParts.lean": {
+   "about": "The main result of the repository: $\\rho(4)=103/180$. The upper bound is the weighted coverage certificate of CERTIFICATE.md, written with 240 tagged atoms instead of 148 distinct ones and checked by evaluation. The lower bound combines four legal proofs of weights $(4,0,0,0)$, $(2,3,0,0)$, $(1,1,6,0)$ and $(1,1,3,5)$. Indices run from $0$ to $3$ here and from $1$ to $4$ in CERTIFICATE.md.",
+   "decls": {
+    "RandomOrderGreedy.weightedCoverageValue": {
+     "of": "43ab2d38316550b1",
+     "plainReading": "The weighted coverage function: the total weight of the atoms covered by $S$, with natural number weights. With all weights $1$ this is the coverage function of the smaller examples.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.weightedCoverageValue_submodular": {
+     "of": "b83f2615c8a5daae",
+     "plainReading": "Weighted coverage is submodular. Together with monotonicity and value $0$ on the empty set, this makes the four-part certificate a legitimate instance.",
+     "proofSketch": [
+      {
+       "step": "Compare the two sides atom by atom. An atom $v$ counts on the left once if it is covered by $A\\cup B$ and once more if it is covered by $A\\cap B$.",
+       "lean": "rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]"
+      },
+      {
+       "step": "If $A\\cap B$ covers $v$, then both $A$ and $B$ do, and both sides count $v$ twice. If $A\\cup B$ covers $v$ but $A\\cap B$ does not, then at least one of $A,B$ covers it, so the right side counts it at least once.",
+       "lean": "have hi := covered_inter_subset cover A B"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.FourCandidate": {
+     "of": "9022884993d859a5",
+     "plainReading": "Names for the candidates of the certificate: $O_i$, and $S_i$, $S_{ij}$, $S_{ijk}$ for sequences of one, two or three parts. The type also contains sequences with repetitions, which `fourValid` removes later.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.FourCandidate.part": {
+     "of": "476edf7de29dfcfa",
+     "plainReading": "The part of a candidate: $O_i$ and $S_i$ are in part $i$, and a sequence $S_p$ is in the part named by its last index.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourTemplate": {
+     "of": "39bda6bccec64d10",
+     "plainReading": "The ten representative membership lists of CERTIFICATE.md, in the same order, with indices lowered by one. List $t$ names the candidates that cover the representative atom of type $t$. For example, the atom of type $0$ is covered by $O_0$ alone.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.FourAtom": {
+     "of": "cfb8afb509c9710b",
+     "plainReading": "An atom is a pair (type, relabelling): one of the ten templates and one of the 24 permutations of the four parts. So there are 240 tagged atoms. Different tags may give the same membership list, because some templates are fixed by nontrivial permutations.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourAtomMembership": {
+     "of": "a3667d106f317895",
+     "plainReading": "The candidates that cover a given atom: the membership list of its template, with all indices renamed by its permutation.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourAtomWeight": {
+     "of": "061ca8afcd54903b",
+     "plainReading": "The weight of each atom, which depends only on its template. These are the weights of CERTIFICATE.md scaled by $6$ and split over equal copies.",
+     "proofSketch": [],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "unusual_definition",
+       "lean": "| ⟨0, _⟩ => 6384",
+       "message": "CERTIFICATE.md has 148 distinct atoms. Here each orbit of size $24/s$ is listed 24 times, so each distinct atom appears $s$ times, and its weight $w$ becomes $6w/s$ per copy. Orbits of size $4$ keep $w$, the orbit of size $12$ gets $3w$, and orbits of size $24$ get $6w$. All values are therefore $6$ times those of the certificate, and ratios do not change."
+      }
+     ]
+    },
+    "RandomOrderGreedy.FourValidCandidate": {
+     "of": "58ef57433b544bf4",
+     "plainReading": "The candidates that are really used: all $O_i$ and $S_i$, and $S_{ij}$, $S_{ijk}$ with distinct indices. There are $4+4+12+24=44$ of them, eleven in each part.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourNatValue": {
+     "of": "f121ab3e2a5353cb",
+     "plainReading": "The objective function of the certificate: the total weight of the atoms covered by $S$, computed as a natural number directly from the membership lists. It equals the weighted coverage function, and this form can be evaluated.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourExampleInstance": {
+     "of": "97615cb3d17d8f6e",
+     "plainReading": "The certificate as an instance with four parts: the 44 valid candidates with the weighted coverage value. Normalization, monotonicity and submodularity come from the general facts on weighted coverage.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourExamplePolicy": {
+     "of": "4e6c20dec1a94d24",
+     "plainReading": "The prescribed trajectory for the order $i,j,k,\\ell$: take $S_i$, then $S_{ij}$, then $S_{ijk}$, then $O_\\ell$. The input list has the newest part first, so $[j,i]$ stands for part $i$ followed by part $j$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourNatGreedyAt": {
+     "of": "c8117da284b6c852",
+     "plainReading": "The greedy condition at one prefix, stated with natural numbers: the prescribed choice lies in the arriving part $i$, and no valid candidate of part $i$ gives a larger value. It is a finite statement that can be decided by computation.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourCertificate_greedy_checks": {
+     "of": "f7778824f59abb28",
+     "plainReading": "At every revealed prefix without repeated parts, of length one to four, the prescribed choice is a greedy choice. This is the greedy half of the certificate.",
+     "proofSketch": [
+      {
+       "step": "This is a finite computation. There are $4+12+24+24=64$ prefixes. At each one the program checks that the prescribed candidate is in the arriving part, and compares it with all eleven candidates of that part. That is 704 comparisons of sums over the 240 atoms.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "native_decide",
+       "message": "The check is run as compiled code, so this lemma relies on the Lean compiler as well as on the kernel. The script verify.py checks the same trajectories separately, walking through all 24 orders ($24\\cdot4\\cdot11=1056$ comparisons)."
+      }
+     ]
+    },
+    "RandomOrderGreedy.fourExamplePolicy_isGreedy": {
+     "of": "996379d3ce8a13f2",
+     "plainReading": "The prescribed policy is greedy in the sense of `Policy.IsGreedy`, so it counts in the definition of $\\rho(4)$.",
+     "proofSketch": [
+      {
+       "step": "A prefix without repetition over four parts has length at most four, so it is one of the prefixes covered by the finite check.",
+       "lean": "rcases fourCertificate_greedy_checks with ⟨h₁, h₂, h₃, h₄⟩"
+      },
+      {
+       "step": "The finite check compares natural numbers. The same comparisons hold for the real-valued objective, which is what the definition of greedy asks for.",
+       "lean": "exact fourNatGreedyAt_sound i [] (h₁ i)"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourCertificate_outcomes": {
+     "of": "d81377dba0515692",
+     "plainReading": "For every arrival order $i,j,k,\\ell$ the prescribed trajectory ends with value exactly $375744=6\\cdot62624$.",
+     "proofSketch": [
+      {
+       "step": "This is a finite computation: the value of $\\{S_i,S_{ij},S_{ijk},O_\\ell\\}$ is added up over the 240 atoms for each of the 24 orders. By the symmetry of the construction all 24 values agree.",
+       "lean": "native_decide"
+      },
+      {
+       "step": "One way to see it: in every order the four steps gain $164160$, $109440$, $63840$ and $38304$. With these gains all four inequalities of the lower bound proof are equalities, which is why the two bounds meet.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "native_decide",
+       "message": "The sums are evaluated by compiled code, so this lemma relies on the Lean compiler as well as on the kernel."
+      }
+     ]
+    },
+    "RandomOrderGreedy.fourCertificate_optimum_value": {
+     "of": "e0eb4dfe13892bf9",
+     "plainReading": "The set $\\{O_0,O_1,O_2,O_3\\}$ has value $656640=6\\cdot109440$.",
+     "proofSketch": [
+      {
+       "step": "This is one evaluation of the weighted sum over the 240 atoms.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "native_decide",
+       "message": "The sum is evaluated by compiled code, so this lemma relies on the Lean compiler as well as on the kernel."
+      }
+     ]
+    },
+    "RandomOrderGreedy.fourCertificate_total_weight": {
+     "of": "f621e988a4feaddf",
+     "plainReading": "The total weight of all 240 atoms is $656640$, the same number as the value of $\\{O_0,O_1,O_2,O_3\\}$. So the four $O_i$ cover everything.",
+     "proofSketch": [
+      {
+       "step": "This is one evaluation. By hand: $24(6384+103+2268+4368+2205+6006+419+1848+210+3549)=24\\cdot27360=656640$.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "native_decide",
+       "message": "The sum is evaluated by compiled code, so this lemma relies on the Lean compiler as well as on the kernel."
+      }
+     ]
+    },
+    "RandomOrderGreedy.fourExample_optimal": {
+     "of": "cc3044a2e34da31a",
+     "plainReading": "The set $\\{O_0,O_1,O_2,O_3\\}$ is an optimal solution of the certificate instance.",
+     "proofSketch": [
+      {
+       "step": "It is feasible, since it has one candidate in each part.",
+       "lean": "simp_all [fourExampleInstance, fourPart, fourO,"
+      },
+      {
+       "step": "Any set covers at most the total weight of all atoms.",
+       "lean": "fourNatValue S ≤ ∑ a : FourAtom, fourAtomWeight a := by"
+      },
+      {
+       "step": "The two evaluations above show that the value of $\\{O_0,O_1,O_2,O_3\\}$ equals this total weight. So no feasible set does better.",
+       "lean": "rw [fourCertificate_optimum_value]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.fourExample_expected": {
+     "of": "ea6c494dce81b1d8",
+     "plainReading": "The prescribed greedy policy has expected value $375744$ on the certificate instance.",
+     "proofSketch": [
+      {
+       "step": "Every one of the 24 permutations gives the outcome $375744$, so the average is the same number.",
+       "lean": "simp_rw [fourExample_outcome]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.isGuarantee_four_le": {
+     "of": "4caccd2036487590",
+     "plainReading": "No constant above $103/180$ is a guarantee for four parts. This is the upper bound $\\rho(4)\\le103/180$.",
+     "proofSketch": [
+      {
+       "step": "Apply the guarantee $c$ to the certificate instance, its greedy policy and its optimal solution.",
+       "lean": "have h := hc fourExampleInstance fourExamplePolicy"
+      },
+      {
+       "step": "This gives $656640\\,c\\le375744$.",
+       "lean": "rw [fourExample_expected, fourExample_optimal_value] at h"
+      },
+      {
+       "step": "Since $375744/656640=62624/109440=103/180$, we get $c\\le103/180$.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "",
+       "message": "Through the four `fourCertificate_*` lemmas this bound depends on `native_decide`, that is, on running compiled code. The lower bound below does not use them."
+      }
+     ]
+    },
+    "RandomOrderGreedy.stage4₀": {
+     "of": "37821cf670f5b9a7",
+     "plainReading": "The gain of the first greedy step when part $i$ comes first: $f(s_i)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage4₁": {
+     "of": "4e153238c2f23b91",
+     "plainReading": "The gain of the second greedy step after the parts $i,j$: $f(s_{ij}\\mid s_i)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage4₂": {
+     "of": "a4f8954b43eef1a1",
+     "plainReading": "The gain of the third greedy step after the parts $i,j,k$: $f(s_{ijk}\\mid s_i,s_{ij})$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.stage4₃": {
+     "of": "4bc9066bfc6b6cb5",
+     "plainReading": "The gain of the last greedy step for the order $i,j,k,\\ell$: $f(s_{ijk\\ell}\\mid s_i,s_{ij},s_{ijk})$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_400": {
+     "of": "98d97b7a1c4c2215",
+     "plainReading": "The legal proof of weight $(4,0,0,0)$: $f(o_a,o_b,o_c,o_d)$ is at most the sum of the four first-step gains $f(s_a)+f(s_b)+f(s_c)+f(s_d)$.",
+     "proofSketch": [
+      {
+       "step": "Add the four $o$'s one after the other with empty context.",
+       "lean": "let p1 := SubmodularProof.step p0 ∅ (o a) (by simp)"
+      },
+      {
+       "step": "Each $f(o_i)$ is at most the greedy first pick $f(s_i)$ of its part.",
+       "lean": "have ha := greedy_marginal_le hgreedy a [] (by simp) (o a) (hopart a)"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_2300": {
+     "of": "fe6155a7e20d88ee",
+     "plainReading": "The legal proof of weight $(2,3,0,0)$: $f(o_a,o_b,o_c,o_d)\\le2f(s_a)+f(s_{ab}\\mid s_a)+f(s_{ac}\\mid s_a)+f(s_{ad}\\mid s_a)$.",
+     "proofSketch": [
+      {
+       "step": "Add $s_a$ and $o_a$ with empty context. Each costs at most the first step $f(s_a)$.",
+       "lean": "let p2 := SubmodularProof.step p1 ∅ (o a) (by simp)"
+      },
+      {
+       "step": "Add $o_b,o_c,o_d$, each with context $\\{s_a\\}$. Greedy's second step in that part costs at least as much, which gives the three second-step gains.",
+       "lean": "let p3 := SubmodularProof.step p2 (P.chosen [a]) (o b) (by"
+      },
+      {
+       "step": "The elements seen include all four $o$'s, so monotonicity and `value_le_cost` finish the bound.",
+       "lean": "have hp := SubmodularProof.value_le_cost I p5"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_1160": {
+     "of": "4e64d4c8e167508a",
+     "plainReading": "The legal proof of weight $(1,1,6,0)$: $f(o_a,o_b,o_c,o_d)$ is at most $f(s_a)+f(s_{ab}\\mid s_a)$, plus twice each of the third-step gains for $a,b,c$ and $a,b,d$, plus the third-step gains for $c,d,a$ and $c,d,b$.",
+     "proofSketch": [
+      {
+       "step": "Follow the greedy run $a,b$: add $s_a$ with empty context and $s_{ab}$ with context $\\{s_a\\}$.",
+       "lean": "let p2 := SubmodularProof.step p1 (P.chosen [a]) sab (by"
+      },
+      {
+       "step": "With context $\\{s_a,s_{ab}\\}$ add $s_c$ and $o_c$ from part $c$, and $s_{cd}$ and $o_d$ from part $d$. Each costs at most the greedy third step in its part, so this uses $f(s_{abc}\\mid s_a,s_{ab})$ twice and $f(s_{abd}\\mid s_a,s_{ab})$ twice.",
+       "lean": "let p3 := SubmodularProof.step p2 (P.chosen [b, a]) sc (by"
+      },
+      {
+       "step": "Now $s_c$ and $s_{cd}$ have appeared, so the greedy run $c,d$ is available as a context. Add $o_a$ and $o_b$ with context $\\{s_c,s_{cd}\\}$. They cost at most the third steps for $c,d,a$ and $c,d,b$.",
+       "lean": "let p7 := SubmodularProof.step p6 (P.chosen [d, c]) (o a) (by"
+      },
+      {
+       "step": "All four $o$'s have appeared, so monotonicity and `value_le_cost` give the bound.",
+       "lean": "have hp := SubmodularProof.value_le_cost I p8"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.legal_1135": {
+     "of": "d33b7c5a94699178",
+     "plainReading": "The legal proof of weight $(1,1,3,5)$. It follows the greedy run $a,b$, branches to third steps $c$ and $d$, and pays with one first step, one second step, three third steps and five fourth steps.",
+     "proofSketch": [
+      {
+       "step": "Follow the greedy run $a,b,c$: add $s_a$, then $s_{ab}$ with context $\\{s_a\\}$, then $s_{abc}$ with context $\\{s_a,s_{ab}\\}$. This costs one first, one second and one third step.",
+       "lean": "let p3 := SubmodularProof.step p2 (P.chosen [b, a]) sabc (by"
+      },
+      {
+       "step": "With context $\\{s_a,s_{ab},s_{abc}\\}$ add three candidates of part $d$: $s_{abd}$, $s_{cd}$ and $o_d$. Each costs at most the last step of the order $a,b,c,d$.",
+       "lean": "let p4 := SubmodularProof.step p3 (P.chosen [c, b, a]) sabd (by"
+      },
+      {
+       "step": "Now $s_{abd}$ has appeared, so $\\{s_a,s_{ab},s_{abd}\\}$ is a legal context. Add $s_c$ and $o_c$ from part $c$. Each costs at most the last step of the order $a,b,d,c$.",
+       "lean": "let p7 := SubmodularProof.step p6 (P.chosen [d, b, a]) sc (by"
+      },
+      {
+       "step": "Now $s_c$ and $s_{cd}$ have both appeared. Add $o_a$ and $o_b$ with context $\\{s_c,s_{cd}\\}$, at the cost of the third steps for $c,d,a$ and $c,d,b$.",
+       "lean": "let p9 := SubmodularProof.step p8 (P.chosen [d, c]) (o a) (by"
+      },
+      {
+       "step": "All four $o$'s have appeared. The totals are one first step, one second step, $1+2=3$ third steps and $3+2=5$ fourth steps.",
+       "lean": "have hp := SubmodularProof.value_le_cost I p10"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.total4₀": {
+     "of": "8ba2a483763170f2",
+     "plainReading": "The first-step gains added up over all 24 arrival orders. The totals `total4₁`, `total4₂` and `total4₃` do the same for the second, third and fourth steps.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "RandomOrderGreedy.expectedValue_four": {
+     "of": "ceac8a75e05b4113",
+     "plainReading": "The expected greedy value is $(t_0+t_1+t_2+t_3)/24$, where $t_k$ is the gain of the step number $k+1$ added up over all 24 orders.",
+     "proofSketch": [
+      {
+       "step": "For each order the final value telescopes into its four stage gains.",
+       "lean": "simp_rw [outcome_four_stages]"
+      },
+      {
+       "step": "Add over the permutations, exchange the sums, and divide by $4!=24$.",
+       "lean": "rw [Finset.sum_add_distrib, Finset.sum_add_distrib,"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.one_hundred_three_over_180_isGuarantee": {
+     "of": "58b6d2e3300aeea9",
+     "plainReading": "Random-order greedy guarantees $103/180$ of the optimum on four parts. This is the lower bound $\\rho(4)\\ge103/180$.",
+     "proofSketch": [
+      {
+       "step": "Replace the optimum by a transversal $o_0,\\dots,o_3$ with the same value $\\mathrm{OPT}$. Renaming the parts by a permutation $\\sigma$ does not change this set, so each legal proof bounds $\\mathrm{OPT}$ for every $\\sigma$.",
+       "lean": "have hvalue (σ : Equiv.Perm (Fin 4)) :"
+      },
+      {
+       "step": "Sum each legal proof over all 24 permutations. When $\\sigma$ runs over all permutations, so does $\\sigma$ composed with a fixed one. So every first-step term sums to $t_0$, every second-step term to $t_1$, and so on. The weights of the proof become the coefficients.",
+       "lean": "have hs0₁ :"
+      },
+      {
+       "step": "The proof of weight $(4,0,0,0)$ gives $24\\,\\mathrm{OPT}\\le4t_0$.",
+       "lean": "have h400sum :"
+      },
+      {
+       "step": "The proof of weight $(2,3,0,0)$ gives $24\\,\\mathrm{OPT}\\le2t_0+3t_1$.",
+       "lean": "have h2300sum :"
+      },
+      {
+       "step": "The proof of weight $(1,1,6,0)$ gives $24\\,\\mathrm{OPT}\\le t_0+t_1+6t_2$.",
+       "lean": "have h1160sum :"
+      },
+      {
+       "step": "The proof of weight $(1,1,3,5)$ gives $24\\,\\mathrm{OPT}\\le t_0+t_1+3t_2+5t_3$.",
+       "lean": "have h1135sum :"
+      },
+      {
+       "step": "Multiply the four inequalities by $11,44,12,36$ and add. The multipliers sum to $103$, and each $t_k$ gets coefficient $180$: $44+88+12+36$ for $t_0$, $132+12+36$ for $t_1$, $72+108$ for $t_2$ and $5\\cdot36$ for $t_3$. So $103\\cdot24\\,\\mathrm{OPT}\\le180(t_0+t_1+t_2+t_3)$.",
+       "lean": ""
+      },
+      {
+       "step": "The sum $t_0+t_1+t_2+t_3$ is $24\\,\\mathbb E[\\text{greedy}]$. Dividing by $180\\cdot24$ gives $\\mathbb E[\\text{greedy}]\\ge\\frac{103}{180}\\mathrm{OPT}$.",
+       "lean": "rw [expectedValue_four]"
+      }
+     ],
+     "warnings": []
+    },
+    "RandomOrderGreedy.isGuarantee_four_iff": {
+     "of": "1b94c979fdcb86d6",
+     "plainReading": "For four parts, $c$ is a guarantee exactly when $c\\le103/180$.",
+     "proofSketch": [
+      {
+       "step": "One direction is the upper bound from the certificate.",
+       "lean": "exact isGuarantee_four_le c"
+      },
+      {
+       "step": "Conversely, if $c\\le103/180$ then $c\\,f(O)\\le\\frac{103}{180}f(O)$ because $f(O)\\ge0$, and $\\frac{103}{180}$ is a guarantee.",
+       "lean": "one_hundred_three_over_180_isGuarantee"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "exact isGuarantee_four_le c",
+       "message": "The direction from guarantee to $c\\le103/180$ uses the certificate lemmas proved by `native_decide`."
+      }
+     ]
+    },
+    "RandomOrderGreedy.rho_four": {
+     "of": "277f5e2f2dab5411",
+     "plainReading": "$\\rho(4)=103/180$: the exact random-order greedy ratio for four parts, and the main theorem of the repository.",
+     "proofSketch": [
+      {
+       "step": "By `isGuarantee_four_iff` the guarantees form the half-line $(-\\infty,103/180]$: the four legal proofs show that $103/180$ is a guarantee, and the coverage certificate rules out anything larger.",
+       "lean": "have hset : {c : ℝ | IsGuarantee 4 c} = Set.Iic (103 / 180) := by"
+      },
+      {
+       "step": "The supremum of this half-line is $103/180$.",
+       "lean": "rw [hset, csSup_Iic]"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "lean": "",
+       "message": "The upper bound half rests on four finite checks done with `native_decide`, which runs compiled code. So this theorem relies on the Lean compiler in addition to the kernel."
+      }
+     ]
+    }
+   }
+  }
+ }
+}

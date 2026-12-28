@@ -28,13 +28,13 @@ export const StudyResponseSchema = z.object({
         condition: z.enum(["plain", "lens"]),
         position: z.number().int().min(1).max(4),
         answer: z.enum(["yes", "no", "unsure"]),
-        confidence: scale,
+        confidence: z.number().int().min(0).max(5),
         reason: text(2000),
         reasonTag: z.enum(REASON_TAGS).optional(),
         ms: z.number().int().min(0).max(24 * 3600 * 1000),
         wallMs: z.number().int().min(0).max(24 * 3600 * 1000).optional(),
         aids: z.partialRecord(z.enum(AIDS), z.number().int().min(0).max(10000)).optional(),
-      }),
+      }).refine((x) => x.confidence > 0 || x.answer === "unsure", "confidence goes with a verdict"),
     )
     .length(4)
     // The design: four different proofs, in order, one sound and one flawed in each condition.
@@ -46,6 +46,7 @@ export const StudyResponseSchema = z.object({
     easier: scale.optional(),
     wouldUse: scale.optional(),
     helped: z.array(text(80)).max(10),
+    seen: text(20).default(""),
     missing: text(4000),
   }),
 });

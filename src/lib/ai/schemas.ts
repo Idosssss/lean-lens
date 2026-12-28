@@ -41,6 +41,30 @@ export const ExplanationSchema = z.object({
 });
 export type Explanation = z.infer<typeof ExplanationSchema>;
 
+/** The Paper view: every proof of a file written out, a few results at a time. */
+export const ProofsSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        name: z.string().describe("The declaration's full name, exactly as listed."),
+        plainReading: z.string().describe("What it says and why it is needed, in one to three plain sentences. LaTeX in $...$."),
+        proofSketch: z
+          .array(
+            z.object({
+              step: z.string().describe("What is shown at this point and why it holds, one to three sentences. LaTeX in $...$."),
+              lean: z.string().describe("A short exact piece of one line of the proof where this happens, or an empty string."),
+            }),
+          )
+          .describe("The whole argument in order, at most 10 steps; one or two for an easy result. Empty for a definition or a proof left as sorry."),
+        warnings: z
+          .array(z.object({ severity: z.enum(["note", "caution", "serious"]), topic: z.enum(TOPICS), message: z.string(), lean: z.string() }))
+          .describe("Places where the Lean says something a mathematician would not expect. Almost always empty."),
+      }),
+    )
+    .describe("One entry per declaration marked EXPLAIN, in the same order."),
+});
+export type Proofs = z.infer<typeof ProofsSchema>;
+
 export const FileExplanationSchema = z.object({
   summary: z.string().describe("What the file formalizes, in at most two sentences. LaTeX in $...$."),
   decls: z

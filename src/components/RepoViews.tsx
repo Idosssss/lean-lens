@@ -16,7 +16,9 @@ import { WORKED } from "@/data/worked";
 import { proofOutline } from "@/lib/lean/outline";
 import { DeclKeys } from "@/components/DeclKeys";
 import { PaperView } from "./PaperView";
-import { mainResults, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
+import { paperDecls, toExplain } from "@/lib/explain";
+import { savedAbout, savedDecl } from "@/lib/ai/saved";
+import { mainResults, proofBatches, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
 import { analyzeDecl, getParsedFile, moduleFile, notationsInScope, refQuery, resolveToken, variablesInScope, type FileContext, type RepoSnapshot } from "@/lib/repo";
@@ -1403,11 +1405,12 @@ const PAPER_LABEL: Record<string, string> = {
 /**
  * The file as a paper: the authors' section headings, numbered statements, proofs written as
  * paragraphs with references to earlier results, and the main results named under the abstract.
- * Made by rules and from Mathlib; no AI.
+ * Statements come from rules and Mathlib; the proofs are explained by AI, in advance or by the reader's own.
  */
 async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx: FileContext; rows: { d: Decl; s: Status }[] }) {
   const { info, sha } = snapshot;
-  const shown = rows.filter((r) => r.d.kind !== "example" || rows.length < 30);
+  const kept = new Set(paperDecls(rows.map((r) => r.d)));
+  const shown = rows.filter((r) => kept.has(r.d));
   const informal = hasInformal(info.owner, info.repo) ? await informalSoon(shown.map((r) => r.d.fullName)) : {};
   const main = mainResults(ctx.parsed.decls);
   const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
@@ -1453,6 +1456,9 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       statusSource: s.source,
       main: main.has(d.fullName),
       proof: steps.length ? proofProse(steps, refs) : null,
+      source: d.source.trim(),
+      comment: d.doc,
+      explained: savedDecl(info.owner, info.repo, ctx.file.path, d),
       href: `${base}&decl=${encodeURIComponent(d.fullName)}`,
     };
   });
@@ -1474,6 +1480,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     title: header.title ?? name.replace(/([a-z])([A-Z])/g, "$1 $2"),
     subtitle: `${info.owner}/${info.repo} · ${ctx.file.path} · commit ${sha.slice(0, 7)}`,
     abstract: header.abstract,
+    about: savedAbout(info.owner, info.repo, ctx.file.path),
+    batches: proofBatches(toExplain(info.owner, info.repo, ctx.file.path, ctx.parsed.decls)).map((b) => ({ first: b[0].fullName, size: b.length })),
     blocks,
     mainResults: entries.filter((e) => e.main).map((e) => ({ num: e.num, label: e.label, title: e.title ?? e.name.replace(/^.*\./, "") })),
     overview: fileOverview({

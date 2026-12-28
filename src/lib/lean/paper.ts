@@ -6,6 +6,7 @@
 import type { Caution } from "./cautions";
 import type { OutlineStep } from "./outline";
 import type { FileOverview } from "./overview";
+import type { Explanation } from "@/lib/ai/schemas";
 
 export interface PaperProofPara {
   /** 0 for the main argument, 1 inside a case or a claim, and so on. */
@@ -47,6 +48,11 @@ export interface PaperEntry {
   /** One of the file's main results: a theorem nothing else in the file uses. */
   main: boolean;
   proof: PaperProof | null;
+  /** The declaration as the author wrote it, comment excluded, and the comment itself. */
+  source: string;
+  comment: string | null;
+  /** The explanation written in advance for this exact declaration, if there is one. */
+  explained: Explanation | null;
   /** The theorem page for this declaration. */
   href: string;
 }
@@ -65,6 +71,38 @@ export interface PaperDoc {
   mainResults: { num: number; label: string; title: string }[];
   /** What the file defines, proves, leaves open and builds on, and the tactics it uses (rules, no AI). */
   overview: FileOverview;
+  /** Two or three sentences on the file, written in advance. */
+  about: string | null;
+  /** First results of the groups the AI can still explain (see proofBatches). */
+  batches: { first: string; size: number }[];
+}
+
+/* ---------------- What the AI is asked for ---------------- */
+
+const BATCH_CHARS = 7_000;
+const BATCH_RESULTS = 5;
+/** A longer proof is shown to the model with its middle left out, so it counts for no more than this. */
+const PROOF_CHARS = 5_000;
+
+/**
+ * The file's results in groups small enough for one good answer each. A group is named by its first result:
+ * the page asks for it by that name, and the server finds the same group again.
+ */
+export function proofBatches<T extends { fullName: string; source: string }>(decls: T[]): T[][] {
+  const out: T[][] = [];
+  let room = 0;
+  for (const d of decls) {
+    const size = Math.min(d.source.length, PROOF_CHARS);
+    const last = out[out.length - 1];
+    if (last && last.length < BATCH_RESULTS && size <= room) {
+      last.push(d);
+      room -= size;
+    } else {
+      out.push([d]);
+      room = BATCH_CHARS - size;
+    }
+  }
+  return out;
 }
 
 /* ---------------- The file header ---------------- */

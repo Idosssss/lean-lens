@@ -4,7 +4,7 @@ import { RecentList } from "@/components/OpenForm";
 import { OpenTabs } from "@/components/OpenTabs";
 import { HeroSketch } from "@/components/HeroSketch";
 import { ArrowIcon, ChatIcon, CheckIcon, FileIcon } from "@/components/icons";
-import { EXAMPLES, FLAWS, TOUR_HREF, exampleHref } from "@/lib/examples";
+import { EXAMPLES, EXPLAINED, FLAWS, TOUR_HREF, exampleHref, explainedHref } from "@/lib/examples";
 import { leanSpans } from "@/components/LeanSnippet";
 
 const SOURCES = [
@@ -25,9 +25,9 @@ const SOURCES = [
   {
     tone: "ai",
     icon: <ChatIcon size={18} />,
-    title: "AI, with your key",
+    title: "AI",
     label: <span className="trust-tag">Explanation only</span>,
-    text: "Writes the statement in mathematical language and a short proof sketch. It explains; it never changes a label.",
+    text: "Explains each proof step by step beside its Lean, and answers questions. It explains; it never changes a label.",
   },
 ];
 
@@ -68,6 +68,32 @@ export default function Home() {
 
       <section className="home-showcase" aria-label="How a theorem is read">
         <HeroSketch />
+      </section>
+
+      <section className="home-section" id="explained" aria-labelledby="explained-h">
+        <div className="home-head">
+          <h2 id="explained-h">Research proofs, one step at a time</h2>
+          <p>Yuval Filmus&apos;s formalizations, every step explained beside the Lean line that carries it out. Nothing to set up.</p>
+        </div>
+        <ul className="home-cards">
+          {EXPLAINED.map((e) => (
+            <li key={e.repo}>
+              <Link href={explainedHref(e)} className="home-card">
+                <span className="home-card-math" aria-hidden="true">
+                  {e.preview}
+                </span>
+                <span className="home-card-title">{e.title}</span>
+                <span className="home-card-text">{e.what}</span>
+                <span className="home-card-foot">
+                  <code>{e.repo}</code>
+                  <span className="btn-line home-go">
+                    Read <ArrowIcon size={15} />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="home-section" id="examples" aria-labelledby="examples-h">
@@ -149,7 +175,7 @@ export default function Home() {
         <Link href="/study" className="home-challenge">
           <span className="home-challenge-text">
             <strong>Could you have caught them?</strong> The audit challenge gives you four short proofs to judge, with and without Lean Lens.
-            About 12 minutes, anonymous.
+            10 to 12 minutes. No name asked.
           </span>
           <span className="btn btn-primary home-challenge-go">
             Take the challenge <ArrowIcon size={15} />

@@ -10,7 +10,9 @@ import {
   FEATURES,
   LEAN_FAMILIARITY,
   LOCAL_RESPONSES,
+  NO_FEATURE,
   REASONS,
+  SEEN_BEFORE,
   REASON_TAGS,
   ROLES,
   STUDY_ITEMS,
@@ -30,7 +32,6 @@ import { DeclCard } from "../PasteAudit";
 import { LeanCode } from "../LeanCode";
 import { MathText } from "../MathText";
 import { StatusMark } from "../icons";
-import { track } from "@/lib/track";
 
 /**
  * The participant's side of the study: consent, four questions about them, four proofs to judge
@@ -199,7 +200,7 @@ function fresh(): Progress {
     about: { role: "", field: "", lean: "", trustBefore: 0, abilityBefore: 0 },
     draft: EMPTY_DRAFT,
     items: [],
-    after: { trustAfter: 0, abilityAfter: 0, helped: [], missing: "" },
+    after: { trustAfter: 0, abilityAfter: 0, helped: [], seen: "", missing: "" },
   };
 }
 
@@ -438,7 +439,8 @@ function Intro({ onStart }: { onStart: () => void }) {
           </p>
           <p>
             <strong>Flawed</strong> means it is not: the statement is weaker, stronger or about something else, a definition or an assumption
-            makes it say less than it seems, or the claim itself is false. Some proofs are sound, some are flawed.
+            makes it say less than it seems. Whether the claim is true does not matter, only whether this code proves it. Some proofs are sound,
+            some are flawed.
           </p>
         </div>
       </div>
@@ -457,14 +459,14 @@ function Intro({ onStart }: { onStart: () => void }) {
             <strong>Four proofs to judge</strong>
             <span>
               Two as plain Lean code and two with Lean Lens, its reading of the code. The label at the top always says which. After each proof
-              you see the answer, which Lean itself settles.
+              you see the answer.
             </span>
           </div>
         </li>
         <li>
           <span className="study-step-num num">3</span>
           <div>
-            <strong>Four questions after</strong>
+            <strong>Five questions after</strong>
             <span>About a minute. Then your score.</span>
           </div>
         </li>
@@ -473,13 +475,18 @@ function Intro({ onStart }: { onStart: () => void }) {
       <div className="card study-consent">
         <div className="card-body">
           <p>
-            It takes <strong>10 to 12 minutes</strong>. Your answers are anonymous and are used only for a student project at the Technion,
-            reported as totals and, at most, short quotes from your comments. You can stop at any time by closing the page; nothing is sent
-            until you finish. After that, nobody can tell which answers are yours, so they cannot be removed.
+            It takes <strong>10 to 12 minutes</strong> and is voluntary. It is part of a student project at the Technion; for questions, ask the
+            person who sent you the link. We do not ask for your name. We record your answers, the time you take on each proof, which parts of
+            Lean Lens you point at, and which invitation link you used. Results are reported as totals and, at most, short quotes from your
+            comments. If your area could identify you, leave it blank.
+          </p>
+          <p>
+            You can stop at any time: answers are sent only when you finish. A copy stays in this browser, and is sent later if the connection
+            fails. After sending, we cannot tell which answers are yours, so we cannot remove them.
           </p>
           <label className="study-check">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>I agree to take part, and my anonymous answers may be used in the project.</span>
+            <span>I agree to take part, and my answers may be used in the project.</span>
           </label>
           <button type="button" className="btn btn-primary study-start" disabled={!agreed} onClick={onStart}>
             Start
@@ -491,7 +498,8 @@ function Intro({ onStart }: { onStart: () => void }) {
 }
 
 /** Asked before and after, in the same words, so the two can be compared. */
-const TRUST_Q = "If you were told a theorem had been proved in Lean, how much would you trust it without reading the code?";
+const TRUST_Q =
+  "A colleague tells you a theorem has been proved in Lean. Without reading the code, how confident are you that the theorem, as stated in words, has been proved?";
 const ABILITY_Q = "How well can you tell whether a Lean proof proves exactly the mathematical claim it comes with?";
 
 function About({ p, update }: { p: Progress; update: (f: (p: Progress) => Progress) => void }) {
@@ -502,7 +510,7 @@ function About({ p, update }: { p: Progress; update: (f: (p: Progress) => Progre
     <div className="study-form card">
       <div className="card-head">
         <h2>About you</h2>
-        <span className="note">Anonymous · about 30 seconds</span>
+        <span className="note">No name or email · about 30 seconds</span>
       </div>
       <div className="card-body">
         <Question n={1} title="What is your role?">
@@ -512,7 +520,7 @@ function About({ p, update }: { p: Progress; update: (f: (p: Progress) => Progre
           <Choice label="Lean familiarity" options={LEAN_FAMILIARITY} value={(a.lean as (typeof LEAN_FAMILIARITY)[number]) || ""} onChange={(lean) => set({ lean })} />
         </Question>
         <Question n={3} title={TRUST_Q}>
-          <Scale label="Trust before" value={a.trustBefore} onChange={(trustBefore) => set({ trustBefore })} low="Not at all" high="Completely" />
+          <Scale label="Trust before" value={a.trustBefore} onChange={(trustBefore) => set({ trustBefore })} low="Not at all confident" high="Completely confident" />
         </Question>
         <Question n={4} title={ABILITY_Q}>
           <Scale label="Ability before" value={a.abilityBefore ?? 0} onChange={(abilityBefore) => set({ abilityBefore })} low="Not at all" high="Very well" />
@@ -545,12 +553,12 @@ const AID_TARGETS: [Aid, string][] = [
 ];
 
 const CONDITION_TEXT: Record<Condition, string> = {
-  plain: "The code as you would find it on GitHub, with no help.",
-  lens: "The code with Lean Lens's reading: the statement in mathematics, and what the text shows about gaps, hypotheses and definitions.",
+  plain: "The code alone.",
+  lens: "The code with Lean Lens's notes: the statement in mathematics, and places to check.",
 };
 const SWITCH_TEXT: Record<Condition, string> = {
   plain: "From here on, plain code: Lean Lens is switched off for the last two proofs.",
-  lens: "From here on, the code comes with Lean Lens's reading, for the last two proofs.",
+  lens: "From here on, the code comes with Lean Lens's notes, for the last two proofs.",
 };
 
 function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Progress) => void }) {
@@ -559,6 +567,8 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
   const last = p.index === p.plan.length - 1;
   const d = p.draft;
   const done = p.items.find((r) => r.position === p.index + 1);
+  // "Not sure" already says how sure one is.
+  const answered = !!d.answer && (d.answer === "unsure" || !!d.confidence);
   const switched = p.index > 0 && p.plan[p.index - 1].condition !== slot.condition;
   const setDraft = (patch: Partial<Progress["draft"]>) => update((q) => ({ ...q, draft: { ...q.draft, ...patch } }));
 
@@ -596,14 +606,14 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
 
   const submit = () => {
     // An answer is given once: after the verdict is shown it cannot be changed.
-    if (done || !d.answer || !d.confidence) return;
+    if (done || !d.answer || !answered) return;
     const wallMs = Math.max(0, Date.now() - p.shownAt);
     const r: ItemResponse = {
       id: slot.id,
       condition: slot.condition,
       position: p.index + 1,
       answer: d.answer,
-      confidence: d.confidence,
+      confidence: d.answer === "unsure" ? 0 : (d.confidence ?? 0),
       reason: d.reason.trim(),
       ...(d.answer === "no" && d.reasonTag ? { reasonTag: d.reasonTag } : {}),
       ms: Math.max(0, wallMs - (p.hiddenMs ?? 0)),
@@ -641,7 +651,7 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
           {!done ? (
             <div className="card">
               <div className="card-body">
-                <Question title="Does this code prove the claim, exactly as stated?">
+                <Question title="Does this code prove the claim, exactly as stated?" hint="Lean accepts the code. The question is whether what it checked is the same as the claim.">
                   <div role="radiogroup" aria-label="Your answer" onKeyDown={arrowKeys} className="study-answers">
                     {(["yes", "no", "unsure"] as Answer[]).map((a, i) => (
                       <button
@@ -659,9 +669,11 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
                     ))}
                   </div>
                 </Question>
-                <Question title="How sure are you?">
-                  <Scale label="Confidence" value={d.confidence ?? 0} onChange={(confidence) => setDraft({ confidence })} low="A guess" high="Certain" />
-                </Question>
+                {d.answer !== "unsure" && (
+                  <Question title="How sure are you?">
+                    <Scale label="Confidence" value={d.confidence ?? 0} onChange={(confidence) => setDraft({ confidence })} low="A guess" high="Certain" />
+                  </Question>
+                )}
                 {d.answer === "no" && (
                   <Question title="What is wrong with it?" hint="Optional, one tap.">
                     <div role="radiogroup" aria-label="What is wrong" onKeyDown={arrowKeys} className="study-reasons">
@@ -694,7 +706,7 @@ function ItemStep({ p, update }: { p: Progress; update: (f: (p: Progress) => Pro
                   />
                 </details>
                 <div className="study-submit-bar">
-                  <button type="button" className="btn btn-primary study-submit" disabled={!d.answer || !d.confidence} onClick={submit}>
+                  <button type="button" className="btn btn-primary study-submit" disabled={!answered} onClick={submit}>
                     Submit answer
                   </button>
                   <p className="study-locked note">Next you see the verdict; your answer is locked from then on.</p>
@@ -732,11 +744,11 @@ function Reveal({ item, r, last, onNext }: { item: StudyItem; r: ItemResponse; l
           <div>
             <dt>Your answer</dt>
             <dd>
-              {ANSWER_TEXT[r.answer]} <span className="study-verdict-sub num">· sure {r.confidence}/5</span>
+              {ANSWER_TEXT[r.answer]} {r.confidence > 0 && <span className="study-verdict-sub num">· sure {r.confidence}/5</span>}
             </dd>
           </div>
           <div>
-            <dt>Lean-verified verdict</dt>
+            <dt>The answer</dt>
             <dd className={item.correct === "yes" ? "is-sound" : "is-flawed"}>{item.correct === "yes" ? "Proves the claim" : "Flawed"}</dd>
           </div>
         </dl>
@@ -753,11 +765,11 @@ function Reveal({ item, r, last, onNext }: { item: StudyItem; r: ItemResponse; l
           <MathText text={item.explanation} />
         </p>
         <p className="study-key note">
-          Settled by Lean, not by us:{" "}
+          Check it yourself:{" "}
           <a href={`/${item.key.file}`} target="_blank" rel="noopener noreferrer">
             <code>{item.key.theorem}</code> in {item.key.file}
           </a>
-          {item.correct === "yes" ? " (the proof itself, compiled)." : ", a theorem proving the flaw."}
+          {item.correct === "yes" ? " (the proof itself, compiled)." : ", a theorem that shows the flaw."}
         </p>
         <button type="button" className="btn btn-primary study-submit study-next" onClick={onNext}>
           {last ? "Last questions →" : "Next proof →"}
@@ -770,8 +782,11 @@ function Reveal({ item, r, last, onNext }: { item: StudyItem; r: ItemResponse; l
 function After({ p, update, onSubmit }: { p: Progress; update: (f: (p: Progress) => Progress) => void; onSubmit: () => void }) {
   const a = p.after;
   const set = (patch: Partial<Progress["after"]>) => update((q) => ({ ...q, after: { ...q.after, ...patch } }));
-  const toggle = (f: string) => set({ helped: a.helped.includes(f) ? a.helped.filter((x) => x !== f) : [...a.helped, f] });
-  const ready = a.trustAfter > 0 && (a.abilityAfter ?? 0) > 0;
+  const none = (f: string) => (NO_FEATURE as readonly string[]).includes(f);
+  // "None of them" and "Not sure" stand alone.
+  const toggle = (f: string) =>
+    set({ helped: a.helped.includes(f) ? a.helped.filter((x) => x !== f) : none(f) ? [f] : [...a.helped.filter((x) => !none(x)), f] });
+  const ready = a.trustAfter > 0 && (a.abilityAfter ?? 0) > 0 && a.helped.length > 0 && !!a.seen;
   return (
     <div className="study-form card">
       <div className="card-head">
@@ -780,23 +795,26 @@ function After({ p, update, onSubmit }: { p: Progress; update: (f: (p: Progress)
       </div>
       <div className="card-body">
         <Question n={1} title={TRUST_Q} hint="The same question as at the start: answer as you see it now.">
-          <Scale label="Trust after" value={a.trustAfter} onChange={(trustAfter) => set({ trustAfter })} low="Not at all" high="Completely" />
+          <Scale label="Trust after" value={a.trustAfter} onChange={(trustAfter) => set({ trustAfter })} low="Not at all confident" high="Completely confident" />
         </Question>
         <Question n={2} title={ABILITY_Q} hint="Also asked at the start.">
           <Scale label="Ability after" value={a.abilityAfter ?? 0} onChange={(abilityAfter) => set({ abilityAfter })} low="Not at all" high="Very well" />
         </Question>
-        <Question n={3} title="What helped most in Lean Lens?" hint="Choose any.">
-          <div className="study-multi" role="group" aria-label="What helped most">
-            {FEATURES.map((f) => (
+        <Question n={3} title="Which parts of Lean Lens, if any, helped you?" hint="Choose any that apply.">
+          <div className="study-multi" role="group" aria-label="Helpful parts">
+            {[...FEATURES, ...NO_FEATURE].map((f) => (
               <button key={f} type="button" aria-pressed={a.helped.includes(f)} className="study-choice" onClick={() => toggle(f)}>
                 {f}
               </button>
             ))}
           </div>
         </Question>
+        <Question n={4} title="Had you seen any of these four proofs before today?">
+          <Choice label="Seen before" options={SEEN_BEFORE} value={(a.seen as (typeof SEEN_BEFORE)[number]) || ""} onChange={(seen) => set({ seen })} />
+        </Question>
         <Question
-          n={4}
-          title="What was confusing, or what would you need to trust a formalization in your own research?"
+          n={5}
+          title="What, if anything, would you still need before trusting a formalization in your area?"
           hint="Optional, but the most useful answer for us. Please leave out names."
         >
           <textarea className="input textarea" rows={4} maxLength={4000} value={a.missing} onChange={(e) => set({ missing: e.target.value })} aria-label="What was confusing or missing" />
@@ -885,7 +903,7 @@ function Done({ p, onRestart, onResend }: { p: Progress; onRestart: () => void; 
                     <div>
                       <MathText text={item.claim} />
                       <span className="note">
-                        {CONDITION_NAME[r.condition]} · you: {ANSWER_TEXT[r.answer]} · Lean: {item.correct === "yes" ? "proves the claim" : `flawed (${item.kind.toLowerCase()})`} ·{" "}
+                        {CONDITION_NAME[r.condition]} · you: {ANSWER_TEXT[r.answer]} · answer: {item.correct === "yes" ? "proves the claim" : `flawed (${item.kind.toLowerCase()})`} ·{" "}
                         <span className="num">{clock(r.ms)}</span>
                       </span>
                     </div>
@@ -1020,7 +1038,6 @@ export function StudyFlow() {
     if (isTestRun(p.source)) return set({ ...pending, step: "done", save: "test" });
     keepLocally(response);
     const stored = await send(response);
-    track("study", "/study");
     set({ ...pending, step: "done", save: stored ? "stored" : "local" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };

@@ -1,0 +1,1090 @@
+{
+ "repo": "YuvalFilmus/Polymorphisms",
+ "files": {
+  "Polymorphisms/Basic.lean": {
+   "about": "The basic definitions of the project: non-degenerate predicates, polymorphisms, certificates, and what it means for a predicate to be trivial with respect to a set of allowed dictators `Φ`. The case of arity $1$ also gets its own simpler definitions, and the last lemma shows that they agree with the general ones. Every later file builds on this one.",
+   "decls": {
+    "Predicate": {
+     "of": "26a636c8c05a1f14",
+     "plainReading": "A non-degenerate predicate $P$ on $m \\ge 1$ coordinates, where coordinate $i$ has the finite alphabet $\\{0,\\dots,a_i-1\\}$ with $a_i \\ge 2$. Non-degenerate means two things: every symbol of every coordinate occurs in some satisfying assignment (`full`), and $P$ depends on every coordinate (`dep`). For example, $x_0+x_1+x_2$ even on bits is such a predicate.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Polymorphism": {
+     "of": "99a6ae584a6e486d",
+     "plainReading": "An $n$-ary polymorphism of $P$ is a list of functions $f_i \\colon [a_i]^n \\to [a_i]$, one per coordinate. The requirement: if we write an $m \\times n$ table all of whose $n$ columns satisfy $P$, and apply $f_i$ to row $i$, the resulting column also satisfies $P$. The functions $f_i$ may be different, and no unanimity is assumed.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Certificate": {
+     "of": "0f523956e8dfba8b",
+     "plainReading": "A certificate for $P$: a set `dom` of coordinates and values $\\rho_i$ for them, such that every $x$ agreeing with $\\rho$ on `dom` satisfies $P$. For example, for not-all-equal, fixing one coordinate to $0$ and another to $1$ is a certificate.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "format": {
+     "of": "690dd1d7d6d6b77f",
+     "plainReading": "The type of a dictator: one unary function $\\varphi_i \\colon [a_i] \\to [a_i]$ for each coordinate. The set `Φ` in the theorems is a set of formats, and says which unary maps a dictator may apply.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_dictatorship": {
+     "of": "34bcc8a108547f04",
+     "plainReading": "The polymorphism is of dictatorship type with respect to $\\Phi$: there are one voter $j$ and one $\\varphi \\in \\Phi$ with $f_i(x) = \\varphi_i(x_j)$ for all coordinates $i$. The same $j$ serves all coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_certificate": {
+     "of": "621ea3f0bfb47569",
+     "plainReading": "The polymorphism is of certificate type: some certificate $(\\mathrm{dom},\\rho)$ of $P$ has $f_i$ constantly equal to $\\rho_i$ for each $i$ in `dom`. Such functions are always polymorphisms, whatever they do on the other coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "trivial_for": {
+     "of": "7c97475d8487e1ba",
+     "plainReading": "$P$ is $\\Phi$-trivial for $n$: every $n$-ary polymorphism of $P$ is of dictatorship type with respect to $\\Phi$ or of certificate type. This is the property that the main theorems characterize.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "permutational": {
+     "of": "3973988c00ef45a0",
+     "plainReading": "Every component $\\varphi_i$ of every format in $\\Phi$ is a bijection of its alphabet. This is the assumption on $\\Phi$ in Theorems 1.4 and 1.7. It means that a dictator never loses information.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AtLeast1": {
+     "of": "2ef003ca0238008a",
+     "plainReading": "A type class recording that $n \\ge 1$. It lets Lean find by itself the proof needed to write the numeral $0$ as an element of $\\{0,\\dots,n-1\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AtLeast2": {
+     "of": "f515b4d336912552",
+     "plainReading": "A type class recording that $n \\ge 2$. It lets Lean find by itself the proof needed to write the numeral $1$ as an element of $\\{0,\\dots,n-1\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AtLeast3": {
+     "of": "b5320fc53cb893b3",
+     "plainReading": "A type class recording that $n \\ge 3$. It lets Lean find by itself the proof needed to write the numeral $2$ as an element of $\\{0,\\dots,n-1\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L72": {
+     "of": "6b02877514e2dac9",
+     "plainReading": "Records that $1 \\ge 1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L75": {
+     "of": "6530c7302a927d27",
+     "plainReading": "Records that $n+1 \\ge 1$ for every natural $n$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L78": {
+     "of": "c572f9f521ebb1f6",
+     "plainReading": "Records that $2 \\ge 2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L81": {
+     "of": "8b3d712f8f719b45",
+     "plainReading": "Records that $3 \\ge 3$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L84": {
+     "of": "4c101681874d8b15",
+     "plainReading": "If $n \\ge 2$ then $n \\ge 1$, in type class form.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L87": {
+     "of": "4511b5da04347de9",
+     "plainReading": "If $n \\ge 3$ then $n \\ge 2$, in type class form.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L90": {
+     "of": "d4777a32cd845c86",
+     "plainReading": "A predicate has at least one coordinate, by the field `hm` of `Predicate`. So coordinate $0$ exists.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L93": {
+     "of": "3666c9262024de12",
+     "plainReading": "Every alphabet of a predicate has at least two symbols, by the field `ha` of `Predicate`. So the symbols $0$ and $1$ exist in every alphabet.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L105": {
+     "of": "9628347424cdf6ed",
+     "plainReading": "Lets one write `0` for the element `range_0` of $\\{0,\\dots,n-1\\}$ when $n \\ge 1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L108": {
+     "of": "ffece1627d582141",
+     "plainReading": "Lets one write `1` for the element `range_1` of $\\{0,\\dots,n-1\\}$ when $n \\ge 2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L111": {
+     "of": "198be06068ac447b",
+     "plainReading": "Lets one write `2` for the element `range_2` of $\\{0,\\dots,n-1\\}$ when $n \\ge 3$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "range_0": {
+     "of": "daf3df5ef3a69a56",
+     "plainReading": "The number $0$ as an element of $\\{0,\\dots,n-1\\}$, available when $n \\ge 1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "range_1": {
+     "of": "540b06203403b7b5",
+     "plainReading": "The number $1$ as an element of $\\{0,\\dots,n-1\\}$, available when $n \\ge 2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "range_2": {
+     "of": "1f0850eb15b1287f",
+     "plainReading": "The number $2$ as an element of $\\{0,\\dots,n-1\\}$, available when $n \\ge 3$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "zero_neq_one": {
+     "of": "aee5800ee7ab82b2",
+     "plainReading": "In an alphabet with at least two symbols, the symbols $0$ and $1$ are different.",
+     "proofSketch": [
+      {
+       "step": "The two elements have the underlying numbers $0$ and $1$, which are different.",
+       "lean": "intro h"
+      }
+     ],
+     "warnings": []
+    },
+    "one_ne_zero''": {
+     "of": "e73d2fd4bba98ce9",
+     "plainReading": "The same fact as `zero_neq_one`, with the two sides exchanged.",
+     "proofSketch": [
+      {
+       "step": "The underlying numbers $1$ and $0$ are different.",
+       "lean": "intro h"
+      }
+     ],
+     "warnings": []
+    },
+    "cons_input": {
+     "of": "df424463c32e1932",
+     "plainReading": "The pair $(\\sigma_0,\\sigma_1)$, viewed as an input of a function of two voters.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "cons_input'": {
+     "of": "277931ad5df7a169",
+     "plainReading": "The same pair $(\\sigma_0,\\sigma_1)$ as in `cons_input`. Only the way of writing the index $0$ is different, which is convenient in some proofs.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "of_range_1": {
+     "of": "bc331070b8450e74",
+     "plainReading": "The set $\\{0,\\dots,0\\}$ has only one element. It is used to say that a function of one voter has only that voter as a possible dictator.",
+     "proofSketch": [
+      {
+       "step": "The value of $k$ is a natural number below $1$, so it is $0$.",
+       "lean": "linarith [prop]"
+      }
+     ],
+     "warnings": []
+    },
+    "of_range_2'": {
+     "of": "39fc8d51e54e1cfd",
+     "plainReading": "If an alphabet has size exactly $2$, each of its symbols is $0$ or $1$.",
+     "proofSketch": [
+      {
+       "step": "The value of $k$ is below $2$. A natural number that is at least $2$ is excluded, so only $0$ and $1$ remain.",
+       "lean": "match val with"
+      }
+     ],
+     "warnings": []
+    },
+    "of_range_2": {
+     "of": "d65caa1ff172fce3",
+     "plainReading": "Every element of $\\{0,1\\}$ is $0$ or $1$. It is used all the time to split into the two voters of a binary polymorphism.",
+     "proofSketch": [
+      {
+       "step": "This is `of_range_2'` for the alphabet size $2$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "of_range_2'''": {
+     "of": "a5f788bf920f9354",
+     "plainReading": "The same statement as `of_range_2'`, written with the numerals `0` and `1`.",
+     "proofSketch": [
+      {
+       "step": "The value of $k$ is below $2$, so it is $0$ or $1$.",
+       "lean": "match val with"
+      }
+     ],
+     "warnings": []
+    },
+    "of_range_2''": {
+     "of": "e8946d307597e924",
+     "plainReading": "The same statement as `of_range_2`, written with the numerals `0` and `1`.",
+     "proofSketch": [
+      {
+       "step": "This is `of_range_2'''` for the alphabet size $2$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "cons_input_of_components": {
+     "of": "f5227f241c43b5ab",
+     "plainReading": "Every input $x$ of two voters is the pair of its two entries $(x_0,x_1)$.",
+     "proofSketch": [
+      {
+       "step": "Compare the two sides at the index $0$ and at the index $1$. They agree by the definition of `cons_input`.",
+       "lean": "cases of_range_2 k"
+      }
+     ],
+     "warnings": []
+    },
+    "cons_input_of_components'": {
+     "of": "3b9753ddd2be53d2",
+     "plainReading": "The same statement as `cons_input_of_components`, for `cons_input'`.",
+     "proofSketch": [
+      {
+       "step": "Compare the two sides at the indices $0$ and $1$.",
+       "lean": "cases of_range_2'' k"
+      }
+     ],
+     "warnings": []
+    },
+    "dom_nonempty": {
+     "of": "ebe9fdb9016698e6",
+     "plainReading": "A certificate must fix at least one coordinate. Hence a polymorphism of certificate type has at least one constant $f_i$, which is how the proofs rule out certificates.",
+     "proofSketch": [
+      {
+       "step": "Suppose that `dom` is empty. Then every assignment agrees with the certificate, so every assignment satisfies $P$.",
+       "lean": "by_contra h"
+      },
+      {
+       "step": "But $P$ depends on coordinate $0$, so it has a falsifying assignment $y$. This is a contradiction.",
+       "lean": "obtain ⟨_, y, _, notPy, _⟩ := pred.dep range_0"
+      }
+     ],
+     "warnings": []
+    },
+    "Polymorphism₁": {
+     "of": "f7bcc9f5f9b4baac",
+     "plainReading": "A unary polymorphism, written without tuples of length $1$: maps $f_i \\colon [a_i] \\to [a_i]$ such that $P(y)$ implies $P(f_0(y_0),\\dots,f_{m-1}(y_{m-1}))$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_dictatorship₁": {
+     "of": "c720452226334eb6",
+     "plainReading": "A unary polymorphism is of dictatorship type exactly when the list of its functions is itself a member of $\\Phi$. There is only one possible voter.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_certificate₁": {
+     "of": "c0d6574ae0b56764",
+     "plainReading": "A unary polymorphism is of certificate type when, for some certificate $(\\mathrm{dom},\\rho)$ of $P$, each $f_i$ with $i$ in `dom` is the constant function $\\rho_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "trivial_for₁": {
+     "of": "8651b8945c231169",
+     "plainReading": "$P$ is $\\Phi$-trivial for $n=1$, stated with unary functions: every unary polymorphism is in $\\Phi$ or is of certificate type. For given $P$ and $\\Phi$ this is a finite check.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "trivial_for_1_iff_trivial_for₁": {
+     "of": "c01b65b912483723",
+     "plainReading": "The general definition of triviality at $n=1$ agrees with the simplified unary definition. It allows the reduction to $n=1$ to use unary functions.",
+     "proofSketch": [
+      {
+       "step": "A unary polymorphism $g$ gives a $1$-voter polymorphism $f_i(x)=g_i(x_0)$. If $f$ is a dictatorship by $\\varphi$ then $g=\\varphi$, and if $f$ is constant on a certificate then so is $g$.",
+       "lean": "fs i x := poly₁.fs i (x range_0),"
+      },
+      {
+       "step": "Conversely, a $1$-voter polymorphism $f$ gives $g_i(\\sigma)=f_i((\\sigma))$. Since an input with one entry is determined by that entry, $f_i(x)=g_i(x_0)$, and both types carry over from $g$ to $f$.",
+       "lean": "fs i σ := poly.fs i (fun _ => σ),"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/Extend.lean": {
+   "about": "This file shows that triviality for some number of voters $n_2$ implies triviality for every smaller number $n_1$, by adding voters who are ignored. It supplies the cases $n=0$ and $n=1$ in Theorem 1.3.",
+   "decls": {
+    "extend_polymorphism": {
+     "of": "24e108785badf002",
+     "plainReading": "Turns an $n_1$-ary polymorphism into an $n_2$-ary one, for $n_1 \\le n_2$, that reads only the first $n_1$ voters. The columns that it reads satisfy $P$, so it is again a polymorphism.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "trivial_of_trivial_larger": {
+     "of": "4d353e4c2768c25d",
+     "plainReading": "If $P$ is $\\Phi$-trivial for $n_2$ voters and $n_1 \\le n_2$, then it is $\\Phi$-trivial for $n_1$ voters.",
+     "proofSketch": [
+      {
+       "step": "Given an $n_1$-ary polymorphism $f$, let $F$ be its extension that ignores the additional voters. By hypothesis $F$ is a dictatorship or of certificate type.",
+       "lean": "cases trivial (extend_polymorphism hn P) with"
+      },
+      {
+       "step": "If the dictator $j$ of $F$ is one of the first $n_1$ voters, then $f$ is a dictatorship by $j$ with the same $\\varphi$.",
+       "lean": "by_cases hj : j < n₁"
+      },
+      {
+       "step": "If $j \\ge n_1$, then $f$ ignores its dictator, so each $f_i$ is constant, equal to $\\rho_i = \\varphi_i(0)$. Apply $f$ to a table all of whose columns are one satisfying assignment: the output $\\rho$ satisfies $P$. So $\\rho$ on all coordinates is a certificate, and $f$ is of certificate type.",
+       "lean": "have Pρ : pred.P ρ := by"
+      },
+      {
+       "step": "If $F$ is of certificate type, then $f$ is constant on the same certificate, since the values of $f$ are values of $F$.",
+       "lean": "rcases hcertificate with ⟨c, conforms⟩"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/ReductionTo2.lean": {
+   "about": "This file proves Theorem 1.3: $P$ is $\\Phi$-trivial for all $n$ exactly when it is $\\Phi$-trivial for $n=2$. The proof is an induction. From an $(n+1)$-ary polymorphism $f$ it builds a binary polymorphism $g$ that remembers how $f$ behaves once the vote of the last voter is fixed. The base case applied to $g$ then gives the structure of $f$.",
+   "decls": {
+    "ReductionTo2.f_classify": {
+     "of": "b5de535aace651c5",
+     "plainReading": "Sorts a function $f \\colon [a]^n \\to [a]$ into three kinds: constant, a non-constant function of a single voter, or anything else. In the second case it returns the voter $j$ and the unary function $\\varphi$ with $f(x)=\\varphi(x_j)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.h_func": {
+     "of": "e4b99a21c91564bb",
+     "plainReading": "Fix the vote of the last voter to be $\\sigma$ in coordinate $i$ and look at the remaining function $x \\mapsto f_i(x,\\sigma)$. If it depends on at most one voter, $h_i(\\sigma)$ is the unary function through which it does so (a constant function if it is constant). Otherwise $h_i(\\sigma)$ is undefined (`none`).",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.j_coord": {
+     "of": "71796cf67a0e956f",
+     "plainReading": "The voter $j_i(\\sigma)$ on which $x \\mapsto f_i(x,\\sigma)$ depends, when this function is a non-constant function of one voter. In the other cases the value is $0$ and carries no meaning.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.g'_func": {
+     "of": "f9f29478282d3612",
+     "plainReading": "The definition of $g_i(\\sigma,\\cdot)$ from $h_i$. If $h_i(\\sigma)$ is defined, use it. If not, use a filler function that is not constant and differs from the value of $h_i$ at the smallest symbol where $h_i$ is defined. If $h_i$ is defined nowhere, use different fillers for $\\sigma=0$ and $\\sigma\\neq 0$. The fillers are chosen so that $g$ cannot look like a dictatorship by accident.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.g_polymorphism": {
+     "of": "b90a96ef9e669641",
+     "plainReading": "The binary polymorphism $g$ built from the $(n+1)$-ary polymorphism $f$. Its first voter plays the last voter of $f$, and its second voter plays the voter on whom the rest of $f$ depends. To see that it is a polymorphism, take satisfying $y,z$ and restrict $f$ by giving the last voter the votes $y$. By induction the restriction is a dictatorship by some $\\varphi$ and then $g(y,z)=f(z,\\dots,z,y)$, or it is constant on a certificate and then so is $g(y,\\cdot)$. In both cases $g(y,z)$ satisfies $P$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.g_dictator_0": {
+     "of": "56b93a0568cad2ef",
+     "plainReading": "If $g_i$ depends only on its first voter, $g_i(\\sigma,\\tau)=\\varphi(\\sigma)$, then $f_i$ depends only on its last voter, with the same $\\varphi$.",
+     "proofSketch": [
+      {
+       "step": "For each $\\sigma$, the function $g_i(\\sigma,\\cdot)$ is the constant $\\varphi(\\sigma)$. The filler functions are never constant, so $h_i(\\sigma)$ is defined and is the constant $\\varphi(\\sigma)$.",
+       "lean": "replace := g'_const this"
+      },
+      {
+       "step": "By the definition of $h_i$, this says that $f_i(x,\\sigma)=\\varphi(\\sigma)$ for all $x$.",
+       "lean": "replace := h_constant.mp this (shorten_input x)"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo2.g_dictator_1_nonconst": {
+     "of": "6c6fe68d6abc510e",
+     "plainReading": "If $g_i(\\sigma,\\tau)=\\varphi(\\tau)$ with $\\varphi$ not constant, then for each $\\sigma$ we have $f_i(x,\\sigma)=\\varphi(x_{j_i(\\sigma)})$. The unary function does not depend on the last voter, but the voter $j_i(\\sigma)$ still might.",
+     "proofSketch": [
+      {
+       "step": "The hypothesis says that $g_i(\\sigma,\\cdot)=\\varphi$ for every $\\sigma$. We need to show that $h_i(\\sigma)$ is defined, since then it equals $\\varphi$.",
+       "lean": "have hh : h_func poly i σ = some φ := by"
+      },
+      {
+       "step": "Suppose it is undefined at $\\sigma$ but defined somewhere, and let $\\sigma_0$ be the smallest such symbol. Then $g_i(\\sigma,\\cdot)$ is a filler different from $h_i(\\sigma_0)=g_i(\\sigma_0,\\cdot)$. This contradicts that both equal $\\varphi$.",
+       "lean": "have := other_func_different ψ"
+      },
+      {
+       "step": "Suppose it is defined nowhere. Then $g_i(0,\\cdot)$ and $g_i(1,\\cdot)$ are the two different default fillers, again a contradiction.",
+       "lean": "have := dummy_different (pred.a i)"
+      },
+      {
+       "step": "So $h_i(\\sigma)=\\varphi$. Since $\\varphi$ is not constant, $f_i(\\cdot,\\sigma)$ is $\\varphi$ applied to the single voter $j_i(\\sigma)$.",
+       "lean": "apply f_of_h_nonconst hφ hh"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo2.nonconst_coords": {
+     "of": "ba12dcecf5f8befc",
+     "plainReading": "The coordinates $i$ for which $\\varphi_i$ is not constant. Only for these does it matter on which voter $f_i$ depends.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.nonconst_coords_same": {
+     "of": "6bc02c714b9844a0",
+     "plainReading": "There is one voter $j$ with $j_i(\\sigma)=j$ for every non-constant coordinate $i$ and every symbol $\\sigma$. This is the case in which $f$ is a dictatorship.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.exists_bad_y": {
+     "of": "123b2f6ba80d2001",
+     "plainReading": "There is a satisfying assignment $y$ such that, when the last voter votes $y$, two non-constant coordinates listen to different voters.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.all_y_good": {
+     "of": "88f4818ca3d238d5",
+     "plainReading": "For every satisfying assignment $y$, all non-constant coordinates listen to the same voter when the last voter votes $y$. This common voter may still depend on $y$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo2.trivial_of_trivial_induction_dictatorship_1_same": {
+     "of": "53a0ec8c4b677687",
+     "plainReading": "Suppose $g$ is a dictatorship of its second voter by $\\varphi \\in \\Phi$, and all non-constant coordinates of $f$ always listen to the same voter $j$. Then $f$ is a dictatorship by $j$.",
+     "proofSketch": [
+      {
+       "step": "If $\\varphi_i$ is constant, then $f_i$ is the same constant, so $f_i(x)=\\varphi_i(x_j)$.",
+       "lean": "apply g_dictator_1_const hφ (hdict i)"
+      },
+      {
+       "step": "If $\\varphi_i$ is not constant, `g_dictator_1_nonconst` gives $f_i(x)=\\varphi_i(x_{j_i(\\sigma)})$ where $\\sigma$ is the last vote. Here $j_i(\\sigma)=j$ by assumption.",
+       "lean": "have := g_dictator_1_nonconst hφ (hdict i) (x range_last) (shorten_input x)"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo2.trivial_of_trivial_induction_dictatorship_1_exists_bad_y": {
+     "of": "c35246c288e99f06",
+     "plainReading": "Suppose $g$ is a dictatorship of its second voter by $\\varphi$, and for some satisfying $y$ two non-constant coordinates listen to different voters. Then $f$ is of certificate type.",
+     "proofSketch": [
+      {
+       "step": "Give the last voter the votes $y$. The restricted polymorphism is $n$-ary, so by induction it is a dictatorship or of certificate type.",
+       "lean": "let poly_y := restrict_polymorphism poly Py"
+      },
+      {
+       "step": "It is not a dictatorship by any voter $j$. Some non-constant coordinate $i$ listens to a voter $j' \\neq j$, so its output changes with the vote of $j'$ while the vote of $j$ is fixed.",
+       "lean": "obtain ⟨j', hj', j_ne_j'⟩ := exists_ne_of_one_lt_card hy j"
+      },
+      {
+       "step": "So it is constant on some certificate $c$. A coordinate with $\\varphi_i$ not constant takes at least two values after the restriction, so all coordinates of $c$ have constant $\\varphi_i$.",
+       "lean": "have hconst : ∀ i : c.dom, φ_const (φ i) = true := by"
+      },
+      {
+       "step": "For these coordinates $f_i$ itself is constant, with the value given by $c$. So $f$ is of certificate type with the same certificate.",
+       "lean": "replace hconst' : ∀ i : c.dom, φ i (0) = c.ρ i := by"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo2.trivial_of_trivial_induction_dictatorship_1_all_y_good": {
+     "of": "8deb6c5e464425e3",
+     "plainReading": "Suppose $g$ is a dictatorship of its second voter by $\\varphi$. Suppose also that for each satisfying $y$ the non-constant coordinates agree on a voter, but this voter is not the same for all $y$. Then $f$ is of certificate type. The idea is to use the choice of voter as a switch in a new binary polymorphism $\\chi$.",
+     "proofSketch": [
+      {
+       "step": "Pick a satisfying $y_0$, let $j_0$ be its common voter, and let $A_i$ be the set of symbols $\\sigma$ with $j_i(\\sigma)=j_0$. Every satisfying $y$ has $y_i \\in A_i$ for all non-constant $i$, or for none of them.",
+       "lean": "have same_type {y} (Py : pred.P y) :"
+      },
+      {
+       "step": "Both cases occur. If $A_{i_0}$ were the whole alphabet, then since every symbol occurs in a satisfying assignment, all coordinates would always listen to $j_0$, against the assumption. So some satisfying $y_1$ is of the second kind.",
+       "lean": "have A₀_nonfull₀ : ∃ σ, σ ∉ A₀ i₀ := by"
+      },
+      {
+       "step": "The map $\\varphi$ preserves $P$, because $f_i(\\sigma,\\dots,\\sigma)=\\varphi_i(\\sigma)$.",
+       "lean": "have φ_poly {y} (Py : pred.P y) : pred.P (fun i => φ i (y i)) := by"
+      },
+      {
+       "step": "On non-constant coordinates let $\\chi_i(\\sigma,\\tau)$ be $\\varphi_i(\\sigma)$ if $\\sigma \\in A_i$ and $\\varphi_i(\\tau)$ otherwise. On the other coordinates let it be the constant $\\varphi_i$. For satisfying $y,z$ the output is $\\varphi(y)$ or $\\varphi(z)$, so $\\chi$ is a binary polymorphism.",
+       "lean": "let χ : Polymorphism pred 2 :="
+      },
+      {
+       "step": "$\\chi$ is not a dictatorship. If the first vote is $y_1$, then $\\chi_{i_0}$ still varies with the second vote. If the second vote is held fixed, changing the first from $y_0$ to $y_1$ changes the output for a suitable second vote.",
+       "lean": "have χ₀₁ := hχ (cons_input' (y₀ i₀) (z₁ i₀))"
+      },
+      {
+       "step": "By the case $n=2$, $\\chi$ is constant on a certificate. On a non-constant coordinate $\\chi_i(y_1,\\cdot)=\\varphi_i$ is not constant, so the certificate uses only coordinates with constant $\\varphi_i$. There $f_i$ is the same constant, so $f$ is of certificate type.",
+       "lean": "have hconst : φ_const (φ i) = true := by"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo2.trivial_of_trivial_induction": {
+     "of": "4b2db76d7b6aa56c",
+     "plainReading": "The induction step of Theorem 1.3. If $P$ is $\\Phi$-trivial for $2$ voters and for $n \\ge 1$ voters, then it is $\\Phi$-trivial for $n+1$ voters.",
+     "proofSketch": [
+      {
+       "step": "Let $f$ be an $(n+1)$-ary polymorphism and let $g$ be the binary polymorphism `g_polymorphism`. By the case $n=2$, $g$ is a dictatorship or of certificate type.",
+       "lean": "cases base_case (g_polymorphism poly htrivial)"
+      },
+      {
+       "step": "If $g$ is a dictatorship of its first voter, `g_dictator_0` shows that $f$ is a dictatorship of its last voter.",
+       "lean": "apply trivial_of_trivial_induction_dictatorship_0 <;> assumption"
+      },
+      {
+       "step": "If $g$ is a dictatorship of its second voter, $f$ is a dictatorship when all non-constant coordinates always listen to the same voter. Otherwise it is of certificate type, by the two lemmas on `exists_bad_y` and `all_y_good`.",
+       "lean": "apply trivial_of_trivial_induction_dictatorship_1 <;> assumption"
+      },
+      {
+       "step": "If $g$ is constant on a certificate, then `g_dictator_0` with constant $\\varphi$ shows that $f$ has the same constants there.",
+       "lean": "apply trivial_of_trivial_induction_certificate <;> assumption"
+      }
+     ],
+     "warnings": []
+    },
+    "trivial_iff_trivial_for_2": {
+     "of": "1c8110253daa9a57",
+     "plainReading": "Theorem 1.3. A predicate $P$ is $\\Phi$-trivial for every number of voters $n$ if and only if it is $\\Phi$-trivial for $n=2$. For given $P$ and $\\Phi$ this turns a question about all $n$ into a finite check. No assumption on $\\Phi$ is needed.",
+     "proofSketch": [
+      {
+       "step": "One direction is immediate: take $n=2$.",
+       "lean": "intro h; exact h 2"
+      },
+      {
+       "step": "For the other, the cases $n=0$ and $n=1$ follow from $n=2$ by adding voters who are ignored (`trivial_of_trivial_larger`).",
+       "lean": "apply trivial_of_trivial_larger base_case"
+      },
+      {
+       "step": "For larger $n$ use induction. Let $f$ be an $(n+1)$-ary polymorphism. For each vote $y$ of the last voter with $P(y)$, the remaining $n$-ary polymorphism is a dictatorship or constant on a certificate.",
+       "lean": "apply trivial_of_trivial_induction base_case"
+      },
+      {
+       "step": "Record this in a binary polymorphism $g$. In coordinate $i$, $g_i(\\sigma,\\tau)$ applies to $\\tau$ the unary function through which $f_i(\\cdot,\\sigma)$ depends on its single voter. Where $f_i(\\cdot,\\sigma)$ depends on several voters, a filler is used.",
+       "lean": ""
+      },
+      {
+       "step": "By the case $n=2$, $g$ is a dictatorship or of certificate type. A dictatorship of the first voter makes $f$ a dictatorship of its last voter, and a certificate for $g$ is one for $f$.",
+       "lean": ""
+      },
+      {
+       "step": "Otherwise $g(y,z)=\\varphi(z)$, and so $f_i(x,\\sigma)=\\varphi_i(x_{j_i(\\sigma)})$. If the voter $j_i(\\sigma)$ is always the same where $\\varphi_i$ is not constant, $f$ is a dictatorship.",
+       "lean": ""
+      },
+      {
+       "step": "If the voters differ inside one satisfying $y$, the restriction of $f$ to $y$ cannot be a dictatorship, so it gives a certificate. If they differ only between satisfying assignments, the choice of voter defines a binary polymorphism $\\chi$ that is not a dictatorship, so $\\chi$ gives a certificate. In both cases it is a certificate for $f$.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "Here $n$ ranges over all natural numbers, including $n=0$. This changes nothing, since the case $n=0$ follows from $n=2$.",
+       "lean": "∀ n, trivial_for pred Φ n"
+      }
+     ]
+    }
+   }
+  },
+  "Polymorphisms/Bijection.lean": {
+   "about": "Two facts about unary polymorphisms all of whose components are bijections: a suitable iterate is the identity, and the inverse is again a polymorphism. They are used in the proofs of Theorems 1.4 and 1.7.",
+   "decls": {
+    "lagrange_bijective": {
+     "of": "1b85ef86ef0cc145",
+     "plainReading": "If $f$ is a bijection of a set of size $a$ and $a!$ divides $n$, then the $n$-th iterate of $f$ is the identity.",
+     "proofSketch": [
+      {
+       "step": "The bijections form the symmetric group, which has $a!$ elements. By Lagrange's theorem the $a!$-th power of $f$ is the identity, and so is every multiple of that power.",
+       "lean": "have : f'^a.factorial = 1 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "inverse_poly": {
+     "of": "c930fe3fe38b2a9a",
+     "plainReading": "If all components of a unary polymorphism are bijections, then their inverses also form a unary polymorphism. The reason: with $N=(\\max_i a_i)!$, the $N$-th iterate is the identity in every coordinate, so the inverse is the $(N-1)$-st iterate, and iterates of a polymorphism are polymorphisms.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/ReductionTo1.lean": {
+   "about": "This file proves Theorem 1.4. If all formats in $\\Phi$ consist of permutations and $P$ is $\\Phi$-trivial for $n=1$, then it is $\\Phi$-trivial for $n=2$ unless one of three explicit structures exists: a closure property, a polymorphism made of ANDs and ORs, or a polymorphism made of Latin squares.",
+   "decls": {
+    "set_coord_to": {
+     "of": "780de47724d3bd30",
+     "plainReading": "The assignment $y$ with its coordinate $i_0$ changed to $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_closed_under": {
+     "of": "ee69028f794c3ab7",
+     "plainReading": "$P$ is closed under setting coordinate $i$ to $\\sigma$: whenever $P(y)$ holds, it still holds after $y_i$ is replaced by $\\sigma$. For example, the predicate that the number of ones is at most $b$ is closed under setting any coordinate to $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_closure": {
+     "of": "efed3cf5ca428eca",
+     "plainReading": "The first obstruction in Theorem 1.4: $P$ is closed under setting some coordinate $i$ to some symbol $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AND₂": {
+     "of": "df4f881a0fa87397",
+     "plainReading": "The logical AND of two votes in $\\{0,1\\}$. It is meant for alphabets of size $2$: for a larger alphabet the value is $1$ if both votes are $1$ and $0$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "OR₂": {
+     "of": "6fd6105d6360c341",
+     "plainReading": "The logical OR of two votes in $\\{0,1\\}$. It is meant for alphabets of size $2$: for a larger alphabet the value is $0$ if both votes are $0$ and $1$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_AND_OR_poly": {
+     "of": "18abb4aa088d868e",
+     "plainReading": "On each coordinate with a two-symbol alphabet the polymorphism is AND or OR, and on every larger alphabet it returns the first vote.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_AND_OR_poly": {
+     "of": "7cf7dc6cdb31c7c8",
+     "plainReading": "The second obstruction in Theorem 1.4: some coordinate is binary, and $P$ has a binary polymorphism that is AND or OR on binary coordinates and the first projection on the others. A binary coordinate is required, since otherwise the polymorphism would just be a dictatorship.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_Latin_square": {
+     "of": "4bed7ca99fdbf956",
+     "plainReading": "The table of $f \\colon [a]^2 \\to [a]$ is a Latin square: with either argument fixed, $f$ is a bijection in the other argument. On bits this leaves only XOR and its negation.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_Latin_square_poly": {
+     "of": "9ca15e7d684e755a",
+     "plainReading": "For every satisfying $y$, fixing either voter's votes to $y$ gives a format in $\\Phi$. If the formats in $\\Phi$ consist of permutations, each $f_i$ is then a Latin square, by `is_Latin_square_of_is_Latin_square_poly`. The converse need not hold, since the rows must also lie in $\\Phi$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_Latin_square_poly": {
+     "of": "d023a4dd1349da4a",
+     "plainReading": "The third obstruction in Theorem 1.4: there is a binary polymorphism that is of Latin square type with respect to $\\Phi$. For example, $x_0+x_1$ modulo $2$ on a parity predicate with even sum.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.h_func": {
+     "of": "b5d1084b16064798",
+     "plainReading": "Fix the second vote in coordinate $i$ to be $\\sigma$. If $f_i(\\cdot,\\sigma)$ is constant, $h_i(\\sigma)$ is that constant. If it is not constant, $h_i(\\sigma)$ is `none`. The proof of Theorem 1.4 is a case analysis on this table.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.h_all_none": {
+     "of": "8b7a2611afe05944",
+     "plainReading": "For the assignment $y$, every $h_i(y_i)$ is `none`: with second vote $y$, no coordinate of $f$ becomes constant.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.dictatorial_of_h_all_none": {
+     "of": "00490dacee244e8d",
+     "plainReading": "Let $y$ be satisfying. If no coordinate of $f(\\cdot,y)$ is constant, then the unary polymorphism $f(\\cdot,y)$ belongs to $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "$f(\\cdot,y)$ is a unary polymorphism, so by triviality for $n=1$ it is in $\\Phi$ or constant on a certificate.",
+       "lean": "cases htrivial (restrict_polymorphism₁ poly Py)"
+      },
+      {
+       "step": "A certificate fixes at least one coordinate, and that coordinate would be constant. This is excluded.",
+       "lean": "have cdom_empty : ∀ i : range pred.m, i ∉ c.dom := by"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.certificate_of_not_h_all_none": {
+     "of": "08d8bf426b97415d",
+     "plainReading": "Let $y$ be satisfying. If some coordinate of $f(\\cdot,y)$ is constant, then there is a certificate whose values are the corresponding $h_i(y_i)$.",
+     "proofSketch": [
+      {
+       "step": "$f(\\cdot,y)$ cannot be in $\\Phi$, since all components of a member of $\\Phi$ are bijections and a constant map on at least two symbols is not.",
+       "lean": "have := hperm (Eq.trans (hτ range_0) (Eq.symm (hτ range_1)))"
+      },
+      {
+       "step": "So by triviality for $n=1$ it is constant on a certificate $c$, and its constant values are the numbers $h_i(y_i)$.",
+       "lean": "obtain ⟨c, hc⟩ := hcert"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.g_func": {
+     "of": "3b21d9d80aac8c91",
+     "plainReading": "The unary map $g$ used when every satisfying $y$ makes some coordinate constant. Put $g_i(\\sigma)=h_i(\\sigma)$ when this is defined. Where it is not, use a filler that prevents $g_i$ from being constant by accident.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.G_func": {
+     "of": "072fe2e5a55b37fb",
+     "plainReading": "For a satisfying $z$, the unary map $G^z$ with $G^z_i(\\sigma)=h_i(\\sigma)$ when this is defined, and $G^z_i(\\sigma)=z_i$ otherwise. It is used when some satisfying assignment makes no coordinate constant.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.G_polymorphism": {
+     "of": "bc52e05da48b4a20",
+     "plainReading": "$G^z$ is a unary polymorphism for every satisfying $z$. Take a satisfying $y$. If all $h_i(y_i)$ are undefined, the output is $z$. Otherwise the defined values contain a certificate, by `certificate_of_not_h_all_none`. In both cases the output satisfies $P$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ReductionTo1.trivial_for_2_of_trivial_for_1_all_cert": {
+     "of": "bdf57bd156835141",
+     "plainReading": "First case of Theorem 1.4: for every satisfying $y$, some coordinate of $f(\\cdot,y)$ is constant. Then $f$ is a dictatorship or of certificate type, or $P$ has a closure property. The conclusion is the same list of five possibilities as in `ReductionTo1.trivial_for_2_of_trivial_for_1_main`.",
+     "proofSketch": [
+      {
+       "step": "The map $g$ of `g_func` is a unary polymorphism, because for satisfying $y$ the values $h_i(y_i)$ contain a certificate. So $g$ is constant on a certificate or lies in $\\Phi$.",
+       "lean": "let g := g_polymorphism htrivial hperm poly all_cert"
+      },
+      {
+       "step": "If $g$ is constant on a certificate, the filler cannot have been used there. So $h_i$ is that constant everywhere, and $f$ is of certificate type.",
+       "lean": "apply g_func_const'"
+      },
+      {
+       "step": "If $g \\in \\Phi$ and $h$ is defined everywhere, then $f_i(x)=h_i(x_1)=g_i(x_1)$. So $f$ is a dictatorship of the second voter.",
+       "lean": "use range_1, g.fs, hdict"
+      },
+      {
+       "step": "Otherwise $h_{i_0}(\\sigma_0)$ is undefined for some $i_0,\\sigma_0$. Let $y$ be satisfying with $y_{i_0}=\\sigma_0$. Its certificate avoids $i_0$. Pulling it back by the polymorphism $g^{-1}$ shows that $y$ outside $i_0$ is already a certificate, so $y_{i_0}$ can be changed freely.",
+       "lean": "have hset : ∀ y, pred.P y → y i₀ = σ₀ →"
+      },
+      {
+       "step": "If $a_{i_0}=2$, this says that $P$ is closed under setting coordinate $i_0$ to the symbol other than $\\sigma_0$.",
+       "lean": "use neg₂ σ₀"
+      },
+      {
+       "step": "If $a_{i_0} \\ge 3$, consider the map that changes $\\sigma_0$ to another symbol in coordinate $i_0$ and is the identity elsewhere. It is a unary polymorphism that is not injective in coordinate $i_0$ and not constant in any coordinate. This contradicts triviality for $n=1$.",
+       "lean": "let bad : Polymorphism₁ pred :="
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.trivial_for_2_of_trivial_for_1_exists_dict_dict": {
+     "of": "634fff5e2c26e70b",
+     "plainReading": "Second case of Theorem 1.4: a satisfying $\\eta$ makes no coordinate constant, and $G^\\eta \\in \\Phi$. Then $P$ has an AND/OR polymorphism. The conclusion is the same list of five possibilities as in `ReductionTo1.trivial_for_2_of_trivial_for_1_main`.",
+     "proofSketch": [
+      {
+       "step": "$G^\\eta_i$ is a bijection and sends $\\eta_i$ to itself. A second symbol with undefined $h_i$ would also be sent to $\\eta_i$. So $h_i(\\sigma)$ is defined for all $\\sigma \\neq \\eta_i$.",
+       "lean": "have hnotnone {i σ} (hσ : σ ≠ η i) : (h_func poly i σ).isSome := by"
+      },
+      {
+       "step": "Let $\\zeta \\neq \\eta$ be satisfying. $G^\\zeta$ agrees with $G^\\eta$ except that it sends $\\eta_i$ to $\\zeta_i$. Two bijections that agree at all points but one agree everywhere, so $G^\\zeta \\notin \\Phi$.",
+       "lean": "apply perm_hole <;> try assumption"
+      },
+      {
+       "step": "So $G^\\zeta$ is constant on a certificate. For $i$ in it, $G^\\eta_i$ is injective but constant away from $\\eta_i$. So $a_i=2$, and the certificate has the value $\\zeta_i=\\neg\\eta_i$.",
+       "lean": "have ζ_neg_η : ζ i = neg₂ (η i) := by"
+      },
+      {
+       "step": "Hence any $w$ that agrees with $\\zeta$ on the binary coordinates where $\\zeta_i=\\neg\\eta_i$ satisfies $P$.",
+       "lean": "have hP : ∀ ζ ≠ η, pred.P ζ → ∀ w, (∀ i ∈ B, ζ i = neg₂ (η i) → w i = ζ i) → pred.P w := by"
+      },
+      {
+       "step": "On binary coordinates let $e_i(x)=\\eta_i$ if both votes are $\\eta_i$, and $\\neg\\eta_i$ otherwise. On the other coordinates let $e$ return the first vote. If both columns are $\\eta$, so is the output. If not, the previous step applies to a column different from $\\eta$. So $e$ is a polymorphism.",
+       "lean": "let e : Polymorphism pred 2 :="
+      },
+      {
+       "step": "$e_i$ is OR when $\\eta_i=0$ and AND when $\\eta_i=1$. Binary coordinates exist, because some satisfying $\\zeta$ differs from $\\eta$.",
+       "lean": "obtain ⟨ζ, Pζ, hζ⟩ := pred.full range_0 (neg₂ (η range_0))"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.trivial_for_2_of_trivial_for_1_exists_dict_cert": {
+     "of": "c1a0b2c4d91438a7",
+     "plainReading": "Third case of Theorem 1.4: a satisfying $\\eta$ makes no coordinate constant, some $h_{i_0}(\\sigma_0)$ is defined, and $G^\\eta$ is constant on a certificate. Then $P$ has a closure property or an AND/OR polymorphism. The conclusion is the same list of five possibilities as in `ReductionTo1.trivial_for_2_of_trivial_for_1_main`.",
+     "proofSketch": [
+      {
+       "step": "Since $G^\\eta_i(\\eta_i)=\\eta_i$, the certificate consists of values of $\\eta$. Suppose first that some defined value $h_i(\\sigma)=\\tau$ differs from $\\eta_i$. Then $i$ is not in the certificate, so $\\eta$ with coordinate $i$ changed to $\\sigma$ still satisfies $P$.",
+       "lean": "let ζ := set_coord_to i σ η"
+      },
+      {
+       "step": "For this assignment only coordinate $i$ has a defined $h$. So its certificate consists of $x_i=\\tau$ alone, and $P$ is closed under setting coordinate $i$ to $\\tau$.",
+       "lean": "use i, τ"
+      },
+      {
+       "step": "From now on every defined $h_i(\\sigma)$ equals $\\eta_i$. Suppose that some $h_i$ is nowhere defined or some $a_i \\ge 3$. For satisfying $\\zeta$, $G^\\zeta_i$ has values in $\\{\\zeta_i,\\eta_i\\}$ and is not injective, so $G^\\zeta$ is constant on a certificate, whose values are those of $\\zeta$.",
+       "lean": "obtain ⟨σ₁, σ₂, h⟩ := php3 h_i_nbool Gi"
+      },
+      {
+       "step": "If $i_0$ is in that certificate, then $\\zeta_{i_0}=G^\\zeta_{i_0}(\\sigma_0)=\\eta_{i_0}$ already. If not, coordinate $i_0$ is free. So $P$ is closed under setting coordinate $i_0$ to $\\eta_{i_0}$.",
+       "lean": "use i₀, η i₀"
+      },
+      {
+       "step": "Otherwise all alphabets are binary and $h_i(\\neg\\eta_i)=\\eta_i$. Let $\\zeta$ be satisfying with $\\zeta\\neq\\neg\\eta$. Then $G^\\zeta$ is not in $\\Phi$, and its certificate consists of coordinates where $\\zeta_i=\\eta_i$. So any set of coordinates of $\\zeta$ can be changed to $\\eta$.",
+       "lean": "have hP'' {ζ} (Pζ : pred.P ζ) (hζ : ζ ≠ neg₂η)"
+      },
+      {
+       "step": "Let $e_i(x)=\\neg\\eta_i$ if both votes are $\\neg\\eta_i$, and $\\eta_i$ otherwise. By the previous step it is a polymorphism. It is AND where $\\eta_i=0$ and OR where $\\eta_i=1$.",
+       "lean": "let e : Polymorphism pred 2 :="
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.trivial_for_2_of_trivial_for_1_main": {
+     "of": "f6e54ab25f319a2e",
+     "plainReading": "The case analysis behind Theorem 1.4, for one binary polymorphism $f$. Either $f$ is a dictatorship, or it is of certificate type, or $P$ has a closure property, or $P$ has an AND/OR polymorphism, or $f(\\cdot,y) \\in \\Phi$ for every satisfying $y$ (half of the Latin square condition).",
+     "proofSketch": [
+      {
+       "step": "If no $f_i(\\cdot,\\sigma)$ is constant, then `dictatorial_of_h_all_none` applies to every satisfying $y$, so $f(\\cdot,y)\\in\\Phi$. This is the last possibility.",
+       "lean": "convert dictatorial_of_h_all_none htrivial Py hy with i σ"
+      },
+      {
+       "step": "Otherwise some $f_{i_0}(\\cdot,\\sigma_0)$ is constant. If some satisfying $\\eta$ makes no coordinate constant, use `trivial_for_2_of_trivial_for_1_exists_dict`, which splits according to whether $G^\\eta$ is in $\\Phi$ or of certificate type.",
+       "lean": "apply trivial_for_2_of_trivial_for_1_exists_dict <;> assumption"
+      },
+      {
+       "step": "If there is no such $\\eta$, use `trivial_for_2_of_trivial_for_1_all_cert`.",
+       "lean": "apply trivial_for_2_of_trivial_for_1_all_cert <;> assumption"
+      }
+     ],
+     "warnings": []
+    },
+    "ReductionTo1.trivial_for_2_of_trivial_for_1_poly": {
+     "of": "ae0c26d8ab8a2064",
+     "plainReading": "The same case analysis with the full Latin square condition: the last possibility now says that both $f(\\cdot,y)$ and $f(y,\\cdot)$ are in $\\Phi$ for every satisfying $y$.",
+     "proofSketch": [
+      {
+       "step": "Apply the main lemma to $f$ and to $f'$, which is $f$ with its two voters exchanged.",
+       "lean": "let poly' : Polymorphism pred 2 :="
+      },
+      {
+       "step": "If one of the first four possibilities holds for $f'$, it also holds for $f$: a dictatorship by one voter becomes a dictatorship by the other, and the rest are symmetric or concern only $P$.",
+       "lean": "cases trivial_for_2_of_trivial_for_1_main pred Φ hperm htrivial poly'"
+      },
+      {
+       "step": "If the last possibility holds for both, the two halves together are the Latin square condition.",
+       "lean": "case inr hlatin' =>"
+      }
+     ],
+     "warnings": []
+    },
+    "trivial_for_2_of_trivial_for_1": {
+     "of": "71c4aab010cc305d",
+     "plainReading": "Theorem 1.4. Suppose that $\\Phi$ consists of permutations and $P$ is $\\Phi$-trivial for $n=1$. Then $P$ is $\\Phi$-trivial for $n=2$, or it is closed under setting some coordinate to some symbol, or it has an AND/OR polymorphism, or it has a Latin square polymorphism. Together with Theorem 1.3 this reduces triviality for all $n$ to simple checks.",
+     "proofSketch": [
+      {
+       "step": "Suppose that $P$ is not trivial for $n=2$, and let $f$ be a binary polymorphism that is neither a dictatorship nor of certificate type. For each satisfying $y$, $f(\\cdot,y)$ is a unary polymorphism, so it is in $\\Phi$ or constant on a certificate.",
+       "lean": "obtain ⟨poly, hdict, hcert⟩ := h"
+      },
+      {
+       "step": "If no $f_i(\\cdot,\\sigma)$ is constant, and the same holds with the voters exchanged, then all these unary maps lie in $\\Phi$. So $f$ itself is a Latin square polymorphism.",
+       "lean": "case inr h => right; use poly"
+      },
+      {
+       "step": "Otherwise, after exchanging the voters if needed, some $f_{i_0}(\\cdot,\\sigma_0)$ is constant. Let $h_i(\\sigma)$ be the constant value of $f_i(\\cdot,\\sigma)$ when there is one. The constants define unary polymorphisms, to which triviality for $n=1$ applies again.",
+       "lean": "cases trivial_for_2_of_trivial_for_1_poly pred Φ hperm htrivial poly"
+      },
+      {
+       "step": "If every satisfying $y$ produces a constant coordinate, extend $h$ to a unary polymorphism $g$. Either $f$ is a dictatorship or of certificate type, which is excluded, or an undefined $h_{i_0}(\\sigma_0)$ gives a closure property (`trivial_for_2_of_trivial_for_1_all_cert`).",
+       "lean": ""
+      },
+      {
+       "step": "If some satisfying $\\eta$ produces none, complete $h$ to $G^\\zeta$ by using $\\zeta_i$ where it is undefined, for each satisfying $\\zeta$. Comparing $G^\\eta$ with the other $G^\\zeta$ gives an AND/OR polymorphism or a closure property (`trivial_for_2_of_trivial_for_1_exists_dict_dict` and `trivial_for_2_of_trivial_for_1_exists_dict_cert`).",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "Only this direction is stated here. The proof of `trivial_iff_impossibility` shows that, under the same hypotheses, each of the three structures does prevent triviality for some $n$.",
+       "lean": "trivial_for pred Φ 2 ∨"
+      }
+     ]
+    },
+    "is_Latin_square_of_is_Latin_square_poly": {
+     "of": "ed7a30e761a85229",
+     "plainReading": "If $\\Phi$ consists of permutations, then each function $f_i$ of a Latin square polymorphism is a Latin square.",
+     "proofSketch": [
+      {
+       "step": "Given a symbol $\\sigma$, choose a satisfying $y$ with $y_i=\\sigma$, which exists since $P$ is full. The maps $f_i(\\sigma,\\cdot)$ and $f_i(\\cdot,\\sigma)$ are components of members of $\\Phi$, so they are bijections.",
+       "lean": "obtain ⟨y, Py, hy⟩ := pred.full i σ"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/BooleanReductions.lean": {
+   "about": "Theorems 1.3 and 1.4 restated for Boolean predicates, where every alphabet is $\\{0,1\\}$. The proofs translate between the Boolean definitions and the general ones.",
+   "decls": {
+    "trivial_iff_trivial_for_2B": {
+     "of": "b158689f0fee27c3",
+     "plainReading": "Theorem 1.3 for Boolean predicates: $\\Phi$-triviality for all $n$ is equivalent to $\\Phi$-triviality for $n=2$.",
+     "proofSketch": [
+      {
+       "step": "One direction is the case $n=2$. For the other, view the Boolean predicate as a general one, apply `trivial_iff_trivial_for_2`, and translate back.",
+       "lean": "have hn := (trivial_iff_trivial_for_2 _ _).mpr h2 n"
+      }
+     ],
+     "warnings": []
+    },
+    "has_closureB": {
+     "of": "a28bebb4bc36266c",
+     "plainReading": "The Boolean predicate is closed under setting some coordinate $i$ to some bit $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "AND": {
+     "of": "5005c508c5578044",
+     "plainReading": "The logical AND of two bits.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "OR": {
+     "of": "cd38e0044f01d94e",
+     "plainReading": "The logical OR of two bits.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_AND_OR_polyB": {
+     "of": "801210297afef864",
+     "plainReading": "The Boolean predicate has a binary polymorphism in which each $f_i$ is AND or OR. Different coordinates may use different choices.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_Latin_square_polyB": {
+     "of": "94f0c40a01c10fd5",
+     "plainReading": "The Boolean predicate has a binary polymorphism such that fixing either voter to any satisfying assignment gives a member of $\\Phi$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "trivial_for_2_of_trivial_for_1B": {
+     "of": "770cd14458a30550",
+     "plainReading": "Theorem 1.4 for Boolean predicates. If $\\Phi$ consists of permutations and $P$ is $\\Phi$-trivial for $n=1$, then it is $\\Phi$-trivial for $n=2$, or has a closure property, an AND/OR polymorphism, or a Latin square polymorphism.",
+     "proofSketch": [
+      {
+       "step": "View the predicate and $\\Phi$ as general ones and apply `trivial_for_2_of_trivial_for_1`. All alphabets have size $2$, so the AND/OR polymorphism is AND or OR on every coordinate. Each outcome translates back directly.",
+       "lean": "cases trivial_for_2_of_trivial_for_1 hperm' this"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/BooleanAux.lean": {
+   "about": "Auxiliary results for Boolean predicates. There are only four functions from a bit to a bit, and only two Latin squares on bits. The main result is the furthermore clause of Theorem 1.4, which says which unary polymorphisms must be checked for triviality at $n=1$.",
+   "decls": {
+    "C0": {
+     "of": "7e7c950ba71564c4",
+     "plainReading": "The constant function $0$ on one bit.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "C1": {
+     "of": "a7fbb948bc5634f5",
+     "plainReading": "The constant function $1$ on one bit.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "ID": {
+     "of": "ded03b31f4d5a387",
+     "plainReading": "The identity function on one bit.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NEG": {
+     "of": "b86d0a0aa3598d9f",
+     "plainReading": "Negation of one bit.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "bit_to_bit_functions": {
+     "of": "8dc12fc89d0aacf2",
+     "plainReading": "Every function from a bit to a bit is one of `C0`, `C1`, `ID`, `NEG`.",
+     "proofSketch": [
+      {
+       "step": "The pair $(f(0),f(1))$ has four possible values, and each one is realized by exactly one of the four functions.",
+       "lean": "cases of_range_2B (f b0)"
+      }
+     ],
+     "warnings": []
+    },
+    "XOR": {
+     "of": "0156e65bff31ec89",
+     "plainReading": "The exclusive or of two bits: $0$ if they are equal and $1$ if not.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "XNOR": {
+     "of": "3faae22518d96f15",
+     "plainReading": "The negation of the exclusive or: $1$ if the two bits are equal and $0$ if not.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_XOR_of_is_Latin_square": {
+     "of": "b766623881acb224",
+     "plainReading": "The only Latin squares on two symbols are XOR and its negation.",
+     "proofSketch": [
+      {
+       "step": "The value $f(0,0)$ determines the rest: changing one argument must change the value. So $f(0,1)$ and $f(1,0)$ are both the opposite of $f(0,0)$, and $f(1,1)=f(0,0)$.",
+       "lean": "have h₀₁ : f (cons_input b0 b1) = b1 := by"
+      },
+      {
+       "step": "If $f(0,0)=0$ this is XOR, and if $f(0,0)=1$ it is its negation.",
+       "lean": "cases of_range_2B (f (cons_input b0 b0))"
+      }
+     ],
+     "warnings": []
+    },
+    "iterate_polyB": {
+     "of": "8964ca13ae144f2a",
+     "plainReading": "The $n$-th iterate of a unary Boolean polymorphism is again a unary polymorphism, since each application preserves $P$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_monotone_counterexample": {
+     "of": "33a5c7c1fdda8cfa",
+     "plainReading": "A unary polymorphism in which each $f_i$ is $0$, $1$ or the identity, at least one $f_i$ is constant, and the constants do not form a certificate: some falsifying $y$ agrees with all of them. Such a polymorphism is neither in a set $\\Phi$ of permutations nor of certificate type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_monotone_counterexample": {
+     "of": "f21f10e6898806aa",
+     "plainReading": "Some unary polymorphism of $P$ is a monotone counterexample in the sense of `is_monotone_counterexample`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_nonconst_counterexample": {
+     "of": "d952e6116d247ce0",
+     "plainReading": "A unary polymorphism in which each $f_i$ is the identity or negation, and which is not in $\\Phi$. It has no constant coordinate, so it is not of certificate type either.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "has_nonconst_counterexample": {
+     "of": "451818f6e4fb1fa7",
+     "plainReading": "Some unary polymorphism of $P$ is a counterexample made only of identities and negations.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "not_trivial_for_1B": {
+     "of": "8274d1842415e3bf",
+     "plainReading": "The furthermore clause of Theorem 1.4. If a Boolean predicate is not $\\Phi$-trivial for $n=1$, then this is witnessed by a unary polymorphism of one of two simple kinds: made of constants and identities with at least one constant, or made of identities and negations.",
+     "proofSketch": [
+      {
+       "step": "Let $f$ be a unary polymorphism that is neither in $\\Phi$ nor of certificate type. Each $f_i$ is $0$, $1$, the identity or negation.",
+       "lean": "obtain ⟨poly, hndict, hncert⟩ := hnontrivial"
+      },
+      {
+       "step": "If no $f_i$ is constant, then $f$ itself is a counterexample of the second kind.",
+       "lean": "push_neg at h"
+      },
+      {
+       "step": "If some $f_i$ is constant, take $f \\circ f$. This turns each negation into the identity and keeps constants and identities.",
+       "lean": "let poly2 := iterate_polyB poly 2"
+      },
+      {
+       "step": "The constants of $f \\circ f$ are those of $f$. They do not form a certificate, since otherwise $f$ would be of certificate type. So some falsifying assignment agrees with them, and $f\\circ f$ is of the first kind.",
+       "lean": "contrapose! hncert"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  }
+ }
+}

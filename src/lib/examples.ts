@@ -97,3 +97,57 @@ export const TOUR_HREF =
 export function exampleHref(e: (typeof EXAMPLES)[number]): string {
   return `/${e.owner}/${e.repo}?ref=${e.ref}&file=${encodeURIComponent(e.file)}`;
 }
+
+/** Repositories whose proofs ship with a step-by-step explanation (src/data/saved): opened in the Paper view, at the commit it was written for. */
+export const EXPLAINED = [
+  {
+    repo: "YuvalFilmus/chvatal-lean",
+    ref: "ce14d99e2712a46c52f859bfc3d2f2ef4ec5afc3",
+    file: "Chvatal/Main.lean",
+    title: "Chvátal's conjecture",
+    preview: "|𝓘| ≤ |𝓢ᵢ|",
+    what: "In a downset, some star is a largest intersecting family. Two bounds on one trace, by eigenvectors and by counting.",
+  },
+  {
+    repo: "YuvalFilmus/norine-lean",
+    ref: "ebf5cfd19d1a302c4ef466ceaea58fc1107cd2bd",
+    file: "Norine/CompletePolyhedralTheory.lean",
+    title: "Norine's antipodal-coloring conjecture",
+    preview: "∂∂ = 0",
+    what: "A colouring question on the cube, settled with a Borsuk–Ulam argument on chains.",
+  },
+  {
+    repo: "YuvalFilmus/grassmann-degree-one",
+    ref: "39e1cad52229acd636a88ec992075fe27f99eb42",
+    file: "GrassmannDegreeOne/MainTheorem.lean",
+    title: "Degree-one functions on the Grassmann scheme",
+    preview: "f : J_q(n, k) → {0, 1}",
+    what: "Over every finite field, the Boolean ones are trivial once n is large.",
+  },
+  {
+    repo: "YuvalFilmus/bsw-lean",
+    ref: "83701fabdd0d38c19ba48801112aeb9328933421",
+    file: "BSWLean/SizeWidth.lean",
+    title: "Short proofs are narrow",
+    preview: "width ≤ w(φ) + log₂ size",
+    what: "The size and width relation of Ben-Sasson and Wigderson, for tree-like Resolution.",
+  },
+  {
+    repo: "YuvalFilmus/random-order-greedy-rho4-certificate",
+    ref: "9d013f817873315a84e381fe57bb3559f2f3b4de",
+    file: "RandomOrderGreedy/FourParts.lean",
+    title: "Random-order greedy with four parts",
+    preview: "ρ(4) = 103/180",
+    what: "The exact guarantee for monotone submodular maximization, with its certificate.",
+  },
+  {
+    repo: "YuvalFilmus/Polymorphisms",
+    ref: "5066d48ec98bfe48a2c7c66c9cda5072c8fa780f",
+    file: "Polymorphisms/ReductionTo2.lean",
+    title: "Trivial for two voters, trivial for all",
+    preview: "n = 2  ⇒  every n",
+    what: "Which predicates have only trivial polymorphisms, reduced to two voters.",
+  },
+] as const;
+
+export const explainedHref = (e: (typeof EXPLAINED)[number]) => `/${e.repo}?ref=${e.ref}&view=paper&file=${encodeURIComponent(e.file)}`;

@@ -135,9 +135,14 @@ export function FX() {
       };
       requestAnimationFrame(step);
     };
+    // A figure React has not taken over yet must keep its text, or React finds a mismatch and draws the page again.
+    const whenReady = (el: Element, tries = 0) => {
+      if (Object.keys(el).some((k) => k.startsWith("__react"))) run(el);
+      else if (tries < 300 && el.isConnected) requestAnimationFrame(() => whenReady(el, tries + 1));
+    };
     const seen = new WeakSet<Element>();
     const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); run(e.target); }
+      for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); whenReady(e.target); }
     }, { threshold: 0.6 });
     const scan = () => document.querySelectorAll(".kpi-value").forEach((el) => {
       if (!seen.has(el)) { seen.add(el); io.observe(el); }

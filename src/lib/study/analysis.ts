@@ -46,7 +46,7 @@ export function conditionStats(rows: StudyResponse[], condition: Condition): Con
     sound: sound.length,
     unsure: items.filter((i) => i.answer === "unsure").length,
     meanConfidenceRight: mean(items.filter(isCorrect).map((i) => i.confidence)),
-    meanConfidenceWrong: mean(items.filter((i) => !isCorrect(i)).map((i) => i.confidence)),
+    meanConfidenceWrong: mean(items.filter((i) => !isCorrect(i) && i.answer !== "unsure").map((i) => i.confidence)),
     medianSeconds: median(items.map((i) => i.ms / 1000)),
   };
 }
@@ -139,6 +139,8 @@ const COLUMNS = [
   "earlier_on_device", "trust_after", "easier_with_lean_lens", "would_use", "helped", "missing",
   // Added in v6 (empty for earlier rows), at the end so that scripts reading the earlier columns keep working.
   "lean_bucket", "ability_before", "ability_after", "reason_tag", "wall_seconds", "kind", ...AIDS.map((a) => `aid_${a}`),
+  // Added in v7.
+  "seen_before",
 ];
 
 /** One row per judged proof; the participant's other answers repeat on each of their rows. */
@@ -156,6 +158,7 @@ export function toCsv(rows: StudyResponse[]): string {
           familiarity(r.about.lean), r.about.abilityBefore ?? "", r.after.abilityAfter ?? "", i.reasonTag ?? "",
           i.wallMs === undefined ? "" : (i.wallMs / 1000).toFixed(1), STUDY_ITEMS.find((x) => x.id === i.id)?.kind ?? "",
           ...AIDS.map((a) => (i.aids ? (i.aids[a] ?? 0) : "")),
+          r.after.seen ?? "",
         ]
           .map(cell)
           .join(","),

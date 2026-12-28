@@ -14,7 +14,8 @@ export function Analytics() {
   const query = KEEP.filter((k) => params.get(k)).map((k) => `${k}=${encodeURIComponent(params.get(k) ?? "")}`).join("&");
 
   useEffect(() => {
-    if (pathname.startsWith("/admin")) return;
+    // The study promises that answers cannot be tied to a visit, so its pages are not counted at all.
+    if (pathname.startsWith("/admin") || pathname.startsWith("/study")) return;
     track("view", query ? `${pathname}?${query}` : pathname);
   }, [pathname, query]);
 
