@@ -2904,13 +2904,16 @@ export function listBinders(bs: { names: string[]; type: string }[]): Set<string
   return new Set(bs.filter((b) => /^(List|Multiset|Array)\b/.test(b.type.trim())).flatMap((b) => b.names));
 }
 
+/** Types of objects, never of proofs: (h : List α) is a list that happens to be called h. */
+export const isDataType = (type: string): boolean => /^(Set|Finset|List|Array|Vector|Option|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(type.trim());
+
 /** The binders whose names stand for proofs: (hm : m ≥ 3), (hP : is_symmetricB P). */
 export function proofBinders(binders: string, type: string): Set<string> {
   const out = new Set<string>();
   for (const b of splitBinders(binders)) {
     if (b.open === "[" || !b.names.length || !b.names.every((n) => /^h/.test(n))) continue;
     if (b.type.trim() in TYPE_WORDS || isTypeLike(b.type) || b.names.some((n) => usedAsData(n, type, b.type))) continue;
-    if (/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim())) continue;
+    if (isDataType(b.type)) continue;
     // h : β → ℝ is a function that happens to be called h: its values are numbers.
     const value = /→\s*([^→]+)$/.exec(b.type)?.[1].trim();
     if (value && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type) && (value in TYPE_WORDS || /^(Set|Finset|List|Fin)\b/.test(value))) continue;
@@ -3003,7 +3006,7 @@ export function ruleStatement(kind: string, name: string, binders: string, type:
       types.push(...b.names);
       continue;
     }
-    const named = b.names.every((n) => /^h|^H|^_/.test(n)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim()) && !b.names.some((n) => usedAsData(n, type, b.type));
+    const named = b.names.every((n) => /^h|^H|^_/.test(n)) && !(b.type.trim() in TYPE_WORDS) && !isDataType(b.type) && !b.names.some((n) => usedAsData(n, type, b.type));
     const arrowsOnly = /→/.test(b.type) && !/[=≠<>≤≥∣∈∉⊆↔∧∨¬∀∃]/.test(b.type);
     const family = named ? null : familyType(b.type);
     if (family) {

@@ -23,6 +23,7 @@ import {
   isTypeLike,
   looksLikeProp,
   bracketName,
+  isDataType,
   parseTerm,
   stripInstances,
   splitBinders,
@@ -989,7 +990,7 @@ export function plainStatement(kind: string, binders: string, type: string): Pla
     }
     if (!b.names.length || isTypeLike(b.type)) continue;
     // (h : ℚ), (H : Finset α): a name like a proof's, with a type that is no claim.
-    const named = b.names.every((x) => /^h|^H|^_/.test(x)) && !(b.type.trim() in TYPE_WORDS) && !/^(Set|Finset|List|Multiset|Fin|Matrix|Polynomial|SimpleGraph)\b/.test(b.type.trim()) && !b.names.some((x) => usedAsData(x, type, b.type));
+    const named = b.names.every((x) => /^h|^H|^_/.test(x)) && !(b.type.trim() in TYPE_WORDS) && !isDataType(b.type) && !b.names.some((x) => usedAsData(x, type, b.type));
     // {hs} or (hμ): a proof Lean finds itself, or an object whose type it infers. Nothing to say about a proof.
     if (!b.type.trim()) {
       if (!named) for (const x of b.names) w.vars.add(x);

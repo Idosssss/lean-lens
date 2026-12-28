@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { nameInfo, parseLean, readStatement, repoRoot } from "./load-lean.mjs";
+import { nameInfo, parseLean, readDefinition, readStatement, repoRoot } from "./load-lean.mjs";
 
 const dir = join(repoRoot, "src/data/saved");
 const names = readdirSync(dir).filter((f) => f.endsWith(".json"));
@@ -44,4 +44,11 @@ test("the image of ℚ in ℝ reads as ℚ, not as the range of ι", () => {
   const { text } = readStatement(d.kind, d.binders, d.type);
   assert.ok(!text.includes("iota"), text);
   assert.match(text, /mathbb\{?.?Q|ℚ|rational/i);
+});
+
+test("a list called h is a list, not an assumption", () => {
+  const d = parseLean("def conning (α : Type) (h : List α) (a : α) : List α := List.cons a h").decls[0];
+  const { text } = readDefinition(d.kind, d.fullName, d.binders, d.type ?? "", d.source.slice(d.bodyOffset));
+  assert.ok(!text.includes("Suppose"), text);
+  assert.match(text, /Let \$h\$ be a (word|list)/);
 });

@@ -90,7 +90,7 @@ export function Walkthrough({ e, x, by, words, links, address, onClose }: { e: P
           <div className="walk-step" key={at}>
             <MathText text={step.step} />
           </div>
-          <p className="walk-where">{lit ? (lit.to > lit.from ? `Lean lines ${e.line + lit.from} to ${e.line + lit.to}` : `Lean line ${e.line + lit.from}`) : cited.length ? "Carried out in a lemma this proof cites." : "Background for the steps that follow."}
+          <p className="walk-where">{lit ? (lit.to > lit.from ? `Lean lines ${e.line + lit.from} to ${e.line + lit.to}` : `Lean line ${e.line + lit.from}`) : cited.length ? "Carried out in a lemma this proof cites." : /\bsorry\b/.test(e.source) ? "Not in the Lean yet: the proof is still sorry." : "Background for the steps that follow."}
             {cited.map((c) => (
               <a key={c.n} href={c.href}>
                 Open <code>{c.n}</code>

@@ -19,6 +19,7 @@ import {
   isTypeLike,
   looksLikeProp,
   parseTerm,
+  isDataType,
   proofBinders,
   learnWhole, listBinders, wholeBinders,
   setStatementNames,
@@ -842,7 +843,7 @@ function introductions(bs: ReturnType<typeof splitBinders>, cx: Ctx, lenient = f
       continue;
     }
     if (!tree.complete) cx.clean = false;
-    if (isProp(tree.tree) || (/^h([A-Z_₀-₉'0-9]|[a-z]+)?/.test(b.names[0] ?? "") && (labelProp(innerClaim(tree.tree), { clean: true }) || CLAIM_HEAD.test(termSource(innerClaim(tree.tree))) || lowerClaim(innerClaim(tree.tree))))) {
+    if (isProp(tree.tree) || (!isDataType(b.type) && /^h([A-Z_₀-₉'0-9]|[a-z]+)?/.test(b.names[0] ?? "") && (labelProp(innerClaim(tree.tree), { clean: true }) || CLAIM_HEAD.test(termSource(innerClaim(tree.tree))) || lowerClaim(innerClaim(tree.tree))))) {
       if (!letWith(tree.tree)) suppose(prop(tree.tree, cx));
       for (const x of b.names) proofs.add(x);
       continue;
