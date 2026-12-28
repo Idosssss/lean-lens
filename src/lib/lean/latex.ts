@@ -64,9 +64,12 @@ function letLines(src: string): string {
   return lines.map((l, k) => (ends.has(k) ? `${l} ;` : l)).join("\n");
 }
 
+/** Bold letters stand for the set ℕ, ℤ, ℚ or ℝ inside a larger number type; GREEK writes them as usual. */
+const IMAGE: Record<string, string> = { ℕ: "𝐍", ℤ: "𝐙", ℚ: "𝐐", ℝ: "𝐑" };
+
 function tokenize(source: string): Tok[] {
   // The image of ℚ in ℝ is what a paper calls ℚ.
-  const text = source.replace(/\bSet\.range\s*\(\s*\(?↑\)?\s*:\s*([ℕℤℚℝ])\s*→\s*[ℤℚℝℂ]\s*\)/g, (_, n: string) => `imageOf${"NZQR"["ℕℤℚℝ".indexOf(n)]}`);
+  const text = source.replace(/\bSet\.range\s*\(\s*\(?↑\)?\s*:\s*([ℕℤℚℝ])\s*→\s*[ℤℚℝℂ]\s*\)/g, (_, n: string) => IMAGE[n]);
   // By code point, not UTF-16 unit: 𝓝, 𝔼, 𝟙 and other symbols outside the BMP are one character.
   const src = Array.from(text);
   const from = (i: number, j: number) => src.slice(i, j).join("");
@@ -1102,6 +1105,7 @@ const TYPES: Record<string, string> = table({
 });
 
 const GREEK: Record<string, string> = table({
+  𝐍: "\\mathbb{N}", 𝐙: "\\mathbb{Z}", 𝐐: "\\mathbb{Q}", 𝐑: "\\mathbb{R}",
   ℵ: "\\aleph", ℶ: "\\beth", α: "\\alpha", β: "\\beta", γ: "\\gamma", δ: "\\delta", ε: "\\varepsilon", ζ: "\\zeta", η: "\\eta", θ: "\\theta", ι: "\\iota", κ: "\\kappa",
   μ: "\\mu", ν: "\\nu", ξ: "\\xi", π: "\\pi", ρ: "\\rho", σ: "\\sigma", τ: "\\tau", φ: "\\varphi", χ: "\\chi", ψ: "\\psi", ω: "\\omega",
   Γ: "\\Gamma", Δ: "\\Delta", Θ: "\\Theta", Λ: "\\Lambda", Ξ: "\\Xi", Π: "\\Pi", Σ: "\\Sigma", Φ: "\\Phi", Ψ: "\\Psi", Ω: "\\Omega", ℙ: "\\mathbb{P}", "𝓝": "\\mathcal{N}",
@@ -1554,7 +1558,6 @@ const FN: Record<string, (a: string[]) => string> = table({
 
 /** Standard functions named on their own (not applied), as in `log '' s` or `Periodic cos (2π)`. */
 const OPNAME: Record<string, string> = table({
-  imageOfN: "\\mathbb{N}", imageOfZ: "\\mathbb{Z}", imageOfQ: "\\mathbb{Q}", imageOfR: "\\mathbb{R}",
   log: "\\log", "Real.log": "\\log", exp: "\\exp", "Real.exp": "\\exp", "Complex.exp": "\\exp", sin: "\\sin", "Real.sin": "\\sin",
   cos: "\\cos", "Real.cos": "\\cos", tan: "\\tan", "Real.tan": "\\tan", sinh: "\\sinh", cosh: "\\cosh", arctan: "\\arctan",
   "Real.arctan": "\\arctan", arcsin: "\\arcsin", arccos: "\\arccos", "Real.sqrt": "\\sqrt{\\cdot}", sqrt: "\\sqrt{\\cdot}",
