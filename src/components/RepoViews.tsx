@@ -26,6 +26,7 @@ import { libraryLink, mathlibDocsUrl, nameInfo, plainStatement } from "@/lib/lea
 import type { CodeLink } from "@/lib/links";
 import { irWords, readDefinition } from "@/lib/lean/ir";
 import { definitionsUsed, exactStatement, lookupIn } from "@/lib/lean/exact";
+import { matchesLean, scopeOf } from "@/lib/lean/names";
 import { namedFile, readmeResults } from "@/lib/lean/results";
 import { axiomPath, isCompilerAxiom, nonStandardAxioms, sorryPath, verifiedDeclByName, verifiedFileFor } from "@/lib/verified";
 import { CodeTip } from "./CodeTip";
@@ -699,6 +700,9 @@ export async function DeclView({
       return hit && hit.decl.kind !== "theorem" ? [{ name, path: hit.path, line: hit.decl.line, kind: hit.decl.kind }] : [];
     });
 
+  const inStatement = analysis.readFirst.filter((r) => !r.via).map((r) => r.decl.fullName);
+  const leanAgrees = matchesLean(inStatement, [...inStatement, ...leanOnly.map((d) => d.name)], v?.statementUses);
+
   // 2. What is written here.
   const written = decl.flags.filter((f) => f.kind === "sorry" || f.kind === "admit");
   checks.push(
@@ -879,8 +883,9 @@ export async function DeclView({
     ? plainStatement(decl.kind, decl.binders, decl.type)
     : readDefinition(decl.kind, decl.fullName, decl.binders, decl.type ?? "", decl.source.slice(decl.bodyOffset), variablesInScope(ctx.parsed, decl));
   const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
+  const find = lookupIn(nearby);
   // The same statement as an IR statement (after the IR Tool): the structure in words, every relation a formula.
-  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? exactStatement(decl, variablesInScope(ctx.parsed, decl), lookupIn(nearby)) : null;
+  const ir = ["theorem", "lemma", "example"].includes(decl.kind) ? exactStatement(decl, variablesInScope(ctx.parsed, decl), find) : null;
   // The definitions to audit, read the same way, so a reader can check each says what its name promises.
   const auditReadings = new Map<string, { words: string | null; formula: string; uses: string[] }>();
   for (const r of analysis.readFirst) {
@@ -895,9 +900,9 @@ export async function DeclView({
   const auditUses = [...auditReadings.values()].flatMap((a) => a.uses);
   // What the reading's own words mean: "U is intersecting" with what intersecting is, from this
   // repository's definition, so a reader need not open it. Only properties ("… is X if …"), short ones.
-  const glossary = definitionsUsed(decl, lookupIn(nearby), 5);
+  const glossary = definitionsUsed(decl, find, 5);
   const glossUses = glossary.flatMap((g) => g.uses);
-  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses, ...glossUses]);
+  const linksP = codeLinksWithInformal(snapshot, ctx, decl.source, [...(plain?.uses ?? []), ...(ir?.uses ?? []), ...auditUses, ...glossUses], decl);
   const informalP = hasInformal(info.owner, info.repo) ? informalSoon([decl.fullName], 2500) : Promise.resolve(null);
   // Awaited below; these only keep an early failure from being reported as unhandled.
   linksP.catch(() => {});
@@ -905,7 +910,7 @@ export async function DeclView({
   await recordTranslations([{ place: `${info.owner}/${info.repo}:${decl.fullName}`, misses: realGaps(ctx, decl, rules.misses), example: decl.type }]);
   const bodyLine = decl.startLine + (decl.source.slice(0, decl.bodyOffset).match(/\n/g)?.length ?? 0);
   // The proof in words can say what a lemma of this file (or one it imports) gives: `obtain ⟨p, hp⟩ := lemma x`.
-  const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
+  const lookup = (n: string) => find(n, decl);
   const outline = hasProof ? proofOutline(decl.source.slice(decl.bodyOffset), bodyLine, analysis.uses.map((u) => u.fullName), { decl, lookup }) : [];
   const informal = (await informalP)?.[decl.fullName] ?? null;
   // Where a reader could be misled, and the symbols to know, found by rules for every reader.
@@ -1075,7 +1080,7 @@ export async function DeclView({
               <h2 id="read-h">Definitions to audit</h2>
               <span className="note num">
                 {analysis.readFirst.length + leanOnly.length}
-                {v?.statementUses ? " · checked against Lean" : ""}
+                {leanAgrees ? " · those in the statement match Lean's list" : ""}
               </span>
             </div>
             <div className="card-body" style={{ paddingTop: 4 }}>
@@ -1411,7 +1416,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
   const informal = hasInformal(info.owner, info.repo) ? await informalSoon(shown.map((r) => r.d.fullName)) : {};
   const main = mainResults(ctx.parsed.decls);
   const nearby = [ctx.parsed.decls, ...ctx.imported.map((i) => i.parsed.decls)].flat();
-  const lookup = (n: string) => nearby.find((d) => d.name === n || d.fullName === n || d.fullName.endsWith(`.${n}`));
+  const lookup = lookupIn(nearby);
   const base = `/${info.owner}/${info.repo}?${refQuery(snapshot)}&file=${encodeURIComponent(ctx.file.path)}`;
 
   // Names the plain readings and proofs mention, linked and explained on hover.
@@ -1435,8 +1440,8 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     for (const u of plain?.uses ?? []) mentioned.add(u);
     const bodyLine = d.startLine + (d.source.slice(0, d.bodyOffset).match(/\n/g)?.length ?? 0);
     const fromDoc = titleAndRemark(d.doc);
-    const uses = d.bodyTokens.filter((t) => refs.has(t)).map((t) => lookup(t)?.fullName ?? t);
-    const steps = isProp && d.proofStyle !== "none" ? proofOutline(body, bodyLine, uses, { decl: d, lookup }) : [];
+    const uses = d.bodyTokens.filter((t) => refs.has(t)).map((t) => lookup(t, d)?.fullName ?? t);
+    const steps = isProp && d.proofStyle !== "none" ? proofOutline(body, bodyLine, uses, { decl: d, lookup: (n) => lookup(n, d) }) : [];
     return {
       num: i + 1,
       label: PAPER_LABEL[d.kind] ?? "Remark",
@@ -1602,8 +1607,14 @@ async function MainResults({ snapshot }: { snapshot: RepoSnapshot }) {
     return { ...r, exact, where };
   });
   const links: Record<string, CodeLink> = {};
-  for (const n of new Set(cards.flatMap((c) => [...(c.exact?.uses ?? []), ...c.where.flatMap((w) => [w.name, ...w.uses])]))) {
-    const d = lookup(n);
+  // Each name with the declaration that writes it, which decides what it means.
+  const written = new Map<string, Decl | undefined>();
+  for (const c of cards) {
+    for (const n of c.exact?.uses ?? []) if (!written.has(n)) written.set(n, c.d);
+    for (const w of c.where) for (const n of [w.name, ...w.uses]) if (!written.has(n)) written.set(n, n === w.name ? undefined : lookup(w.name));
+  }
+  for (const [n, by] of written) {
+    const d = lookup(n, by);
     const path = d && home.get(d);
     const known = d ? null : nameInfo(n);
     if (d && path) links[n] = { kind: "repo", href: fileHref(snapshot, path, d.fullName), tip: `\`${d.fullName}\`, defined in ${path.replace(/^.*\//, "")}${d.doc ? `. ${firstSentence(d.doc, 160)}` : ""}. Click to open it.` };
@@ -1720,5 +1731,5 @@ async function RepoMap({ snapshot }: { snapshot: RepoSnapshot }) {
 
 /** Translator gaps that are real: names the repository defines itself are shown by their own name on purpose. */
 function realGaps(ctx: FileContext, d: Decl, misses: string[]): string[] {
-  return misses.filter((m) => !/^\p{L}/u.test(m) || !resolveToken(m, d.namespace, ctx.parsed.opens, ctx.index));
+  return misses.filter((m) => !/^\p{L}/u.test(m) || !resolveToken(m, scopeOf(d), ctx.parsed.opens, ctx.index));
 }

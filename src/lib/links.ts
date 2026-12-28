@@ -4,6 +4,7 @@ import { refQuery, resolveToken, type FileContext, type RepoSnapshot } from "./r
 import { definitionText, ruleStatement } from "./lean/latex";
 import { libraryLink, mathlibDocsUrl, nameInfo } from "./lean/words";
 import { readDefinition, readStatement } from "./lean/ir";
+import { scopeOf } from "./lean/names";
 import type { Decl } from "./lean/parse";
 
 export { mathlibDocsUrl };
@@ -34,12 +35,33 @@ const an = (kind: string) => `${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}`;
 const LIB_LEMMA = /^[a-z][a-z0-9]*(_[a-zA-Z0-9']+){1,}$/; // dvd_factorial, minFac_prime
 
 /**
+ * The namespace each name of a file is written in, since `Prime` means `Nat.Prime` inside `namespace
+ * Nat`. On a declaration's page that is the declaration's own; on a file's page, where a name has one
+ * link, that of the first declaration to write it. Null for a name no declaration writes.
+ */
+export function namespaceOfWord(ctx: FileContext, from?: Decl): (word: string) => string | null {
+  if (from) {
+    const own = scopeOf(from);
+    return () => own;
+  }
+  const first = new Map<string, string>();
+  for (const d of ctx.parsed.decls) for (const t of [...d.signatureTokens, ...d.bodyTokens]) if (!first.has(t)) first.set(t, scopeOf(d));
+  return (word) => first.get(word) ?? null;
+}
+
+/**
  * Turn names in a piece of Lean into links: definitions from this repository open in Lean Lens,
  * other library names open the lemma search. Spelling-based, like the rest of the text checks.
  */
-export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string, extra: string[] = []): Record<string, CodeLink> {
+export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string, extra: string[] = [], from?: Decl): Record<string, CodeLink> {
   const base = `/${snapshot.info.owner}/${snapshot.info.repo}?${refQuery(snapshot)}`;
-  const namespaces = [...new Set(["", ...ctx.parsed.decls.map((d) => d.namespace)])];
+  const all = ["", ...ctx.parsed.decls.map(scopeOf)];
+  const written = namespaceOfWord(ctx, from);
+  // Where the name is written first; the file's other namespaces only if it means nothing there.
+  const namespacesFor = (word: string) => {
+    const ns = written(word);
+    return new Set(ns === null ? all : [ns, ...all]);
+  };
   const decls = new Map<string, Decl>();
   for (const f of [ctx.parsed, ...ctx.imported.map((i) => i.parsed)]) for (const d of f.decls) decls.set(d.fullName, d);
 
@@ -58,6 +80,7 @@ export function codeLinks(snapshot: RepoSnapshot, ctx: FileContext, text: string
     if (seen.has(word)) continue;
     seen.add(word);
 
+    const namespaces = namespacesFor(word);
     let hit = null;
     for (const ns of namespaces) {
       hit = resolveToken(word, ns, ctx.parsed.opens, ctx.index);
