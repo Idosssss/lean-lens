@@ -1,3 +1,4 @@
+import { table } from "./table";
 import { leanProse, leanToLatex, negateLean } from "./latex";
 import { lemmaPhrase } from "./lemmas";
 import { plainClaim } from "./words";
@@ -76,7 +77,7 @@ export function stepKind(raw: string): { kind: StepKind; auto?: string } {
   return { kind: "plumbing" };
 }
 
-const CLOSERS: Record<string, string> = {
+const CLOSERS: Record<string, string> = table({
   omega: "integer arithmetic", linarith: "linear arithmetic", nlinarith: "non-linear arithmetic", polyrith: "polynomial arithmetic",
   positivity: "positivity", ring: "algebra", ring_nf: "algebra", field_simp: "clearing denominators", norm_num: "computation",
   decide: "direct computation", native_decide: "compiled computation (which trusts the compiler)", simp: "simplification",
@@ -84,7 +85,7 @@ const CLOSERS: Record<string, string> = {
   rfl: "definition", assumption: "an assumption", contradiction: "a contradiction among the hypotheses", exact_mod_cast: "a cast-adjusted fact",
   norm_cast: "removing casts", push_cast: "moving casts", gcongr: "comparing term by term", infer_instance: "instance search",
   fun_prop: "function properties", continuity: "continuity", measurability: "measurability", decide_eq_true: "computation", bound: "bounds",
-};
+});
 
 /* ---------------- Reading formulas ---------------- */
 

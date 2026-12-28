@@ -4,7 +4,7 @@ import { RecentList } from "@/components/OpenForm";
 import { OpenTabs } from "@/components/OpenTabs";
 import { HeroSketch } from "@/components/HeroSketch";
 import { ArrowIcon, ChatIcon, CheckIcon, FileIcon } from "@/components/icons";
-import { EXAMPLES, EXPLAINED, FLAWS, TOUR_HREF, exampleHref, explainedHref } from "@/lib/examples";
+import { ALSO_EXPLAINED, EXAMPLES, EXPLAINED, FLAWS, TOUR_HREF, exampleHref, explainedHref } from "@/lib/examples";
 import { leanSpans } from "@/components/LeanSnippet";
 
 const SOURCES = [
@@ -94,6 +94,14 @@ export default function Home() {
             </li>
           ))}
         </ul>
+        <p className="home-also">
+          Also explained:
+          {ALSO_EXPLAINED.map((e) => (
+            <Link key={e.repo} href={explainedHref(e)} className="btn-line">
+              {e.title} <ArrowIcon size={15} />
+            </Link>
+          ))}
+        </p>
       </section>
 
       <section className="home-section" id="examples" aria-labelledby="examples-h">

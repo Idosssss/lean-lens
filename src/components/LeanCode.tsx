@@ -1,5 +1,6 @@
 "use client";
 
+import { own } from "@/lib/lean/table";
 import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
 import { isName, segmentLines } from "@/lib/lean/highlight";
@@ -84,7 +85,7 @@ export function renderSegment(
   const cls = [s.cls !== "plain" && s.cls !== "ident" ? `tk-${s.cls}` : "", s.marks.length ? "lnk" : "", hl ? "hl" : ""].filter(Boolean).join(" ");
   const enter = s.marks.length && onHover ? () => onHover(s.marks[s.marks.length - 1]) : undefined;
   const word = s.text.replace(/\.+$/, "");
-  const link = isName(s.cls) ? links?.[word] : undefined;
+  const link = isName(s.cls) ? own(links, word) : undefined;
   if (link) {
     return (
       // No prefetch: a file has hundreds of names, and each prefetch would run a search or render a page nobody asked for.

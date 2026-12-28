@@ -11,6 +11,7 @@
  * sentence that is half code: the card then shows the formula alone, as before.
  */
 
+import { table } from "./table";
 import {
   CLASSES,
   PRED,
@@ -513,10 +514,10 @@ function list(xs: string[], last = "and"): string {
 
 /* ---------------- Propositions as sentences ---------------- */
 
-const REL_WORDS: Record<string, string> = {
+const REL_WORDS: Record<string, string> = table({
   "≠": "is not equal to", "<": "is less than", ">": "is greater than", "≤": "is at most", "≥": "is at least",
   "∣": "divides", "∈": "is in", "∉": "is not in", "⊆": "is contained in", "⊂": "is strictly contained in", "≃": "is equivalent to",
-};
+});
 
 /** Is this a short noun: zero, one, $p$ (so "X is zero" reads better than "X equals zero")? */
 function shortNoun(s: string): boolean {
@@ -1527,13 +1528,13 @@ export function nameInfo(name: string): { full: string; gloss: string } | null {
 }
 
 /** Where the short names of common properties live in Mathlib. */
-const PRED_FULL: Record<string, string> = {
+const PRED_FULL: Record<string, string> = table({
   Injective: "Function.Injective", Surjective: "Function.Surjective", Bijective: "Function.Bijective", Involutive: "Function.Involutive",
   Coprime: "Nat.Coprime", Monic: "Polynomial.Monic", Splits: "Polynomial.Splits", Nodup: "List.Nodup",
-};
+});
 
 /** What the most common properties mean, said once for a hover card. */
-const PRED_GLOSS: Record<string, string> = {
+const PRED_GLOSS: Record<string, string> = table({
   Prime: "$p$ is prime when $p \\ge 2$ and its only divisors are $1$ and $p$.",
   Even: "$n$ is even when $n = r + r$ for some $r$ (in ℕ or ℤ: divisible by $2$).",
   Odd: "$n$ is odd when $n = 2k + 1$ for some $k$.",
@@ -1566,7 +1567,7 @@ const PRED_GLOSS: Record<string, string> = {
   IsCompact: "Compact: every open cover has a finite subcover (in ℝⁿ: closed and bounded).",
   Disjoint: "They have no element in common.",
   Nodup: "No element appears twice.",
-};
+});
 
 export type { Entry };
 export { VOCAB };

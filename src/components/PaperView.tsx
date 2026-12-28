@@ -1,5 +1,6 @@
 "use client";
 
+import { own } from "@/lib/lean/table";
 import { useEffect, useRef, useState } from "react";
 import type { Explanation, Proofs } from "@/lib/ai/schemas";
 import { byline } from "@/lib/ai/byline";
@@ -311,7 +312,7 @@ function splitIntro(text: string): { lead: string; rest: string | null } {
 function linkCode(text: string, links: Record<string, CodeLink>): string {
   return text
     .split(/(⟦[^⟧]*⟧)/)
-    .map((part, i) => (i % 2 ? part : part.replace(/`([^`\s]+)`/g, (m, n: string) => (links[n] || links[n.replace(/^.*\./, "")] ? `⟦\`${n.replace(/^.*\./, "")}\`|${n}⟧` : m))))
+    .map((part, i) => (i % 2 ? part : part.replace(/`([^`\s]+)`/g, (m, n: string) => (own(links, n) || own(links, n.replace(/^.*\./, "")) ? `⟦\`${n.replace(/^.*\./, "")}\`|${n}⟧` : m))))
     .join("");
 }
 

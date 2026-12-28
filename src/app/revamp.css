@@ -565,3 +565,5 @@ dialog.walk::backdrop { background: rgba(22, 30, 48, 0.45); backdrop-filter: blu
 }
 @media (prefers-reduced-motion: reduce) { .walk-step { animation: none; } }
 @media print { .pe-walk { display: none; } }
+
+.home-also { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 22px 0 0; color: var(--dim); }

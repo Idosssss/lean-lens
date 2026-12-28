@@ -1,0 +1,1456 @@
+{
+ "repo": "YuvalFilmus/box-triviality",
+ "files": {
+  "BoxTriviality/Defs.lean": {
+   "about": "All the definitions of the project: promise pairs $(P,Q)$, their polymorphisms, dictator, box and certificate type, and the two obstructions that appear in Theorem 1.4. Alphabets are arbitrary types and may be infinite. Hypotheses such as having at least two letters are stated in each theorem.",
+   "decls": {
+    "BoxTriviality.Tuple": {
+     "of": "0bdcb277d4126a06",
+     "plainReading": "A tuple $(x_i)_{i\\in\\iota}$ in which coordinate $i$ takes values in its own alphabet $A_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.Relation": {
+     "of": "f8c3c3203a8bb41b",
+     "plainReading": "A relation is a set of tuples. In a promise pair $(P,Q)$ the input relation is $P$ and the output relation is $Q$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.Operation": {
+     "of": "a3e891ce783cf4b8",
+     "plainReading": "An $n$-ary operation from the alphabets $A$ to the alphabets $B$: one function $f_i\\colon A_i^n\\to B_i$ for each coordinate $i$. The functions may be different.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.UnaryMap": {
+     "of": "850978806b7b1957",
+     "plainReading": "A list of maps $\\varphi_i\\colon A_i\\to B_i$, one for each coordinate. The members of $\\Phi$, which say what a dictator may do, are of this kind.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.applyOperation": {
+     "of": "8aa7c53d883500ac",
+     "plainReading": "The output tuple of $f$ on $n$ input tuples $x^1,\\dots,x^n$. Its coordinate $i$ is $f_i(x^1_i,\\dots,x^n_i)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.Preserves": {
+     "of": "228f2a93741e6e42",
+     "plainReading": "The operation $f$ is a polymorphism of $(P,Q)$: if all $n$ input tuples are in $P$, the output tuple is in $Q$. For $P=Q$ this is the usual notion of polymorphism.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.InImageBox": {
+     "of": "3717d2b173ad2baf",
+     "plainReading": "The tuple $y$ lies in the product of the images of the $f_i$: for each $i$ separately, $y_i$ is a value of $f_i$. Different coordinates may use unrelated inputs.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsBox": {
+     "of": "6e0b76f2f1a52923",
+     "plainReading": "The operation is of box type: the whole product $\\prod_i \\mathrm{Im}(f_i)$ is contained in $Q$. Such an $f$ is a polymorphism for any $P$, since its outputs always lie in this product.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsDictator": {
+     "of": "ba5c3598f19c80b1",
+     "plainReading": "The operation is of dictator type: there are one input row $s$ and one $\\varphi\\in\\Phi$ with $f_i(x)=\\varphi_i(x_s)$ for all $i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsBoxTrivial": {
+     "of": "88458964c67d83df",
+     "plainReading": "The operation is of dictator type or of box type. These are the polymorphisms that are considered trivial.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxTrivialAtArity": {
+     "of": "0dd172d4fc25a841",
+     "plainReading": "Every $n$-ary polymorphism of $(P,Q)$ is of dictator type with respect to $\\Phi$ or of box type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxTrivialAtAllArities": {
+     "of": "1c9239c516cd3116",
+     "plainReading": "The pair $(P,Q)$ is box-trivial for every arity $n\\ge1$. This is the property characterized by Theorems 1.3 and 1.4.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsCertificate": {
+     "of": "33b622eea5d36388",
+     "plainReading": "The operation is of certificate type: on some set $I$ of coordinates each $f_i$ is constant, and these constants force membership in $Q$, whatever the other coordinates are. This implies box type, by `isBox_of_isCertificate`. The converse fails in the first example.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsCertificateTrivial": {
+     "of": "634329054023dbbc",
+     "plainReading": "The operation is of dictator type or of certificate type. This is the stronger notion of triviality, used in Corollary 3.3.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.CertificateTrivialAtArity": {
+     "of": "09c66c07638af52d",
+     "plainReading": "Every $n$-ary polymorphism of $(P,Q)$ is of dictator type or of certificate type.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.CertificateTrivialAtAllArities": {
+     "of": "7d438587d24f991f",
+     "plainReading": "The pair $(P,Q)$ is certificate-trivial for every arity $n\\ge1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.HasFullProjections": {
+     "of": "b029ea32d6a27c23",
+     "plainReading": "Every letter of every alphabet occurs in $P$: for each $i$ and $a\\in A_i$ some $x\\in P$ has $x_i=a$. So $P$ constrains every value of every $f_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsUnaryPolymorphism": {
+     "of": "ff305b8731d3cd94",
+     "plainReading": "The unary map $\\varphi$ sends every tuple of $P$ to a tuple of $Q$. This is a polymorphism of arity $1$, written without tuples of length $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsPermutationFamily": {
+     "of": "6e12031985abe413",
+     "plainReading": "Every component $\\varphi_i$ of every member of $\\Phi$ is a bijection of $A_i$. Here the input and output alphabets are the same.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.IsSynchronous": {
+     "of": "2b56b5023345d195",
+     "plainReading": "Two members of $\\Phi$ that agree in one coordinate are equal. So each component of a member of $\\Phi$ determines all the others. For example, the set of all $(\\pi,\\dots,\\pi)$ for permutations $\\pi$ of one alphabet is synchronous.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.HasAtLeastTwo": {
+     "of": "fb9534ab70c9bdce",
+     "plainReading": "The alphabet has two different letters.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.HasExactlyTwo": {
+     "of": "b64ee5f2d3322ee4",
+     "plainReading": "The alphabet has exactly two letters. Such an alphabet is called Boolean here.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.HasUnitWitness": {
+     "of": "e6398f8b3f343a21",
+     "plainReading": "The first obstruction in Theorem 1.4: some coordinate $i$ with a two-letter alphabet has a letter $b$ such that every tuple with $y_i=b$ is in $Q$. For example, on bits, $Q$ is the set of tuples with at least one $1$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.HasGeneralizedUpset": {
+     "of": "6ee56600f663940b",
+     "plainReading": "The second obstruction in Theorem 1.4. All alphabets have two letters, and there is $y\\in P$ such that the tuples of $Q$ other than $y$ stay in $Q$ when any coordinates are changed to the letter other than $y_i$. If $y$ is the all-zero tuple, this says that $Q\\setminus\\{y\\}$ is closed under changing zeros to ones, that is, an upset.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "BoxTriviality/ReductionToBinary.lean": {
+   "about": "This file proves Theorem 1.3 and Corollary 3.3: box-triviality for all arities, and certificate-triviality for all arities, need to be checked only at arity $2$. The induction step compresses an $(n+1)$-ary polymorphism that is not a box to a binary one that is still not a box.",
+   "decls": {
+    "BoxTriviality.preserves_of_isBox": {
+     "of": "9566f71ed1fbaec3",
+     "plainReading": "Every operation of box type is a polymorphism of $(P,Q)$, for any $P$. So box type operations are unavoidable.",
+     "proofSketch": [
+      {
+       "step": "Each coordinate of an output is a value of the corresponding $f_i$. So the output lies in the product of the images, which is contained in $Q$.",
+       "lean": "exact ⟨fun r ↦ x r i, rfl⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.unary_polymorphism_of_dictator": {
+     "of": "1e570aeb22662d22",
+     "plainReading": "If a polymorphism has the form $f_i(x)=\\varphi_i(x_s)$, then $\\varphi$ is itself a unary polymorphism.",
+     "proofSketch": [
+      {
+       "step": "Use the same tuple $x\\in P$ for all inputs. The output is $\\varphi(x)$, and it is in $Q$.",
+       "lean": "have hout := hf (fun _ ↦ x) (fun _ ↦ hx)"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.Compression": {
+     "of": "0712e486405891db",
+     "plainReading": "A unary map $c\\colon\\alpha\\to\\beta$ that stands in for a function $h\\colon\\alpha^n\\to\\beta$. Its values are values of $h$, one of them is $h(\\mathrm{seed})$, it equals $\\psi$ whenever $h(x)=\\psi(x_s)$, and it is constant only if $h$ is constant.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BinaryCompression": {
+     "of": "e8575179192b7641",
+     "plainReading": "A binary function that stands in for $h\\colon\\alpha^n\\to\\beta$. Its values are values of $h$, it is constant only if $h$ is constant, and if $h$ is not constant it depends on both of its inputs. It is used for Corollary 3.3.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.exists_compression": {
+     "of": "8eb3f1712b5af863",
+     "plainReading": "A compression exists for every function $h$ of $n\\ge1$ inputs, for every seed, when the alphabet has at least two letters.",
+     "proofSketch": [
+      {
+       "step": "If $h(x)=\\psi(x_s)$ for some $s$ and $\\psi$, take $\\psi$. If $h$ also equals $\\chi(x_t)$, then $\\psi=\\chi$, as one sees on inputs with all entries equal.",
+       "lean": "by_cases heval : ∃ (s : Fin n) (ψ : α → β), ∀ x, h x = ψ (x s)"
+      },
+      {
+       "step": "Otherwise $h$ is not constant, so some value $h(\\mathrm{other})$ differs from $h(\\mathrm{seed})$. Take a map that has exactly these two values. It is not constant, and the condition about $\\psi$ is empty.",
+       "lean": "let g : α → β := fun a ↦ if a = a₀ then h seed else h other"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_binaryCompression": {
+     "of": "0ecc8b1cd0918ae0",
+     "plainReading": "A binary compression exists for every function $h$, when the alphabet has at least two letters.",
+     "proofSketch": [
+      {
+       "step": "If $h(u)\\neq h(v)$ for some $u,v$, let $g(x_0,x_1)=h(u)$ when $x_0=x_1$ and $h(v)$ otherwise. With either input fixed, changing the other one changes whether they are equal. So $g$ is not a function of one input.",
+       "lean": "by_cases hnonconstant : ∃ u v, h u ≠ h v"
+      },
+      {
+       "step": "If $h$ is constant, take the constant function with the same value.",
+       "lean": "have hconstant : ∀ x, h x = h seed := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.fixFirst": {
+     "of": "1a2ac7098c030471",
+     "plainReading": "The $n$-ary operation obtained from an $(n+1)$-ary one by fixing its first input tuple to $a$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.preserves_fixFirst": {
+     "of": "1c68ec27a65f7ef4",
+     "plainReading": "If the fixed first input tuple $a$ is in $P$, the remaining $n$-ary operation is again a polymorphism. This is how the induction hypothesis is applied.",
+     "proofSketch": [
+      {
+       "step": "Add $a$ as the first row to $n$ rows in $P$. All $n+1$ rows are in $P$, so the output is in $Q$.",
+       "lean": "have hout := hf (Fin.cases a x) (by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.coordinateSection": {
+     "of": "35c72363f83e4a36",
+     "plainReading": "The function $x\\mapsto f_i(a,x)$ of $n$ inputs, obtained by fixing the first input in the single coordinate $i$ to the letter $a$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.eval_coordinate_unique": {
+     "of": "fc2adc1eb0a01184",
+     "plainReading": "If $\\psi$ is not constant and $\\psi(x_s)=\\psi(x_t)$ for all $x$, then $s=t$. So a non-constant function of one input has only one possible input.",
+     "proofSketch": [
+      {
+       "step": "If $s\\neq t$, choose $\\psi(a)\\neq\\psi(b)$ and put $a$ at position $s$ and $b$ elsewhere. The two sides then differ.",
+       "lean": "let x : Fin n → α := fun r ↦ if r = s then a else b"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.boxTrivial_succ": {
+     "of": "f273c531f668b00a",
+     "plainReading": "The induction step of Theorem 1.3. Box-triviality at arities $2$ and $n\\ge1$ implies box-triviality at arity $n+1$.",
+     "proofSketch": [
+      {
+       "step": "Let $f$ be an $(n+1)$-ary polymorphism that is not a box. Choose $\\omega\\notin Q$ such that each $\\omega_i$ is a value of $f_i$, and let $\\alpha_i$ be the first entry of an input of $f_i$ that gives $\\omega_i$.",
+       "lean": "rcases hwitness with ⟨ω, hωimage, hωQ⟩"
+      },
+      {
+       "step": "Let $c_{i,a}$ be a compression of the section $f_i(a,\\cdot)$, where $c_{i,\\alpha_i}$ has $\\omega_i$ among its values. Define the binary operation $g_i(x_0,x_1)=c_{i,x_1}(x_0)$. The second input of $g$ plays the first input of $f$.",
+       "lean": "let g : Operation 2 A B :="
+      },
+      {
+       "step": "$g$ is a polymorphism. Fix the first row of $f$ to $a\\in P$. The rest is $n$-ary, so it is a dictator $\\varphi(x_s)$ or a box. In the first case $g(x_0,a)=\\varphi(x_0)\\in Q$. In the second case $g(x_0,a)$ lies in the box.",
+       "lean": "have hg : Preserves P Q g := by"
+      },
+      {
+       "step": "Each $\\omega_i$ is a value of $g_i$, so $g$ is not a box. By the case of arity $2$ it is a dictator $\\varphi\\in\\Phi$.",
+       "lean": "have hgdict : IsDictator Φ g := by"
+      },
+      {
+       "step": "If $g_i(x_0,x_1)=\\varphi_i(x_1)$, then each $c_{i,a}$ is the constant $\\varphi_i(a)$. So $f_i(a,\\cdot)$ is the same constant, and $f$ is a dictator of its first input.",
+       "lean": "have hsection_const :"
+      },
+      {
+       "step": "If $g_i(x_0,x_1)=\\varphi_i(x_0)$, then $c_{i,a}=\\varphi_i$ for every $a$. For $p\\in P$ the operation $f(p,\\cdot)$ is not a box, because its box contains $\\omega$. So it is a dictator, with the map $\\varphi$, and its input $s$ is common to all $i$.",
+       "lean": "have htuple_rep :"
+      },
+      {
+       "step": "Suppose that this input $s$ is not the same for all $p$, looking only at the non-constant $\\varphi_i$. Fix one value $s_0$ that occurs. Let $\\chi_i(x_0,x_1)$ be $\\varphi_i(x_0)$ if the letter $x_0$ selects $s_0$, and $\\varphi_i(x_1)$ if not.",
+       "lean": "let χ : Operation 2 A B :="
+      },
+      {
+       "step": "For rows in $P$, all non-constant coordinates make the same choice, so the output is $\\varphi$ of one of the rows and $\\chi$ is a polymorphism. Its box contains $\\omega$, and it depends on both inputs. This contradicts the case of arity $2$.",
+       "lean": "have hχnotDictator : ¬ IsDictator Φ χ := by"
+      },
+      {
+       "step": "So one input $s$ works for all letters and all coordinates, and $f$ is a dictator of input $s+1$.",
+       "lean": "rcases haligned with ⟨s, hs⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.boxTrivial_one_of_two": {
+     "of": "e4fd98cd98e8210a",
+     "plainReading": "Box-triviality at arity $2$ implies box-triviality at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "Add a second input that is ignored. The resulting binary operation is a polymorphism.",
+       "lean": "let g : Operation 2 A B :="
+      },
+      {
+       "step": "If it is a box, so is $f$, because the images are the same. If it is a dictator by $\\varphi$ of either input, put the same letter in both inputs to get $f_i(a)=\\varphi_i(a)$.",
+       "lean": "rcases hbinary g hg with hdict | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.boxTrivialAtAllArities_iff_binary": {
+     "of": "2181b2db00d37806",
+     "plainReading": "Theorem 1.3. If all alphabets $A_i$ have at least two letters and every letter occurs in $P$, then $(P,Q)$ is box-trivial at every arity $n\\ge1$ if and only if it is box-trivial at arity $2$. No assumption on $\\Phi$ or on finiteness is needed.",
+     "proofSketch": [
+      {
+       "step": "One direction is the case $n=2$. For the other, arity $1$ follows from arity $2$ by adding an ignored input (`boxTrivial_one_of_two`), and larger arities follow by induction (`boxTrivial_succ`).",
+       "lean": "have hone : BoxTrivialAtArity P Q Φ 1 :="
+      },
+      {
+       "step": "For the induction step let $f$ be an $(n+1)$-ary polymorphism that is not a box, and let $\\omega\\notin Q$ be a tuple in its box. Replace each section $f_i(a,\\cdot)$ by a unary function that stands in for it. This gives a binary polymorphism $g$ whose box still contains $\\omega$.",
+       "lean": ""
+      },
+      {
+       "step": "By the case of arity $2$, $g$ is a dictator. If it follows the first input of $f$, all sections of $f$ are constant, and $f$ is a dictator of its first input.",
+       "lean": ""
+      },
+      {
+       "step": "If it follows the other input, all sections have the form $\\varphi_i(x_s)$ with one $\\varphi\\in\\Phi$, where $s$ might depend on $i$ and on the letter $a$.",
+       "lean": ""
+      },
+      {
+       "step": "If $s$ did vary where $\\varphi_i$ is not constant, one could use it as a switch between two inputs. This would give a binary polymorphism that is neither a dictator nor a box. So $s$ is fixed, and $f$ is a dictator.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.isBox_of_isCertificate": {
+     "of": "c1f03eacb8b4be40",
+     "plainReading": "Certificate type implies box type.",
+     "proofSketch": [
+      {
+       "step": "Let $y$ be in the product of the images. On the coordinates of the certificate the only value of $f_i$ is the prescribed constant. So $y$ agrees with the certificate, and $y\\in Q$.",
+       "lean": "apply hforce y"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.certificateTrivialAtAllArities_iff_binary": {
+     "of": "bffecb94944e37ab",
+     "plainReading": "Corollary 3.3. Under the same hypotheses as Theorem 1.3, $(P,Q)$ is certificate-trivial at every arity $n\\ge1$ if and only if it is certificate-trivial at arity $2$.",
+     "proofSketch": [
+      {
+       "step": "One direction is the case $n=2$. For the other, certificate type implies box type, so the pair is box-trivial at arity $2$. By Theorem 1.3 it is box-trivial at every arity.",
+       "lean": "have hboxAll : BoxTrivialAtAllArities P Q Φ :="
+      },
+      {
+       "step": "So it remains to show that an $n$-ary polymorphism $f$ of box type is a dictator or of certificate type. If all $f_i$ are constant, their values form a tuple of the box, which is in $Q$. Then all coordinates together are a certificate.",
+       "lean": "exact Or.inr ⟨I, δ, by"
+      },
+      {
+       "step": "Otherwise let $g_i$ be a binary compression of each $f_i$. The images of $g$ are contained in those of $f$, so $g$ is a box and hence a polymorphism.",
+       "lean": "have hgbox : IsBox Q g := by"
+      },
+      {
+       "step": "Some $f_i$ is not constant, and then $g_i$ depends on both inputs, so $g$ is not a dictator. By the case of arity $2$, $g$ is of certificate type.",
+       "lean": "rcases hcertificateBinary g hgpoly with hdict | hcert"
+      },
+      {
+       "step": "Where $g_i$ is constant, $f_i$ is the same constant. So the certificate of $g$ is a certificate for $f$.",
+       "lean": "exact (compression i).eq_const_of_toFun_eq_const"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "BoxTriviality/ReductionToUnary.lean": {
+   "about": "This file proves Theorem 1.4. When $\\Phi$ is a synchronous family of permutations, box-triviality at all arities is equivalent to box-triviality at arity $1$ together with the absence of two explicit obstructions. The hard part studies a binary polymorphism through its sections, the unary maps obtained by fixing one input to a tuple of $P$.",
+   "decls": {
+    "BoxTriviality.UnaryIsBox": {
+     "of": "c79a9fce1a68555f",
+     "plainReading": "The unary map $\\varphi$ is of box type: every tuple whose coordinates $y_i$ are values of $\\varphi_i$ is in $Q$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.unary_classification": {
+     "of": "8df45a66a1745cb6",
+     "plainReading": "If $(P,Q)$ is box-trivial at arity $1$, then every unary polymorphism is a member of $\\Phi$ or a box.",
+     "proofSketch": [
+      {
+       "step": "View the unary map as an operation of arity $1$. A dictator of arity $1$ by $\\varphi\\in\\Phi$ is $\\varphi$ itself.",
+       "lean": "rcases hunary (unaryOperation φ)"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.member_not_unaryIsBox": {
+     "of": "dd25ffb006bbb4a2",
+     "plainReading": "A member of a family of permutations is not a box, when $Q$ is not everything.",
+     "proofSketch": [
+      {
+       "step": "All components are surjective, so the product of the images is the set of all tuples. This is not contained in $Q$.",
+       "lean": "rcases (hperm φ hφ i).2 (z i) with ⟨a, ha⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.unary_mem_iff_not_box": {
+     "of": "87d0c868de4cb8b3",
+     "plainReading": "For a unary polymorphism, being in $\\Phi$ and being a box are exact opposites, under box-triviality at arity $1$, for permutations $\\Phi$ and $Q$ not everything. The proofs use this as a dichotomy: a map that is not injective in some coordinate must be a box.",
+     "proofSketch": [
+      {
+       "step": "One of the two holds by `unary_classification`, and both cannot hold by `member_not_unaryIsBox`.",
+       "lean": "rcases unary_classification hunary hφ with hmem | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.firstSection": {
+     "of": "0cc1c13c008e41fa",
+     "plainReading": "The unary map $b\\mapsto f(x,b)$, obtained by fixing the first input to the tuple $x$. If $x\\in P$ and $f$ is a polymorphism, it is a unary polymorphism.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.secondSection": {
+     "of": "b5898907d8384efa",
+     "plainReading": "The unary map $a\\mapsto f(a,x)$, obtained by fixing the second input to the tuple $x$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.firstSection_classification": {
+     "of": "891b2ac5acc3b12d",
+     "plainReading": "Each first section of a binary polymorphism over a tuple of $P$ is in $\\Phi$ or is a box, when $(P,Q)$ is box-trivial at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "The section is a unary polymorphism, so `unary_classification` applies.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.FirstSectionIsPermutation": {
+     "of": "a9505f92094eb594",
+     "plainReading": "For one coordinate $i$ and one letter $a$, the map $b\\mapsto f_i(a,b)$ is a bijection of $A_i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.normalizeFirstSections": {
+     "of": "fa06cae6b08a15bb",
+     "plainReading": "The operation $f$ with every map $f_i(a,\\cdot)$ that is a bijection replaced by the identity. The other maps are left alone. This does not change the images of the sections.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.normalizeFirstSections_preserves": {
+     "of": "3a4fd704b4e556d4",
+     "plainReading": "Normalizing a binary polymorphism gives a binary polymorphism, when $P\\subseteq Q$, $\\Phi$ consists of permutations and $(P,Q)$ is box-trivial at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "Let $x,z\\in P$. If the section at $x$ is in $\\Phi$, all its components are bijections, so the new output is $z\\in P\\subseteq Q$.",
+       "lean": "have hout : applyOperation (normalizeFirstSections f) rows = rows 1 := by"
+      },
+      {
+       "step": "If the section at $x$ is a box, the new output still lies in the product of the same images, so it is in $Q$.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_not_surjective_of_unaryIsBox": {
+     "of": "9d42bc22a91767b9",
+     "plainReading": "If $Q$ is not everything, a unary box map fails to be surjective in some coordinate.",
+     "proofSketch": [
+      {
+       "step": "If all components were surjective, the box would contain every tuple, including one outside $Q$.",
+       "lean": "have hsurj : Function.Surjective (φ i) := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.mixedNormalization_not_boxTrivial": {
+     "of": "d4159d3c2f105927",
+     "plainReading": "Let $f$ be a binary polymorphism that is not a box, with one first section (at $\\sigma$) a box and another (at $\\tau$) in $\\Phi$. Then its normalization is neither a dictator nor a box.",
+     "proofSketch": [
+      {
+       "step": "Normalization does not change the images, so the result is still not a box.",
+       "lean": ""
+      },
+      {
+       "step": "It is not a dictator of the first input, because the section at $\\tau$ is now the identity and depends on the second input.",
+       "lean": "let inputA : Fin 2 → A j := binaryPair (τ j) a"
+      },
+      {
+       "step": "It is not a dictator of the second input either. The section at $\\sigma$ is not surjective in some coordinate $i$, so it misses a letter $\\kappa$. At $\\kappa$ the section at $\\tau$ gives $\\kappa$ and the section at $\\sigma$ does not.",
+       "lean": "let inputσ : Fin 2 → A i := binaryPair (σ i) κ"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.transposeBinary": {
+     "of": "e361935f839d9262",
+     "plainReading": "The operation $f$ with its two inputs exchanged. It turns statements about first sections into statements about second sections.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.eq_of_eq_coordinate_of_allSections_mem": {
+     "of": "1b78ff8d30c4e6af",
+     "plainReading": "Suppose that all sections of $f$ over $P$, first and second, are in $\\Phi$. Then two tuples of $P$ that agree in one coordinate are equal.",
+     "proofSketch": [
+      {
+       "step": "Let $z_i=w_i$. The first sections at $z$ and at $w$ agree in coordinate $i$, so by synchrony they are equal.",
+       "lean": "have hfirstEq : firstSection f z = firstSection f w := by"
+      },
+      {
+       "step": "So $f_j(z_j,z_j)=f_j(w_j,z_j)$ for every $j$. The second section at $z$ is injective in coordinate $j$, so $z_j=w_j$.",
+       "lean": "apply (hperm (secondSection f z) (hsecond z hz) j).1"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.completion": {
+     "of": "3bb48b34a5ee00e2",
+     "plainReading": "When tuples of $P$ are determined by any one coordinate, this is the unique tuple of $P$ whose coordinate $i$ is the letter $a$. It exists because $P$ has full projections.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.ChoosesFirstSections": {
+     "of": "e32857ee14e5a100",
+     "plainReading": "The unary map $g$ picks one value from each section: $g_i(a)$ is a value of $b\\mapsto f_i(a,b)$, for all $i$ and $a$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.choosingFirstSections_isUnaryPolymorphism": {
+     "of": "6289a8039b196a34",
+     "plainReading": "If all first sections over $P$ are boxes, then every way of choosing one value from each section gives a unary polymorphism. This gives great freedom, and the proof plays it against synchrony.",
+     "proofSketch": [
+      {
+       "step": "For $x\\in P$, each $g_i(x_i)$ is a value of the section at $x$ in coordinate $i$. That section is a box, so $g(x)\\in Q$.",
+       "lean": "apply hsections x hx"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_firstSection_selection": {
+     "of": "d0593949712ed6c2",
+     "plainReading": "If $\\omega$ is in the image box of $f$, there are a tuple $\\alpha$ and a choice $g$ of values from the first sections such that $g(\\alpha)=\\omega$.",
+     "proofSketch": [
+      {
+       "step": "Let $\\alpha_i$ be the first entry of an input at which $f_i$ takes the value $\\omega_i$. Put $g_i(\\alpha_i)=\\omega_i$, and choose any value of the section at all other letters.",
+       "lean": "let g : UnaryMap A A := fun i a ↦"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.firstSection_selection_mem": {
+     "of": "c48dae99591931e1",
+     "plainReading": "If all first sections over $P$ are boxes, a choice $g$ with $g(\\alpha)=\\omega\\notin Q$ is a member of $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "$g$ is a unary polymorphism by `choosingFirstSections_isUnaryPolymorphism`. It is not a box, because $\\omega$ is in its image box and not in $Q$.",
+       "lean": "rcases unary_classification hunary hgpoly with hmem | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.forced_selections_agree": {
+     "of": "98f56537e10e4fa0",
+     "plainReading": "Suppose that all first sections over $P$ are boxes, and $g$ is a choice with $g(\\alpha)=\\omega\\notin Q$. Then for $a\\neq\\alpha_i$ the section $f_i(a,\\cdot)$ has only one value.",
+     "proofSketch": [
+      {
+       "step": "Let $v,w$ be two values of the section. Change $g$ only at the letter $a$ of coordinate $i$, once to $v$ and once to $w$. Both maps still send $\\alpha$ to $\\omega$, so both are in $\\Phi$.",
+       "lean": "have hgvmem : gv ∈ Φ :="
+      },
+      {
+       "step": "The two maps agree in any other coordinate $j$, and there is one, since there are at least two coordinates. By synchrony they are equal, so $v=w$.",
+       "lean": "have hmaps : gv = gw := hsync gv hgvmem gw hgwmem j hcoord"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.firstSections_constant_away": {
+     "of": "335d4501c437e1ae",
+     "plainReading": "In the same situation, $f_i(a,b)$ does not depend on $b$ whenever $a\\neq\\alpha_i$.",
+     "proofSketch": [
+      {
+       "step": "The values $f_i(a,b)$ and $f_i(a,c)$ belong to the same section, so they are equal by `forced_selections_agree`.",
+       "lean": "exact forced_selections_agree hunary hsync hι hsections hωQ hg hgω"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.dictator_of_firstSections_constant": {
+     "of": "bb1ad278080f875c",
+     "plainReading": "If $f_i(a,b)$ never depends on $b$, and the image box of $f$ contains some $\\omega\\notin Q$, then $f$ is a dictator of its first input.",
+     "proofSketch": [
+      {
+       "step": "Fix the second input to some $x\\in P$. The second section is a unary polymorphism, so it is in $\\Phi$ or a box.",
+       "lean": "rcases secondSection_classification hunary hf hx with hmem | hbox"
+      },
+      {
+       "step": "It has the same values as $f$, so its image box contains $\\omega$ and it is not a box. Hence it is some $\\varphi\\in\\Phi$, and $f(a,b)=\\varphi(a)$.",
+       "lean": "refine ⟨0, secondSection f x, hmem, ?_⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.index_hasAtLeastTwo": {
+     "of": "c49e5ccea7cb1f57",
+     "plainReading": "If $P\\subseteq Q$, $Q$ is not everything and $P$ has full projections, then there are at least two coordinates. Synchrony is used by comparing maps in a second coordinate.",
+     "proofSketch": [
+      {
+       "step": "With a single coordinate, full projections would make $P$ the set of all tuples. Then $Q$ would be everything too.",
+       "lean": "have hxz : x = z := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.identityUnary_mem": {
+     "of": "6de502fcad95dc27",
+     "plainReading": "If $P\\subseteq Q$, $Q$ is not everything and the pair is box-trivial at arity $1$, then the identity in every coordinate is in $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "The identity is a unary polymorphism because $P\\subseteq Q$. Its image box is the set of all tuples, so it is not a box.",
+       "lean": "rcases unary_classification hunary"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.no_nontrivial_single_coordinate_permutation": {
+     "of": "52f9e7a187d77fb9",
+     "plainReading": "No unary polymorphism can be surjective in every coordinate, equal to the identity in all coordinates but one, and different from the identity in that one. This is under the hypotheses of Theorem 1.4 with at least two coordinates.",
+     "proofSketch": [
+      {
+       "step": "Such a map $\\psi$ is not a box, since it is surjective everywhere and $Q$ is not everything. So $\\psi\\in\\Phi$.",
+       "lean": "have hψmem : ψ ∈ Φ :="
+      },
+      {
+       "step": "The identity is also in $\\Phi$, and it agrees with $\\psi$ in some coordinate. By synchrony $\\psi$ is the identity, a contradiction.",
+       "lean": "have hψid : ψ = identityUnary (A := A) :="
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.all_alphabets_boolean_of_separated": {
+     "of": "b8d9d2b856818c96",
+     "plainReading": "If any one coordinate determines a tuple of $P$, then every alphabet has exactly two letters. This is under the hypotheses of Theorem 1.4 and box-triviality at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "Take two different tuples $y,\\bar y\\in P$. They differ in every coordinate. Let $g_i$ send $y_i$ to $\\bar y_i$ and fix all other letters. It sends $y$ to $\\bar y$, and fixes every other tuple of $P$. So it is a unary polymorphism.",
+       "lean": "have hgpoly : IsUnaryPolymorphism P Q g := by"
+      },
+      {
+       "step": "$g$ is not injective, so it is a box. Its image in coordinate $i$ contains all letters other than $y_i$. So every $z$ with $z_i\\neq y_i$ for all $i$ is in $Q$.",
+       "lean": "have hallQ : ∀ z : Tuple A, (∀ i, z i ≠ y i) → z ∈ Q := by"
+      },
+      {
+       "step": "Suppose $A_i$ has two letters $p,q$ other than $y_i$. Swapping $p$ and $q$ in coordinate $i$ fixes $y$. It sends any other tuple of $P$ to a tuple that differs from $y$ everywhere, which is in $Q$. So it is a unary polymorphism.",
+       "lean": "have hψpoly : IsUnaryPolymorphism P Q ψ := by"
+      },
+      {
+       "step": "This contradicts `no_nontrivial_single_coordinate_permutation`.",
+       "lean": "have hψne : ψ i ≠ identityUnary (A := A) i := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.unitWitness_of_distinguishedSection_nonconstant": {
+     "of": "eaae4156965ea52a",
+     "plainReading": "Suppose that all first sections over $P$ are boxes, and $g\\in\\Phi$ is a choice of values with $g(\\alpha)=\\omega$. If some section $f_i(\\alpha_i,\\cdot)$ is not constant, then $Q$ has a unit witness.",
+     "proofSketch": [
+      {
+       "step": "The section has a value $v\\neq\\omega_i$. Let $g'$ be $g$ with $g_i(\\alpha_i)$ changed from $\\omega_i$ to $v$. It is again a choice of values, so it is a unary polymorphism.",
+       "lean": "have hg'poly : IsUnaryPolymorphism P Q g' :="
+      },
+      {
+       "step": "The bijection $g_i$ takes the value $v$ at another letter, so $g'_i$ is not injective. Hence $g'$ is a box. Its image in coordinate $i$ contains every letter except $\\omega_i$, and it is surjective in the other coordinates.",
+       "lean": "have hg'box : UnaryIsBox Q g' := by"
+      },
+      {
+       "step": "So every tuple $y$ with $y_i\\neq\\omega_i$ is in $Q$.",
+       "lean": "have hallQ : ∀ y : Tuple A, y i ≠ ω i → y ∈ Q := by"
+      },
+      {
+       "step": "If $A_i$ had two letters other than $\\omega_i$, swapping them in coordinate $i$ would be a unary polymorphism. This contradicts `no_nontrivial_single_coordinate_permutation`. So $A_i=\\{\\omega_i,v\\}$, and $v$ is a unit witness.",
+       "lean": "have htwo : HasExactlyTwo (A i) := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.allBoxSections": {
+     "of": "ec2c02a39821c7ee",
+     "plainReading": "First case of the hard direction of Theorem 1.4. If every first section of $f$ over $P$ is a box, then $f$ is a dictator or a box, or $Q$ has a unit witness.",
+     "proofSketch": [
+      {
+       "step": "Suppose that $f$ is not a box, and take $\\omega\\notin Q$ in its image box. Choose one value from each first section so that some $\\alpha$ is sent to $\\omega$. This choice $g$ is in $\\Phi$, and $f_i(a,\\cdot)$ is constant for $a\\neq\\alpha_i$.",
+       "lean": "rcases allBoxSections_setup hA hunary hsync hι hsections hbox with"
+      },
+      {
+       "step": "If the sections at the letters $\\alpha_i$ are constant too, $f$ depends only on its first input and is a dictator.",
+       "lean": "(dictator_of_firstSections_constant"
+      },
+      {
+       "step": "If one of them is not constant, there is a unit witness by `unitWitness_of_distinguishedSection_nonconstant`.",
+       "lean": "(unitWitness_of_distinguishedSection_nonconstant"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_secondSection_mem_of_not_boxTrivial": {
+     "of": "af79c5c14e5a23a5",
+     "plainReading": "If $h$ is a binary polymorphism that is neither a dictator nor a box, and $Q$ has no unit witness, then some second section of $h$ over $P$ is in $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "Otherwise all second sections over $P$ are boxes. Apply `allBoxSections` to $h$ with its inputs exchanged. It gives that $h$ is a dictator or a box, or that there is a unit witness. All are excluded.",
+       "lean": "rcases allBoxSections hA hunary hPQ hproper hfull hperm hsync"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.normalized_firstSection_box_of_ne": {
+     "of": "e9680b4348fc1b4a",
+     "plainReading": "After normalization, suppose that the first section at $\\tau$ came from $\\Phi$ and the second section at $y$ is in $\\Phi$. Then the first section at every other $x\\in P$ is a box.",
+     "proofSketch": [
+      {
+       "step": "If the original first section at $x$ were in $\\Phi$, the normalized one would be the identity, as at $\\tau$. Then the second section at $y$ would send $x_i$ and $\\tau_i$ to the same letter $y_i$. It is injective, so $x=\\tau$.",
+       "lean": "rcases firstSection_classification hunary hf hx with hmem | hbox"
+      },
+      {
+       "step": "So the original section at $x$ is a box. Normalization does not change its images, so it is still a box.",
+       "lean": "rcases (normalized_firstSection_image_iff i (x i) (z i)).1"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.HasMixedClosure": {
+     "of": "3992916422cc1a5f",
+     "plainReading": "A closure property of $Q$ around the tuple $y$. Take $z\\in P$ with $z\\neq y$. Then every $w$ that differs from $y$ wherever $z$ does is in $Q$. The other coordinates of $w$ are free.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.hasMixedClosure_of_section_data": {
+     "of": "b4803015ee10ea84",
+     "plainReading": "Let $h$ be a binary operation whose first section at $\\tau$ is the identity, whose first sections at all other tuples of $P$ are boxes, and whose second section at $y$ is in $\\Phi$. Then $Q$ has the mixed closure property around $y$.",
+     "proofSketch": [
+      {
+       "step": "Given $z\\in P$ with $z\\neq y$, let $\\eta_i(\\tau_i)=z_i$ and $\\eta_i(a)=h_i(a,y_i)$ for other letters $a$.",
+       "lean": "let η : UnaryMap A A := mixedClosureMap h τ y z"
+      },
+      {
+       "step": "$\\eta$ is a unary polymorphism. It sends $\\tau$ to $z\\in P$. For another $x\\in P$, each $\\eta_i(x_i)$ is a value of the first section at $x$ (where $x_i=\\tau_i$, that map is the identity). That section is a box.",
+       "lean": "have hηpoly : IsUnaryPolymorphism P Q η := by"
+      },
+      {
+       "step": "Let $z_i\\neq y_i$. The bijection $h_i(\\cdot,y_i)$ sends $\\tau_i$ to $y_i$, so it takes the value $z_i$ at another letter. So $\\eta_i$ is not injective, and $\\eta$ is a box.",
+       "lean": "have hηnotmem : η ∉ Φ := by"
+      },
+      {
+       "step": "The image of $\\eta_i$ contains every letter except possibly $y_i$, and it contains $y_i$ too if $z_i=y_i$. So every $w$ as in the closure property is in the box, hence in $Q$.",
+       "lean": "rcases (hperm (secondSection h y) hymem i).2 (w i) with"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_mixedClosure_base": {
+     "of": "d468f0c9fc01c4a6",
+     "plainReading": "If a binary polymorphism that is not a box has one first section that is a box and one over $\\tau$ in $\\Phi$, and $Q$ has no unit witness, then $Q$ has the mixed closure property around some $y\\in P$.",
+     "proofSketch": [
+      {
+       "step": "Normalize $f$. The result is a polymorphism that is neither a dictator nor a box, so it has a second section in $\\Phi$, at some $y\\in P$.",
+       "lean": "rcases exists_normalized_secondSection_mem"
+      },
+      {
+       "step": "Its first section at $\\tau$ is the identity, and the first sections at the other tuples of $P$ are boxes. So `hasMixedClosure_of_section_data` applies.",
+       "lean": "normalized_hasMixedClosure hunary hPQ hperm hf hτmem hymem⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.false_of_mixedClosure_nonBoolean": {
+     "of": "be965f07fde43f94",
+     "plainReading": "The mixed closure property around some $y\\in P$ is impossible when some alphabet has more than two letters, $Q$ is not everything and the pair is box-trivial at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "Let $\\omega\\notin Q$. Define $\\chi_i(y_i)=y_i$ and $\\chi_i(a)=\\omega_i$ for all other letters $a$. If $\\omega_i=y_i$, use some letter $\\kappa_i\\neq\\omega_i$ instead of $\\omega_i$.",
+       "lean": "let χ : UnaryMap A A := mixedNonBooleanMap y ω κ"
+      },
+      {
+       "step": "$\\chi$ fixes $y$. For $z\\in P$ with $z\\neq y$, the tuple $\\chi(z)$ differs from $y$ wherever $z$ does, so it is in $Q$ by mixed closure. So $\\chi$ is a unary polymorphism.",
+       "lean": "have hχpoly : IsUnaryPolymorphism P Q χ := by"
+      },
+      {
+       "step": "In an alphabet with at least three letters, $\\chi_i$ sends two letters to the same one, so $\\chi\\notin\\Phi$. But every $\\omega_i$ is a value of $\\chi_i$, so $\\chi$ is not a box. This contradicts box-triviality at arity $1$.",
+       "lean": "rcases unary_classification hunary hχpoly with hmem | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.mixedSections_nonBoolean": {
+     "of": "94cfd885a5d13705",
+     "plainReading": "Second case of the hard direction, with an alphabet of more than two letters. If one first section of $f$ is a box and one is in $\\Phi$, then $f$ is a box or $Q$ has a unit witness.",
+     "proofSketch": [
+      {
+       "step": "If neither holds, `exists_mixedClosure_base` gives the mixed closure property around some $y\\in P$. This is impossible by `false_of_mixedClosure_nonBoolean`.",
+       "lean": "rcases exists_mixedClosure_base"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.squareFirstSections": {
+     "of": "5cb50d7512b6a73b",
+     "plainReading": "The operation $f_i(a,f_i(a,b))$: each first section is applied twice. On two letters a bijection applied twice is the identity, and a constant map stays the same. So this does the job of normalization in the Boolean case.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.squareFirstSections_not_boxTrivial": {
+     "of": "c5562bc47bfe6c3a",
+     "plainReading": "On two-letter alphabets, let $f$ be a binary operation that is not a box, with one first section (at $\\sigma$) a box and one (at $\\tau$) in $\\Phi$. Then applying each first section twice gives an operation that is neither a dictator nor a box.",
+     "proofSketch": [
+      {
+       "step": "The images do not change, so the result is not a box.",
+       "lean": ""
+      },
+      {
+       "step": "The section at $\\tau$ becomes the identity, so the result is not a dictator of the first input.",
+       "lean": "let inputA : Fin 2 → A j := binaryPair (τ j) a"
+      },
+      {
+       "step": "The section at $\\sigma$ is not surjective in some coordinate, and on two letters it is then a constant $c$ there. At the other letter $d$ the sections at $\\sigma$ and $\\tau$ give $c$ and $d$. So the result is not a dictator of the second input.",
+       "lean": "have hcd : c = d := hσd.symm.trans (heq.symm.trans hτd)"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.exists_squared_secondSection_mem": {
+     "of": "0539a161f50673eb",
+     "plainReading": "In the Boolean mixed case, if $f$ is not a box and $Q$ has no unit witness, then the squared operation has a second section in $\\Phi$ over some $y\\in P$.",
+     "proofSketch": [
+      {
+       "step": "The squared operation is a polymorphism, and it is neither a dictator nor a box by `squareFirstSections_not_boxTrivial`. So `exists_secondSection_mem_of_not_boxTrivial` applies.",
+       "lean": "apply exists_secondSection_mem_of_not_boxTrivial"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.HasBooleanMixedClosure": {
+     "of": "d7bf58a633eacdab",
+     "plainReading": "A closure property of $Q$ that involves two tuples $\\tau$ and $y$. Take $z\\in P$ with $z\\neq\\tau$. Then every $w$ with $w_i\\neq y_i$ wherever $z_i\\neq\\tau_i$ is in $Q$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.squared_hasBooleanMixedClosure": {
+     "of": "09725e32ad9e6cf4",
+     "plainReading": "On two-letter alphabets, if the first section of $f$ at $\\tau$ is in $\\Phi$ and the second section of the squared operation at $y$ is in $\\Phi$, then the Boolean mixed closure property holds for $\\tau$ and $y$.",
+     "proofSketch": [
+      {
+       "step": "If $f_i(a,\\cdot)$ is a bijection, applying it twice sends $y_i$ to $y_i$. This happens for $a=\\tau_i$. The second section at $y$ is injective, so it happens for no other $a$.",
+       "lean": "have hpermInput : ∀ i a,"
+      },
+      {
+       "step": "Let $z\\in P$ with $z\\neq\\tau$. The first section of $f$ at $z$ is not in $\\Phi$, since otherwise $z_i=\\tau_i$ for all $i$. So it is a box.",
+       "lean": "rcases firstSection_classification hunary hf hzP with hmem | hbox"
+      },
+      {
+       "step": "Where $z_i=\\tau_i$, this section takes both values. Where $z_i\\neq\\tau_i$, it is a constant $c$. Here $c\\neq y_i$, again because the second section at $y$ is injective. So the box contains every $w$ with $w_i\\neq y_i$ at these coordinates.",
+       "lean": "have hcy : c ≠ y i := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.generalizedUpset_of_booleanMixedClosure": {
+     "of": "601468e51f269ed5",
+     "plainReading": "On two-letter alphabets, the Boolean mixed closure property for $\\tau$ and some $y\\in P$ gives the generalized-upset obstruction at $y$.",
+     "proofSketch": [
+      {
+       "step": "Write $\\bar y_i$ for the letter other than $y_i$. Let $x\\in Q$ with $x\\neq y$. Let $\\eta_i$ send $\\tau_i$ to $x_i$ and the other letter to $\\bar y_i$.",
+       "lean": "let η : UnaryMap A A := booleanMixedMap τ ybar x"
+      },
+      {
+       "step": "$\\eta$ sends $\\tau$ to $x\\in Q$. For $z\\in P$ with $z\\neq\\tau$, the output is $\\bar y_i\\neq y_i$ wherever $z_i\\neq\\tau_i$, so it is in $Q$ by the closure property. So $\\eta$ is a unary polymorphism.",
+       "lean": "have hηpoly : IsUnaryPolymorphism P Q η := by"
+      },
+      {
+       "step": "Since $x\\neq y$, some $x_i=\\bar y_i$. There $\\eta_i$ is constant, so $\\eta$ is a box.",
+       "lean": "have hηbox : UnaryIsBox Q η := by"
+      },
+      {
+       "step": "The box consists of all $z$ with $z_i\\in\\{x_i,\\bar y_i\\}$. So all these tuples are in $Q$, which is the generalized-upset condition.",
+       "lean": "rcases hz i with hzx | hzney"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.mixedSections_boolean": {
+     "of": "ff6b5b5f900b7953",
+     "plainReading": "Second case of the hard direction, when all alphabets have two letters. If one first section of $f$ is a box and one is in $\\Phi$, then $f$ is a dictator or a box, or $Q$ has a unit witness, or $(P,Q)$ has a generalized upset.",
+     "proofSketch": [
+      {
+       "step": "Suppose that the first three fail. Squaring the first sections gives a polymorphism with a second section in $\\Phi$, at some $y\\in P$.",
+       "lean": "rcases exists_squared_secondSection_mem"
+      },
+      {
+       "step": "This gives the Boolean mixed closure property, and then the generalized upset at $y$.",
+       "lean": "have hclosure : HasBooleanMixedClosure P Q τ y :="
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.generalizedUpset_of_boolean_separated": {
+     "of": "1f6a0bad152fa079",
+     "plainReading": "If all alphabets have two letters and any one coordinate determines a tuple of $P$, then $(P,Q)$ has a generalized upset, assuming box-triviality at arity $1$.",
+     "proofSketch": [
+      {
+       "step": "$P$ has exactly two members, $y$ and its complement $\\bar y$: the letter in one coordinate has two possible values, and it determines the tuple.",
+       "lean": "have hPtwo : ∀ x ∈ P, x = y ∨ x = ybar := by"
+      },
+      {
+       "step": "Let $x\\in Q$ with $x\\neq y$. Let $\\eta_i$ send $y_i$ to $\\bar y_i$ and $\\bar y_i$ to $x_i$. It sends $y$ to $\\bar y\\in P\\subseteq Q$ and $\\bar y$ to $x\\in Q$. So it is a unary polymorphism.",
+       "lean": "have hηpoly : IsUnaryPolymorphism P Q η := by"
+      },
+      {
+       "step": "Some $x_i=\\bar y_i$, and there $\\eta_i$ is constant. So $\\eta$ is a box, and all $z$ with $z_i\\in\\{x_i,\\bar y_i\\}$ are in $Q$.",
+       "lean": "have hηbox : UnaryIsBox Q η := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.allDictatorSections": {
+     "of": "f762fb69779dc484",
+     "plainReading": "Third case of the hard direction. If all first and second sections of $f$ over $P$ are in $\\Phi$, then $(P,Q)$ has a generalized upset. For example, $f$ can be XOR in every coordinate, with $P=Q$ consisting of the all-zero and the all-one tuple, and $\\Phi$ of the identity and the negation in all coordinates.",
+     "proofSketch": [
+      {
+       "step": "Two tuples of $P$ that agree in one coordinate are equal, by `eq_of_eq_coordinate_of_allSections_mem`.",
+       "lean": "have hseparate :"
+      },
+      {
+       "step": "So all alphabets have exactly two letters, by `all_alphabets_boolean_of_separated`.",
+       "lean": "have htwo : ∀ i, HasExactlyTwo (A i) :="
+      },
+      {
+       "step": "Now `generalizedUpset_of_boolean_separated` gives the obstruction.",
+       "lean": "exact generalizedUpset_of_boolean_separated"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.generalizedUpsetOperation": {
+     "of": "91dab4c5505bb374",
+     "plainReading": "The binary operation built from a generalized upset at $y$. In coordinate $i$ it returns $y_i$ if both inputs are $y_i$, and the other letter if not. If $y$ is the all-zero tuple, this is OR in every coordinate.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.not_boxTrivialAtTwo_of_generalizedUpset": {
+     "of": "6777d434c635b65d",
+     "plainReading": "If $P\\subseteq Q$, $Q$ is not everything and $(P,Q)$ has a generalized upset, then it is not box-trivial at arity $2$, for any $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "Use `generalizedUpsetOperation` at $y$. If the first row is $y$, the output is the second row, which is in $P\\subseteq Q$.",
+       "lean": "by_cases hfirst : rows 0 = y"
+      },
+      {
+       "step": "If the first row is $x\\neq y$, the output agrees with $x$ or differs from $y$ in each coordinate. So it is in $Q$ by the upset condition.",
+       "lean": "by_cases h0 : rows 0 i = y i"
+      },
+      {
+       "step": "The operation takes both values in every coordinate, so it is not a box. It depends on both inputs, so it is not a dictator.",
+       "lean": "rcases htrivial f hfpoly with hdict | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.unitWitnessOperation": {
+     "of": "5adb49a5b2396a0e",
+     "plainReading": "The binary operation built from a unit witness $b$ in coordinate $i$, where $c$ is the other letter. In coordinate $i$ it returns $c$ if both inputs are $c$, and $b$ otherwise. In all other coordinates it returns the first input.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.not_boxTrivialAtTwo_of_unitWitness": {
+     "of": "a12714cc17b0b11d",
+     "plainReading": "If $P\\subseteq Q$, $Q$ is not everything and $Q$ has a unit witness, then $(P,Q)$ is not box-trivial at arity $2$, for any $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "Use `unitWitnessOperation`. If both rows have $c$ in coordinate $i$, the output is the first row, which is in $P\\subseteq Q$. If not, the output has $b$ in coordinate $i$, so it is in $Q$.",
+       "lean": "by_cases hcc : rows 0 i = c ∧ rows 1 i = c"
+      },
+      {
+       "step": "The operation is surjective in every coordinate, so it is not a box. In coordinate $i$ it depends on both inputs, so it is not a dictator.",
+       "lean": "rcases htrivial f hfpoly with hdict | hbox"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.boxTrivialAtTwo_of_unary_no_obstructions": {
+     "of": "4c20d22718cff07e",
+     "plainReading": "The hard direction of Theorem 1.4 at arity $2$. Under its hypotheses, box-triviality at arity $1$ and the absence of both obstructions give box-triviality at arity $2$.",
+     "proofSketch": [
+      {
+       "step": "Let $f$ be a binary polymorphism. Each section over a tuple of $P$ is in $\\Phi$ or is a box. If all first sections are boxes, use `allBoxSections`.",
+       "lean": "by_cases hallFirstBox : ∀ x ∈ P,"
+      },
+      {
+       "step": "If some first section is a box and some is in $\\Phi$, use `mixedSections_boolean` or `mixedSections_nonBoolean`.",
+       "lean": "exact boxTrivial_of_mixedSections"
+      },
+      {
+       "step": "If all first sections are in $\\Phi$, look at the second sections. If they are all in $\\Phi$ as well, `allDictatorSections` gives a generalized upset, which is excluded.",
+       "lean": "by_cases hallSecondMem : ∀ x ∈ P, secondSection f x ∈ Φ"
+      },
+      {
+       "step": "If some second section is a box, exchange the two inputs of $f$ and use one of the first two cases. Being a dictator or a box is not affected by the exchange.",
+       "lean": "exact (transposeBinary_isBoxTrivial_iff).1 htranspose"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.unary_and_no_obstructions_of_allArities": {
+     "of": "d247706ca101a630",
+     "plainReading": "The easy direction of Theorem 1.4. If $(P,Q)$ is box-trivial at all arities, then it is box-trivial at arity $1$ and has neither obstruction.",
+     "proofSketch": [
+      {
+       "step": "Arity $1$ is a special case.",
+       "lean": "refine ⟨hall 1 (Nat.le_refl 1), ?_, ?_⟩"
+      },
+      {
+       "step": "Each obstruction gives an explicit binary polymorphism that is neither a dictator nor a box, by `not_boxTrivialAtTwo_of_unitWitness` and `not_boxTrivialAtTwo_of_generalizedUpset`.",
+       "lean": "exact not_boxTrivialAtTwo_of_unitWitness hPQ hproper hunit"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.boxTrivialAtAllArities_iff_unary_no_obstructions": {
+     "of": "2a8f7fa7cf236fd6",
+     "plainReading": "Theorem 1.4. Let $P\\subseteq Q$ over the same alphabets, each with at least two letters, where $P$ has full projections and $Q$ is not everything. Let $\\Phi$ be a synchronous family of permutations. Then $(P,Q)$ is box-trivial at all arities if and only if it is box-trivial at arity $1$, $Q$ has no unit witness, and $(P,Q)$ has no generalized upset.",
+     "proofSketch": [
+      {
+       "step": "A unit witness $b$ in coordinate $i$ gives a binary polymorphism that is neither a dictator nor a box: there return $b$ unless both inputs are the other letter, and elsewhere return the first input. A generalized upset gives an OR-like polymorphism of the same kind.",
+       "lean": "exact unary_and_no_obstructions_of_allArities hPQ hproper"
+      },
+      {
+       "step": "For the converse, Theorem 1.3 reduces the claim to arity $2$. Fix one input of a binary polymorphism $f$ to a tuple of $P$. The resulting unary map, a section of $f$, is in $\\Phi$ or is a box, and not both.",
+       "lean": "apply (boxTrivialAtAllArities_iff_binary hA hfull).2"
+      },
+      {
+       "step": "Suppose that all first sections are boxes and $f$ is not a box. Choosing one value from each section gives a unary polymorphism. Synchrony forces the sections to be constant, except perhaps at one letter in each coordinate. Either $f$ is a dictator of its first input, or there is a unit witness.",
+       "lean": "exact boxTrivialAtTwo_of_unary_no_obstructions"
+      },
+      {
+       "step": "Suppose that some first section is a box and another is in $\\Phi$, and $f$ is not a box. Replace the bijective sections by identities. By the first case some second section is in $\\Phi$, and this gives a strong closure property of $Q$.",
+       "lean": ""
+      },
+      {
+       "step": "If some alphabet has more than two letters, the closure property contradicts box-triviality at arity $1$. If all alphabets have two letters, a variant of it gives a generalized upset.",
+       "lean": ""
+      },
+      {
+       "step": "Suppose that all first and second sections are in $\\Phi$. By synchrony, any coordinate determines a tuple of $P$. This forces two-letter alphabets and $P=\\{y,\\bar y\\}$, and gives a generalized upset.",
+       "lean": ""
+      },
+      {
+       "step": "In the remaining cases exchange the two inputs of $f$ and argue as before.",
+       "lean": ""
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "other",
+       "message": "There must be at least one coordinate. The other hypotheses do not exclude an empty index set: with no coordinates, $P=Q=\\emptyset$ satisfies all of them.",
+       "lean": "[Nonempty ι]"
+      }
+     ]
+    }
+   }
+  },
+  "BoxTriviality/Examples.lean": {
+   "about": "The two examples from the introduction. The first is a relation that is box-trivial at every arity but not certificate-trivial, so the two notions differ. The second is a promise pair with different input and output alphabets that is box-trivial at arity $1$ but not at arity $2$.",
+   "decls": {
+    "BoxTriviality.BoxNotCertificate.Alphabet": {
+     "of": "9eb63c6c1b0bc57c",
+     "plainReading": "The three coordinates of the first example all have the alphabet $\\{0,1,2\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.relation": {
+     "of": "fe312176c51e959b",
+     "plainReading": "The relation of the first example, used as both $P$ and $Q$. It has $11$ triples: $(0,0,0)$, $(2,2,2)$, the three permutations of $(0,1,1)$ and the six permutations of $(0,1,2)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.relationMembershipDecidable": {
+     "of": "4ecd4a70bc4e2b0c",
+     "plainReading": "A procedure that decides whether a triple is in the relation. It is needed for the finite checks below.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.diagonalIdentity": {
+     "of": "8456c63df27607fc",
+     "plainReading": "The identity map in each of the three coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.identityFamily": {
+     "of": "1e5c72a0b670d162",
+     "plainReading": "The set $\\Phi$ of the first example. Its only member is the identity in every coordinate, so the only dictators are $f_i(x)=x_s$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.identityFamilyMembershipDecidable": {
+     "of": "fbea5b8253af6962",
+     "plainReading": "A procedure that decides whether a unary map is the identity in every coordinate. It is needed for the finite checks.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.relation_fullProjections": {
+     "of": "63cb006428a80be8",
+     "plainReading": "Every letter occurs in every coordinate of the relation.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check over the $3$ coordinates and $3$ letters. For example, the permutations of $(0,1,2)$ already show it.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.relation_proper": {
+     "of": "cd6300a60c2078ba",
+     "plainReading": "Some triple is not in the relation.",
+     "proofSketch": [
+      {
+       "step": "This is a finite search over the $27$ triples. For example, $(1,1,1)$ is not in the relation.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.alphabets_haveAtLeastTwo": {
+     "of": "790deee13c9e7611",
+     "plainReading": "Each alphabet has at least two letters.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check: $0\\neq1$ in $\\{0,1,2\\}$.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.identityFamily_permutations": {
+     "of": "57f2f353a713edfb",
+     "plainReading": "The family that contains only the identity consists of permutations.",
+     "proofSketch": [
+      {
+       "step": "This is checked for all unary maps on the finite alphabets. The only member is the identity, which is a bijection.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.identityFamily_synchronous": {
+     "of": "1ae7a13ea52f3db5",
+     "plainReading": "The family that contains only the identity is synchronous.",
+     "proofSketch": [
+      {
+       "step": "This is checked for all pairs of unary maps. The family has only one member, so any two members are equal.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.boxTrivialAtOne": {
+     "of": "387cda01bbef4a83",
+     "plainReading": "Every unary polymorphism of the relation is the identity in all coordinates, or a box. This is the finite check needed to apply Theorem 1.4.",
+     "proofSketch": [
+      {
+       "step": "Go through all triples of maps $\\{0,1,2\\}\\to\\{0,1,2\\}$, of which there are $27^3=19683$. For each one that preserves the relation, check that it is the identity or that its image box is contained in the relation.",
+       "lean": "have hclassification :"
+      },
+      {
+       "step": "If it is the identity, it is a dictator by the only member of $\\Phi$.",
+       "lean": "refine ⟨0, diagonalIdentity, ?_, ?_⟩"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "message": "The finite check is done by `native_decide`, which runs compiled code. So the result relies on the Lean compiler and not only on the kernel.",
+       "lean": "native_decide"
+      }
+     ]
+    },
+    "BoxTriviality.BoxNotCertificate.noUnitWitness": {
+     "of": "8d3be6562c341f7e",
+     "plainReading": "The relation has no unit witness.",
+     "proofSketch": [
+      {
+       "step": "A unit witness needs a coordinate with exactly two letters, and here every alphabet has three. The proof is a finite check.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.noGeneralizedUpset": {
+     "of": "c98bfd21e178b1fb",
+     "plainReading": "The relation has no generalized upset.",
+     "proofSketch": [
+      {
+       "step": "A generalized upset needs all alphabets to have exactly two letters, and here they have three. The proof is a finite check.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.boxTrivialAtAllArities": {
+     "of": "d9112d4e65514c99",
+     "plainReading": "The relation of the first example is box-trivial at every arity $n\\ge1$: each polymorphism is $f_i(x)=x_s$ for one fixed $s$, or is a box.",
+     "proofSketch": [
+      {
+       "step": "Apply Theorem 1.4 with $P=Q$. Its hypotheses are the small facts above: at least two letters, full projections, not all triples, and a synchronous family of permutations.",
+       "lean": "(boxTrivialAtAllArities_iff_unary_no_obstructions"
+      },
+      {
+       "step": "Box-triviality at arity $1$ is a finite check, and both obstructions are absent because the alphabets have three letters.",
+       "lean": "⟨boxTrivialAtOne, noUnitWitness, noGeneralizedUpset⟩"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses lemmas whose finite checks are done by `native_decide`. So the result relies on the Lean compiler and not only on the kernel.",
+       "lean": ""
+      }
+     ]
+    },
+    "BoxTriviality.BoxNotCertificate.nonCertificateOperation": {
+     "of": "81966025786509eb",
+     "plainReading": "A unary operation: constantly $0$ in the first coordinate, constantly $1$ in the second, and in the third it sends $2$ to $2$ and the other letters to $1$. Its images are $\\{0\\}$, $\\{1\\}$ and $\\{1,2\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.nonCertificateOperation_preserves": {
+     "of": "9b6c108634794d9f",
+     "plainReading": "The operation is a polymorphism of the relation.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check over the triples of the relation. The only possible outputs are $(0,1,1)$ and $(0,1,2)$, and both are in the relation.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.nonCertificateOperation_isBox": {
+     "of": "c564508049927884",
+     "plainReading": "The operation is of box type.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check. The image box consists of $(0,1,1)$ and $(0,1,2)$, and both are in the relation.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.nonCertificateOperation_not_dictator": {
+     "of": "28785b5839ec2da0",
+     "plainReading": "The operation is not a dictator.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check. One way to see it: the only dictator of arity $1$ is the identity, and the first coordinate of the operation is constant.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.nonCertificateOperation_not_certificate": {
+     "of": "66fe952c57cf3721",
+     "plainReading": "The operation is not of certificate type.",
+     "proofSketch": [
+      {
+       "step": "A certificate can use only coordinates in which the operation is constant. The third coordinate takes the values $1$ and $2$, so only the first two can be used, with the values $0$ and $1$.",
+       "lean": "have htwo := hconstant 2 hi (fun _ ↦ 2)"
+      },
+      {
+       "step": "The triple $(0,1,0)$ agrees with these values and is not in the relation. So they do not force membership.",
+       "lean": "have hyNot : y ∉ relation := by"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.BoxNotCertificate.not_certificateTrivialAtOne": {
+     "of": "98bb6dc2f0bb2b3b",
+     "plainReading": "The relation of the first example is not certificate-trivial, already at arity $1$. Together with `BoxNotCertificate.boxTrivialAtAllArities` this shows that box-triviality is strictly weaker than certificate-triviality.",
+     "proofSketch": [
+      {
+       "step": "The operation `nonCertificateOperation` is a polymorphism that is neither a dictator nor of certificate type.",
+       "lean": "rcases htrivial nonCertificateOperation"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses lemmas whose finite checks are done by `native_decide`. So the result relies on the Lean compiler and not only on the kernel.",
+       "lean": ""
+      }
+     ]
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.InputAlphabet": {
+     "of": "c5343e397658c084",
+     "plainReading": "The input alphabet of the second example is $\\{0,1\\}$ in each of the three coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.OutputAlphabet": {
+     "of": "c5d146cd1d525665",
+     "plainReading": "The output alphabet of the second example is $\\{0,1,2\\}$ in each of the three coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.inputRelation": {
+     "of": "86c65b629173f70c",
+     "plainReading": "The relation $P$ of the second example: not-all-equal on three bits. It has $6$ triples.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.inputRelationMembershipDecidable": {
+     "of": "6025459e066f2cb1",
+     "plainReading": "A procedure that decides whether a triple of bits is in $P$. It is needed for the finite checks.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.outputRelation": {
+     "of": "ceef286c7b30cb02",
+     "plainReading": "The relation $Q$ of the second example. It contains the $6$ non-constant triples over $\\{0,1\\}$, and the $7$ triples over $\\{0,2\\}$ other than $(0,0,0)$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.outputRelationMembershipDecidable": {
+     "of": "fc9692513099e208",
+     "plainReading": "A procedure that decides whether a triple over $\\{0,1,2\\}$ is in $Q$. It is needed for the finite checks.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.injectionFamily": {
+     "of": "90cfd849534bb533",
+     "plainReading": "The set $\\Phi$ of the second example. Its members apply one injection $\\varphi\\colon\\{0,1\\}\\to\\{0,1,2\\}$ in all three coordinates, where $0$ is a value of $\\varphi$. There are $4$ such maps.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.injectionFamilyMembershipDecidable": {
+     "of": "d171c70f2c360120",
+     "plainReading": "A procedure that decides whether a unary map is in $\\Phi$. It is needed for the finite checks.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.inclusion": {
+     "of": "8f6e7afdd5c1da4f",
+     "plainReading": "The inclusion of $\\{0,1\\}$ in $\\{0,1,2\\}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.diagonalInclusion": {
+     "of": "8f2974543b56439a",
+     "plainReading": "The inclusion of $\\{0,1\\}$ in $\\{0,1,2\\}$, used in all three coordinates.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.diagonalInclusion_mem": {
+     "of": "8bfc9fbd89c63966",
+     "plainReading": "The diagonal inclusion is a member of $\\Phi$.",
+     "proofSketch": [
+      {
+       "step": "It uses the same map in every coordinate, this map sends $0$ to $0$, and a finite check shows that it is injective.",
+       "lean": "refine ⟨inclusion, ?_, ⟨0, rfl⟩, rfl⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.diagonalInclusion_polymorphism": {
+     "of": "39eeaf6225ed9cc8",
+     "plainReading": "The inclusion sends $P$ into $Q$. So it is an injective homomorphism from the input relation to the output relation.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check over the triples of bits. It holds because the non-constant triples over $\\{0,1\\}$ are one of the two parts of $Q$.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.boxTrivialAtOne": {
+     "of": "55eb81ba3fa8e1cb",
+     "plainReading": "The pair of the second example is box-trivial at arity $1$: every unary polymorphism is in $\\Phi$ or is a box.",
+     "proofSketch": [
+      {
+       "step": "Go through all triples of maps $\\{0,1\\}\\to\\{0,1,2\\}$, of which there are $9^3=729$. For each one that sends $P$ into $Q$, check that it is in $\\Phi$ or that its image box is contained in $Q$.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "message": "The finite check is done by `native_decide`, which runs compiled code. So the result relies on the Lean compiler and not only on the kernel.",
+       "lean": "native_decide"
+      }
+     ]
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.binaryOperation": {
+     "of": "b20130e93607d8e7",
+     "plainReading": "In every coordinate, the operation returns $0$ if both inputs are $1$, and $2$ otherwise.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.binaryOperation_preserves": {
+     "of": "680d4e752add6f3f",
+     "plainReading": "The operation is a polymorphism of the pair.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check over the $6\\cdot6$ pairs of triples in $P$. One way to see it: the output is a triple over $\\{0,2\\}$. It is $(0,0,0)$ only if both rows are $(1,1,1)$, which is not in $P$.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.binaryOperation_not_boxTrivial": {
+     "of": "1778c62c2c506a2d",
+     "plainReading": "The operation is neither a dictator nor a box.",
+     "proofSketch": [
+      {
+       "step": "This is a finite check. One way to see it: $0$ is a value in every coordinate, so $(0,0,0)\\notin Q$ is in the image box. The operation depends on both inputs, so it is not a dictator.",
+       "lean": "native_decide"
+      }
+     ],
+     "warnings": []
+    },
+    "BoxTriviality.DifferentAlphabetsCounterexample.not_boxTrivialAtTwo": {
+     "of": "240587a1664b20fa",
+     "plainReading": "The pair of the second example is not box-trivial at arity $2$, although it is box-trivial at arity $1$ by `DifferentAlphabetsCounterexample.boxTrivialAtOne`. So arity $1$ does not suffice in general, and Theorem 1.3 cannot be improved from $2$ to $1$.",
+     "proofSketch": [
+      {
+       "step": "The operation `binaryOperation` is a binary polymorphism that is neither a dictator nor a box.",
+       "lean": "exact binaryOperation_not_boxTrivial"
+      }
+     ],
+     "warnings": [
+      {
+       "severity": "note",
+       "topic": "sorry_or_axiom",
+       "message": "The proof uses lemmas whose finite checks are done by `native_decide`. So the result relies on the Lean compiler and not only on the kernel.",
+       "lean": ""
+      }
+     ]
+    }
+   }
+  }
+ }
+}

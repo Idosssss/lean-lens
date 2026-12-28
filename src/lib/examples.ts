@@ -150,4 +150,10 @@ export const EXPLAINED = [
   },
 ] as const;
 
-export const explainedHref = (e: (typeof EXPLAINED)[number]) => `/${e.repo}?ref=${e.ref}&view=paper&file=${encodeURIComponent(e.file)}`;
+/** More explained repositories, named in a line under the cards. */
+export const ALSO_EXPLAINED = [
+  { repo: "YuvalFilmus/box-triviality", ref: "f8a17a1d09bb5500f75851f926bd889d411f1360", file: "BoxTriviality/ReductionToBinary.lean", title: "Box-triviality" },
+  { repo: "laughinggas/Lean_TCS", ref: "b1b97ced4ba0c95ed73c70f72f7d014bbd9a2d67", file: "LeanTCS/Week1.lean", title: "Lean TCS, the weekly sheets" },
+] as const;
+
+export const explainedHref = (e: { repo: string; ref: string; file: string }) => `/${e.repo}?ref=${e.ref}&view=paper&file=${encodeURIComponent(e.file)}`;

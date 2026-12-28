@@ -9,6 +9,7 @@
 
 /* ---------------- Tokens ---------------- */
 
+import { table } from "./table";
 import MINED from "@/data/mathlib-notation.json";
 
 /** `pre`: an operator written against the term after it (`↿f`), so it applies to that term. */
@@ -1092,25 +1093,25 @@ class Parser {
 
 /* ---------------- Printing ---------------- */
 
-const TYPES: Record<string, string> = {
+const TYPES: Record<string, string> = table({
   ℕ: "\\mathbb{N}", ℤ: "\\mathbb{Z}", ℚ: "\\mathbb{Q}", ℝ: "\\mathbb{R}", ℂ: "\\mathbb{C}",
   Nat: "\\mathbb{N}", Int: "\\mathbb{Z}", Rat: "\\mathbb{Q}", Real: "\\mathbb{R}", Complex: "\\mathbb{C}",
   "𝕜": "\\Bbbk", "𝔽": "\\mathbb{F}", "𝕂": "\\mathbb{K}", "ℍ": "\\mathbb{H}", "ℝ≥0": "\\mathbb{R}_{\\ge 0}", "ℕ+": "\\mathbb{N}^{+}", PNat: "\\mathbb{N}^{+}", NNReal: "\\mathbb{R}_{\\ge 0}", ENNReal: "[0,\\infty]", "ℝ≥0∞": "[0,\\infty]", "ℕ∞": "\\mathbb{N}_{\\infty}", "ℕ∞ω": "\\mathbb{N}_{\\infty}^{\\omega}", "ℚ≥0": "\\mathbb{Q}_{\\ge 0}", NNRat: "\\mathbb{Q}_{\\ge 0}", EReal: "\\overline{\\mathbb{R}}", Prop: "\\mathrm{Prop}", Bool: "\\mathrm{Bool}",
-};
+});
 
-const GREEK: Record<string, string> = {
+const GREEK: Record<string, string> = table({
   ℵ: "\\aleph", ℶ: "\\beth", α: "\\alpha", β: "\\beta", γ: "\\gamma", δ: "\\delta", ε: "\\varepsilon", ζ: "\\zeta", η: "\\eta", θ: "\\theta", ι: "\\iota", κ: "\\kappa",
   μ: "\\mu", ν: "\\nu", ξ: "\\xi", π: "\\pi", ρ: "\\rho", σ: "\\sigma", τ: "\\tau", φ: "\\varphi", χ: "\\chi", ψ: "\\psi", ω: "\\omega",
   Γ: "\\Gamma", Δ: "\\Delta", Θ: "\\Theta", Λ: "\\Lambda", Ξ: "\\Xi", Π: "\\Pi", Σ: "\\Sigma", Φ: "\\Phi", Ψ: "\\Psi", Ω: "\\Omega", ℙ: "\\mathbb{P}", "𝓝": "\\mathcal{N}",
-};
+});
 
-const SUB: Record<string, string> = { "₊": "+", "₋": "-", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m", ₗ: "l", ₚ: "p", ₛ: "s", ₜ: "t", ₒ: "o", ₓ: "x", ₕ: "h", ᵥ: "v", ᵣ: "r", ᵤ: "u", ᵒ: "o", ᵖ: "p", ˢ: "s", ᵐ: "m" };
+const SUB: Record<string, string> = table({ "₊": "+", "₋": "-", "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", ₐ: "a", ₑ: "e", ᵢ: "i", ⱼ: "j", ₖ: "k", ₙ: "n", ₘ: "m", ₗ: "l", ₚ: "p", ₛ: "s", ₜ: "t", ₒ: "o", ₓ: "x", ₕ: "h", ᵥ: "v", ᵣ: "r", ᵤ: "u", ᵒ: "o", ᵖ: "p", ˢ: "s", ᵐ: "m" });
 
-const REL: Record<string, string> = {
+const REL: Record<string, string> = table({
   "=": "=", "≠": "\\neq", "<": "<", ">": ">", "≤": "\\le", "≥": "\\ge", "∣": "\\mid", "∈": "\\in", "∉": "\\notin", "⊆": "\\subseteq",
   "⊂": "\\subsetneq", "⊇": "\\supseteq", "⊓": "\\sqcap", "⊔": "\\sqcup", "↔": "\\iff", "∧": "\\land", "∨": "\\lor", "∪": "\\cup", "∩": "\\cap", "\\": "\\setminus",
   "+": "+", "++": "\\mathbin{+\\!\\!+}", "-": "-", "*": "\\cdot", "×": "\\times", "×ˢ": "\\times", "∘": "\\circ", "•": "\\cdot", "*ᵥ": "\\,", "ᵥ*": "\\,", "%": "\\bmod", "≡": "\\equiv", "≃": "\\simeq",
-};
+});
 
 /**
  * Operators the parser has no rule for. Libraries keep adding symbols (`≫` for composition,
@@ -1164,23 +1165,23 @@ function infixOf(op: string): [number, "l" | "r"] | undefined {
  * A symbol set in \\text{…}: TeX's special characters spelled out. No `$` may appear, since the
  * reading marks its formulas with `$`.
  */
-const TEXT_ESC: Record<string, string> = {
+const TEXT_ESC: Record<string, string> = table({
   "\\": "\\textbackslash{}", "{": "\\{", "}": "\\}", $: "\\textdollar{}", "&": "\\&", "#": "\\#", "%": "\\%", _: "\\_", "^": "\\textasciicircum{}", "~": "\\textasciitilde{}",
-};
+});
 function textSafe(sym: string): string {
   return sym.replace(/[\\{}$&#%_^~]/g, (ch) => TEXT_ESC[ch]);
 }
 /** Symbols written after a term, as superscripts. */
-const POST_TEX: Record<string, string> = { "ᵀ": "T", "ᴴ": "H", "ˣ": "\\times", "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" };
+const POST_TEX: Record<string, string> = table({ "ᵀ": "T", "ᴴ": "H", "ˣ": "\\times", "∗": "*", "✶": "*", "⫠": "\\perp", "′": "\\prime", "⁻": "-", "⁺ᵐ": "+", "⁻ᵐ": "-", ᗮ: "\\perp" });
 /** The LaTeX for an operator symbol: a KaTeX command when there is one with the same glyph. */
-const UNI_OP: Record<string, string> = {
+const UNI_OP: Record<string, string> = table({
   "◇": "\\Diamond", "⋀": "\\bigwedge", "⋁": "\\bigvee", "⊨": "\\models", "⇓": "\\Downarrow", "⊩": "\\Vdash", "⊧": "\\models", "⟂": "\\perp", "⨁": "\\bigoplus", "⨂": "\\bigotimes", "▷": "\\triangleright", "◁": "\\triangleleft", "≫": "\\gg", "⋙": "\\ggg", "≪": "\\ll", "⊻": "\\veebar", "⊼": "\\barwedge", "□": "\\square", "○": "\\circ", "⊗": "\\otimes",
   "⊕": "\\oplus", "⊞": "\\boxplus", "⊠": "\\boxtimes", "⊙": "\\odot", "⋆": "\\star", "∗": "\\ast", "∔": "\\dotplus", "⟶": "\\longrightarrow",
   "⊣": "\\dashv", "⊢": "\\vdash", "⋖": "\\lessdot", "⋗": "\\gtrdot", "≺": "\\prec", "≻": "\\succ", "≼": "\\preceq", "≽": "\\succeq",
   "⊏": "\\sqsubset", "⊐": "\\sqsupset", "⊑": "\\sqsubseteq", "⊒": "\\sqsupseteq", "∆": "\\triangle", "∖": "\\setminus", "⊥": "\\perp", "∥": "\\parallel",
   "≅": "\\cong", "≈": "\\approx", "∼": "\\sim", "≍": "\\asymp", "⊎": "\\uplus", "⋊": "\\rtimes", "⋉": "\\ltimes", "⬝": "\\cdot", "⇒": "\\Rightarrow",
   "⟹": "\\Longrightarrow", "→": "\\to", "/": "/", "*": "\\ast", "+": "+", "•": "\\bullet", "≃": "\\simeq", "↪": "\\hookrightarrow", "↠": "\\twoheadrightarrow", "⥤": "\\Rightarrow", "≌": "\\simeq", "≤": "\\le", "⊴": "\\trianglelefteq",
-};
+});
 function opTex(op: string): string {
   const { base, sub, ring } = splitOp(op);
   if (base !== op) {
@@ -1197,14 +1198,14 @@ function opTex(op: string): string {
  * `s ~tr[lts₁,lts₂] t` reads as s \sim^{tr}_{lts₁, lts₂} t: the symbol, the systems below,
  * and above it any qualifier (tr, or the index o of an approximation `~[lts;o]`).
  */
-const SYS_REL: Record<string, { sym: string; sup?: string }> = {
+const SYS_REL: Record<string, { sym: string; sup?: string }> = table({
   "~": { sym: "\\sim" }, // bisimilarity
   "≈": { sym: "\\approx" }, // weak bisimilarity
   "≤": { sym: "\\preceq" }, // similarity: the left state is simulated by the right one
   "≤≥": { sym: "\\mathrel{\\preceq\\!\\succeq}" }, // simulation equivalence: each simulates the other
   "~tr": { sym: "\\sim", sup: "\\mathrm{tr}" }, // trace equivalence
   "≡": { sym: "\\equiv" }, // a congruence
-};
+});
 
 /** The relation symbol with its systems and qualifier attached, e.g. \sim^{o}_{lts}. */
 function sysRelSym(op: string, systems: string[], approx?: string): string {
@@ -1224,7 +1225,7 @@ const closure = (sup: string) => (a: string[]) =>
   a.length >= 3 ? `${a[1]} \\mathrel{${p(a[0])}^{${sup}}} ${a[2]}` : `${p(a[0])}^{${sup}}`;
 
 /** Predicates read as words: `Nat.Prime p` → “p is prime”. */
-const PRED: Record<string, string> = {
+const PRED: Record<string, string> = table({
   IsAtom: "an atom", IsCoatom: "a coatom", WellFounded: "well-founded", IsSimpleOrder: "a simple order",
   Deficient: "deficient", Abundant: "abundant", Perfect: "perfect", Pseudoperfect: "pseudoperfect", Weird: "weird",
   "Nat.Deficient": "deficient", "Nat.Abundant": "abundant", "Nat.Pseudoperfect": "pseudoperfect", "Nat.Weird": "weird",
@@ -1268,10 +1269,10 @@ const PRED: Record<string, string> = {
   EnoughInjectives: "a category with enough injectives", EnoughProjectives: "a category with enough projectives",
   IsSemisimpleModule: "semisimple", IsSimpleModule: "simple", IsTorsionFree: "torsion-free",
   IsZero: "zero", IsEquivalence: "an equivalence", IsAffine: "affine", NoetherianSpace: "a Noetherian space", Invertible: "invertible",
-};
+});
 
 /** Functions with standard notation. */
-const FN: Record<string, (a: string[]) => string> = {
+const FN: Record<string, (a: string[]) => string> = table({
   "index:": (a) => `{${a[0]}}_{${a[1]}}`,
   "C(": (a) => `C(${a.join(", ")})`,
   "C₀(": (a) => `C_0(${a.join(", ")})`,
@@ -1547,14 +1548,14 @@ const FN: Record<string, (a: string[]) => string> = {
   "Polynomial.derivative": (a) => `${p(a[0])}'`, derivative: (a) => `${p(a[0])}'`, "Matrix.trace": (a) => `\\operatorname{tr} ${p(a[0])}`,
   "Matrix.transpose": (a) => `${p(a[0])}^{T}`, inner: (a) => `\\langle ${a.slice(-2).join(", ")} \\rangle`, 
    "Cardinal.mk": (a) => `\\#${p(a[0])}`, "Nat.primeCounting": (a) => `\\pi(${a[0]})`, "Nat.log": (a) => `\\lfloor \\log_{${a[0]}} ${a[1]} \\rfloor`,
-};
+});
 
 /** Standard functions named on their own (not applied), as in `log '' s` or `Periodic cos (2π)`. */
-const OPNAME: Record<string, string> = {
+const OPNAME: Record<string, string> = table({
   log: "\\log", "Real.log": "\\log", exp: "\\exp", "Real.exp": "\\exp", "Complex.exp": "\\exp", sin: "\\sin", "Real.sin": "\\sin",
   cos: "\\cos", "Real.cos": "\\cos", tan: "\\tan", "Real.tan": "\\tan", sinh: "\\sinh", cosh: "\\cosh", arctan: "\\arctan",
   "Real.arctan": "\\arctan", arcsin: "\\arcsin", arccos: "\\arccos", "Real.sqrt": "\\sqrt{\\cdot}", sqrt: "\\sqrt{\\cdot}",
-};
+});
 
 /** Parenthesize a printed expression if it is not a single symbol. */
 /** `base_{sub}`, bracing a base that already has a subscript: σ₁.1 is {σ₁}₁, not the invalid σ_1_1. */
@@ -1991,7 +1992,7 @@ function printNode(n: Node, c: Ctx, prec = 0): string {
  * back as `_` so that `ContMDiffWithinAt I J n f s x` and `CMDiffAt[s] n f x` read alike.
  * Each entry: the function, how many models it takes, and where each written argument goes.
  */
-const DIFF_GEO: Record<string, [string, number, number[]]> = {
+const DIFF_GEO: Record<string, [string, number, number[]]> = table({
   MDiff: ["MDifferentiable", 2, [0]],
   MDiffAt: ["MDifferentiableAt", 2, [0, 1]],
   CMDiff: ["ContMDiff", 2, [0, 1]],
@@ -2010,7 +2011,7 @@ const DIFF_GEO: Record<string, [string, number, number[]]> = {
   "tangentMap[": ["tangentMapWithin", 2, [1, 0]],
   "UniqueMDiff[": ["UniqueMDiffOn", 1, [0]],
   "UniqueMDiffAt[": ["UniqueMDiffWithinAt", 1, [0, 1]],
-};
+});
 
 function diffGeo(n: Node): Node {
   if (n.k !== "app" || n.f.k !== "id") return n;
@@ -2353,7 +2354,7 @@ export function leanToLatex(src: string): Translated {
 /* ---------------- Sentences: the top of a formula in words ---------------- */
 
 /** Number systems and the words for their elements: `∃ n : ℕ` → "a natural number n". */
-const TYPE_WORDS: Record<string, [string, string]> = {
+const TYPE_WORDS: Record<string, [string, string]> = table({
   ℕ: ["natural number", "natural numbers"], Nat: ["natural number", "natural numbers"],
   ℤ: ["integer", "integers"], Int: ["integer", "integers"],
   ℚ: ["rational number", "rational numbers"], Rat: ["rational number", "rational numbers"],
@@ -2365,7 +2366,7 @@ const TYPE_WORDS: Record<string, [string, string]> = {
   "ℝ≥0∞": ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"], ENNReal: ["element of $[0, \\infty]$", "elements of $[0, \\infty]$"],
   "ℚ≥0": ["non-negative rational number", "non-negative rational numbers"], NNRat: ["non-negative rational number", "non-negative rational numbers"],
   EReal: ["extended real number", "extended real numbers"],
-};
+});
 
 /** Words for the elements of a type: "natural numbers", "subsets of X", or null to keep `x ∈ T`. */
 /** `LTS State Label` → "a labelled transition system with states in State and labels in Label"; lists and ω-sequences. */
@@ -2482,7 +2483,7 @@ function asPredicate(n: Node): { words: string; subject: Node[]; guessed?: strin
   return guess && subject.length === 1 ? { words: guess, subject, guessed: name } : null;
 }
 
-const NEGATED: Record<string, string> = { "=": "\\neq", "≠": "=", "<": "\\ge", ">": "\\le", "≤": ">", "≥": "<", "∈": "\\notin", "∉": "\\in", "∣": "\\nmid" };
+const NEGATED: Record<string, string> = table({ "=": "\\neq", "≠": "=", "<": "\\ge", ">": "\\le", "≤": ">", "≥": "<", "∈": "\\notin", "∉": "\\in", "∣": "\\nmid" });
 
 /** A proposition in words, with the terms in $…$: what a paper would write. */
 function prose(n: Node, c: Ctx): string {
@@ -2650,10 +2651,10 @@ export interface RuleStatement {
 
 /** Type classes read as words: [Group G] → “G is a group”. */
 /** `[Module R M]`, `[NormedAlgebra 𝕜 A]`, `[IsNoetherian R M]`: M is a (normed, Noetherian…) R-module. */
-const OVER: Record<string, [string, string]> = {
+const OVER: Record<string, [string, string]> = table({
   Module: ["", "module"], Algebra: ["", "algebra"], NormedAlgebra: ["normed ", "algebra"], IsNoetherian: ["Noetherian ", "module"],
   IsArtinian: ["Artinian ", "module"], NormedSpace: ["", "normed space"], InnerProductSpace: ["", "inner product space"],
-};
+});
 
 function structureOver(cls: string, r: string, x: string): string | null {
   const o = OVER[cls];
@@ -2663,7 +2664,7 @@ function structureOver(cls: string, r: string, x: string): string | null {
   return adj ? `$${x}$ is ${article(adj)} ${adj}$${r}$-${kind}` : `$${x}$ is ${article(r)} $${r}$-${kind}`;
 }
 
-const CLASSES: Record<string, string> = {
+const CLASSES: Record<string, string> = table({
   HasTau: "with an internal action $\\tau$", Deterministic: "deterministic", ImageFinite: "image-finite", Terminating: "terminating",
   Acyclic: "acyclic", Total: "total",
   DivisionSemiring: "a division semiring", OrderTopology: "carrying the order topology", DiscreteTopology: "discrete",
@@ -2698,15 +2699,15 @@ const CLASSES: Record<string, string> = {
   WellFoundedLT: "where $<$ is well-founded", WellFoundedGT: "where $>$ is well-founded", DenselyOrdered: "densely ordered",
   NoMaxOrder: "without a greatest element", NoMinOrder: "without a least element", LocallyFiniteOrder: "locally finite",
   FloorSemiring: "with a floor function", FloorRing: "with a floor function",
-};
+});
 
 /** Classes of a relation, not of a type: [Std.Refl r], [IsTrans α r]. The relation is the last argument. */
-const RELATION_CLASSES: Record<string, string> = {
+const RELATION_CLASSES: Record<string, string> = table({
   Refl: "reflexive", Symm: "symmetric", Irrefl: "irreflexive", Antisymm: "antisymmetric", Asymm: "asymmetric",
   IsRefl: "reflexive", IsSymm: "symmetric", IsIrrefl: "irreflexive", IsTrans: "transitive", IsAntisymm: "antisymmetric",
   IsAsymm: "asymmetric", IsPreorder: "a preorder", IsPartialOrder: "a partial order", IsEquiv: "an equivalence relation",
   IsStrictOrder: "a strict order", IsLinearOrder: "a linear order", IsWellOrder: "a well-order", IsStrictTotalOrder: "a strict total order",
-};
+});
 
 // Plumbing that says how Lean finds structure, not anything a reader must check.
 const SKIP_CLASSES = /^(ContinuousSMul|ContinuousMul|ContinuousAdd|Small|Zero|One|IsScalarTower|SMulCommClass|LeAtTop|DecidableEq|Decidable|DecidablePred|DecidableRel|DecidableLE|DecidableLT|Inhabited|Repr|BEq|Hashable|ToString|MeasurableSingletonClass|BorelSpace|FunLike|EquivLike|MonoidHomClass|AddMonoidHomClass|RingHomClass|AlgHomClass|MulHomClass|ZeroHomClass|OneHomClass|ContinuousMapClass|LinearMapClass|SemilinearMapClass|OrderHomClass|MonoidWithZeroHomClass|CoeFun|CoeSort|Coe|NNRatCast|RatCast|IntCast|NatCast|OfNat|Nat\.AtLeastTwo|AtLeastTwo|Fact\b(?=x)|Encodable|Countable\b(?=x)|Unique|Lean\.\w+)$/;

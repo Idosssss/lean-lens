@@ -1,3 +1,4 @@
+import { own } from "@/lib/lean/table";
 import "server-only";
 import { informalSoon } from "./informal";
 import { codeLinks, type CodeLink } from "./links";
@@ -25,7 +26,7 @@ export async function codeLinksWithInformal(snapshot: RepoSnapshot, ctx: FileCon
   const candidates = new Set<string>(extra);
   for (const t of tokenize(text)) if (isName(t.cls)) candidates.add(text.slice(t.start, t.end).replace(/\.+$/, ""));
   for (const word of candidates) {
-    if (word.length < 3 || (links[word] && (links[word].kind === "repo" || !GENERIC.test(links[word].tip)))) continue;
+    if (word.length < 3 || (own(links, word) && (links[word].kind === "repo" || !GENERIC.test(links[word].tip)))) continue;
     const hit = lookupDoc(docs, word, namespaces);
     if (hit) links[word] = { kind: "lib", ...libraryLink(hit.full, hit.doc) };
   }

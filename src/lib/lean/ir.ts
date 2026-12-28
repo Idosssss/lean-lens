@@ -10,6 +10,7 @@
  * from the same rules, from Lean's source text instead of its elaborated type. Formulas stay formulas ($…$), as in
  * IR, where words would only spell out a relation.
  */
+import { table } from "./table";
 import {
   CLASSES,
   article,
@@ -181,7 +182,7 @@ function math(n: TermNode, cx: Ctx): string {
   return `$${t.latex}$`;
 }
 
-const NUMBER_TYPES: Record<string, [string, string, string]> = {
+const NUMBER_TYPES: Record<string, [string, string, string]> = table({
   ℕ: ["natural number", "natural numbers", "\\mathbb{N}"], Nat: ["natural number", "natural numbers", "\\mathbb{N}"],
   ℤ: ["integer", "integers", "\\mathbb{Z}"], Int: ["integer", "integers", "\\mathbb{Z}"],
   ℚ: ["rational number", "rational numbers", "\\mathbb{Q}"], Rat: ["rational number", "rational numbers", "\\mathbb{Q}"],
@@ -189,7 +190,7 @@ const NUMBER_TYPES: Record<string, [string, string, string]> = {
   ℂ: ["complex number", "complex numbers", "\\mathbb{C}"], Complex: ["complex number", "complex numbers", "\\mathbb{C}"],
   "ℕ+": ["positive natural number", "positive natural numbers", "\\mathbb{N}^{+}"], PNat: ["positive natural number", "positive natural numbers", "\\mathbb{N}^{+}"],
   "ℝ≥0": ["non-negative real number", "non-negative real numbers", "\\mathbb{R}_{\\ge 0}"], NNReal: ["non-negative real number", "non-negative real numbers", "\\mathbb{R}_{\\ge 0}"],
-};
+});
 
 const symbolTy = (sg: string, pl: string, tex: string, art = "a"): Ty =>
   ({ sg, pl, compl: "", sym: `$${tex}$`, bind: `\\in ${tex}`, art, ref: `$${tex}$`, has: true });
@@ -353,7 +354,7 @@ const letMany = (xs: string[], t: Ty) => t.has ? `Let $${xs.join(", ")} ${t.bind
 /** A bound variable's name in LaTeX. */
 const vname = (v: string) => termLatex({ k: "id", v }).latex;
 const dollars = (x: string) => `$${x}$`;
-const REL_TEX: Record<string, string> = { "∈": "\\in", "≥": "\\ge", ">": ">", "<": "<", "≤": "\\le", "⊆": "\\subseteq", "⊇": "\\supseteq", "⊂": "\\subset", "⊃": "\\supset", "∉": "\\notin", "≠": "\\ne" };
+const REL_TEX: Record<string, string> = table({ "∈": "\\in", "≥": "\\ge", ">": ">", "<": "<", "≤": "\\le", "⊆": "\\subseteq", "⊇": "\\supseteq", "⊂": "\\subset", "⊃": "\\supset", "∉": "\\notin", "≠": "\\ne" });
 /** "x ∈ S", "ε > 0": a bounded variable, as one formula. */
 function bounded(xs: string[], op: string, e: TermNode, cx: Ctx): string {
   const t = termLatex(e);
@@ -376,7 +377,7 @@ function splitAnd(tex: string): string[] {
 }
 
 /** The relations whose negation has a symbol of its own. */
-const NEGATED: Record<string, string> = { "=": "≠", "∈": "∉", "⊆": "⊈", "≤": ">", "<": "≥" };
+const NEGATED: Record<string, string> = table({ "=": "≠", "∈": "∉", "⊆": "⊈", "≤": ">", "<": "≥" });
 
 function prop(n: TermNode, cx: Ctx): P {
   if (n.k === "wrap" && n.l === "(") return prop(n.e, cx);
@@ -1124,7 +1125,7 @@ export function readDefinition(kind: string, name: string, binders: string, type
 }
 
 const RELATIONS = new Set(["=", "≠", "<", "≤", ">", "≥", "∈", "∉", "⊆", "⊂", "⊈", "∣", "≡", "∧", "∨", "↔", "≅", "≃ᵢ"]);
-const CLOSE: Record<string, string> = { "(": ")", "{": "}", "[": "]", "⦃": "⦄" };
+const CLOSE: Record<string, string> = table({ "(": ")", "{": "}", "[": "]", "⦃": "⦄" });
 const mentions = (text: string, name: string) =>
   new RegExp(`(?<![\\p{L}\\p{N}_.'₀-₉])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_'₀-₉])`, "u").test(text);
 

@@ -649,7 +649,7 @@
     },
     "has_AND_OR_poly": {
      "of": "7cf7dc6cdb31c7c8",
-     "plainReading": "The second obstruction in Theorem 1.4: some coordinate is binary, and $P$ has a binary polymorphism that is AND or OR on binary coordinates and the first projection on the others. A binary coordinate is required, since otherwise the polymorphism would just be a dictatorship.",
+     "plainReading": "The second obstruction in Theorem 1.4: some coordinate is binary, and $P$ has a binary polymorphism that is AND or OR on binary coordinates and the first projection on the others. A binary coordinate is required, since otherwise the polymorphism would just return the first vote everywhere.",
      "proofSketch": [],
      "warnings": []
     },
@@ -667,7 +667,7 @@
     },
     "has_Latin_square_poly": {
      "of": "d023a4dd1349da4a",
-     "plainReading": "The third obstruction in Theorem 1.4: there is a binary polymorphism that is of Latin square type with respect to $\\Phi$. For example, $x_0+x_1$ modulo $2$ on a parity predicate with even sum.",
+     "plainReading": "The third obstruction in Theorem 1.4: there is a binary polymorphism that is of Latin square type with respect to $\\Phi$. For example, $x_0+x_1$ modulo $2$ on the predicate that the sum of the bits is even, when $\\Phi$ contains every combination of identities and negations.",
      "proofSketch": [],
      "warnings": []
     },
@@ -1063,7 +1063,7 @@
     },
     "not_trivial_for_1B": {
      "of": "8274d1842415e3bf",
-     "plainReading": "The furthermore clause of Theorem 1.4. If a Boolean predicate is not $\\Phi$-trivial for $n=1$, then this is witnessed by a unary polymorphism of one of two simple kinds: made of constants and identities with at least one constant, or made of identities and negations.",
+     "plainReading": "The furthermore clause of Theorem 1.4. If a Boolean predicate is not $\\Phi$-trivial for $n=1$, then it has a unary polymorphism of one of two simple kinds: made of constants and identities, with at least one constant, where the constants do not form a certificate; or made of identities and negations, and not in $\\Phi$. When $\\Phi$ consists of permutations, both kinds are real counterexamples.",
      "proofSketch": [
       {
        "step": "Let $f$ be a unary polymorphism that is neither in $\\Phi$ nor of certificate type. Each $f_i$ is $0$, $1$, the identity or negation.",
@@ -1080,6 +1080,1482 @@
       {
        "step": "The constants of $f \\circ f$ are those of $f$. They do not form a certificate, since otherwise $f$ would be of certificate type. So some falsifying assignment agrees with them, and $f\\circ f$ is of the first kind.",
        "lean": "contrapose! hncert"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricDefs.lean": {
+   "about": "Symmetric Boolean predicates: whether $P(x)$ holds depends only on the weight of $x$, the number of ones. The file describes such a predicate by its set $W$ of allowed weights, defines the six families that turn out to be the nontrivial ones, and defines the two sets of dictators used in Theorem 1.5, `Φ_id` and `Φ_neg`.",
+   "decls": {
+    "range_l": {
+     "of": "5bdbe7f90192dfed",
+     "plainReading": "The last element $m-1$ of $\\{0,\\dots,m-1\\}$, available when $m \\ge 1$. In the set of weights $\\{0,\\dots,m\\}$ it is the weight $m$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "SymmetricB": {
+     "of": "d6a6e4fd694cbf6b",
+     "plainReading": "A symmetric Boolean predicate on $m$ bits, given by the set $W \\subseteq \\{0,\\dots,m\\}$ of allowed weights. The three conditions say that $W$ contains a weight other than $0$, contains a weight other than $m$, and is not everything. They are what is needed for the predicate to be non-degenerate. For example, $m=3$ and $W=\\{1,2\\}$ is not-all-equal.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "symmetric_m_ge_2": {
+     "of": "f8bad0c870859f1b",
+     "plainReading": "A symmetric predicate has at least two coordinates.",
+     "proofSketch": [
+      {
+       "step": "For $m=0$ there is no weight above $0$, against `notall0`.",
+       "lean": "obtain ⟨w, _, hw⟩ := S.notall0"
+      },
+      {
+       "step": "For $m=1$ the first two conditions put both weights $0$ and $1$ in $W$. Then $W$ is everything, against `notfull`.",
+       "lean": "contrapose! w_notin"
+      }
+     ],
+     "warnings": []
+    },
+    "instance@L53": {
+     "of": "d821a72240a8a5a6",
+     "plainReading": "Makes the fact $m \\ge 2$ available automatically, so that coordinates $0$ and $1$ can be named.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "coe_vec": {
+     "of": "ab5d5ea2cf43e4ea",
+     "plainReading": "The bit vector $x$ as a function on all natural numbers, equal to $0$ outside $\\{0,\\dots,m-1\\}$. It is used only to write the weight as an ordinary sum.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "wt'": {
+     "of": "ed833170fe83a844",
+     "plainReading": "The sum of the first $m$ values of a function on the natural numbers.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "wt_val": {
+     "of": "4fc31a7c898d46b9",
+     "plainReading": "The weight of the bit vector $x$, that is, its number of ones, as a natural number.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "wt_prop": {
+     "of": "add4b33450463dd0",
+     "plainReading": "The weight of a vector of $m$ bits is at most $m$.",
+     "proofSketch": [
+      {
+       "step": "It is a sum of $m$ terms, each of which is at most $1$.",
+       "lean": "apply sum_le_sum"
+      }
+     ],
+     "warnings": []
+    },
+    "wt": {
+     "of": "b79f80fd6fe894f7",
+     "plainReading": "The weight of $x$ (its number of ones) as an element of $\\{0,\\dots,m\\}$, the set in which $W$ lives.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "permute": {
+     "of": "7c6124d17d1b676c",
+     "plainReading": "The vector $x$ with its coordinates rearranged by the permutation $e$: the new coordinate $i$ is $x_{e(i)}$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "permute_inv": {
+     "of": "96853789ac039bcc",
+     "plainReading": "Rearranging by $e$ and then by $e^{-1}$ gives back $x$.",
+     "proofSketch": [
+      {
+       "step": "The coordinate $i$ of the result is $x_{e(e^{-1}(i))}=x_i$.",
+       "lean": "funext i"
+      }
+     ],
+     "warnings": []
+    },
+    "permute_inv'": {
+     "of": "f92fe0c4eb5f233b",
+     "plainReading": "Rearranging by $e^{-1}$ and then by $e$ gives back $x$.",
+     "proofSketch": [
+      {
+       "step": "The coordinate $i$ of the result is $x_{e^{-1}(e(i))}=x_i$.",
+       "lean": "funext i"
+      }
+     ],
+     "warnings": []
+    },
+    "wt_of_wt": {
+     "of": "1bb35c39450a959e",
+     "plainReading": "Rearranging the coordinates does not change the weight.",
+     "proofSketch": [
+      {
+       "step": "Both weights are the sum of the same $m$ bits, taken in a different order.",
+       "lean": "have := sum_map (range m) e' (coe_vec x ·)"
+      }
+     ],
+     "warnings": []
+    },
+    "std_vec": {
+     "of": "3c99964d0819713b",
+     "plainReading": "The standard vector of weight $w$: $w$ ones followed by $m-w$ zeros.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "wt_std_vec": {
+     "of": "347a6d27052e4c70",
+     "plainReading": "The standard vector of weight $w$ has weight $w$.",
+     "proofSketch": [
+      {
+       "step": "Split the sum at $w$. The first $w$ terms are $1$ and the others are $0$.",
+       "lean": "apply sum_union"
+      }
+     ],
+     "warnings": []
+    },
+    "transposition": {
+     "of": "e92504c3bc3a4eac",
+     "plainReading": "The permutation that exchanges the coordinates $i$ and $j$ and fixes the others.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "le_val": {
+     "of": "5c486cfa5e4725fd",
+     "plainReading": "Comparing two elements of $\\{0,\\dots,m-1\\}$ is the same as comparing them as natural numbers.",
+     "proofSketch": [
+      {
+       "step": "This is how the order on a subset of the natural numbers is defined.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "PredicateB_of_SymmetricB": {
+     "of": "9c393d89b59c0c5f",
+     "plainReading": "The predicate described by $S$: $P(x)$ holds when the weight of $x$ is in $W$. The definition includes the proof that it is non-degenerate. For fullness, rearrange a standard vector of allowed weight below $m$ (it has a $0$) or above $0$ (it has a $1$). For dependence, there are neighbouring weights $w,w+1$ of which exactly one is allowed, and one bit separates vectors of these weights.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "instance@L444": {
+     "of": "5d581c14315ebc3b",
+     "plainReading": "Makes $m \\ge 2$ available for the predicate built from $S$ as well.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "mem_symmetric_of_mem_predicate": {
+     "of": "496dfe035a220edf",
+     "plainReading": "If $x$ satisfies the predicate of $S$, then its weight is in $W$.",
+     "proofSketch": [
+      {
+       "step": "This is the definition of the predicate.",
+       "lean": "exact h"
+      }
+     ],
+     "warnings": []
+    },
+    "mem_std_vec": {
+     "of": "cdacbb76e71efcdd",
+     "plainReading": "The standard vector of weight $w$ satisfies the predicate exactly when $w \\in W$. It is used to pass from weights to assignments.",
+     "proofSketch": [
+      {
+       "step": "The standard vector has weight $w$ by `wt_std_vec`.",
+       "lean": "simp [PredicateB_of_SymmetricB]"
+      }
+     ],
+     "warnings": []
+    },
+    "predicate_symmetric": {
+     "of": "8b31348b1d822622",
+     "plainReading": "The predicate of $S$ is symmetric: if $x$ satisfies it, so does every rearrangement of $x$.",
+     "proofSketch": [
+      {
+       "step": "Rearranging does not change the weight, by `wt_of_wt`.",
+       "lean": "assumption"
+      }
+     ],
+     "warnings": []
+    },
+    "predicate_symmetric_iff": {
+     "of": "062c4411c1599fa4",
+     "plainReading": "A vector satisfies the predicate exactly when a given rearrangement of it does.",
+     "proofSketch": [
+      {
+       "step": "One direction is `predicate_symmetric`. For the other, apply it to the inverse rearrangement.",
+       "lean": "rw [←permute_inv e x]"
+      }
+     ],
+     "warnings": []
+    },
+    "permute_poly": {
+     "of": "ddb8861ad7025e2e",
+     "plainReading": "Rearranging the functions of a polymorphism of a symmetric predicate, $f_i \\mapsto f_{e(i)}$, gives a polymorphism. The reason: rearrange the rows of the table by $e^{-1}$, apply $f$, and rearrange the output by $e$. Symmetry of $P$ is used at both ends.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "permute_poly₁": {
+     "of": "71999d0b4ce4af59",
+     "plainReading": "The same as `permute_poly`, for unary polymorphisms.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "comp_val": {
+     "of": "63cfc16ffd1425ce",
+     "plainReading": "The complementary weight $m-w$ as a natural number. Since $w \\le m$, the subtraction is never cut off at $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "comp_prop": {
+     "of": "4c6ac0ba0993dcce",
+     "plainReading": "The complementary weight is again at most $m$.",
+     "proofSketch": [
+      {
+       "step": "$m-w \\le m$ for every $w$.",
+       "lean": "unfold comp_val"
+      }
+     ],
+     "warnings": []
+    },
+    "comp": {
+     "of": "8fc825a0877388c5",
+     "plainReading": "The complementary weight $m-w$ as an element of $\\{0,\\dots,m\\}$. It is the weight of the negated vector.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "comp_comp": {
+     "of": "a96ca56a5e46c9f3",
+     "plainReading": "Taking the complementary weight twice gives back $w$.",
+     "proofSketch": [
+      {
+       "step": "$m-(m-w)=w$, because $w \\le m$.",
+       "lean": "have := mem_range.mp w.coe_prop"
+      }
+     ],
+     "warnings": []
+    },
+    "is_comp_closed": {
+     "of": "b543b6761f939940",
+     "plainReading": "The set $W$ is closed under complement: $w \\in W$ exactly when $m-w \\in W$. Equivalently, negating all bits preserves the predicate. Not-all-equal has this property, and at most $b$ ones with $0<b<m$ does not.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "comp_closed": {
+     "of": "3f517b439a36572e",
+     "plainReading": "To show closure under complement it is enough to show that $w \\in W$ implies $m-w \\in W$.",
+     "proofSketch": [
+      {
+       "step": "Apply the implication to $m-w$. Since the complement of $m-w$ is $w$, this is the converse implication.",
+       "lean": "convert h (comp w) hcompw"
+      }
+     ],
+     "warnings": []
+    },
+    "NEG_vec": {
+     "of": "97ec674a4db1926b",
+     "plainReading": "The vector $x$ with every bit negated.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NEG_NEG_vec": {
+     "of": "92115035a4b77c84",
+     "plainReading": "Negating every bit twice gives back $x$.",
+     "proofSketch": [
+      {
+       "step": "This holds bit by bit, by `NEG_NEG`.",
+       "lean": "funext i"
+      }
+     ],
+     "warnings": []
+    },
+    "wt_NEG_vec": {
+     "of": "323678847993b873",
+     "plainReading": "The negated vector has weight $m$ minus the weight of $x$.",
+     "proofSketch": [
+      {
+       "step": "In each coordinate the bit and its negation add up to $1$. So the two weights add up to $m$.",
+       "lean": "_ = ∑ i ∈ range m, 1 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "P_iff_wt": {
+     "of": "b56baa5ef6064e36",
+     "plainReading": "The vector $x$ satisfies the predicate of $S$ exactly when its weight is in $W$.",
+     "proofSketch": [
+      {
+       "step": "This is the definition of the predicate.",
+       "lean": "simp [PredicateB_of_SymmetricB]"
+      }
+     ],
+     "warnings": []
+    },
+    "NEG_vec_of_comp_closed": {
+     "of": "62be194fdb039a36",
+     "plainReading": "If $W$ is closed under complement and $x$ satisfies the predicate, then so does the negated vector. So negation in all coordinates is a unary polymorphism.",
+     "proofSketch": [
+      {
+       "step": "The negated vector has the complementary weight, by `wt_NEG_vec`.",
+       "lean": "apply hcomp.mp"
+      }
+     ],
+     "warnings": []
+    },
+    "S_even": {
+     "of": "c6ab0c074d635565",
+     "plainReading": "The parity predicate: the weight is even. Here $m \\ge 2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "S_odd": {
+     "of": "1aab47ba2ab9ef67",
+     "plainReading": "The parity predicate: the weight is odd. Here $m \\ge 2$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "S_atmost": {
+     "of": "28a3b077d402dfd2",
+     "plainReading": "The weight is at most $b$, where $0<b<m$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "S_atleast": {
+     "of": "c3036c37fb9f6501",
+     "plainReading": "The weight is at least $b$, where $0<b<m$. Negating all bits turns this family into `S_atmost`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "S_atmost_m": {
+     "of": "7f9c659f2719dd7f",
+     "plainReading": "The weight is at most $b$ or equal to $m$, where $b+1<m$. For $b=0$ this says that all bits are equal.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "S_atleast_0": {
+     "of": "9a44ce278cafacb7",
+     "plainReading": "The weight is at least $b$ or equal to $0$, where $1<b\\le m$. For $b=m$ this says that all bits are equal. Negating all bits turns this family into `S_atmost_m`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_nontrivial_S": {
+     "of": "cc7fff7a43ea7723",
+     "plainReading": "The list of exceptional symmetric predicates in Theorem 1.5: even weight, odd weight, weight at most $b$, at least $b$, at most $b$ or $m$, and at least $b$ or $0$. By `symmetric_classification` these are the ones that fail to be trivial for `Φ_neg`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_id": {
+     "of": "b015ca3ac1fc0405",
+     "plainReading": "The set of dictators with a single member: the identity in every coordinate. Triviality with respect to it means that the only dictatorships allowed are plain ones, $f_i(x)=x_j$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_neg": {
+     "of": "b3e8c7487dd5398f",
+     "plainReading": "The set of dictators in which each $\\varphi_i$ is the identity or negation, chosen separately in each coordinate. On bits these are all the formats made of permutations.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_id_perm": {
+     "of": "d094e0ff3d8ea48e",
+     "plainReading": "The set `Φ_id` consists of permutations, as Theorem 1.4 requires.",
+     "proofSketch": [
+      {
+       "step": "The identity is a bijection.",
+       "lean": "apply bijective_ID"
+      }
+     ],
+     "warnings": []
+    },
+    "Φ_neg_perm": {
+     "of": "6b0a2c2887a0ec08",
+     "plainReading": "The set `Φ_neg` consists of permutations, as Theorem 1.4 requires.",
+     "proofSketch": [
+      {
+       "step": "Both the identity and negation are bijections of $\\{0,1\\}$.",
+       "lean": "case inr h => rw [h]; apply bijective_NEG"
+      }
+     ],
+     "warnings": []
+    },
+    "P_of_S": {
+     "of": "6e1cf9d9dfdfdd9c",
+     "plainReading": "A short name for `PredicateB_of_SymmetricB`: the predicate whose satisfying vectors are those with weight in $W$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_type": {
+     "of": "89ac08becfa2f397",
+     "plainReading": "A label with two values, `id` and `neg`. It chooses one of the two standard sets of dictators.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_std": {
+     "of": "d690863f1d793657",
+     "plainReading": "The standard set of dictators for the label $t$: `Φ_id` for `id` and `Φ_neg` for `neg`. It lets Theorem 1.5 be stated once for both.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "Φ_std_perm": {
+     "of": "40d3bc1432a6b06e",
+     "plainReading": "Both standard sets of dictators consist of permutations.",
+     "proofSketch": [
+      {
+       "step": "Check the two cases, using `Φ_id_perm` and `Φ_neg_perm`.",
+       "lean": "cases t"
+      }
+     ],
+     "warnings": []
+    },
+    "Φ_std_contains_ID": {
+     "of": "8be9b2fa37f72205",
+     "plainReading": "Both standard sets of dictators contain the identity in every coordinate.",
+     "proofSketch": [
+      {
+       "step": "For `Φ_id` it is the only member. For `Φ_neg` choose the identity in every coordinate.",
+       "lean": "cases t"
+      }
+     ],
+     "warnings": []
+    },
+    "wt_0": {
+     "of": "4f5d5a817634cdf1",
+     "plainReading": "A vector has weight $0$ exactly when all its bits are $0$.",
+     "proofSketch": [
+      {
+       "step": "If some bit is $1$, that term alone makes the weight at least $1$.",
+       "lean": "suffices (wt x : ℕ) ≥ 1 by"
+      },
+      {
+       "step": "If all bits are $0$, the sum is $0$.",
+       "lean": "_ = ∑ i ∈ range m, 0 := by"
+      }
+     ],
+     "warnings": []
+    },
+    "wt_m": {
+     "of": "3992e5b6ad95a19e",
+     "plainReading": "A vector of $m$ bits has weight $m$ exactly when all its bits are $1$.",
+     "proofSketch": [
+      {
+       "step": "If some bit is $0$, the other $m-1$ bits contribute at most $m-1$.",
+       "lean": "suffices (wt x : ℕ) ≤ m - 1 by"
+      },
+      {
+       "step": "If all bits are $1$, the sum is $m$.",
+       "lean": "_ = ∑ i ∈ range m, 1 := by"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricIf.lean": {
+   "about": "The easy direction of Theorem 1.5: each of the six exceptional families has a polymorphism that is neither a dictatorship nor of certificate type. The witnesses are XOR of three votes, AND and OR.",
+   "decls": {
+    "S_even_nontrivial": {
+     "of": "3c6713955786d81c",
+     "plainReading": "The even parity predicate is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take $f_i(x)=x_0\\oplus x_1\\oplus x_2$ in every coordinate, with three voters. Modulo $2$, the weight of the output is the sum of the weights of the three columns.",
+       "lean": "fs _ := XOR₃"
+      },
+      {
+       "step": "Three even numbers have an even sum, so $f$ is a polymorphism.",
+       "lean": "rw [XOR₃_mod_vec]"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_odd_nontrivial": {
+     "of": "fb4c379ebda0a983",
+     "plainReading": "The odd parity predicate is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take $f_i(x)=x_0\\oplus x_1\\oplus x_2$ in every coordinate, with three voters. Modulo $2$, the weight of the output is the sum of the weights of the three columns.",
+       "lean": "fs _ := XOR₃"
+      },
+      {
+       "step": "Three odd numbers have an odd sum, so $f$ is a polymorphism.",
+       "lean": "rw [XOR₃_mod_vec]"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_atmost_nontrivial": {
+     "of": "95d3a8aa9469b3e6",
+     "plainReading": "The predicate `S_atmost` is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take AND of two votes in every coordinate. The AND of two vectors has weight at most that of the first one, so it is still at most $b$.",
+       "lean": "wt_AND xs"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_atleast_nontrivial": {
+     "of": "6d9fa411399a918c",
+     "plainReading": "The predicate `S_atleast` is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take OR of two votes in every coordinate. The OR of two vectors has weight at least that of the first one, so it is still at least $b$.",
+       "lean": "wt_OR xs"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_atmost_m_nontrivial": {
+     "of": "c7b3081f0c3f1d07",
+     "plainReading": "The predicate that the weight is at most $b$ or equal to $m$ is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take AND of two votes in every coordinate. If the first column has weight at most $b$, so does the output.",
+       "lean": "case inl hwt0 =>"
+      },
+      {
+       "step": "If the first column has weight $m$, it is all ones and the output is the second column.",
+       "lean": "case inr hwt0 =>"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_atleast_0_nontrivial": {
+     "of": "0952b68ebbffdacf",
+     "plainReading": "The predicate that the weight is at least $b$ or equal to $0$ is not trivial, for any set $\\Phi$ of dictators.",
+     "proofSketch": [
+      {
+       "step": "Take OR of two votes in every coordinate. If the first column has weight at least $b$, so does the output.",
+       "lean": "case inl hwt0 =>"
+      },
+      {
+       "step": "If the first column has weight $0$, it is all zeros and the output is the second column.",
+       "lean": "case inr hwt0 =>"
+      },
+      {
+       "step": "The function depends on every voter, so it is not a dictatorship. It is not constant in any coordinate, so it is not of certificate type.",
+       "lean": "apply not_dictator_of_dep"
+      }
+     ],
+     "warnings": []
+    },
+    "S_comp_closed_nontrivial": {
+     "of": "34270de11bc60976",
+     "plainReading": "If $W$ is closed under complement, the predicate is not trivial for `Φ_id`, already for $n=1$.",
+     "proofSketch": [
+      {
+       "step": "Negation in every coordinate is a unary polymorphism, since it replaces the weight $w$ by $m-w$.",
+       "lean": "convert hS.mp Px"
+      },
+      {
+       "step": "It is not the identity and it has no constant coordinate, so it is of neither type.",
+       "lean": "obtain ⟨i, hi⟩ := dom_nonemptyB c"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricOnlyIfHelpers.lean": {
+   "about": "Helper lemmas for the hard direction of Theorem 1.5. They recognize the exceptional families from the shape of the set $W$ of allowed weights, and treat the small cases.",
+   "decls": {
+    "nontrivial_weight_or_nontrivial": {
+     "of": "15f4475944d21e38",
+     "plainReading": "Either $W$ contains a weight strictly between $0$ and $m$, or the predicate is exceptional.",
+     "proofSketch": [
+      {
+       "step": "If not, $W \\subseteq \\{0,m\\}$. The conditions on $S$ put both $0$ and $m$ in $W$. So the predicate says that all bits are equal, which is `S_atmost_m` with $b=0$.",
+       "lean": "use S.m, 0, by"
+      }
+     ],
+     "warnings": []
+    },
+    "m_ge_3_or_nontrivial": {
+     "of": "27789a35be059c6f",
+     "plainReading": "Every symmetric predicate on $2$ bits is exceptional, so the hard direction may assume $m \\ge 3$.",
+     "proofSketch": [
+      {
+       "step": "Let $m=2$. If $1 \\notin W$, use `nontrivial_weight_or_nontrivial`. If $1 \\in W$, then since $W$ is not everything it is $\\{0,1\\}$, $\\{1,2\\}$ or $\\{1\\}$.",
+       "lean": "cases nontrivial_weight_or_nontrivial S"
+      },
+      {
+       "step": "These are weight at most $1$, weight at least $1$, and odd weight.",
+       "lean": "by_cases r0 ∈ S.W"
+      }
+     ],
+     "warnings": []
+    },
+    "w_inc_lemma": {
+     "of": "5d840b332bf12d22",
+     "plainReading": "If a nonempty set $W$ of weights contains $w+1$ whenever it contains $w<m$, then it consists of all weights from some $w_0$ on.",
+     "proofSketch": [
+      {
+       "step": "Take $w_0$ to be the smallest element of $W$. Going up one step at a time, every weight from $w_0$ on is in $W$.",
+       "lean": "let w₀ := min' W hW"
+      }
+     ],
+     "warnings": []
+    },
+    "w_dec_lemma": {
+     "of": "e1404b52c58a0e85",
+     "plainReading": "If a nonempty set $W$ of weights contains $w-1$ whenever it contains $w>0$, then it consists of all weights up to some $w_0$.",
+     "proofSketch": [
+      {
+       "step": "Take $w_0$ to be the largest element of $W$. Going down one step at a time, every weight up to $w_0$ is in $W$.",
+       "lean": "let w₀ := max' W hW"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricOnlyIfMonotone.lean": {
+   "about": "One case of the hard direction of Theorem 1.5. If a symmetric predicate has a unary polymorphism of the monotone kind (constants and identities, with constants that do not form a certificate), then it is weight at most $b$ or weight at least $b$.",
+   "decls": {
+    "nontrivial_if_has_monotone_counterexample": {
+     "of": "07cd599c4f378697",
+     "plainReading": "If a symmetric predicate has a monotone counterexample to triviality at $n=1$, then it is one of the exceptional predicates.",
+     "proofSketch": [
+      {
+       "step": "Let $A,B,C$ be the sets of coordinates where the unary polymorphism is $0$, $1$ and the identity. So $|A|+|B|+|C|=m$ and $A\\cup B$ is not empty.",
+       "lean": "have hAB_nonempty : #A + #B > 0 := by"
+      },
+      {
+       "step": "Let $x$ be satisfying with $c$ ones on $C$. Its image is $0$ on $A$, $1$ on $B$, and $x$ on $C$, so its weight $|B|+c$ is in $W$. By symmetry: if $a\\le|A|$, $b\\le|B|$, $c\\le|C|$ and $a+b+c\\in W$, then $|B|+c\\in W$.",
+       "lean": "have W_condition {a b c : ℕ} (ha : a ≤ #A) (hb : b ≤ #B) (hc : c ≤ #C)"
+      },
+      {
+       "step": "Let $I=\\{|B|,\\dots,|B|+|C|\\}$. The set $W$ meets $I$, by the image of any satisfying assignment. It does not contain all of $I$, because a falsifying assignment agrees with the constants.",
+       "lean": "have middle_interval_nonfull :"
+      },
+      {
+       "step": "Let $w$ and $w+1$ be in $I$. If $B\\neq\\emptyset$, then $w\\in W$ gives $w+1\\in W$: write $w=0+(|B|-1)+(w-|B|+1)$. If $A\\neq\\emptyset$, then $w+1\\in W$ gives $w\\in W$: write $w+1=1+|B|+(w-|B|)$.",
+       "lean": "have increase_weight {w : ℕ} (hB : #B > 0)"
+      },
+      {
+       "step": "If $A$ and $B$ are both nonempty, then $W$ contains all of $I$ or none of it. This is a contradiction.",
+       "lean": "exact hw₂ (hw₂'.mpr (hw₁'.mp hw₁))"
+      },
+      {
+       "step": "Let $A=\\emptyset$. A weight $w\\le|B|$ in $W$ would give $|B|\\in W$ and then all of $I$, a contradiction. So all weights in $W$ are above $|B|$, and $W$ is closed under $w\\mapsto w+1$. Hence it is weight at least some $b$.",
+       "lean": "exact construct_atleast hw₀"
+      },
+      {
+       "step": "Let $B=\\emptyset$. In the same way all weights in $W$ are below $|C|$ and $W$ is closed under $w\\mapsto w-1$. Hence it is weight at most some $b$.",
+       "lean": "exact construct_atmost hw₀"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricOnlyIf.lean": {
+   "about": "The remaining cases of the hard direction of Theorem 1.5. Each way of failing to be trivial, as listed in Theorem 1.4, forces a symmetric predicate to be one of the exceptional ones. The file also contains the furthermore clause of Theorem 1.5.",
+   "decls": {
+    "nontrivial_if_has_nonconst_counterexample'": {
+     "of": "c28d280011382b08",
+     "plainReading": "The furthermore clause of Theorem 1.5. Suppose a symmetric predicate has a unary polymorphism made of identities and negations, with at least one negation. Then the predicate is one of the exceptional ones, or $W$ is closed under complement and all the functions are negations.",
+     "proofSketch": [
+      {
+       "step": "If all functions are negations, apply the polymorphism to a standard vector of weight $w\\in W$. The result has weight $m-w$, so $W$ is closed under complement.",
+       "lean": "apply comp_closed"
+      },
+      {
+       "step": "Otherwise some coordinate $i$ is negated and some $j$ is not. Compose the polymorphism with a copy in which the functions of $i$ and $j$ are exchanged. The result negates exactly the coordinates $i$ and $j$.",
+       "lean": "let poly'' : Polymorphism₁B (P_of_S S) :="
+      },
+      {
+       "step": "By symmetry, negating any two chosen coordinates is also a polymorphism.",
+       "lean": "have XOR_two_poly {i j : range S.m} (h : i ≠ j) :"
+      },
+      {
+       "step": "Negate two zeros in a vector of weight $w$, or two ones in a vector of weight $w+2$. This gives $w\\in W$ if and only if $w+2\\in W$.",
+       "lean": "have hmain (w : ℕ) (hw : w ∈ range (S.m+1)) (hw2 : w+2 ∈ range (S.m+1)) :"
+      },
+      {
+       "step": "So membership in $W$ depends only on the parity of $w$. Since $W$ is neither empty nor everything, it consists of the even weights or of the odd weights.",
+       "lean": "have hmain' (w : ℕ) (hw : w ∈ range (S.m+1)) :"
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_nonconst_counterexample": {
+     "of": "838a42bd8e46094b",
+     "plainReading": "Suppose $\\Phi$ contains the all-identity format, and a symmetric predicate has a unary polymorphism outside $\\Phi$ made of identities and negations. Then it is exceptional, or it is closed under complement and $\\Phi$ does not contain the all-negation format.",
+     "proofSketch": [
+      {
+       "step": "The polymorphism has at least one negation, since otherwise it is the all-identity format, which is in $\\Phi$.",
+       "lean": "contrapose! hΦ"
+      },
+      {
+       "step": "Apply `nontrivial_if_has_nonconst_counterexample'`. In its second case the polymorphism is the all-negation format, so this format is not in $\\Phi$.",
+       "lean": "cases nontrivial_if_has_nonconst_counterexample' hpoly hnontrivial"
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_closureB": {
+     "of": "b68e852a206fa14e",
+     "plainReading": "If a symmetric predicate is closed under setting some coordinate to some bit $b$, then it is weight at most $w_0$ or weight at least $w_0$.",
+     "proofSketch": [
+      {
+       "step": "By symmetry it is closed under setting any coordinate to $b$.",
+       "lean": "replace hclosed i : is_closed_underB (P_of_S S) i b := by"
+      },
+      {
+       "step": "If $b=0$, changing a one to a zero shows that $w\\in W$, $w>0$ gives $w-1\\in W$. So $W$ consists of all weights up to some $w_0$.",
+       "lean": "apply construct_atmost hw₀"
+      },
+      {
+       "step": "If $b=1$, changing a zero to a one shows that $w\\in W$, $w<m$ gives $w+1\\in W$. So $W$ consists of all weights from some $w_0$ on.",
+       "lean": "apply construct_atleast hw₀"
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_AND_OR_polyB_AND": {
+     "of": "791acce105c5b80b",
+     "plainReading": "If a symmetric predicate has an AND/OR polymorphism that is AND on the first and last coordinates, then it is exceptional.",
+     "proofSketch": [
+      {
+       "step": "Let $w\\in W$ with $0<w<m$, let $x$ be the standard vector of weight $w$, and let $y$ be $x$ with its first and last bits exchanged. Applying the polymorphism to $x$ and $y$ gives $0$ in the first and last places. The middle bits do not change, since AND and OR of two equal bits is that bit.",
+       "lean": "have hz : z = set_coord_to range_0 b0 x := by"
+      },
+      {
+       "step": "So the output has weight $w-1$, and $w-1\\in W$. Hence $W$ without $m$ consists of all weights up to some $w_0$.",
+       "lean": "obtain ⟨w₀, hw₀⟩ := w_dec_lemma hW w_dec"
+      },
+      {
+       "step": "If $m\\in W$ the predicate is `S_atmost_m`, and if not it is `S_atmost`.",
+       "lean": "by_cases range_l ∈ S.W"
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_AND_OR_polyB_OR": {
+     "of": "36267cc2f4dc2c7b",
+     "plainReading": "If a symmetric predicate has an AND/OR polymorphism that is OR on the first and last coordinates, then it is exceptional.",
+     "proofSketch": [
+      {
+       "step": "Let $w\\in W$ with $0<w<m$, let $x$ be the standard vector of weight $w$, and let $y$ be $x$ with its first and last bits exchanged. Applying the polymorphism gives $1$ in the first and last places and leaves the middle bits unchanged.",
+       "lean": "have hz : z = set_coord_to range_l b1 x := by"
+      },
+      {
+       "step": "So $w+1\\in W$. Hence $W$ without $0$ consists of all weights from some $w_0$ on.",
+       "lean": "obtain ⟨w₀, hw₀⟩ := w_inc_lemma hW w_inc"
+      },
+      {
+       "step": "If $0\\in W$ the predicate is `S_atleast_0`, and if not it is `S_atleast`.",
+       "lean": "by_cases range_0 ∈ S.W"
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_AND_OR_polyB": {
+     "of": "6589ddf209aad748",
+     "plainReading": "If a symmetric predicate has a binary polymorphism made of ANDs and ORs, then it is exceptional.",
+     "proofSketch": [
+      {
+       "step": "If $m=2$, the predicate is exceptional by `m_ge_3_or_nontrivial`. So let $m\\ge3$.",
+       "lean": "cases m_ge_3_or_nontrivial S"
+      },
+      {
+       "step": "Among three coordinates, two have the same function. By symmetry, rearrange the functions so that these are the first and the last coordinate.",
+       "lean": "let poly' := permute_poly e poly"
+      },
+      {
+       "step": "Now use `nontrivial_if_has_AND_OR_polyB_AND` or `nontrivial_if_has_AND_OR_polyB_OR`.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    },
+    "nontrivial_if_has_Latin_square_polyB": {
+     "of": "ae6d60b79feb5168",
+     "plainReading": "If a symmetric predicate has a Latin square polymorphism with respect to a set $\\Phi$ of permutations, then it is exceptional. The proof shows that it is a parity predicate or one of the small cases.",
+     "proofSketch": [
+      {
+       "step": "Each $f_i$ is a Latin square on bits, so $f_i(a,b)=a\\oplus b\\oplus v_i$ for some bit $v_i$. Giving both voters the same satisfying assignment produces the output $v$, so $v$ satisfies $P$.",
+       "lean": "have Pv : (P_of_S S).P v := by"
+      },
+      {
+       "step": "We may assume that $W$ contains a weight strictly between $0$ and $m$, and that $m\\ge3$. In the other cases the predicate is already exceptional.",
+       "lean": "cases nontrivial_weight_or_nontrivial S"
+      },
+      {
+       "step": "Find a satisfying $u$ different from $v$ and from its negation. If $v$ is constant, take a vector of weight strictly between $0$ and $m$. If not, exchange a zero and a one of $v$: this changes $v$ in two places and leaves a third place alone.",
+       "lean": "have : ∃ u : range S.m → range 2, (P_of_S S).P u ∧ u ≠ v ∧ u ≠ NEG_vec v := by"
+      },
+      {
+       "step": "Fix the second voter to $u$. In coordinate $i$ the result is $\\sigma\\mapsto\\sigma\\oplus u_i\\oplus v_i$. This is the identity where $u_i=v_i$ and negation where $u_i\\neq v_i$, and both occur.",
+       "lean": "let e : Polymorphism₁B (P_of_S S) :="
+      },
+      {
+       "step": "By `nontrivial_if_has_nonconst_counterexample'` the predicate is exceptional, since not all functions are negations.",
+       "lean": "cases nontrivial_if_has_nonconst_counterexample' hnonconst hnontrivial"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/Symmetric.lean": {
+   "about": "This file proves Theorem 1.5, which determines exactly which symmetric Boolean predicates are trivial for all $n$. It combines the examples of `SymmetricIf.lean`, the reductions of Theorems 1.3 and 1.4, and the case analysis of `SymmetricOnlyIf.lean`.",
+   "decls": {
+    "symmetric_classification_if": {
+     "of": "cbaf8c2e5ee75968",
+     "plainReading": "If a symmetric predicate is trivial for all $n$, then it is not one of the six exceptional families. Moreover, if it is closed under complement, then the dictators allowed must be `Φ_neg` and not `Φ_id`.",
+     "proofSketch": [
+      {
+       "step": "Each exceptional family has an explicit polymorphism that is neither a dictatorship nor of certificate type: XOR of three votes for parity, and AND or OR for the others.",
+       "lean": "by_cases is_nontrivial_S S"
+      },
+      {
+       "step": "If $W$ is closed under complement, negation in every coordinate is a unary polymorphism. It is not in `Φ_id`, so triviality fails for `Φ_id`.",
+       "lean": "have := S_comp_closed_nontrivial ht"
+      }
+     ],
+     "warnings": []
+    },
+    "symmetric_classification_only_if": {
+     "of": "6e3122a8123d331c",
+     "plainReading": "If a symmetric predicate is not exceptional, and is either not closed under complement or is considered with `Φ_neg`, then it is trivial for all $n$. This is the hard direction of Theorem 1.5.",
+     "proofSketch": [
+      {
+       "step": "By Theorem 1.3 it is enough to prove triviality for $n=2$. Suppose it fails.",
+       "lean": "apply (trivial_iff_trivial_for_2B _ _).mpr"
+      },
+      {
+       "step": "If triviality already fails for $n=1$, there is a unary counterexample of one of two kinds (`not_trivial_for_1B`). A monotone one makes the predicate exceptional.",
+       "lean": "exact nontrivial_if_has_monotone_counterexample h₁"
+      },
+      {
+       "step": "A counterexample made of identities and negations makes the predicate exceptional, or shows that it is closed under complement while $\\Phi$ lacks the all-negation format. The second case can happen only for `Φ_id`.",
+       "lean": "exact nontrivial_if_has_nonconst_counterexample (Φ_std t S) (Φ_std_contains_ID t S) h₁"
+      },
+      {
+       "step": "If triviality holds for $n=1$ and fails for $n=2$, Theorem 1.4 gives a closure property, an AND/OR polymorphism or a Latin square polymorphism. For a symmetric predicate each of these makes it exceptional.",
+       "lean": "cases trivial_for_2_of_trivial_for_1B (Φ_std_perm _ _) h₁"
+      }
+     ],
+     "warnings": []
+    },
+    "symmetric_classification": {
+     "of": "1db91dcbef8a8deb",
+     "plainReading": "Theorem 1.5. A symmetric Boolean predicate is trivial for all $n$, with respect to the standard set of dictators chosen by $t$, if and only if it is not one of the six exceptional families and, in case it is closed under complement, $t$ is `neg`. So for `Φ_neg` only the six families fail, and for `Φ_id` also the predicates closed under complement fail.",
+     "proofSketch": [
+      {
+       "step": "If the predicate is exceptional, XOR of three votes (for parity), AND (for at most $b$, and at most $b$ or $m$) or OR (for at least $b$, and at least $b$ or $0$) is a polymorphism of neither type.",
+       "lean": "apply symmetric_classification_if"
+      },
+      {
+       "step": "If the predicate is closed under complement, negation of all bits is a polymorphism, and it is not in `Φ_id`.",
+       "lean": ""
+      },
+      {
+       "step": "For the converse, suppose that triviality fails for some $n$. By Theorem 1.3 it fails for $n=2$.",
+       "lean": "apply symmetric_classification_only_if"
+      },
+      {
+       "step": "If it fails already for $n=1$, there is a unary counterexample. One with constants forces $W$ to consist of all weights up to a bound, or from a bound on. One with identities and negations allows flipping any two bits, so $W$ is a parity class, or else it negates all bits.",
+       "lean": ""
+      },
+      {
+       "step": "If it fails only for $n=2$, Theorem 1.4 gives a closure property, an AND/OR polymorphism or a Latin square polymorphism. By symmetry, the first two give threshold sets of weights, possibly with $0$ or $m$ added.",
+       "lean": ""
+      },
+      {
+       "step": "A Latin square polymorphism is $a\\oplus b\\oplus v_i$. Fixing one voter gives a unary polymorphism that flips some but not all bits, and this leads back to parity.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/NAE.lean": {
+   "about": "This file determines all polymorphisms of the not-all-equal predicate on $m \\ge 3$ bits. As its first line says, this includes Arrow's theorem for three candidates as a special case.",
+   "decls": {
+    "NAE": {
+     "of": "868419be295e558d",
+     "plainReading": "The not-all-equal predicate on $m \\ge 3$ bits: the weight is neither $0$ nor $m$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NAE_not_nontrivial": {
+     "of": "07fd9f067ef27ad6",
+     "plainReading": "For $m \\ge 3$, not-all-equal is not one of the six exceptional predicates.",
+     "proofSketch": [
+      {
+       "step": "The weights $0$ and $m$ are not allowed, but $1$ and $2$ are. The families even, at most $b$, at most $b$ or $m$, and at least $b$ or $0$ allow $0$ or $m$.",
+       "lean": "replace hS := Finset.ext_iff.mp hS ⟨0, by in_range⟩"
+      },
+      {
+       "step": "Weight at least $b$ allows $m$. Odd weight does not allow $2$, which is allowed here since $m\\ge3$.",
+       "lean": "replace hS := Finset.ext_iff.mp hS ⟨2, by in_range⟩"
+      }
+     ],
+     "warnings": []
+    },
+    "NAE_comp_closed": {
+     "of": "7f69cae97416f53d",
+     "plainReading": "Not-all-equal is closed under complement: negating all bits preserves it.",
+     "proofSketch": [
+      {
+       "step": "If $w$ is neither $0$ nor $m$, then neither is $m-w$.",
+       "lean": "apply comp_closed"
+      }
+     ],
+     "warnings": []
+    },
+    "NAE_cert": {
+     "of": "e4f7b3901d6eb5d4",
+     "plainReading": "Every certificate of not-all-equal fixes some coordinate to $0$ and some coordinate to $1$.",
+     "proofSketch": [
+      {
+       "step": "If it fixes no coordinate to $1$, the all-zero vector agrees with it, but this vector does not satisfy the predicate.",
+       "lean": "let x (i : range m) := b0"
+      },
+      {
+       "step": "If it fixes no coordinate to $0$, the all-one vector agrees with it, which is again impossible.",
+       "lean": "let x (i : range m) := b1"
+      }
+     ],
+     "warnings": []
+    },
+    "NAE_polymorphisms": {
+     "of": "50d09cb6f5fceff7",
+     "plainReading": "The polymorphisms of not-all-equal on $m \\ge 3$ bits, for any number $n$ of voters. They are exactly the dictatorships $f_i(x)=x_j$, the negated dictatorships $f_i(x)=\\neg x_j$, and the lists in which some $f_{i_0}$ is constantly $0$ and some $f_{i_1}$ is constantly $1$. In the last case the other functions are arbitrary.",
+     "proofSketch": [
+      {
+       "step": "Not-all-equal is not exceptional and is closed under complement. So `symmetric_polymorphisms_comp_closed` applies: the polymorphisms are the dictatorships, the negated dictatorships, and those constant on a certificate.",
+       "lean": "convert symmetric_polymorphisms_comp_closed"
+      },
+      {
+       "step": "If $f_{i_0}=0$ and $f_{i_1}=1$, then $i_0\\neq i_1$, and fixing these two coordinates is a certificate: a vector with a $0$ and a $1$ is not constant.",
+       "lean": "have hdiff : i₀ ≠ i₁ := by"
+      },
+      {
+       "step": "Conversely, by `NAE_cert` every certificate fixes some coordinate to $0$ and some coordinate to $1$, so $f$ is constantly $0$ and $1$ there.",
+       "lean": "obtain ⟨i₀, i₁, hfs⟩ := NAE_cert hm c"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyTrivialA.lean": {
+   "about": "The polymorphisms of a symmetric predicate that is not exceptional. Theorem 1.5 leaves only dictatorships, possibly with negations, and certificates. This file shows that the negations must be everywhere or nowhere.",
+   "decls": {
+    "symmetric_polymorphisms_if": {
+     "of": "e010701a4bd9590b",
+     "plainReading": "Every polymorphism of a symmetric predicate that is not exceptional is a dictatorship $f_i(x)=x_j$, or constant on a certificate, or a negated dictatorship $f_i(x)=\\neg x_j$. The last case occurs only if the predicate is closed under complement.",
+     "proofSketch": [
+      {
+       "step": "By `symmetric_classification` with `Φ_neg`, $f$ is constant on a certificate or $f_i(x)=\\varphi_i(x_j)$, where each $\\varphi_i$ is the identity or negation.",
+       "lean": "apply (symmetric_classification .neg S).mpr"
+      },
+      {
+       "step": "If some $\\varphi_i$ is negation, note that $\\varphi$ is itself a unary polymorphism: let all voters vote alike. By `nontrivial_if_has_nonconst_counterexample'` all $\\varphi_i$ are negations and the predicate is closed under complement.",
+       "lean": "cases nontrivial_if_has_nonconst_counterexample' hnonconst hnontrivial"
+      }
+     ],
+     "warnings": []
+    },
+    "symmetric_polymorphisms_not_comp_closed": {
+     "of": "e0264f83ada13259",
+     "plainReading": "If a symmetric predicate is neither exceptional nor closed under complement, its polymorphisms are exactly the dictatorships $f_i(x)=x_j$ and the lists that are constant on a certificate.",
+     "proofSketch": [
+      {
+       "step": "Every polymorphism has this form by `symmetric_polymorphisms_if`. The negated dictatorships are excluded, since they require closure under complement.",
+       "lean": "exact hcomp hdict_neg.1"
+      },
+      {
+       "step": "Conversely, a dictatorship outputs one of the input columns, and a list that is constant on a certificate always outputs a satisfying vector.",
+       "lean": "case inl hdict => exact symmetric_polymorphisms_only_if_dict fs hdict"
+      }
+     ],
+     "warnings": []
+    },
+    "symmetric_polymorphisms_comp_closed": {
+     "of": "ee80b3c827ee88bd",
+     "plainReading": "If a symmetric predicate is not exceptional and is closed under complement, its polymorphisms are exactly the dictatorships $x_j$, the negated dictatorships $\\neg x_j$, and the lists that are constant on a certificate.",
+     "proofSketch": [
+      {
+       "step": "Every polymorphism has this form by `symmetric_polymorphisms_if`.",
+       "lean": "cases symmetric_polymorphisms_if hS poly"
+      },
+      {
+       "step": "Conversely, dictatorships output an input column, negated dictatorships output the negation of one, which satisfies the predicate by closure under complement, and certificates always work.",
+       "lean": "exact symmetric_polymorphisms_only_if_comp_closed hcomp fs hdict_neg"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassify.lean": {
+   "about": "The exceptional symmetric predicates, sorted into five types so that each type has its own list of polymorphisms in Theorem 1.6. The two easiest types, two unequal bits and all bits equal, are treated here.",
+   "decls": {
+    "NontrivialType": {
+     "of": "d236d27201a1593d",
+     "plainReading": "The five types of exceptional symmetric predicates: `odd2` (two unequal bits), `equal` (all $m$ bits equal), `parity` (the weight has parity $p$, $m\\ge3$), `atmost` (at most $w$ coordinates equal $b$) and `atmost_m` (at most $w$ coordinates equal $b$, or all of them). The bit $b$ joins each family with its mirror image under negation.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.denotation": {
+     "of": "1fdd699aa006b648",
+     "plainReading": "The symmetric predicate that a type stands for. For $b=1$, `atmost` is weight at most $w$. For $b=0$ it is weight at least $m-w$, which says that at most $w$ bits are $0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.denotationP": {
+     "of": "4a65e78f37e73a88",
+     "plainReading": "The Boolean predicate on bit vectors that a type stands for.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.nontrivial_denotation": {
+     "of": "71dd000ddab0e1e6",
+     "plainReading": "Every exceptional symmetric predicate is described by one of the five types.",
+     "proofSketch": [
+      {
+       "step": "Go through the six families. Parity on $m\\ge3$ bits is `parity`. On two bits, even weight is `equal` and odd weight is `odd2`.",
+       "lean": "by_cases m ≥ 3"
+      },
+      {
+       "step": "Weight at most $b$ and at least $b$ are `atmost`. The last two families are `atmost_m`, except when they say that all bits are equal ($b=0$ or $b=m$), which is `equal`.",
+       "lean": "by_cases b ≤ m-1"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.odd2_polymorphisms": {
+     "of": "85523712d0e79fe8",
+     "plainReading": "The polymorphisms of the predicate $x_0\\neq x_1$ are the pairs with $f_1(x)=\\neg f_0(\\neg x)$, where $\\neg x$ negates every vote. So $f_0$ is arbitrary and determines $f_1$.",
+     "proofSketch": [
+      {
+       "step": "The columns of a table satisfy the predicate exactly when the first row is the negation of the second. If the second row is $x$, the output satisfies the predicate exactly when $f_1(x)=\\neg f_0(\\neg x)$.",
+       "lean": "let xs (i : range P.m) := if i.val = 0 then (NEG_vec x) else x"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.equal_polymorphisms": {
+     "of": "0bc777c1dfca0759",
+     "plainReading": "The polymorphisms of the predicate that all bits are equal are the lists in which all functions $f_i$ are the same. The common function is arbitrary.",
+     "proofSketch": [
+      {
+       "step": "The columns of a table satisfy the predicate exactly when all rows are equal to one $x$. The output satisfies it exactly when all the values $f_i(x)$ are equal.",
+       "lean": "let xs (i : range P.m) := x"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyParity.lean": {
+   "about": "The parity case of Theorem 1.6. The polymorphisms of a parity predicate on $m\\ge3$ bits are XORs of one common set of voters, with a constant added in each coordinate.",
+   "decls": {
+    "NontrivialType.XOR": {
+     "of": "5db847ba6a1c2763",
+     "plainReading": "The function that adds, modulo $2$, the votes of the voters in $J$ and the bit $b$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.sensitive_f": {
+     "of": "426c061b0178696a",
+     "plainReading": "The function $f$ is sensitive to voter $j$: for some input, flipping the vote of $j$ flips the value.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.flippy": {
+     "of": "bcef5b2de61b1fc8",
+     "plainReading": "Flipping the vote of $j$ always flips the value of every $f_i$, whatever the other votes are.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.flippy_if_sensitive_f": {
+     "of": "0fd7b4f18ac1748b",
+     "plainReading": "Let $f$ be a polymorphism of a parity predicate on $m\\ge3$ bits. If $f_i$ is sensitive to voter $j$ at one input, then for every other coordinate $i'$, flipping the vote of $j$ always flips $f_{i'}$.",
+     "proofSketch": [
+      {
+       "step": "Let $x$ be the input at which $f_i$ is sensitive, and let $x'$ be any input for $f_{i'}$. Since $m\\ge3$, a third row can be chosen so that rows $i$ and $i'$ are $x$ and $x'$ and every column has the right parity.",
+       "lean": "let xs (I : range m) (J : range n) : range 2 := complete p hm i' i (xi' J) (xi J) I"
+      },
+      {
+       "step": "Flip the vote of $j$ in both rows $i$ and $i'$. The column parities do not change, so the parity of the output does not change either.",
+       "lean": "flip2 (xs · J) i' i I"
+      },
+      {
+       "step": "The value $f_i$ flips, and all rows other than $i,i'$ are the same as before. So $f_{i'}(x')$ must flip too.",
+       "lean": "suffices fys = flip fxs i by"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.flippy_if_sensitive": {
+     "of": "3f45523c67d4beb3",
+     "plainReading": "For a polymorphism of a parity predicate on $m\\ge3$ bits, a voter $j$ who matters once matters always and everywhere. If some $f_i$ is sensitive to $j$ at some input, then flipping the vote of $j$ always flips every $f_{i'}$.",
+     "proofSketch": [
+      {
+       "step": "For $i'\\neq i$ this is `flippy_if_sensitive_f`.",
+       "lean": "case neg hi' =>"
+      },
+      {
+       "step": "For $i$ itself, take another coordinate $i'$. It is always flipped by $j$, so it is sensitive to $j$. Apply the lemma again from $i'$ to $i$.",
+       "lean": "let i' := other_ix hm i i"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.parity_poly_formula": {
+     "of": "0393c76bed399f17",
+     "plainReading": "Every polymorphism of a parity predicate on $m\\ge3$ bits has the form $f_i(x)=f_i(0)+\\sum_{j\\in J}x_j$ modulo $2$, where $J$ is the set of voters to whom some $f_i$ is sensitive.",
+     "proofSketch": [
+      {
+       "step": "Start from the all-zero input and add the ones of $x$ one at a time, by induction on the set of ones.",
+       "lean": "induction S using Finset.induction"
+      },
+      {
+       "step": "Flipping a vote $j\\in J$ flips $f_i$, by `flippy_if_sensitive`. Flipping a vote $j\\notin J$ never changes $f_i$, by the definition of $J$. The formula changes in the same way.",
+       "lean": "by_cases j ∈ sensitiveJ fs"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.parity_polymorphisms": {
+     "of": "db797e9590a5092f",
+     "plainReading": "Let $P$ say that the weight of $m\\ge3$ bits has parity $p$. Its polymorphisms are exactly $f_i(x)=b_i+\\sum_{j\\in J}x_j$ modulo $2$, with one common set $J$ of voters and bits $b_i$ satisfying $\\sum_i b_i\\equiv(|J|+1)p$.",
+     "proofSketch": [
+      {
+       "step": "If $f$ has this form, the sum of the outputs is $\\sum_{j\\in J}p+\\sum_i b_i\\equiv|J|p+(|J|+1)p\\equiv p$ modulo $2$. So $f$ is a polymorphism.",
+       "lean": "convert parity_polymorphisms_if h n J b hb with poly i"
+      },
+      {
+       "step": "Conversely, `parity_poly_formula` gives the form, with $b_i=f_i(0)$.",
+       "lean": "obtain ⟨J, b, hb, hfs⟩ := parity_polymorphisms_only_if h poly"
+      },
+      {
+       "step": "For the condition on the $b_i$, apply $f$ to the table whose first row is constantly $p$ and whose other rows are zero. The output has parity $p$, so $\\sum_i b_i+|J|p\\equiv p$, which is the condition.",
+       "lean": ""
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyAtmost.lean": {
+   "about": "The case of Theorem 1.6 for predicates saying that at most $w$ coordinates are equal to a given bit $b$. The polymorphisms are described by an intersection condition.",
+   "decls": {
+    "NontrivialType.atmost_polymorphisms": {
+     "of": "3b89340ee7feaa7a",
+     "plainReading": "Let $P$ say that at most $w$ coordinates equal $b$. Then $f$ is a polymorphism exactly when the following holds: whenever $w+1$ coordinates all output $b$, some single voter voted $b$ in all of these coordinates. For $b=1$, view votes as sets of voters. Then sets accepted by $w+1$ different $f_i$ always have a common member.",
+     "proofSketch": [
+      {
+       "step": "The predicate says that every set of $w+1$ coordinates contains one that is not equal to $b$.",
+       "lean": "obtain ⟨Pm, PP⟩ := atmost_def h"
+      },
+      {
+       "step": "Let $f$ be a polymorphism, and suppose $w+1$ coordinates $I$ output $b$ but no voter voted $b$ in all of them. Set all rows outside $I$ to $\\neg b$. Each column then has at most $w$ entries equal to $b$, so it satisfies $P$. But the output has $w+1$ entries $b$, a contradiction.",
+       "lean": "let ys (i : range P.m) (j : range n) : range 2 :="
+      },
+      {
+       "step": "Conversely, assume the condition, and suppose the output had $b$ on $w+1$ coordinates. Then some voter's column has $b$ on all of them, so this column does not satisfy $P$.",
+       "lean": "obtain ⟨j, hj⟩ := h this"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyAtmost_mOnlyIfNonconst.lean": {
+   "about": "The combinatorial core of the last case of Theorem 1.6. It works with $w+2$ coordinates, each with a nonempty family of accepted sets of voters, and shows that all the families consist of the sets containing one fixed $J$.",
+   "decls": {
+    "NontrivialType.atmost_m_polymorphisms_only_if_nonconst''": {
+     "of": "f622802b13690e3d",
+     "plainReading": "Let $w\\ge1$, and let $F_i$ be nonempty families of sets of voters for $w+2$ coordinates $i$. Assume: if no voter is missing from exactly one of the sets $S_i$, then the number of $i$ with $S_i\\notin F_i$ is not exactly one. Then there is one set $J$ such that every $F_i$ consists of all sets that contain $J$.",
+     "proofSketch": [
+      {
+       "step": "Let $S_0\\in F_{i_0}$, $S_1\\in F_{i_1}$, and let $i_2$ be a third coordinate. Choose any members of the other families, and let $S_2$ be the intersection of all these sets. No voter is missing from exactly one set, so $S_2\\in F_{i_2}$. Also $S_2\\subseteq S_0\\cap S_1$.",
+       "lean": ""
+      },
+      {
+       "step": "Let $A$ be a set of smallest size in all the families. By the first step, every $F_i$ contains a subset of $A$, which must be $A$ itself.",
+       "lean": "exact contains_min hI hfs hxfsb hi.symm hAmem hAmin"
+      },
+      {
+       "step": "If $S\\in F_i$, the first step for $A$ and $S$ gives a member of a third family inside $A\\cap S$. By minimality it is $A$, so $A\\subseteq S$.",
+       "lean": "exact includes_min hI hfs hxfsb hii'.symm (hcontains i') hAmin hS"
+      },
+      {
+       "step": "Conversely, let $A\\subseteq S$. Use $S$ in coordinate $i$ and $A$ in all others. A voter is missing from none of the sets, or from at least the $w+1\\ge2$ copies of $A$. So $S\\in F_i$, and $J=A$ works.",
+       "lean": "exact includes_all hI hfs hcontains i h"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyAtmost_mOnlyIf.lean": {
+   "about": "The hard direction of the last case of Theorem 1.6: every polymorphism of the predicate that at most $w$ or all coordinates equal $b$ is a common AND of a set of votes, or has many constant coordinates.",
+   "decls": {
+    "NontrivialType.atmost_m_polymorphisms_only_if'": {
+     "of": "9affe573df200791",
+     "plainReading": "Restrict a polymorphism to any $w+2$ coordinates. Then all these $f_i$ are the same function `AND' J b` for one set $J$ of voters, or at least two of them are constantly $\\neg b$.",
+     "proofSketch": [
+      {
+       "step": "The predicate says that no $w+2$ coordinates have exactly one entry different from $b$. Rows for the $w+2$ chosen coordinates can be extended to all coordinates: use $b$ outside in a column that is all $b$, and $\\neg b$ otherwise. So the restricted functions inherit the condition.",
+       "lean": "let ys (i : range P.m) (j : range n) : range 2 :="
+      },
+      {
+       "step": "Now use the local version, `atmost_m_polymorphisms_only_if''`. It shows that exactly one function constantly $\\neg b$ is impossible, and treats the case with no such function by `atmost_m_polymorphisms_only_if_nonconst''`.",
+       "lean": "convert atmost_m_polymorphisms_only_if'' hw hI hfs with J"
+      }
+     ],
+     "warnings": []
+    },
+    "NontrivialType.atmost_m_polymorphisms_only_if": {
+     "of": "71c638cbec843bf3",
+     "plainReading": "Every polymorphism of the predicate that at most $w$ or all $m$ coordinates equal $b$ has all $f_i$ equal to one `AND' J b`, or has $m-w$ coordinates that are constantly $\\neg b$.",
+     "proofSketch": [
+      {
+       "step": "If at least $m-w$ functions are constantly $\\neg b$, we are done. Otherwise choose $w+1$ coordinates $I'$ whose functions are not constantly $\\neg b$.",
+       "lean": "obtain ⟨Ic', hIc', sIc'⟩ := extract_subset this"
+      },
+      {
+       "step": "Add any other coordinate $i_0$ to $I'$ and apply `atmost_m_polymorphisms_only_if'`. At most one of these $w+2$ functions is constantly $\\neg b$, so they are all equal to one `AND' J b`.",
+       "lean": "cases atmost_m_polymorphisms_only_if' h poly this"
+      },
+      {
+       "step": "The set $J$ is the same for every $i_0$, since the functions in $I'$ are common to all choices and `AND' J b` determines $J$.",
+       "lean": "apply AND'_eq_AND'"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyAtmost_mDefs.lean": {
+   "about": "The two functions that appear in the last case of Theorem 1.6: the AND of a set of votes (or its mirror image, the OR) and the constant function.",
+   "decls": {
+    "NontrivialType.AND'": {
+     "of": "f2ceeb6a78e1a270",
+     "plainReading": "The value is $b$ if every voter in $J$ votes $b$, and $\\neg b$ otherwise. For $b=1$ this is the AND of the votes in $J$, and for $b=0$ it is their OR. If $J$ is empty, it is constantly $b$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "NontrivialType.CONST": {
+     "of": "137a2dadc49e6bc3",
+     "plainReading": "The constant function with value $b$.",
+     "proofSketch": [],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyAtmost_m.lean": {
+   "about": "The last case of Theorem 1.6, for predicates saying that at most $w$ coordinates, or all of them, are equal to a given bit $b$.",
+   "decls": {
+    "NontrivialType.atmost_m_polymorphisms": {
+     "of": "82b27d4cedb1b96b",
+     "plainReading": "Let $P$ say that at most $w$ coordinates, or all $m$, are equal to $b$. Its polymorphisms are exactly of two kinds: all $f_i$ are the same function `AND' J b`, or there are $m-w$ coordinates on which $f_i$ is constantly $\\neg b$ (and the others are arbitrary).",
+     "proofSketch": [
+      {
+       "step": "Every polymorphism is of one of these kinds by `atmost_m_polymorphisms_only_if`.",
+       "lean": "convert atmost_m_polymorphisms_only_if h poly"
+      },
+      {
+       "step": "Conversely, let $f_i$ be `AND' J b` in every coordinate. If the output is not all $b$, some voter $j \\in J$ has a column that is not all $b$. This column has at most $w$ entries $b$, and every output $b$ requires $j$ to vote $b$. So the output has at most $w$ entries $b$.",
+       "lean": "obtain ⟨poly, hpoly⟩ := atmost_m_polymorphisms_if_AND' h J"
+      },
+      {
+       "step": "If $m-w$ coordinates are constantly $\\neg b$, the output always has at most $w$ entries $b$.",
+       "lean": "apply atmost_m_polymorphisms_if_cert h sI hI"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/SymmetricClassifyMain.lean": {
+   "about": "This file proves Theorem 1.6, the full list of polymorphisms of every symmetric Boolean predicate. It assigns to the predicate a type, and to each type an explicit condition on the functions $f_i$.",
+   "decls": {
+    "is_symmetricB": {
+     "of": "880ed0c5beefcb16",
+     "plainReading": "A Boolean predicate is symmetric when it is given by a set of allowed weights, that is, by some `SymmetricB`.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "is_polymorphism": {
+     "of": "f70edc33cee5aa75",
+     "plainReading": "The list of functions $f_i$ is a polymorphism of $P$. This turns the structure `PolymorphismB` into a property of the functions.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "SymmetricType": {
+     "of": "e01027bf1c976356",
+     "plainReading": "The three possible situations in Theorem 1.6: one of the exceptional types, trivial and closed under complement, or trivial and not closed under complement.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "symmetric_type": {
+     "of": "ab9206adcafa16f3",
+     "plainReading": "The type of a predicate. If it is given by one of the five exceptional types, choose such a type. If not, ask whether it is closed under complement. The definition is noncomputable, because it uses a choice.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "polymorphism_condition_nt": {
+     "of": "7e447014597e1f25",
+     "plainReading": "The condition on $f$ for each exceptional type. Two unequal bits: $f_1(x)=\\neg f_0(\\neg x)$. All equal: all $f_i$ are equal. Parity: XORs of one set $J$ with constants of the right total parity. At most $w$: if $w+1$ coordinates output $b$, some voter votes $b$ in all of them. At most $w$ or all: a common `AND'`, or $m-w$ constants $\\neg b$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "polymorphism_condition": {
+     "of": "bfa835bbf80ba93f",
+     "plainReading": "The condition on $f$ in Theorem 1.6. For an exceptional predicate it is `polymorphism_condition_nt`. For the other predicates it says that $f$ is a dictatorship, or constant on a certificate, or, if the predicate is closed under complement, a negated dictatorship.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "symmetric_polymorphisms": {
+     "of": "4a00064f7c79ed8d",
+     "plainReading": "Theorem 1.6. For a symmetric Boolean predicate $P$ and any number $n$ of voters, a list of functions $f_i$ is a polymorphism of $P$ if and only if it satisfies the explicit condition `polymorphism_condition` for the type of $P$.",
+     "proofSketch": [
+      {
+       "step": "Split according to the type of $P$. If $P$ is one of the exceptional predicates, it equals the predicate denoted by the chosen type.",
+       "lean": "have h : P = P_of_S nt.denotation := by"
+      },
+      {
+       "step": "Two unequal bits, and all bits equal: read the condition directly from the predicate.",
+       "lean": "apply odd2_polymorphisms"
+      },
+      {
+       "step": "Parity: a voter who can change some $f_i$ once must change all of them always, so each $f_i$ is an XOR of the same votes plus a constant.",
+       "lean": "apply parity_polymorphisms"
+      },
+      {
+       "step": "At most $w$ entries $b$: a violation would be $w+1$ outputs $b$ without a common voter for $b$. Filling the other rows with $\\neg b$ turns it into a table that breaks the polymorphism property.",
+       "lean": "apply atmost_polymorphisms"
+      },
+      {
+       "step": "At most $w$ entries $b$, or all of them: compare the families of accepted sets of voters on $w+2$ coordinates at a time.",
+       "lean": "apply atmost_m_polymorphisms"
+      },
+      {
+       "step": "If $P$ is not exceptional, Theorem 1.5 with `Φ_neg` says that $f$ is a dictatorship up to negations, or constant on a certificate. By the furthermore clause of Theorem 1.5, negations appear in all coordinates or in none, and in all only if $P$ is closed under complement.",
+       "lean": "apply trivial_complement_closed_polymorphisms hS ?_ hclosed"
+      }
+     ],
+     "warnings": []
+    }
+   }
+  },
+  "Polymorphisms/Unanimity.lean": {
+   "about": "This file proves Theorem 1.7, which connects triviality with the impossibility domains of Dokow and Holzman, where only unanimous polymorphisms are considered. Each of the three obstructions of Theorem 1.4 is turned into a unanimous polymorphism that is not a dictatorship.",
+   "decls": {
+    "const": {
+     "of": "c30be26edabac2cc",
+     "plainReading": "The input in which every voter casts the same vote $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "unanimous": {
+     "of": "0488d333258ad3f1",
+     "plainReading": "The polymorphism is unanimous: if all voters vote $\\sigma$ in coordinate $i$, then $f_i$ outputs $\\sigma$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "impossibility_domain": {
+     "of": "ac85d5db6811e070",
+     "plainReading": "The predicate is an impossibility domain: for every $n\\ge1$, every unanimous $n$-ary polymorphism is a dictatorship $f_i(x)=x_j$, with one voter $j$ for all coordinates. Arrow's theorem is a statement of this form.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "iterate_poly_2": {
+     "of": "bce212ca5a331ede",
+     "plainReading": "Nests a binary polymorphism $r$ times, which gives a polymorphism of $r+1$ voters: $f(x_0,f(x_1,\\dots f(x_{r-1},x_r)))$ in every coordinate. For $r=0$ it returns $x_0$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "r_pred": {
+     "of": "7d96672737eddb5a",
+     "plainReading": "The number of nestings used in the proof: $r=(\\max_i a_i)!$. It is a multiple of $a_i!$ for every coordinate $i$.",
+     "proofSketch": [],
+     "warnings": []
+    },
+    "iterate_poly_2_unanimous": {
+     "of": "79fe23ada3754a19",
+     "plainReading": "If all $f_i$ are Latin squares, the polymorphism $f$ nested $r=(\\max_i a_i)!$ times is unanimous.",
+     "proofSketch": [
+      {
+       "step": "If all voters vote $\\sigma$, the output is $\\pi^r(\\sigma)$, where $\\pi(\\tau)=f_i(\\sigma,\\tau)$.",
+       "lean": "rw [iterate_const poly (r_pred pred) i σ]"
+      },
+      {
+       "step": "$\\pi$ is a bijection of $a_i$ symbols, and $a_i!$ divides $r$. By Lagrange's theorem $\\pi^r$ is the identity.",
+       "lean": "have := lagrange_bijective hbijective hdvd"
+      }
+     ],
+     "warnings": []
+    },
+    "iterate_poly_2_not_dictator": {
+     "of": "bf68069c7769c755",
+     "plainReading": "If $f_i$ is a Latin square and $r\\ge1$, then for no voter $j$ is coordinate $i$ of the nested polymorphism equal to $x_j$.",
+     "proofSketch": [
+      {
+       "step": "For $j=0$: let all voters vote $0$ except the last, who votes $\\sigma$. The output is $\\pi^r(\\sigma)$ for the bijection $\\pi=f_i(0,\\cdot)$. So it changes with $\\sigma$, although $x_0=0$ is fixed.",
+       "lean": "have hbijective : (π_func poly i range_0)^[r].Bijective := by"
+      },
+      {
+       "step": "For $j\\neq0$: let the first voter vote $\\sigma$ and all others vote $0$. The output is $f_i(\\sigma,c)$ for a fixed symbol $c$. This changes with $\\sigma$, although $x_j=0$ is fixed.",
+       "lean": "have := (hLatin.2 _).1 (Eq.trans h0 (Eq.symm h1))"
+      }
+     ],
+     "warnings": []
+    },
+    "trivial_iff_impossibility": {
+     "of": "ce86bbc40b4944ea",
+     "plainReading": "Theorem 1.7. Suppose that $\\Phi$ consists of permutations and $P$ is $\\Phi$-trivial for $n=1$. Then $P$ is $\\Phi$-trivial for all $n$ if and only if $P$ is an impossibility domain. So, once the unary case is settled, assuming unanimity loses nothing.",
+     "proofSketch": [
+      {
+       "step": "Let $P$ be trivial for all $n$, and let $f$ be a unanimous polymorphism. If $f_i(x)=\\varphi_i(x_j)$, unanimity gives $\\varphi_i(\\sigma)=\\sigma$, so $f_i(x)=x_j$.",
+       "lean": "rw [hunanimous i (x j)] at this"
+      },
+      {
+       "step": "$f$ is not of certificate type: a certificate would make some $f_i$ constant, and a unanimous $f_i$ takes every value.",
+       "lean": "obtain ⟨i', hi'⟩ := dom_nonempty c"
+      },
+      {
+       "step": "Conversely, suppose that $P$ is not trivial for all $n$. By Theorem 1.3 it is not trivial for $n=2$, so Theorem 1.4 gives one of three structures. From each we build a unanimous polymorphism that is not a dictatorship.",
+       "lean": "cases trivial_for_2_of_trivial_for_1 hperm htrivial"
+      },
+      {
+       "step": "Closure under setting coordinate $i_0$ to $\\sigma_0$: return the first vote, except that in coordinate $i_0$ return $\\sigma_0$ if the second vote is $\\sigma_0$. The output is the first column, possibly with coordinate $i_0$ set to $\\sigma_0$. Coordinate $i_0$ depends on both voters.",
+       "lean": "obtain ⟨i₀, σ₀, hclosed⟩ := hclosure"
+      },
+      {
+       "step": "AND/OR polymorphism: it is already unanimous, and on a binary coordinate it is AND or OR, which is not a projection.",
+       "lean": "obtain ⟨⟨i, hi⟩, poly, hbool, hnonbool⟩ := hANDOR"
+      },
+      {
+       "step": "Latin square polymorphism: nest it $r=(\\max_i a_i)!$ times. The result is unanimous by `iterate_poly_2_unanimous` and not a dictatorship by `iterate_poly_2_not_dictator`.",
+       "lean": "use iterate_poly_2 poly (r_pred pred)"
       }
      ],
      "warnings": []

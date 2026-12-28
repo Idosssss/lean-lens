@@ -1,8 +1,9 @@
+import { table } from "./table";
 /**
  * Plain-language meanings of Lean keywords, tactics and symbols, shown when a reader points at them.
  * Written for a mathematician: what the step does to the proof, not how Lean implements it.
  */
-export const GLOSSARY: Record<string, string> = {
+export const GLOSSARY: Record<string, string> = table({
   // Declarations and structure
   theorem: "Starts a theorem: a name, the statement after the colon, and a proof after :=.",
   lemma: "Same as theorem (a Mathlib synonym).",
@@ -129,7 +130,7 @@ export const GLOSSARY: Record<string, string> = {
   ℚ: "The rational numbers.",
   ℝ: "The real numbers.",
   ℂ: "The complex numbers.",
-};
+});
 
 export const GLOSSARY_SYMBOLS = Object.keys(GLOSSARY).filter((k) => !/^[\p{L}_]/u.test(k));
 

@@ -1,3 +1,4 @@
+import { own } from "@/lib/lean/table";
 import Link from "next/link";
 import type { CodeLink } from "@/lib/links";
 import { Inline } from "./Doc";
@@ -38,7 +39,7 @@ function Line({ text, links }: { text: string; links: Record<string, CodeLink> }
         const m = /^⟦([^|⟧]*)\|([^⟧]*)⟧$/.exec(p);
         if (!m) return p ? <Inline key={i} text={p} /> : null;
         const [, label, name] = m;
-        const l = links[name] ?? links[name.replace(/^.*\./, "")];
+        const l = own(links, name) ?? own(links, name.replace(/^.*\./, ""));
         const shown = <Inline text={label} />;
         if (!l) return <span key={i}>{shown}</span>;
         return /^https?:/.test(l.href) ? (
@@ -59,7 +60,7 @@ function Line({ text, links }: { text: string; links: Record<string, CodeLink> }
 export function UsedNames({ names, links }: { names: string[]; links: Record<string, CodeLink> }) {
   const seen = new Set<string>();
   const shown = names
-    .map((n) => ({ n, l: links[n] ?? links[n.replace(/^.*\./, "")] }))
+    .map((n) => ({ n, l: own(links, n) ?? own(links, n.replace(/^.*\./, "")) }))
     .filter(({ l }) => {
       if (!l || seen.has(l.href)) return false;
       seen.add(l.href);

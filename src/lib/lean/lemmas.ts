@@ -1,3 +1,4 @@
+import { table } from "./table";
 /**
  * What common library lemmas say, in a few plain words, so a proof step can read
  * "since 0 < p and p ≤ n, by every number from $1$ to $n$ divides $n!$ (`dvd_factorial`)" instead of
@@ -5,7 +6,7 @@
  * Written by hand from the lemmas' statements in Mathlib. When a lemma is missing, the step shows
  * its name only: a phrase is never guessed from the name.
  */
-const LEMMAS: Record<string, string> = {
+const LEMMAS: Record<string, string> = table({
   // Divisibility and primes
   factorial_pos: "factorials are positive",
   dvd_factorial: "every number from $1$ to $n$ divides $n!$",
@@ -166,7 +167,7 @@ const LEMMAS: Record<string, string> = {
   of_not_not: "a double negation",
   "Classical.em": "every statement is true or false",
   em: "every statement is true or false",
-};
+});
 
 /** A plain-words statement of a library lemma (formulas in $…$), or null when it is not in the table. */
 export function lemmaPhrase(name: string): string | null {

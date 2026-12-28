@@ -343,7 +343,7 @@
       {
        "severity": "note",
        "topic": "unusual_definition",
-       "message": "There is no separate weakening rule. Weakening is built into the resolution step: $c$ may be larger than the resolvent, and the premises need not contain $v$ or $\\neg v$. A clause of $\\varphi$ cannot be weakened on its own.",
+       "message": "There is no separate weakening rule. Weakening is built into the resolution step: $c$ may be larger than the resolvent, and the premises need not contain $v$ or $\\neg v$. There is no rule that weakens a single clause directly, but resolving a clause with itself on a variable $v$ that does not occur in $c$ has the same effect.",
        "lean": "(h_resolve : (c₁ ⊆ c ∪ { v.toLiteral h_v_mem_vars }) ∧"
       }
      ]

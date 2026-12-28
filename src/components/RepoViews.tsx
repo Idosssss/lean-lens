@@ -1,3 +1,4 @@
+import { own } from "@/lib/lean/table";
 import Link from "next/link";
 import { GLOSSARY } from "@/lib/lean/glossary";
 import { Suspense } from "react";
@@ -1497,7 +1498,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
   const links = { ...(await codeLinksWithInformal(snapshot, ctx, ctx.text, [...mentioned, ...cited])) };
   // Library lemmas named the Mathlib way (map_zero, mul_comm) that nothing else resolved: a search in its documentation.
   for (const n of cited)
-    if (!links[n] && !links[n.replace(/^.*\./, "")] && /^[\p{Ll}][\p{L}\p{N}'.]*_[\p{L}\p{N}_'.]+$/u.test(n))
+    if (!own(links, n) && !own(links, n.replace(/^.*\./, "")) && /^[\p{Ll}][\p{L}\p{N}'.]*_[\p{L}\p{N}_'.]+$/u.test(n))
       links[n] = { href: mathlibDocsUrl(n), kind: "lib", tip: `\`${n}\`, a lemma from the library that this step uses. Click to look it up in Mathlib's documentation.` };
   return <PaperView doc={doc} links={links} address={{ owner: info.owner, repo: info.repo, sha, path: ctx.file.path }} />;
 }

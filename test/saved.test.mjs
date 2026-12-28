@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { repoRoot } from "./load-lean.mjs";
+import { nameInfo, repoRoot } from "./load-lean.mjs";
 
 const dir = join(repoRoot, "src/data/saved");
 const names = readdirSync(dir).filter((f) => f.endsWith(".json"));
@@ -33,4 +33,8 @@ test("the home page opens files that have explanations", () => {
   const cards = [...src.matchAll(/repo: "([^"]+)"[\s\S]*?file: "([^"]+)"/g)];
   assert.ok(cards.length >= 6);
   for (const [, repo, file] of cards) assert.ok(repos.find((r) => r.repo === repo)?.files[file], `${repo} ${file}`);
+});
+
+test("a Lean name that JavaScript objects inherit is not found, rather than a function", () => {
+  for (const n of ["constructor", "toString", "valueOf", "hasOwnProperty"]) assert.equal(nameInfo(n), null, n);
 });

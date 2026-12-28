@@ -1,5 +1,6 @@
 "use client";
 
+import { own } from "@/lib/lean/table";
 import { useEffect, useRef, useState } from "react";
 import type { Explanation } from "@/lib/ai/schemas";
 import type { CodeLink } from "@/lib/links";
@@ -33,7 +34,7 @@ export function Walkthrough({ e, x, by, words, links, address, onClose }: { e: P
   const lit = linesOf(e.source, step.lean);
   // Lemmas the step names: where the work happens when this proof only cites them.
   const cited = [...new Set([...step.step.matchAll(/`([^`\s]+)`/g)].map((m) => m[1]))].flatMap((n) => {
-    const l = links[n] ?? links[n.replace(/^.*\./, "")];
+    const l = own(links, n) ?? own(links, n.replace(/^.*\./, ""));
     return l && n !== e.name ? [{ n, href: l.href }] : [];
   });
   const go = (n: number) => setAt(Math.max(0, Math.min(steps.length - 1, n)));

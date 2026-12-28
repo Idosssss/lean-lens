@@ -5,6 +5,7 @@
  * a specific spot and is dropped when a hypothesis already rules the problem out: `n - 1` is
  * flagged, but not when `0 < n` is assumed.
  */
+import { table } from "./table";
 import { looksLikeProp, parseTerm, splitBinders, termLatex, type TermNode as Node } from "./latex";
 
 export type CautionTopic = "natural_subtraction" | "division_by_zero" | "coercion" | "vacuous_hypothesis" | "unusual_definition" | "other";
@@ -20,7 +21,7 @@ export interface Caution {
 
 type Num = "N" | "Z" | "Q" | "R" | "C";
 
-const TYPE_OF: Record<string, Num> = { ℕ: "N", Nat: "N", ℤ: "Z", Int: "Z", ℚ: "Q", Rat: "Q", ℝ: "R", Real: "R", ℂ: "C", Complex: "C" };
+const TYPE_OF: Record<string, Num> = table({ ℕ: "N", Nat: "N", ℤ: "Z", Int: "Z", ℚ: "Q", Rat: "Q", ℝ: "R", Real: "R", ℂ: "C", Complex: "C" });
 const NAME: Record<Num, string> = { N: "natural numbers", Z: "integers", Q: "rationals", R: "real numbers", C: "complex numbers" };
 /** Functions whose value is a natural number whatever their argument. */
 const NAT_VALUED = /(^|\.)(card|ncard|length|natAbs|toNat|sqrt|log|size|natDegree|count|factorization|totient|gcd|lcm|succ|pred|factorial|choose)$/;

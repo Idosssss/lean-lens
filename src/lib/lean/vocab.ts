@@ -4,6 +4,7 @@
  * two sentences a mathematician can check against the documentation it links to.
  */
 
+import { table } from "./table";
 import { termLatex, type TermNode as Node } from "./latex";
 
 type L = (label: string) => string;
@@ -60,7 +61,7 @@ const of = (word: string, gloss: string, full?: string, extra: Partial<Entry> = 
   ...extra,
 });
 
-export const VOCAB: Record<string, Entry> = {
+export const VOCAB: Record<string, Entry> = table({
   /* ---- Polynomials ---- */
   derivative: of("derivative", "The formal derivative of a polynomial: it sends $\\sum_n a_n X^n$ to $\\sum_n n\\,a_n X^{n-1}$, with no limits involved.", "Polynomial.derivative"),
   C: {
@@ -311,7 +312,7 @@ export const VOCAB: Record<string, Entry> = {
   "Matrix.trace": of("trace", "The trace of a square matrix: the sum of its diagonal entries.", "Matrix.trace"),
   finrank: { full: "Module.finrank", gloss: "The dimension of a vector space (or rank of a free module), $0$ if infinite.", arity: 2, say: (a, _r, link) => `the ${link("dimension")} of ${a[1]} over ${a[0]}` },
   Adj: { full: "SimpleGraph.Adj", gloss: "$G.\\mathrm{Adj}\\ u\\ v$: there is an edge between $u$ and $v$ in the graph $G$.", arity: 3, claim: (a, _r, link) => `${a[1]} and ${a[2]} are ${link("adjacent")} in ${a[0]}` },
-};
+});
 
 const SHORT = new Map<string, Entry>();
 for (const [k, e] of Object.entries(VOCAB)) if (!k.includes(".")) SHORT.set(k, e);

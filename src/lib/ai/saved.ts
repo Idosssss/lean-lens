@@ -1,5 +1,7 @@
+import { own } from "@/lib/lean/table";
 import "server-only";
 import { createHash } from "node:crypto";
+import boxTriviality from "@/data/saved/box-triviality.json";
 import bsw from "@/data/saved/bsw.json";
 import chvatal from "@/data/saved/chvatal.json";
 import grassmann from "@/data/saved/grassmann.json";
@@ -24,7 +26,7 @@ interface SavedRepo {
 }
 
 const REPOS = new Map<string, SavedRepo["files"]>();
-for (const r of [bsw, chvatal, grassmann, leantcs, norine, polymorphisms, randomOrder] as unknown as SavedRepo[]) REPOS.set(r.repo.toLowerCase(), r.files);
+for (const r of [boxTriviality, bsw, chvatal, grassmann, leantcs, norine, polymorphisms, randomOrder] as unknown as SavedRepo[]) REPOS.set(r.repo.toLowerCase(), r.files);
 
 export const SAVED_BY = { provider: "Claude", model: "claude-opus-5-6", saved: true } as const;
 
@@ -39,7 +41,7 @@ export function savedAbout(owner: string, repo: string, path: string): string | 
 }
 
 export function savedDecl(owner: string, repo: string, path: string, d: Decl): Explanation | null {
-  const x = fileOf(owner, repo, path)?.decls[d.fullName];
+  const x = own(fileOf(owner, repo, path)?.decls, d.fullName);
   return x && x.of === fingerprint(d.source) ? { plainReading: x.plainReading, proofSketch: x.proofSketch, warnings: x.warnings } : null;
 }
 
