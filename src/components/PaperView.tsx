@@ -7,7 +7,8 @@ import { byline } from "@/lib/ai/byline";
 import type { CodeLink } from "@/lib/links";
 import type { PaperDoc, PaperEntry, PaperProof } from "@/lib/lean/paper";
 import { track } from "@/lib/track";
-import { AiPolish } from "./AiTools";
+import type { AskAnswer } from "@/lib/ai/schemas";
+import { AiPolish, FailureNote, post, type Failure } from "./AiTools";
 import { CodeTip } from "./CodeTip";
 import { Doc, Inline } from "./Doc";
 import { MathText } from "./MathText";
@@ -108,15 +109,13 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
               <Inline text={doc.title} />
             </h1>
             <p className="paper-sub">{doc.subtitle}</p>
-          </header>
-
-          {doc.about && (
-            <div className="paper-overview">
-              <p>
+            {doc.aboutSimple && <p className="paper-lead">{doc.aboutSimple}</p>}
+            {doc.about && (
+              <p className="paper-about">
                 <MathText text={doc.about} />
               </p>
-            </div>
-          )}
+            )}
+          </header>
 
           {(doc.overview.sentences.length > 0 || doc.overview.tactics.length > 0) && (
             <section className="paper-facts" aria-label="What is in this file">
@@ -165,19 +164,23 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
           )}
 
           {doc.mainResults.length > 0 && (
-            <p className="paper-mains">
-              <span className="paper-mains-label">Main results.</span>{" "}
-              {doc.mainResults.map((m, i) => (
-                <span key={m.num}>
-                  {i > 0 && (i === doc.mainResults.length - 1 ? " and " : ", ")}
-                  <a href={`#paper-${m.num}`} className="paper-ref">
-                    {m.label} {m.num}
-                  </a>{" "}
-                  (<Inline text={m.title} />)
-                </span>
-              ))}
-              .
-            </p>
+            <nav className="paper-mains" aria-label="Main results">
+              <div className="paper-mains-label">{doc.mainResults.length === 1 ? "The main result" : "The main results"}</div>
+              <ul>
+                {doc.mainResults.map((m) => (
+                  <li key={m.num}>
+                    <a href={`#paper-${m.num}`}>
+                      <span className="pm-num">
+                        {m.label} {m.num}
+                      </span>
+                      <span className="pm-title">
+                        <Inline text={m.title} />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           )}
 
           {headings.length > 1 && (
@@ -193,6 +196,24 @@ export function PaperView({ doc, links, address }: { doc: PaperDoc; links: Recor
                 ))}
               </ol>
             </nav>
+          )}
+
+          {entries.length > 4 && (
+            <details className="paper-jump">
+              <summary>Jump to one of the {entries.length} results</summary>
+              <ol>
+                {entries.map((e) => (
+                  <li key={e.num}>
+                    <a href={`#paper-${e.num}`}>
+                      <span className="pm-num">
+                        {e.label} {e.num}
+                      </span>
+                      <code>{e.name.replace(/^.*\./, "")}</code>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </details>
           )}
 
           {doc.blocks.map((b, i) => {
@@ -355,21 +376,35 @@ function Entry({ e, mode, links, told, waiting, address }: { e: PaperEntry; mode
         </blockquote>
       )}
 
-      {words && (
-        <div className="pe-words">
-          <Words text={linkCode(words, links)} links={links} />
-        </div>
-      )}
-      {formula && !sameAsWords && (
-        <div className={words ? "pe-formula" : "pe-words"}>
-          <MathText text={formula} />
-        </div>
+      {mode !== "statements" && (
+        <section className="pe-box pe-plain" aria-label="In plain words">
+          <h4>
+            In plain words <span className="pe-ai-tag">AI</span>
+          </h4>
+          {e.simple && <p className="pe-simple">{e.simple}</p>}
+          {told && (
+            <p className="pe-means">
+              <MathText text={told.x.plainReading} />
+            </p>
+          )}
+          <Simpler key={e.name} address={{ ...address, decl: e.name }} kind={isResult ? "result" : "definition"} first={!e.simple && !told} />
+        </section>
       )}
 
-      {told && mode !== "statements" && (
-        <p className="pe-means">
-          <strong>{isResult ? "What it says." : "What it is."}</strong> <MathText text={told.x.plainReading} />
-        </p>
+      {(words || formula) && (
+        <section className="pe-box pe-exact" aria-label={isResult ? "The exact statement" : "The exact definition"}>
+          <h4>{isResult ? "The exact statement" : "The exact definition"}</h4>
+          {words && (
+            <div className="pe-words">
+              <Words text={linkCode(words, links)} links={links} />
+            </div>
+          )}
+          {formula && !sameAsWords && (
+            <div className={words ? "pe-formula" : "pe-words"}>
+              <MathText text={formula} />
+            </div>
+          )}
+        </section>
       )}
 
       {e.cautions.map((c, i) => (
@@ -395,6 +430,35 @@ function Entry({ e, mode, links, told, waiting, address }: { e: PaperEntry; mode
       {walking && told && (
         <Walkthrough e={e} x={told.x} by={told.by} words={words ? linkCode(words, links) : formula || told.x.plainReading} links={links} address={{ ...address, decl: e.name }} onClose={() => setWalking(false)} />
       )}
+    </div>
+  );
+}
+
+/** Asked of the reader's AI when a result is still hard to follow. */
+const SIMPLER = (kind: string) =>
+  `Explain this ${kind} to a smart reader who is new to the subject. First one short sentence in everyday words, with no symbols. Then one small concrete example with actual numbers or sets, worked out in short lines. Say what it means, not how to prove it. No Lean, no jargon without explaining it, under 110 words.`;
+
+/** One press, and the result is said again in everyday words with a small example. */
+function Simpler({ address, kind, first }: { address: Address & { decl: string }; kind: string; first: boolean }) {
+  const [state, setState] = useState<"idle" | "busy" | { a: string; by: string } | Failure>("idle");
+  const ask = async () => {
+    setState("busy");
+    const out = await post<AskAnswer>("/api/ask", { ...address, question: SIMPLER(kind) });
+    setState("failure" in out ? out.failure : { a: out.result.answer, by: out.by });
+  };
+  if (typeof state === "object" && "a" in state)
+    return (
+      <div className="pe-simpler" aria-live="polite">
+        <Doc text={state.a} />
+        <span className="pe-by">Written by {state.by}</span>
+      </div>
+    );
+  return (
+    <div className="pe-ask">
+      <button type="button" className="pe-ask-btn" disabled={state === "busy"} onClick={ask}>
+        {state === "busy" ? "Writing it more simply…" : first ? "Explain this in simple words" : "Say it more simply, with an example"}
+      </button>
+      {typeof state === "object" && <FailureNote f={state} retry={ask} />}
     </div>
   );
 }
@@ -425,12 +489,14 @@ function Steps({ e, told, line, onLine, onWalk }: { e: PaperEntry; told: Told; l
           const at = onLine ? lineOf(e, s.lean) : null;
           return (
             <li key={i}>
-              <MathText text={s.step} />
+              <div className="pe-step">
+                <Step text={s.step} />
               {at !== null && (
                 <button type="button" className={`pe-at${line === at ? " on" : ""}`} aria-pressed={line === at} onClick={() => onLine!(at)}>
                   line {at}
                 </button>
               )}
+              </div>
             </li>
           );
         })}
@@ -439,8 +505,19 @@ function Steps({ e, told, line, onLine, onWalk }: { e: PaperEntry; told: Told; l
   );
 }
 
+/** A step, with the short title some of them open with ("Lower bound, counting.") set in bold. */
+function Step({ text }: { text: string }) {
+  const lead = /^([A-Z][^.$`:;]{2,44}[.:])\s+(?=\S)/.exec(text)?.[1];
+  if (!lead || lead.split(" ").length > 4) return <MathText text={text} />;
+  return (
+    <>
+      <strong>{lead}</strong> <MathText text={text.slice(lead.length).trim()} />
+    </>
+  );
+}
+
 /** Lines of Lean shown before the reader asks for the rest. */
-const SHOWN = 18;
+const SHOWN = 12;
 
 /** The author's Lean as GitHub shows it: line numbers of the file, and the chosen line lit and brought into view. */
 function Source({ code, from, line }: { code: string; from: number; line: number | null }) {
@@ -453,6 +530,7 @@ function Source({ code, from, line }: { code: string; from: number; line: number
   }, [line]);
   return (
     <div className="pe-source">
+      <div className="pe-source-head">The Lean code</div>
       <pre ref={box} tabIndex={0} aria-label="The Lean code">
         <code>
           {(all ? lines : lines.slice(0, SHOWN)).map((l, i) => (

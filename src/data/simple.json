@@ -1,0 +1,110 @@
+{
+ "YuvalFilmus/chvatal-lean": {
+  "files": {
+   "Chvatal/Main.lean": "How many sets can you choose so that any two of them share something? This file proves the answer for collections closed under shrinking: you cannot do better than taking all sets that contain one well-chosen element."
+  },
+  "decls": {
+   "Chvatal.IsDownset": "A collection of sets that is closed under shrinking: whenever a set is in it, so is every smaller set inside it.",
+   "Chvatal.IsIntersecting": "A collection of sets in which any two sets share at least one element.",
+   "Chvatal.star": "Pick one element. Its star is everything in the collection that contains that element.",
+   "Chvatal.star_intersecting": "All sets in a star share the chosen element, so any two of them meet.",
+   "Chvatal.card_le_of_star_bound": "If no star is bigger than some number, then no intersecting collection is bigger than that number either.",
+   "Chvatal.chvatal": "In a collection closed under shrinking, some star is at least as big as the intersecting collection you were given. So sharing one common element is the best way to make sets meet.",
+   "Chvatal.exists_maximum_star": "One single element does the job: its star is at least as big as every intersecting collection at once.",
+   "Chvatal.card_eq_zero_of_isEmpty": "The leftover case. With no elements at all, sets cannot share anything, so an intersecting collection has to be empty.",
+   "Chvatal.witness_lower": "A bigger intersecting collection forces a certain sum to be bigger. This is one half of the squeeze that proves the main theorem.",
+   "Chvatal.energy_upper": "The same kind of sum cannot be large when all stars are small. This is the other half of the squeeze.",
+   "Chvatal.kleitman_choice": "The size of an intersecting collection inside any downset is at most a weighted mix of the star sizes, and the weights do not depend on the downset.",
+   "Chvatal.kleitman_kahn": "For a largest possible intersecting collection, the weights in that mix can be written down explicitly, and they add up to one. So it is bounded by a true average of the stars.",
+   "Chvatal.chvatal_biased": "The theorem still holds when sets are not counted equally but weighted by a coin that lands heads at most half of the time.",
+   "Chvatal.projection_packing": "A higher-dimensional version: instead of choosing sets, give each set a space, with spaces of disjoint sets at right angles. Even with this freedom, you cannot beat the biggest star."
+  }
+ },
+ "YuvalFilmus/norine-lean": {
+  "files": {
+   "Norine/CompletePolyhedralTheory.lean": "Color the edges of a cube red and blue so that opposite edges differ. This file proves that you can always walk from some corner to the opposite one along a single color, in every dimension from two up."
+  },
+  "decls": {
+   "Norine.EdgeColoring": "Paint every edge of the cube red or blue.",
+   "Norine.EdgeColoring.IsAntipodal": "Edges directly opposite each other on the cube always get different colors.",
+   "Norine.HasMonochromaticAntipodalPath": "You can walk from some corner to the opposite corner using edges of only one color.",
+   "Norine.norineConjecture": "Color the edges of a cube red and blue so that opposite edges always differ. Then you can walk from some corner to the opposite corner along edges of a single color. This holds in every dimension from two up."
+  }
+ },
+ "YuvalFilmus/grassmann-degree-one": {
+  "files": {
+   "GrassmannDegreeOne/MainTheorem.lean": "Which very simple yes/no questions can be asked about a subspace? This file proves that, in large enough dimension, there are only eight obvious kinds and no surprises."
+  },
+  "decls": {
+   "GrassmannDegreeOne.IsTrivial": "The function is one of eight simple kinds, such as “does the subspace contain this point?” or “does it lie inside this hyperplane?”.",
+   "GrassmannDegreeOne.IsDOT": "In this setting there are no surprises: every yes/no function of degree one is one of the eight simple kinds.",
+   "GrassmannDegreeOne.theorem_1_2_coordinate": "Over any finite field, once the dimension is large enough, every yes/no function of degree one on subspaces is one of the eight simple kinds. Very small and very large subspaces are left out.",
+   "GrassmannDegreeOne.coordinateRestrictionStep3_scalarFree": "Once there are no surprises in one dimension, there are none in any larger dimension, for subspaces of the same size.",
+   "GrassmannDegreeOne.coordinateDOTDuality": "The answer is the same for small subspaces and for the large ones that mirror them, so only one of the two cases has to be proved.",
+   "GrassmannDegreeOne.Binary.dot": "The smallest case over the two-element field: every yes/no function of degree one on the lines of this space is one of the eight simple kinds.",
+   "GrassmannDegreeOne.binary_coordinateDOT_of_min_two": "Over the two-element field there is no need to wait for a large dimension: the result holds as soon as the question makes sense.",
+   "GrassmannDegreeOne.Johnson.boolean_degreeOne_classification": "The same question for ordinary subsets of a fixed size: a yes/no function of degree one is constant, or only asks whether one particular element is in the set or not.",
+   "GrassmannDegreeOne.affineRamsey": "Color the points of a large enough space with finitely many colors. Some flat piece of the size you want will have just one color.",
+   "GrassmannDegreeOne.Counterexample.intrinsicValue_isBoolean": "The special example only ever takes the values zero and one.",
+   "GrassmannDegreeOne.Counterexample.value_not_trivial": "The special example is none of the eight simple kinds, so over this field small dimensions really do contain a surprise."
+  }
+ },
+ "YuvalFilmus/bsw-lean": {
+  "files": {
+   "BSWLean/SizeWidth.lean": "How long must a proof be? This file shows that a short tree-shaped proof can always be rewritten to use only short clauses. So when long clauses cannot be avoided, the proof has to be huge."
+  },
+  "decls": {
+   "TreeLikeResolution": "A proof written as a tree. You start from the given clauses and keep combining two of them into a new one; anything you want to use twice must be proved twice.",
+   "TreeLikeResolution.size": "How long the proof is: the number of boxes in the tree.",
+   "TreeLikeResolution.width": "The longest clause that appears anywhere in the proof.",
+   "unsat_implies_tree_like_refutation": "If a formula can never be true, there is a tree-shaped proof of that, and its size is at most what trying every assignment would cost.",
+   "width_combine": "Fix one variable to true, then to false. If both cases have proofs with short clauses, they can be joined into one proof with short clauses.",
+   "width_imply_size_ind_version": "A short proof can be turned into one that uses only short clauses. So if long clauses cannot be avoided, every tree-shaped proof must be huge."
+  }
+ },
+ "YuvalFilmus/random-order-greedy-rho4-certificate": {
+  "files": {
+   "RandomOrderGreedy/FourParts.lean": "Visit four groups in a random order and always take the candidate that helps most right now. This file proves how good that simple method is in the worst case: about 57 percent of the best possible score, and exactly 103/180."
+  },
+  "decls": {
+   "RandomOrderGreedy.Instance": "The problem being solved: several groups of candidates, and a way to score any choice, where adding more never hurts but helps less and less.",
+   "RandomOrderGreedy.IsGuarantee": "A fraction of the best possible score that the method always reaches on average, however unlucky the input and the tie-breaking are.",
+   "RandomOrderGreedy.rho_one": "With a single group, always taking the best candidate gives the best possible answer.",
+   "RandomOrderGreedy.two_thirds_isGuarantee": "With two groups, greedy choices in a random order always get at least two thirds of the best possible score, on average.",
+   "RandomOrderGreedy.rho_two": "With two groups, two thirds is exactly right: the method always gets that much, and some input gives no more.",
+   "RandomOrderGreedy.seven_twelfths_isGuarantee": "With three groups, the method always gets at least seven twelfths of the best possible score, on average.",
+   "RandomOrderGreedy.rho_three": "With three groups, seven twelfths is exactly right: it is always reached, and some input gives no more.",
+   "RandomOrderGreedy.one_hundred_three_over_180_isGuarantee": "With four groups, the method always gets at least 103/180 of the best possible score, about 57 percent, on average.",
+   "RandomOrderGreedy.rho_four": "With four groups the exact answer is 103/180, about 57 percent: it is always reached, and some input gives no more. This is the main result of the project."
+  }
+ },
+ "YuvalFilmus/Polymorphisms": {
+  "files": {
+   "Polymorphisms/ReductionTo2.lean": "Several voters answer the same linked questions. When is there a fair way to combine their answers? This file proves that whether only boring rules exist can be decided by looking at just two voters."
+  },
+  "decls": {
+   "trivial_for": "The only ways to combine several voters' answers and stay within the rules are the boring ones: copy one voter (perhaps renaming the answers), or fix some answers in advance.",
+   "trivial_iff_trivial_for_2": "To know whether only the boring rules work for any number of voters, it is enough to check two voters.",
+   "trivial_for_2_of_trivial_for_1": "If one voter gives nothing unusual, then two voters give nothing unusual either, apart from a short list of exceptions that can be checked.",
+   "symmetric_classification": "When only the number of ones matters, there is a complete answer: just six families allow interesting voting rules, plus one extra case when flipped copies of a voter are not allowed.",
+   "symmetric_classification_only_if": "Outside the known exceptions, only the boring rules work. This is the hard half of the classification.",
+   "symmetric_polymorphisms": "When only the number of ones matters, this lists every voting rule that works, case by case.",
+   "NAE_polymorphisms": "Suppose the answers must never all be equal. Then the only rules that work are: copy one voter, copy one voter and flip, or fix one answer to zero and another to one.",
+   "trivial_iff_impossibility": "Once a single voter is understood, you may assume that a unanimous vote is always respected; nothing is lost by it."
+  }
+ },
+ "YuvalFilmus/box-triviality": {
+  "files": {
+   "BoxTriviality/ReductionToBinary.lean": "When is there no interesting way to combine several voters' answers? This file proves that checking two voters is enough to settle the question for any number of voters."
+  },
+  "decls": {
+   "BoxTriviality.boxTrivial_succ": "If nothing unusual happens for two voters and for some number of voters, then nothing unusual happens with one voter more.",
+   "BoxTriviality.boxTrivialAtAllArities_iff_binary": "To know that nothing unusual happens for any number of voters, it is enough to check two voters.",
+   "BoxTriviality.certificateTrivialAtAllArities_iff_binary": "The same shortcut works for the stricter notion: checking two voters settles every number of voters.",
+   "BoxTriviality.boxTrivialAtAllArities_iff_unary_no_obstructions": "It is even enough to check one voter, as long as two specific kinds of obstacle are absent.",
+   "BoxTriviality.BoxNotCertificate.boxTrivialAtAllArities": "The first example passes the looser test for every number of voters.",
+   "BoxTriviality.BoxNotCertificate.not_certificateTrivialAtOne": "The same example fails the stricter test already with one voter. So the two tests really are different.",
+   "BoxTriviality.DifferentAlphabetsCounterexample.not_boxTrivialAtTwo": "An example that passes with one voter but fails with two, so checking one voter alone is not enough."
+  }
+ }
+}

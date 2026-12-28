@@ -53,6 +53,8 @@ export interface PaperEntry {
   comment: string | null;
   /** The explanation written in advance for this exact declaration, if there is one. */
   explained: Explanation | null;
+  /** The same in everyday words without symbols, written in advance for the main results. */
+  simple: string | null;
   /** The theorem page for this declaration. */
   href: string;
 }
@@ -73,6 +75,8 @@ export interface PaperDoc {
   overview: FileOverview;
   /** Two or three sentences on the file, written in advance. */
   about: string | null;
+  /** The same in everyday words, for the files with a simple version. */
+  aboutSimple: string | null;
   /** First results of the groups the AI can still explain (see proofBatches). */
   batches: { first: string; size: number }[];
 }

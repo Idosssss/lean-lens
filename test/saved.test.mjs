@@ -52,3 +52,15 @@ test("a list called h is a list, not an assumption", () => {
   assert.ok(!text.includes("Suppose"), text);
   assert.match(text, /Let \$h\$ be a (word|list)/);
 });
+
+test("every simple version belongs to a saved explanation and has no symbols", () => {
+  const simple = JSON.parse(readFileSync(join(repoRoot, "src/data/simple.json"), "utf8"));
+  for (const [repo, words] of Object.entries(simple)) {
+    const known = new Set(Object.values(repos.find((r) => r.repo === repo)?.files ?? {}).flatMap((f) => Object.keys(f.decls)));
+    for (const path of Object.keys(words.files)) assert.ok(repos.find((r) => r.repo === repo).files[path], `${repo} ${path}: no such file`);
+    for (const [name, text] of [...Object.entries(words.decls), ...Object.entries(words.files)]) {
+      assert.ok(name in words.files || known.has(name), `${repo} ${name}: no such explanation`);
+      assert.ok(!/[$`\\]/.test(text) && text.length < 330, `${repo} ${name}: keep it short and free of symbols`);
+    }
+  }
+});

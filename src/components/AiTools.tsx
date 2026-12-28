@@ -20,9 +20,9 @@ export interface DeclAddress {
   decl: string;
 }
 
-type Failure = { message: string; needsKey?: boolean; signedIn?: boolean };
+export type Failure = { message: string; needsKey?: boolean; signedIn?: boolean };
 
-async function post<T>(url: string, body: object): Promise<{ result: T; by: string } | { failure: Failure }> {
+export async function post<T>(url: string, body: object): Promise<{ result: T; by: string } | { failure: Failure }> {
   if (url.includes("/api/ask")) track("ask", url);
   else if (url.includes("/api/check")) track("check", url);
   try {
@@ -35,7 +35,7 @@ async function post<T>(url: string, body: object): Promise<{ result: T; by: stri
   }
 }
 
-function FailureNote({ f, retry }: { f: Failure; retry: () => void }) {
+export function FailureNote({ f, retry }: { f: Failure; retry: () => void }) {
   if (f.needsKey) return <AiSetup signedIn={!!f.signedIn} adds="an answer" onReady={retry} />;
   return (
     <p className="form-error" role="alert">

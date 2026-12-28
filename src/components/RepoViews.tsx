@@ -18,7 +18,7 @@ import { proofOutline } from "@/lib/lean/outline";
 import { DeclKeys } from "@/components/DeclKeys";
 import { PaperView } from "./PaperView";
 import { paperDecls, toExplain } from "@/lib/explain";
-import { savedAbout, savedDecl } from "@/lib/ai/saved";
+import { savedAbout, savedDecl, savedSimple, savedSimpleAbout } from "@/lib/ai/saved";
 import { mainResults, proofBatches, proofProse, sectionBlocks, splitHeader, titleAndRemark, type PaperBlock, type PaperDoc, type PaperEntry } from "@/lib/lean/paper";
 import { recordTranslations } from "@/lib/gaps";
 import type { Decl } from "@/lib/lean/parse";
@@ -1465,6 +1465,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
       source: d.source.trim(),
       comment: d.doc,
       explained: savedDecl(info.owner, info.repo, ctx.file.path, d),
+      simple: savedSimple(info.owner, info.repo, ctx.file.path, d),
       href: `${base}&decl=${encodeURIComponent(d.fullName)}`,
     };
   });
@@ -1487,6 +1488,7 @@ async function FilePaper({ snapshot, ctx, rows }: { snapshot: RepoSnapshot; ctx:
     subtitle: `${info.owner}/${info.repo} · ${ctx.file.path} · commit ${sha.slice(0, 7)}`,
     abstract: header.abstract,
     about: savedAbout(info.owner, info.repo, ctx.file.path),
+    aboutSimple: savedSimpleAbout(info.owner, info.repo, ctx.file.path),
     batches: proofBatches(toExplain(info.owner, info.repo, ctx.file.path, ctx.parsed.decls)).map((b) => ({ first: b[0].fullName, size: b.length })),
     blocks,
     mainResults: entries.filter((e) => e.main).map((e) => ({ num: e.num, label: e.label, title: e.title ?? e.name.replace(/^.*\./, "") })),

@@ -9,6 +9,7 @@ import leantcs from "@/data/saved/leantcs.json";
 import norine from "@/data/saved/norine.json";
 import polymorphisms from "@/data/saved/polymorphisms.json";
 import randomOrder from "@/data/saved/random-order.json";
+import simple from "@/data/simple.json";
 import type { Decl } from "@/lib/lean/parse";
 import type { Explanation, FileExplanation } from "./schemas";
 
@@ -44,6 +45,18 @@ export function savedDecl(owner: string, repo: string, path: string, d: Decl): E
   const x = own(fileOf(owner, repo, path)?.decls, d.fullName);
   return x && x.of === fingerprint(d.source) ? { plainReading: x.plainReading, proofSketch: x.proofSketch, warnings: x.warnings } : null;
 }
+
+/** A main result in everyday words, with no symbols, for a reader new to the subject. Shown only while the saved explanation still fits. */
+export function savedSimple(owner: string, repo: string, path: string, d: Decl): string | null {
+  if (!savedDecl(owner, repo, path, d)) return null;
+  return own(simpleOf(owner, repo)?.decls, d.fullName) ?? null;
+}
+
+/** What a whole file is about, in the same everyday words. */
+export const savedSimpleAbout = (owner: string, repo: string, path: string): string | null => own(simpleOf(owner, repo)?.files, path) ?? null;
+
+type Simple = { files: Record<string, string>; decls: Record<string, string> };
+const simpleOf = (owner: string, repo: string) => Object.entries(simple as unknown as Record<string, Simple>).find(([r]) => r.toLowerCase() === `${owner}/${repo}`.toLowerCase())?.[1];
 
 /** The Read view's one-line notes, taken from the saved explanations when they cover most of the file. */
 export function savedFile(owner: string, repo: string, path: string, decls: Decl[]): FileExplanation | null {
