@@ -195,7 +195,7 @@ export const AskPanel = forwardRef<AskHandle, { address: DeclAddress; starters?:
   return (
     <section className="card" aria-labelledby="ask-h" ref={section}>
       <div className="card-head">
-        <h2 id="ask-h">Ask about this</h2>
+        <h2 id="ask-h">{about ? "Ask about this step" : "Ask about this"}</h2>
         {!about && <span className="note hide-phone">Click a line number in the code to ask about that line</span>}
       </div>
       <div className="card-body">

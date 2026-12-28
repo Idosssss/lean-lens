@@ -18,7 +18,7 @@ expert would. That breaks into:
    can make something green.
 3. **About the statement, not only the proof.** Point the reader at the definitions and hidden
    assumptions a theorem depends on, and at statements that may not mean what they seem to.
-4. **AI only explains.** Rely on AI as little as possible. It never decides a label, and every Lean
+4. **AI only explains.** It does the explaining for people: proofs step by step, answers to questions. It never decides a label, and every Lean
    fragment it points at is checked against the real source before it is shown.
 
 Next step in the project plan: sessions with mathematicians who judge short formalizations (some with
@@ -111,6 +111,13 @@ ourselves.
 - `src/lib/`: `github.ts` (fetching, SHAs), `repo.ts`, `verified.ts` (Lean reports, bundled list),
   `status.ts` (labels), `examples.ts` (pinned examples and FLAWS), `lean/` (parse, scan, latex,
   glossary, paste-audit), `ai/` (providers, prepared explanations, bylines).
+- `src/data/saved/*.json`: explanations written by Claude for whole repositories (Yuval Filmus's, the weekly Lean TCS
+  sheets), shown without a key. Each entry carries a fingerprint of its declaration and disappears when the Lean changes.
+  Build with `bench/saved-notes.mjs`, import the file in `src/lib/ai/saved.ts`. Exercises left as `sorry` get hints, never
+  the solution.
+- `src/lib/lean/table.ts`: dictionaries looked up by Lean names must be a `table` (or read with `own`), because plain
+  objects also answer to `constructor`.
+- `npm run demo` (after a build): keeps GitHub's answers in `.demo/` and uses them when GitHub fails.
 - `src/data/prepared/*.json`: AI explanations prepared in advance for the built-in examples, keyed by
   `owner/repo@sha:path#decl`. They are tied to each example's pinned commit (`ref` in `examples.ts`);
   moving a pin means regenerating them.

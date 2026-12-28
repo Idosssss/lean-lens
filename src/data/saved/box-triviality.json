@@ -377,7 +377,7 @@
    }
   },
   "BoxTriviality/ReductionToUnary.lean": {
-   "about": "This file proves Theorem 1.4. When $\\Phi$ is a synchronous family of permutations, box-triviality at all arities is equivalent to box-triviality at arity $1$ together with the absence of two explicit obstructions. The hard part studies a binary polymorphism through its sections, the unary maps obtained by fixing one input to a tuple of $P$.",
+   "about": "This file proves Theorem 1.4. When $\\Phi$ is a synchronous family of permutations, box-triviality at all arities is equivalent to box-triviality at arity $1$ together with the absence of two explicit obstructions. The hard part studies a binary polymorphism through its sections, the unary maps obtained by fixing one input to a tuple of $P$. Unless a lemma says otherwise, the hypotheses of Theorem 1.4 and box-triviality at arity $1$ are assumed throughout the hard direction.",
    "decls": {
     "BoxTriviality.UnaryIsBox": {
      "of": "c79a9fce1a68555f",
@@ -607,7 +607,7 @@
     },
     "BoxTriviality.index_hasAtLeastTwo": {
      "of": "c49e5ccea7cb1f57",
-     "plainReading": "If $P\\subseteq Q$, $Q$ is not everything and $P$ has full projections, then there are at least two coordinates. Synchrony is used by comparing maps in a second coordinate.",
+     "plainReading": "If there is at least one coordinate, $P\\subseteq Q$, $Q$ is not everything and $P$ has full projections, then there are at least two coordinates. Synchrony is used by comparing maps in a second coordinate.",
      "proofSketch": [
       {
        "step": "With a single coordinate, full projections would make $P$ the set of all tuples. Then $Q$ would be everything too.",
@@ -779,7 +779,7 @@
     },
     "BoxTriviality.false_of_mixedClosure_nonBoolean": {
      "of": "be965f07fde43f94",
-     "plainReading": "The mixed closure property around some $y\\in P$ is impossible when some alphabet has more than two letters, $Q$ is not everything and the pair is box-trivial at arity $1$.",
+     "plainReading": "Under the hypotheses of Theorem 1.4 and box-triviality at arity $1$, the mixed closure property around some $y\\in P$ is impossible when some alphabet has more than two letters.",
      "proofSketch": [
       {
        "step": "Let $\\omega\\notin Q$. Define $\\chi_i(y_i)=y_i$ and $\\chi_i(a)=\\omega_i$ for all other letters $a$. If $\\omega_i=y_i$, use some letter $\\kappa_i\\neq\\omega_i$ instead of $\\omega_i$.",
@@ -1065,7 +1065,7 @@
       {
        "severity": "note",
        "topic": "other",
-       "message": "There must be at least one coordinate. The other hypotheses do not exclude an empty index set: with no coordinates, $P=Q=\\emptyset$ satisfies all of them.",
+       "message": "The Lean statement assumes at least one coordinate. The other hypotheses do not exclude an empty index set: with no coordinates, $P=Q=\\emptyset$ satisfies all of them. The equivalence is still true in that case, so nothing is lost.",
        "lean": "[Nonempty ι]"
       }
      ]

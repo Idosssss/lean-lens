@@ -1,8 +1,8 @@
 // Opens every Lean file of the demo repositories once, so that `npm run demo` keeps working without GitHub.
-// Usage, while `npm run demo` is running: npm run demo:warm [-- http://localhost:3218]
+// Usage, while `npm run demo` is running: npm run demo:warm [-- http://localhost:3217]
 import { readdirSync, readFileSync } from "node:fs";
 
-const site = process.argv[2] ?? "http://localhost:3218";
+const site = process.argv[2] ?? "http://localhost:3217";
 const dir = new URL("../src/data/saved/", import.meta.url);
 const repos = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(new URL(f, dir), "utf8")));
 const pages = repos.flatMap((r) => [`/${r.repo}`, ...Object.keys(r.files).map((p) => `/${r.repo}?view=paper&file=${encodeURIComponent(p)}`)]);

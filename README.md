@@ -27,6 +27,9 @@ Read a Lean 4 repository like a math paper. Paste a GitHub link and Lean Lens sh
 - Save repositories, files and theorems, with private notes.
 - Share a theorem: a link with your note and the lines you mean.
 - Watch a project and see what changed since you last looked (fewer sorries, new results).
+- **Walk through a proof**: one step at a time beside its Lean, with the lines lit and a question box for the step on view.
+- **Explained in advance**: Yuval Filmus's repositories and the weekly Lean TCS sheets come with explanations written by Claude; no key needed.
+- **Demo without GitHub**: `npm run build`, `npm run demo` (port 3217), then `npm run demo:warm` once while online.
 - Use free AI in one click (through your own free OpenRouter account), or paste a Claude, ChatGPT or Gemini key; the site recognises whose key it is.
 
 ## Where each fact comes from

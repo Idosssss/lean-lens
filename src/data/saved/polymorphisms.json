@@ -1889,7 +1889,7 @@
     },
     "nontrivial_if_has_Latin_square_polyB": {
      "of": "ae6d60b79feb5168",
-     "plainReading": "If a symmetric predicate has a Latin square polymorphism with respect to a set $\\Phi$ of permutations, then it is exceptional. The proof shows that it is a parity predicate or one of the small cases.",
+     "plainReading": "If a symmetric predicate has a Latin square polymorphism with respect to a set $\\Phi$ of permutations, then it is exceptional. The proof shows that it is a parity predicate, or that all bits are equal, or that $m=2$.",
      "proofSketch": [
       {
        "step": "Each $f_i$ is a Latin square on bits, so $f_i(a,b)=a\\oplus b\\oplus v_i$ for some bit $v_i$. Giving both voters the same satisfying assignment produces the output $v$, so $v$ satisfies $P$.",
@@ -2382,11 +2382,11 @@
        "lean": "convert atmost_m_polymorphisms_only_if h poly"
       },
       {
-       "step": "Conversely, let $f_i$ be `AND' J b` in every coordinate. If the output is not all $b$, some voter $j \\in J$ has a column that is not all $b$. This column has at most $w$ entries $b$, and every output $b$ requires $j$ to vote $b$. So the output has at most $w$ entries $b$.",
+       "step": "Conversely, let $f_i$ be `AND' J b` in every coordinate. Suppose that among some $w+2$ coordinates exactly one output, at $i$, is not $b$. Then some voter $j\\in J$ did not vote $b$ at $i$, and $j$ voted $b$ at the other $w+1$. So the column of $j$ does not satisfy $P$, a contradiction.",
        "lean": "obtain ⟨poly, hpoly⟩ := atmost_m_polymorphisms_if_AND' h J"
       },
       {
-       "step": "If $m-w$ coordinates are constantly $\\neg b$, the output always has at most $w$ entries $b$.",
+       "step": "If $m-w$ coordinates are constantly $\\neg b$, any $w+2$ coordinates contain at least two of them. So exactly one entry different from $b$ is impossible.",
        "lean": "apply atmost_m_polymorphisms_if_cert h sI hI"
       }
      ],

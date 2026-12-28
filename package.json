@@ -9,7 +9,7 @@
     "lint": "eslint",
     "audit:layout": "node bench/layout-audit.mjs",
     "test": "node --experimental-strip-types --no-warnings --test test/*.test.mjs",
-    "demo": "LEAN_LENS_OFFLINE=.demo next start --port 3218",
+    "demo": "LEAN_LENS_OFFLINE=.demo next start --port 3217",
     "demo:warm": "node bench/demo-warm.mjs"
   },
   "dependencies": {

@@ -28,6 +28,8 @@ export function Walkthrough({ e, x, by, words, links, address, onClose }: { e: P
   const [at, setAt] = useState(0);
   const [asking, setAsking] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  // A phone has room for the step or for the statement: there the statement opens on a tap.
+  const [wide] = useState(() => typeof window === "undefined" || window.matchMedia("(min-width: 761px)").matches);
   const code = useRef<HTMLPreElement>(null);
   const ask = useRef<HTMLDivElement>(null);
   const step = steps[at];
@@ -78,9 +80,10 @@ export function Walkthrough({ e, x, by, words, links, address, onClose }: { e: P
 
       <div className="walk-body">
         <div className="walk-math">
-          <div className="walk-claim">
+          <details className="walk-claim" open={wide}>
+            <summary>What is proved</summary>
             <Words text={words} links={links} />
-          </div>
+          </details>
           <p className="walk-count num" aria-live="polite">
             Step {at + 1} of {steps.length}
           </p>
